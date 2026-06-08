@@ -94,19 +94,20 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
 
         string makefile = File.ReadAllText(Path.Combine(_outDir, "src", "Makefile.am"));
 
-        // Program names branded (MoonToken => moontoken).
-        Assert.Contains("bin_PROGRAMS += moontokend", makefile, StringComparison.Ordinal);
-        Assert.Contains("bin_PROGRAMS += moontoken-cli", makefile, StringComparison.Ordinal);
-        Assert.Contains("bin_PROGRAMS += moontoken-tx", makefile, StringComparison.Ordinal);
+        // Program names branded to the hyphenated family stem (binaryName => mooncoin-token).
+        Assert.Contains("bin_PROGRAMS += mooncoin-tokend", makefile, StringComparison.Ordinal);
+        Assert.Contains("bin_PROGRAMS += mooncoin-token-cli", makefile, StringComparison.Ordinal);
+        Assert.Contains("bin_PROGRAMS += mooncoin-token-tx", makefile, StringComparison.Ordinal);
 
-        // Automake target-variable prefixes renamed; RHS source filenames preserved.
-        Assert.Contains("moontokend_SOURCES = ravend.cpp", makefile, StringComparison.Ordinal);
-        Assert.Contains("moontoken_cli_SOURCES = raven-cli.cpp", makefile, StringComparison.Ordinal);
-        Assert.Contains("moontoken_tx_LDADD = $(LIBRAVEN_COMMON)", makefile, StringComparison.Ordinal);
+        // Automake canonicalises the program's hyphens to underscores for its per-program variables
+        // (mooncoin-tokend => mooncoin_tokend_*); the renamer mirrors that. RHS filenames preserved.
+        Assert.Contains("mooncoin_tokend_SOURCES = ravend.cpp", makefile, StringComparison.Ordinal);
+        Assert.Contains("mooncoin_token_cli_SOURCES = raven-cli.cpp", makefile, StringComparison.Ordinal);
+        Assert.Contains("mooncoin_token_tx_LDADD = $(LIBRAVEN_COMMON)", makefile, StringComparison.Ordinal);
 
         // Prefix-based (not suffix-enumerated): an arbitrary automake suffix like _LIBTOOLFLAGS is
         // renamed too, so the rename is COMPLETE for the renamed program.
-        Assert.Contains("moontokend_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)", makefile, StringComparison.Ordinal);
+        Assert.Contains("mooncoin_tokend_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)", makefile, StringComparison.Ordinal);
 
         Assert.DoesNotContain("bin_PROGRAMS += ravend", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("ravend_SOURCES", makefile, StringComparison.Ordinal);

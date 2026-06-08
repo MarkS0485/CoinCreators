@@ -59,9 +59,11 @@ public static class RecipeValidator
             {
                 issues.Add(Diagnostic.Error("branding.binaryName", "must be non-empty"));
             }
-            else if (!IsLowerAlphanumeric(branding.BinaryName))
+            else if (!IsBinaryStem(branding.BinaryName))
             {
-                issues.Add(Diagnostic.Error("branding.binaryName", "must be lowercase alphanumeric (a-z, 0-9)"));
+                issues.Add(Diagnostic.Error(
+                    "branding.binaryName",
+                    "must be lowercase alphanumeric (a-z, 0-9) with optional internal hyphens (e.g. mooncoin-masternode); no leading/trailing or doubled hyphens"));
             }
         }
 
@@ -71,17 +73,40 @@ public static class RecipeValidator
         }
     }
 
-    private static bool IsLowerAlphanumeric(string s)
+    /// <summary>
+    /// A valid binary stem: lowercase alphanumeric with optional <i>internal</i> single hyphens
+    /// (e.g. <c>mooncoin-masternode</c>). Hyphens are autotools-safe — automake canonicalises the
+    /// program name's hyphens to underscores for its per-program variables, which
+    /// <see cref="CoinCreators.Generators.Common.MakefileProgramRenamer"/> mirrors. Rejected: a leading
+    /// or trailing hyphen, and doubled hyphens, which would yield malformed program/variable names.
+    /// </summary>
+    private static bool IsBinaryStem(string s)
     {
-        foreach (char c in s)
+        if (s.Length == 0 || s[0] == '-' || s[^1] == '-')
         {
+            return false;
+        }
+
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (c == '-')
+            {
+                if (s[i - 1] == '-')
+                {
+                    return false; // doubled hyphen
+                }
+
+                continue;
+            }
+
             if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9')))
             {
                 return false;
             }
         }
 
-        return s.Length > 0;
+        return true;
     }
 
     private static void ValidatePubKey(string hex, List<Diagnostic> issues)

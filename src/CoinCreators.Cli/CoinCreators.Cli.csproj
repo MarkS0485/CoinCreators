@@ -11,6 +11,9 @@
   <ItemGroup>
     <ProjectReference Include="..\CoinCreators.Core\CoinCreators.Core.csproj" />
     <ProjectReference Include="..\CoinCreators.Generators.Pow\CoinCreators.Generators.Pow.csproj" />
+    <ProjectReference Include="..\CoinCreators.Generators.Masternode\CoinCreators.Generators.Masternode.csproj" />
+    <ProjectReference Include="..\CoinCreators.Generators.Pos\CoinCreators.Generators.Pos.csproj" />
+    <ProjectReference Include="..\CoinCreators.Generators.Token\CoinCreators.Generators.Token.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,385 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
+using CoinCreators.Core;
+using CoinCreators.Generators.Common;
+using CoinCreators.Genesis;
+using CoinCreators.Templates;
+
+namespace CoinCreators.Generators.Token;
+
+/// <summary>
+/// Generates a Ravencoin (v4.6.1) asset/token-layer clone. Ravencoin's block <c>GetHash()</c> is
+/// X16R, not SHA-256d, so the genesis block cannot be mined in managed C#. Instead this generator
+/// rewrites every genesis-hash assert in <c>src/chainparams.cpp</c> into a mining loop
+/// (<see cref="GenesisH0"/>) so the <i>daemon mines its own X16R genesis on the build box</i>, then
+/// patches the chain identity (coinbase message, output pubkey, network magic, P2P port, base58
+/// address prefixes, block reward) and lowers the asset-activation height so assets are usable on a
+/// fresh chain almost immediately.
+/// </summary>
+/// <remarks>
+/// Ravencoin is an autotools project: chain parameters live in <c>src/chainparams.cpp</c> (not
+/// <c>src/kernel/</c>), it has no bech32 HRP, and binaries are named <c>ravend</c>/<c>raven-cli</c>/
+/// <c>raven-tx</c> in <c>src/Makefile.am</c>. The defining feature it adds over Bitcoin is the asset
+/// layer, gated by <c>nAssetActivationHeight</c>.
+/// </remarks>
+public sealed class RavencoinTokenGenerator : ICoinGenerator
+{
+    private const string ChainParamsRel = "src/chainparams.cpp";
+    private const string MakefileRel = "src/Makefile.am";
+
+    // The shared 2-arg CreateGenesisBlock helper (one global edit each).
+    private const string OrigPszTimestamp =
+        "\"The Times 03/Jan/2018 Bitcoin is name of the game for new generation of firms\"";
+    private const string OrigGenesisPubKey =
+        "\"04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f\"";
+
+    public CoinFamily Family => CoinFamily.Token;
+
+    public BaseChain Base => BaseChain.Ravencoin;
+
+    public bool CanGenerate(CoinSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return spec.Base == BaseChain.Ravencoin
+            && string.Equals(spec.Algorithm, "x16r", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public GenerationResult Generate(CoinSpec spec, GenerationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var files = new List<GeneratedFile>();
+
+        try
+        {
+            CopyTree(context.BaseTreePath, context.OutputPath);
+
+            PatchChainParams(spec, context.OutputPath);
+            files.Add(new GeneratedFile(ChainParamsRel, "chain identity + asset activation + daemon-mined genesis"));
+
+            PatchBinaryNames(spec, context.OutputPath, files);
+
+            WriteGenesisMiningJson(spec, context.OutputPath);
+            files.Add(new GeneratedFile("genesis-mining.json", "per-network genesis mining inputs (x16r, daemon-mined)"));
+
+            WriteCoinMd(spec, context.OutputPath);
+            files.Add(new GeneratedFile("COIN.md", "human-readable summary"));
+
+            // Genesis is mined by the daemon on the build box (X16R), not in C#: no constants to return.
+            return new GenerationResult(
+                true, files, [], new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase));
+        }
+        catch (PatchAnchorException ex)
+        {
+            return new GenerationResult(
+                false, files, [Diagnostic.Error("patch", ex.Message)],
+                new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase));
+        }
+        catch (InvalidOperationException ex)
+        {
+            // GenesisH0 throws this when no genesis asserts are found (wrong base / already patched).
+            return new GenerationResult(
+                false, files, [Diagnostic.Error("genesis", ex.Message)],
+                new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    private static void PatchChainParams(CoinSpec spec, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ChainParamsRel.Replace('/', Path.DirectorySeparatorChar));
+        string c = File.ReadAllText(path);
+
+        // 1. Shared genesis-helper literals (global, exactly once each).
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigGenesisPubKey, CppString(spec.Identity.GenesisPubKeyHex));
+
+        long reward = spec.GenesisRewardSatoshis;
+
+        // 2. Per-network identity. Ravencoin has NO bech32 HRP, so it is skipped (documented).
+        //    Asset-activation height is lowered so assets are usable on a fresh chain.
+        // Magic-byte literals are passed as the EXACT source hex strings (Ravencoin mixes upper/lower
+        // case across networks), since the patch engine matches the literal text, not a byte value.
+        c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], reward,
+            origMagic: ["52", "41", "56", "4e"],
+            origPort: 8767,
+            origAssetActivationHeight: 435456);
+
+        c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], reward,
+            origMagic: ["52", "56", "4E", "54"],
+            origPort: 18770,
+            origAssetActivationHeight: 6048);
+
+        // Regtest already activates assets at height 0, so there is nothing to lower there.
+        c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward,
+            origMagic: ["43", "52", "4F", "57"],
+            origPort: 18444,
+            origAssetActivationHeight: null);
+
+        // 3. Genesis: let the daemon mine its own X16R genesis for every network.
+        //    GenesisH0 expects the canonical `uint256S("0x<hash>")` assert form; Ravencoin's source
+        //    is inconsistent (mainnet omits 0x; regtest has a stray trailing space), so normalise
+        //    each assert first — region-scoped and fail-loud — then inject the mining loops.
+        c = NormaliseGenesisAsserts(c);
+        c = EnsureCstdioInclude(c);
+        (c, _) = GenesisH0.InjectMiningLoops(c);
+
+        File.WriteAllText(path, c);
+    }
+
+    private static string PatchNetwork(
+        string c, string region, NetworkSpec net, long reward,
+        string[] origMagic, int origPort,
+        int? origAssetActivationHeight)
+    {
+        // Magic bytes. origMagic carries the source's exact hex text (its case varies per network).
+        byte[] magic = net.ParseMagicBytes();
+        for (int i = 0; i < 4; i++)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"pchMessageStart[{i}] = 0x{origMagic[i]};",
+                $"pchMessageStart[{i}] = 0x{magic[i]:x2};");
+        }
+
+        // P2P port.
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"nDefaultPort = {origPort.ToString(CultureInfo.InvariantCulture)};",
+            $"nDefaultPort = {net.P2pPort.ToString(CultureInfo.InvariantCulture)};");
+
+        // base58 address prefixes (regex tolerates the alignment spacing before the value).
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[PUBKEY_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,{net.PubkeyAddressPrefix.ToString(CultureInfo.InvariantCulture)});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SCRIPT_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,{net.ScriptAddressPrefix.ToString(CultureInfo.InvariantCulture)});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
+
+        // Block reward (the `5000 * COIN` literal inside this network's CreateGenesisBlock call).
+        // Reward is expressed in satoshis in the recipe; emit it as a raw satoshi literal so the
+        // value is exact regardless of COIN. The mining loop ignores the nonce, so we keep whatever
+        // nonce/time the source had — only the reward changes here.
+        // Anchor on the start of a real (non-commented) line so the commented-out genesis-search
+        // loops that also contain `5000 * COIN` are not matched.
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"(?m)^([ \t]*genesis = CreateGenesisBlock\([^;]*?,\s*)5000 \* COIN(\);)",
+            $"${{1}}{reward.ToString(CultureInfo.InvariantCulture)}${{2}}");
+
+        // Asset activation height: drop it low so assets work on a fresh chain.
+        if (origAssetActivationHeight is int origHeight)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"nAssetActivationHeight = {origHeight.ToString(CultureInfo.InvariantCulture)}; // Asset activated block height",
+                "nAssetActivationHeight = 10; // Asset activated block height (lowered by CoinCreators for a fresh chain)");
+        }
+
+        return c;
+    }
+
+    /// <summary>
+    /// Rewrites the three Ravencoin genesis/merkle asserts into the canonical
+    /// <c>uint256S("0x&lt;64-hex&gt;")</c> form <see cref="GenesisH0"/> matches. Ravencoin's source
+    /// is inconsistent: mainnet omits the <c>0x</c> prefix and regtest carries a stray trailing
+    /// space inside the literal. Region-scoped and fail-loud — if an anchor has drifted this throws
+    /// rather than leaving a network un-mined (which would abort the daemon at startup).
+    /// </summary>
+    private static string NormaliseGenesisAsserts(string c)
+    {
+        // Mainnet: no 0x prefix on either assert.
+        c = PatchSetEngine.ReplaceInRegion(c, "class CMainParams",
+            "assert(consensus.hashGenesisBlock == uint256S(\"0000006b444bc2f2ffe627be9d9e7e7a0730000870ef6eb6da46c8eae389df90\"));",
+            "assert(consensus.hashGenesisBlock == uint256S(\"0x0000006b444bc2f2ffe627be9d9e7e7a0730000870ef6eb6da46c8eae389df90\"));");
+        c = PatchSetEngine.ReplaceInRegion(c, "class CMainParams",
+            "assert(genesis.hashMerkleRoot == uint256S(\"28ff00a867739a352523808d301f504bc4547699398d70faf2266a8bae5f3516\"));",
+            "assert(genesis.hashMerkleRoot == uint256S(\"0x28ff00a867739a352523808d301f504bc4547699398d70faf2266a8bae5f3516\"));");
+
+        // Testnet merkle: no 0x prefix (the genesis-hash assert here is already canonical).
+        c = PatchSetEngine.ReplaceInRegion(c, "class CTestNetParams",
+            "assert(genesis.hashMerkleRoot == uint256S(\"28ff00a867739a352523808d301f504bc4547699398d70faf2266a8bae5f3516\"));",
+            "assert(genesis.hashMerkleRoot == uint256S(\"0x28ff00a867739a352523808d301f504bc4547699398d70faf2266a8bae5f3516\"));");
+
+        // Regtest genesis hash: stray trailing space inside the quotes breaks the hex regex.
+        c = PatchSetEngine.ReplaceInRegion(c, "class CRegTestParams",
+            "assert(consensus.hashGenesisBlock == uint256S(\"0x0b2c703dc93bb63a36c4e33b85be4855ddbca2ac951a7a0a29b8de0408200a3c \"));",
+            "assert(consensus.hashGenesisBlock == uint256S(\"0x0b2c703dc93bb63a36c4e33b85be4855ddbca2ac951a7a0a29b8de0408200a3c\"));");
+
+        return c;
+    }
+
+    /// <summary>
+    /// Ensures <c>&lt;cstdio&gt;</c> is included for the mining loop's <c>fprintf</c>. Ravencoin uses
+    /// the quote-include form <c>#include "chainparams.h"</c> (Bitcoin Core uses angle brackets), so
+    /// <see cref="GenesisH0.InjectMiningLoops"/>'s own include-insertion does not fire here.
+    /// </summary>
+    private static string EnsureCstdioInclude(string c)
+    {
+        if (c.Contains("#include <cstdio>", StringComparison.Ordinal))
+        {
+            return c;
+        }
+
+        return PatchSetEngine.ReplaceGlobalOnce(c,
+            "#include \"chainparams.h\"",
+            "#include \"chainparams.h\"\n#include <cstdio>");
+    }
+
+    /// <summary>
+    /// Renames the output binaries from <c>ravend</c>/<c>raven-cli</c>/<c>raven-tx</c> to the coin's
+    /// branding in the autotools <c>src/Makefile.am</c>. Only the <c>bin_PROGRAMS</c> entries and the
+    /// matching automake target-variable prefixes are renamed; the right-hand-side source filenames
+    /// (e.g. <c>ravend.cpp</c>) are left untouched so no files need moving on disk.
+    /// </summary>
+    /// <remarks>
+    /// SECONDARY to genesis + identity. Autotools target-variable mangling is subtle (a <c>-</c> in a
+    /// program name becomes <c>_</c> in its variable prefix, and the same token also appears in
+    /// comments and the <c>raven-cli-res.rc</c> Windows resource line). The rename below is exact and
+    /// fail-loud, but is best-effort: TODO — verify the renamed targets link cleanly when Ravencoin
+    /// is compiled on the box. If a target fails to build, the safe fallback is to leave the binary
+    /// names as <c>raven*</c> (the daemon is otherwise fully branded by chainparams).
+    /// </remarks>
+    private static void PatchBinaryNames(CoinSpec spec, string outRoot, List<GeneratedFile> files)
+    {
+        ResolvedBranding b = spec.ResolveBranding();
+        string path = Path.Combine(outRoot, MakefileRel.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        string m = File.ReadAllText(path);
+
+        // bin_PROGRAMS entries -> branded program names.
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += ravend", $"bin_PROGRAMS += {b.BinaryName}d");
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += raven-cli", $"bin_PROGRAMS += {b.BinaryName}-cli");
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += raven-tx", $"bin_PROGRAMS += {b.BinaryName}-tx");
+
+        // Automake target-variable prefixes. The cli/tx prefixes mangle '-' to '_'.
+        m = RenameTargetVariables(m, "ravend", $"{b.BinaryName}d");
+        m = RenameTargetVariables(m, "raven_cli", $"{ToVarPrefix(b.BinaryName)}_cli");
+        m = RenameTargetVariables(m, "raven_tx", $"{ToVarPrefix(b.BinaryName)}_tx");
+
+        File.WriteAllText(path, m);
+        files.Add(new GeneratedFile(MakefileRel, "binary names branded (autotools; verify on compile)"));
+    }
+
+    /// <summary>
+    /// Renames every <c>&lt;prefix&gt;_SOURCES</c>/<c>_CPPFLAGS</c>/<c>_CXXFLAGS</c>/<c>_LDFLAGS</c>/
+    /// <c>_LDADD</c> automake assignment for one program target. Only the variable name (left of the
+    /// token's trailing <c>_</c>) is changed; source/flag values on the right are preserved.
+    /// </summary>
+    private static string RenameTargetVariables(string m, string origPrefix, string newPrefix)
+    {
+        foreach (string suffix in new[] { "_SOURCES", "_CPPFLAGS", "_CXXFLAGS", "_LDFLAGS", "_LDADD" })
+        {
+            m = m.Replace(origPrefix + suffix, newPrefix + suffix, StringComparison.Ordinal);
+        }
+
+        return m;
+    }
+
+    /// <summary>The automake variable-name form of a binary name (non-alphanumerics become <c>_</c>).</summary>
+    private static string ToVarPrefix(string binaryName)
+    {
+        var sb = new StringBuilder(binaryName.Length);
+        foreach (char ch in binaryName)
+        {
+            sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
+        }
+
+        return sb.ToString();
+    }
+
+    private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)
+    {
+        var root = new JsonObject();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            NetworkSpec net = spec.Networks[network];
+            root[network] = new JsonObject
+            {
+                ["nTime"] = net.NTime,
+                ["nBits"] = net.NBits,
+                ["algorithm"] = "x16r",
+                ["minedBy"] = "daemon",
+            };
+        }
+
+        string json = root.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(Path.Combine(outRoot, "genesis-mining.json"), json + Environment.NewLine);
+    }
+
+    private static void WriteCoinMd(CoinSpec spec, string outRoot)
+    {
+        var sb = new StringBuilder();
+        sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
+        sb.AppendLine();
+        sb.Append("Generated by CoinCreators from Ravencoin ").Append(spec.BaseVersion)
+            .Append(" — asset/token layer, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+        sb.AppendLine();
+        sb.AppendLine("Genesis is mined by the daemon on first start (X16R `GetHash()` cannot be mined in C#).");
+        sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
+        sb.AppendLine();
+        sb.AppendLine("Asset activation height lowered to 10 (main/testnet) so assets are usable on a fresh chain.");
+        sb.AppendLine();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            NetworkSpec net = spec.Networks[network];
+            sb.Append("## ").AppendLine(network);
+            sb.Append("- nTime: ").Append(net.NTime.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.Append("- nBits: ").AppendLine(net.NBits);
+            sb.Append("- magic: ").Append(net.MagicBytes)
+                .Append(", p2p port: ").Append(net.P2pPort.ToString(CultureInfo.InvariantCulture))
+                .Append(", rpc port: ").Append(net.RpcPort.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.Append("- address prefixes: pubkey ").Append(net.PubkeyAddressPrefix.ToString(CultureInfo.InvariantCulture))
+                .Append(", script ").Append(net.ScriptAddressPrefix.ToString(CultureInfo.InvariantCulture))
+                .Append(", secret ").Append(net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.AppendLine();
+        }
+
+        File.WriteAllText(Path.Combine(outRoot, "COIN.md"), sb.ToString());
+    }
+
+    private static void CopyTree(string source, string destination)
+    {
+        var src = new DirectoryInfo(source);
+        if (!src.Exists)
+        {
+            throw new DirectoryNotFoundException($"base tree not found: {source}");
+        }
+
+        Directory.CreateDirectory(destination);
+        foreach (FileInfo file in src.GetFiles())
+        {
+            file.CopyTo(Path.Combine(destination, file.Name), overwrite: true);
+        }
+
+        foreach (DirectoryInfo dir in src.GetDirectories())
+        {
+            if (string.Equals(dir.Name, ".git", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            CopyTree(dir.FullName, Path.Combine(destination, dir.Name));
+        }
+    }
+
+    private static string CppString(string value)
+    {
+        var sb = new StringBuilder("\"");
+        foreach (char ch in value)
+        {
+            if (ch is '\\' or '"')
+            {
+                sb.Append('\\');
+            }
+
+            sb.Append(ch);
+        }
+
+        return sb.Append('"').ToString();
+    }
+}

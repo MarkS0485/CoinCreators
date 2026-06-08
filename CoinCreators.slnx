@@ -4,13 +4,19 @@
     <Project Path="src/CoinCreators.Cli/CoinCreators.Cli.csproj" />
     <Project Path="src/CoinCreators.Core/CoinCreators.Core.csproj" />
     <Project Path="src/CoinCreators.Generators.Common/CoinCreators.Generators.Common.csproj" />
+    <Project Path="src/CoinCreators.Generators.Masternode/CoinCreators.Generators.Masternode.csproj" />
+    <Project Path="src/CoinCreators.Generators.Pos/CoinCreators.Generators.Pos.csproj" />
     <Project Path="src/CoinCreators.Generators.Pow/CoinCreators.Generators.Pow.csproj" />
+    <Project Path="src/CoinCreators.Generators.Token/CoinCreators.Generators.Token.csproj" />
     <Project Path="src/CoinCreators.Genesis/CoinCreators.Genesis.csproj" />
     <Project Path="src/CoinCreators.Templates/CoinCreators.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoinCreators.Core.Tests/CoinCreators.Core.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Generators.Masternode.Tests/CoinCreators.Generators.Masternode.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Generators.Pos.Tests/CoinCreators.Generators.Pos.Tests.csproj" />
     <Project Path="tests/CoinCreators.Generators.Tests/CoinCreators.Generators.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Generators.Token.Tests/CoinCreators.Generators.Token.Tests.csproj" />
     <Project Path="tests/CoinCreators.Genesis.Tests/CoinCreators.Genesis.Tests.csproj" />
     <Project Path="tests/CoinCreators.Templates.Tests/CoinCreators.Templates.Tests.csproj" />
   </Folder>

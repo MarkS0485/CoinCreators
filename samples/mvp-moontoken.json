@@ -1,0 +1,48 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonToken",
+    "ticker": "MOONT",
+    "pszTimestamp": "MoonToken 08/Jun/2026 a from-scratch Ravencoin asset-layer demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Ravencoin",
+  "baseVersion": "v4.6.1",
+  "algorithm": "x16r",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "4d4f4e41",
+      "p2pPort": 9767,
+      "rpcPort": 9766,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "4d4f4e54",
+      "p2pPort": 19770,
+      "rpcPort": 19766,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d4f4e52",
+      "p2pPort": 19444,
+      "rpcPort": 19443,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

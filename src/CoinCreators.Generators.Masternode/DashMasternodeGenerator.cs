@@ -1,0 +1,368 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
+using CoinCreators.Core;
+using CoinCreators.Generators.Common;
+using CoinCreators.Genesis;
+using CoinCreators.Templates;
+
+namespace CoinCreators.Generators.Masternode;
+
+/// <summary>
+/// Generates a Dash (v23.1.3) Masternode clone. Dash's <c>GetHash()</c> is X11, not SHA-256d, so the
+/// genesis cannot be mined in managed code. Instead this generator copies the base tree, rewrites the
+/// chain-identity values in <c>src/chainparams.cpp</c> (timestamp, genesis output pubkey, magic bytes,
+/// default port, base58 prefixes, genesis reward, masternode-payment start height) per network, and
+/// uses <see cref="GenesisH0"/> to replace every genesis-hash assert with a self-mining loop so the
+/// daemon mines its own X11 genesis on first start (already proven on Dash/X11: dashd mined a fresh
+/// genesis and accepted it). The result carries an empty genesis dictionary; the real constants are
+/// emitted by the daemon on the build box.
+/// </summary>
+/// <remarks>
+/// Dash defines FOUR network classes in <c>src/chainparams.cpp</c>: <c>CMainParams</c>,
+/// <c>CTestNetParams</c>, <c>CDevNetParams</c>, <c>CRegTestParams</c>. The recipe supplies only the
+/// three canonical networks (main/testnet/regtest); Dash's extra devnet reuses the testnet identity.
+/// Dash has NO SegWit <c>bech32_hrp</c>, so no HRP is patched. Masternode collateral (1000 DASH) is
+/// enforced through DIP3/ProTx (EvoDB), not a single chainparams constant, so it is intentionally NOT
+/// patched — the Dash default is fine for a demo.
+/// </remarks>
+public sealed class DashMasternodeGenerator : ICoinGenerator
+{
+    private const string ChainParamsRel = "src/chainparams.cpp";
+    private const string MakefileAmRel = "src/Makefile.am";
+
+    // Shared genesis-helper literals (single CreateGenesisBlock convenience overload; one global edit each).
+    private const string OrigPszTimestamp =
+        "\"Wired 09/Jan/2014 The Grand Experiment Goes Live: Overstock.com Is Now Accepting Bitcoins\"";
+
+    private const string OrigGenesisOutputHex =
+        "040184710fa689ad5023690c80f3a49c8f13f8d45b8c857fbcbc8bc4a8e4d3eb4b10f4d4604fa08dce601aaf0f470216fe1b51850b4acf21b179c45070ac7b03a9";
+
+    // A low masternode-payment start height so a fresh chain pays masternodes quickly (Dash regtest
+    // already uses 240; main/testnet ship with 100000/4010).
+    private const int MasternodePaymentsStartBlock = 240;
+
+    public CoinFamily Family => CoinFamily.Masternode;
+
+    public BaseChain Base => BaseChain.Dash;
+
+    public bool CanGenerate(CoinSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return spec.Base == BaseChain.Dash;
+    }
+
+    public GenerationResult Generate(CoinSpec spec, GenerationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var files = new List<GeneratedFile>();
+
+        try
+        {
+            CopyTree(context.BaseTreePath, context.OutputPath);
+
+            PatchChainParams(spec, context.OutputPath);
+            files.Add(new GeneratedFile(ChainParamsRel, "chain identity + masternode params patched; X11 genesis self-mining injected"));
+
+            PatchBinaryNames(spec, context.OutputPath);
+            files.Add(new GeneratedFile(MakefileAmRel, "daemon/cli/tx program names rebranded (autotools)"));
+
+            WriteGenesisMiningJson(spec, context.OutputPath);
+            files.Add(new GeneratedFile("genesis-mining.json", "per-network genesis mining inputs (mined by the daemon on the box)"));
+
+            WriteCoinMd(spec, context.OutputPath);
+            files.Add(new GeneratedFile("COIN.md", "human-readable summary"));
+
+            // Genesis is mined by the daemon on the box, so no managed constants are produced.
+            var genesis = new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase);
+            return new GenerationResult(true, files, [], genesis);
+        }
+        catch (PatchAnchorException ex)
+        {
+            return new GenerationResult(
+                false, files, [Diagnostic.Error("patch", ex.Message)],
+                new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    private static void PatchChainParams(CoinSpec spec, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ChainParamsRel.Replace('/', Path.DirectorySeparatorChar));
+        string c = File.ReadAllText(path);
+
+        // Two global edits to the shared genesis helper (pszTimestamp + genesis output pubkey hex).
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigGenesisOutputHex, spec.Identity.GenesisPubKeyHex);
+
+        NetworkSpec main = spec.Networks["main"];
+        NetworkSpec testnet = spec.Networks["testnet"];
+        NetworkSpec regtest = spec.Networks["regtest"];
+
+        c = PatchNetwork(c, "class CMainParams", main, spec.GenesisRewardSatoshis,
+            origMagic: [0xbf, 0x0c, 0x6b, 0xbd], origPort: 9999,
+            origGenesisCall: "genesis = CreateGenesisBlock(1390095618, 28917698, 0x1e0ffff0, 1, 50 * COIN);",
+            origMasternodeStart: "100000");
+
+        c = PatchNetwork(c, "class CTestNetParams", testnet, spec.GenesisRewardSatoshis,
+            origMagic: [0xce, 0xe2, 0xca, 0xff], origPort: 19999,
+            origGenesisCall: "genesis = CreateGenesisBlock(1390666206UL, 3861367235UL, 0x1e0ffff0, 1, 50 * COIN);",
+            origMasternodeStart: "4010");
+
+        // Dash's extra devnet has no recipe entry: reuse the testnet identity values.
+        c = PatchNetwork(c, "class CDevNetParams", testnet, spec.GenesisRewardSatoshis,
+            origMagic: [0xe2, 0xca, 0xff, 0xce], origPort: 19799,
+            origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
+            origMasternodeStart: "4010");
+
+        // Regtest already ships nMasternodePaymentsStartBlock = 240, so do not patch that anchor here.
+        c = PatchNetwork(c, "class CRegTestParams", regtest, spec.GenesisRewardSatoshis,
+            origMagic: [0xfc, 0xc1, 0xb7, 0xdc], origPort: 19899,
+            origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
+            origMasternodeStart: null);
+
+        // Let the daemon mine its own X11 genesis for every network (every `assert(consensus.
+        // hashGenesisBlock == uint256S("0x..."))` becomes a self-mining loop; merkle asserts are
+        // dropped). Dash uses `#include <chainparams.h>` (angle brackets) so GenesisH0 auto-adds
+        // <cstdio>; we still ensure it below in case the include form ever drifts.
+        (string text, int _) = GenesisH0.InjectMiningLoops(c);
+        c = text;
+
+        if (!c.Contains("#include <cstdio>", StringComparison.Ordinal))
+        {
+            c = PatchSetEngine.ReplaceGlobalOnce(
+                c,
+                "#include <chainparams.h>",
+                "#include <chainparams.h>\n#include <cstdio>");
+        }
+
+        File.WriteAllText(path, c);
+    }
+
+    private static string PatchNetwork(
+        string c, string region, NetworkSpec net, long reward,
+        byte[] origMagic, int origPort, string origGenesisCall, string? origMasternodeStart)
+    {
+        // Genesis call: keep the daemon-mined nNonce slot as 0 (the self-mining loop increments it),
+        // apply the recipe nTime/nBits/reward. The merkle/hash asserts are rewritten by GenesisH0.
+        c = PatchSetEngine.ReplaceInRegion(c, region, origGenesisCall,
+            $"genesis = CreateGenesisBlock({net.NTime.ToString(CultureInfo.InvariantCulture)}, 0, {net.NBits}, 1, {reward.ToString(CultureInfo.InvariantCulture)});");
+
+        // Magic bytes.
+        byte[] magic = net.ParseMagicBytes();
+        for (int i = 0; i < 4; i++)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"pchMessageStart[{i}] = 0x{origMagic[i]:x2};",
+                $"pchMessageStart[{i}] = 0x{magic[i]:x2};");
+        }
+
+        // P2P port.
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"nDefaultPort = {origPort.ToString(CultureInfo.InvariantCulture)};",
+            $"nDefaultPort = {net.P2pPort.ToString(CultureInfo.InvariantCulture)};");
+
+        // base58 prefixes. Dash writes `std::vector<unsigned char>(1,N)` (no space after the comma);
+        // SECRET_KEY is alignment-padded before the '=', so the regex tolerates the spacing.
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[PUBKEY_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
+            $"base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,{net.PubkeyAddressPrefix.ToString(CultureInfo.InvariantCulture)});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SCRIPT_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
+            $"base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,{net.ScriptAddressPrefix.ToString(CultureInfo.InvariantCulture)});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
+            $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
+
+        // Masternode payments start low so a fresh chain pays masternodes quickly. Regtest already
+        // ships 240, so its anchor is null and left untouched.
+        if (origMasternodeStart is not null)
+        {
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                $@"consensus\.nMasternodePaymentsStartBlock\s*=\s*{origMasternodeStart};",
+                $"consensus.nMasternodePaymentsStartBlock = {MasternodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        return c;
+    }
+
+    /// <summary>
+    /// Renames the autotools program names (<c>dashd</c>/<c>dash-cli</c>/<c>dash-tx</c>) to the coin
+    /// branding. In autotools a program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its
+    /// per-program variables (<c>dashd_SOURCES</c>, <c>dash_cli_LDADD</c>, …) where '-' becomes '_'. We
+    /// rename both, but deliberately leave the <c>.cpp</c>/<c>.rc</c> source filenames (e.g.
+    /// <c>dashd-res.rc</c>, <c>bitcoin-cli.cpp</c>) untouched — autotools allows
+    /// <c>mooncoind_SOURCES = ... dashd-res.rc</c>, so the existing source files still drive the
+    /// renamed program. Dash's other programs (<c>dash-node</c>/<c>dash-wallet</c>/<c>dash-util</c>)
+    /// are intentionally left alone: they are not part of the daemon/cli/tx triple and still build.
+    /// </summary>
+    /// <remarks>
+    /// TODO(box): verify the renamed <c>Makefile.am</c> compiles end-to-end. This rewrites the
+    /// daemon/cli/tx program identifiers only; if a downstream <c>Makefile.am</c>/test references the
+    /// old program name it needs the same rename. The daemon already self-identifies as a coin
+    /// (e.g. mooncoind), so identity + genesis are the primary deliverable and this is secondary.
+    /// </remarks>
+    private static void PatchBinaryNames(CoinSpec spec, string outRoot)
+    {
+        ResolvedBranding b = spec.ResolveBranding();
+        string daemon = b.BinaryName + "d";          // e.g. moondashd
+        string cli = b.BinaryName + "-cli";          // e.g. moondash-cli
+        string tx = b.BinaryName + "-tx";            // e.g. moondash-tx
+        string cliVar = cli.Replace('-', '_');       // moondash_cli
+        string txVar = tx.Replace('-', '_');         // moondash_tx
+
+        string path = Path.Combine(outRoot, MakefileAmRel.Replace('/', Path.DirectorySeparatorChar));
+        string m = File.ReadAllText(path);
+
+        // 1. bin_PROGRAMS entries (each on its own line, 2-space indented, guarded by if(BUILD_*)).
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dashd", $"bin_PROGRAMS += {daemon}");
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dash-cli", $"bin_PROGRAMS += {cli}");
+        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dash-tx", $"bin_PROGRAMS += {tx}");
+
+        // 2. Per-program variable prefixes (leave the .cpp/.rc source *values* alone).
+        m = RenameProgramVars(m, "dashd", daemon.Replace('-', '_'));
+        m = RenameProgramVars(m, "dash_cli", cliVar);
+        m = RenameProgramVars(m, "dash_tx", txVar);
+
+        File.WriteAllText(path, m);
+    }
+
+    /// <summary>
+    /// Renames every <c>&lt;oldPrefix&gt;_VAR</c> assignment/append (SOURCES, CPPFLAGS, CXXFLAGS,
+    /// LDFLAGS, LDADD) to <c>&lt;newPrefix&gt;_VAR</c>. Each is a distinct line, so each must match;
+    /// missing ones fail loud.
+    /// </summary>
+    private static string RenameProgramVars(string m, string oldPrefix, string newPrefix)
+    {
+        // The set of per-program variable suffixes Dash defines (each appears as a line-leading
+        // assignment). SOURCES and LDADD appear twice (a '=' and a '+=' line), so rename all.
+        foreach (string suffix in new[] { "_SOURCES", "_CPPFLAGS", "_CXXFLAGS", "_LDFLAGS", "_LDADD" })
+        {
+            string oldId = oldPrefix + suffix;
+            string newId = newPrefix + suffix;
+            m = RenameAllLineLeading(m, oldId, newId);
+        }
+
+        return m;
+    }
+
+    /// <summary>Replaces every line-leading occurrence of <paramref name="oldId"/> (followed by a
+    /// space, '=', or '+') with <paramref name="newId"/>. At least one must exist.</summary>
+    private static string RenameAllLineLeading(string m, string oldId, string newId)
+    {
+        string pattern = $@"(?m)^{System.Text.RegularExpressions.Regex.Escape(oldId)}(?=\s*\+?=)";
+        var rx = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
+        if (!rx.IsMatch(m))
+        {
+            throw new PatchAnchorException($"expected at least one line-leading occurrence of [{oldId}] in Makefile.am");
+        }
+
+        return rx.Replace(m, newId);
+    }
+
+    private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)
+    {
+        var root = new JsonObject
+        {
+            ["algorithm"] = "x11",
+            ["note"] = "Genesis is mined by the daemon on first start (GenesisH0 self-mining loop). "
+                + "Read the GENESISMINE line from stderr and pin the printed hash.",
+        };
+
+        var networks = new JsonObject();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            NetworkSpec net = spec.Networks[network];
+            networks[network] = new JsonObject
+            {
+                ["nTime"] = net.NTime,
+                ["nBits"] = net.NBits,
+                ["algorithm"] = "x11",
+            };
+        }
+
+        root["networks"] = networks;
+        string json = root.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(Path.Combine(outRoot, "genesis-mining.json"), json + Environment.NewLine);
+    }
+
+    private static void WriteCoinMd(CoinSpec spec, string outRoot)
+    {
+        var sb = new StringBuilder();
+        sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
+        sb.AppendLine();
+        sb.Append("Generated by CoinCreators from Dash ").Append(spec.BaseVersion)
+            .Append(" — Masternode chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+        sb.AppendLine();
+        sb.AppendLine("Genesis is **mined by the daemon on the box** (X11 `GetHash()` cannot be mined in C#).");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine();
+        sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
+        sb.AppendLine();
+        sb.Append("Masternodes: `nMasternodePaymentsStartBlock` pulled to ")
+            .Append(MasternodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture))
+            .AppendLine(" on main/testnet/devnet (regtest already ships 240) so a fresh chain pays MNs quickly.");
+        sb.AppendLine("Masternode collateral is left at the Dash default (1000 COIN), enforced via DIP3/ProTx — not a chainparams constant.");
+        sb.AppendLine();
+        sb.AppendLine("Dash has FOUR networks (main/testnet/devnet/regtest); devnet reuses the testnet identity. Dash has no SegWit bech32 HRP.");
+        sb.AppendLine();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            NetworkSpec net = spec.Networks[network];
+            sb.Append("## ").AppendLine(network);
+            sb.Append("- nTime: ").Append(net.NTime.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.Append("- nBits: ").AppendLine(net.NBits);
+            sb.Append("- magic: ").Append(net.MagicBytes)
+                .Append(", p2p port: ").Append(net.P2pPort.ToString(CultureInfo.InvariantCulture))
+                .Append(", rpc port: ").Append(net.RpcPort.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.Append("- base58 prefixes: pubkey ").Append(net.PubkeyAddressPrefix.ToString(CultureInfo.InvariantCulture))
+                .Append(", script ").Append(net.ScriptAddressPrefix.ToString(CultureInfo.InvariantCulture))
+                .Append(", secret ").Append(net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.AppendLine();
+        }
+
+        File.WriteAllText(Path.Combine(outRoot, "COIN.md"), sb.ToString());
+    }
+
+    private static void CopyTree(string source, string destination)
+    {
+        var src = new DirectoryInfo(source);
+        if (!src.Exists)
+        {
+            throw new DirectoryNotFoundException($"base tree not found: {source}");
+        }
+
+        Directory.CreateDirectory(destination);
+        foreach (FileInfo file in src.GetFiles())
+        {
+            file.CopyTo(Path.Combine(destination, file.Name), overwrite: true);
+        }
+
+        foreach (DirectoryInfo dir in src.GetDirectories())
+        {
+            if (string.Equals(dir.Name, ".git", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            CopyTree(dir.FullName, Path.Combine(destination, dir.Name));
+        }
+    }
+
+    private static string CppString(string value)
+    {
+        var sb = new StringBuilder("\"");
+        foreach (char ch in value)
+        {
+            if (ch is '\\' or '"')
+            {
+                sb.Append('\\');
+            }
+
+            sb.Append(ch);
+        }
+
+        return sb.Append('"').ToString();
+    }
+}

@@ -25,6 +25,17 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
         _algorithms = new Dictionary<string, IHashAlgorithm>(StringComparer.OrdinalIgnoreCase)
         {
             ["sha256d"] = new Sha256dAlgorithm(),
+            // Exotic algorithms — mined by the generated daemon (compile-and-mine / GenesisH0),
+            // not in managed code. Registered so recipes validate and the pipeline resolves them.
+            ["x11"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "x11", "X11 (Dash)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/x11", "Chained 11-hash PoW; genesis mined by the daemon.")),
+            ["quark"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "quark", "Quark (PIVX)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "hash/quark", "Quark PoW; genesis mined by the daemon.")),
+            ["x16r"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "x16r", "X16R (Ravencoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/x16r", "X16R PoW; genesis mined by the daemon.")),
         };
     }
 

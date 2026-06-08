@@ -1,5 +1,8 @@
 using CoinCreators.Core;
+using CoinCreators.Generators.Masternode;
+using CoinCreators.Generators.Pos;
 using CoinCreators.Generators.Pow;
+using CoinCreators.Generators.Token;
 
 namespace CoinCreators.Cli;
 
@@ -41,7 +44,14 @@ internal static class Program
         }
 
         CoinSpec spec = RecipeLoader.Load(recipe);
-        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        ICoinGenerator[] generators =
+        [
+            new BitcoinPowGenerator(),
+            new DashMasternodeGenerator(),
+            new PivxPosGenerator(),
+            new RavencoinTokenGenerator(),
+        ];
+        var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());
         GenerationResult result = pipeline.Run(spec, basePath, outPath);
 
         if (!result.Success)

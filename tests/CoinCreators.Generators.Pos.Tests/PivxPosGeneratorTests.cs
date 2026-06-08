@@ -71,9 +71,14 @@ public sealed class PivxPosGeneratorTests : IDisposable
         Assert.Contains("MoonStake 08/Jun/2026 a from-scratch Proof-of-Stake demonstration coin", chainparams, StringComparison.Ordinal);
         Assert.DoesNotContain("U.S. News & World Report Jan 28 2016", chainparams, StringComparison.Ordinal);
 
-        // Genesis output pubkey hex replaced.
-        Assert.Contains("ParseHex(\"04a1b2c3d4e5f6", chainparams, StringComparison.Ordinal);
-        Assert.DoesNotContain("04c10e83b2703ccf322f7dbd62dd5855", chainparams, StringComparison.Ordinal);
+        // Genesis output pubkey hex replaced with the recipe value (still inside the
+        // ParseHex(...) << OP_CHECKSIG construct); the full base PIVX pubkey is gone.
+        Assert.Contains(
+            "ParseHex(\"04a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f901\") << OP_CHECKSIG",
+            chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "04c10e83b2703ccf322f7dbd62dd5855ac7c10bd055814ce121ba32607d573b8810c02c0582aed05b4deb9c4b77b26d92428c61256cd42774babea0a073b2ed0c9",
+            chainparams, StringComparison.Ordinal);
 
         // Identity per network (mainnet samples).
         Assert.Contains("nDefaultPort = 41472;", chainparams, StringComparison.Ordinal);
@@ -135,14 +140,43 @@ public sealed class PivxPosGeneratorTests : IDisposable
         Assert.Contains("moonstake_cli_SOURCES = pivx-cli.cpp", makefile, StringComparison.Ordinal);
         Assert.Contains("moonstake_tx_SOURCES = pivx-tx.cpp", makefile, StringComparison.Ordinal);
 
+        // Prefix-based (not suffix-enumerated): an arbitrary automake suffix like _LIBTOOLFLAGS is
+        // renamed too, so the rename is COMPLETE for the renamed program.
+        Assert.Contains("moonstaked_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)", makefile, StringComparison.Ordinal);
+
         // Old program identifiers are gone.
         Assert.DoesNotContain("pivxd_SOURCES", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("pivx_cli_SOURCES", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("bin_PROGRAMS += pivxd", makefile, StringComparison.Ordinal);
 
+        // CONSISTENCY: no stray old-prefix automake variable survives for any renamed program.
+        Assert.False(HasLineLeadingPrefix(makefile, "pivxd_"), $"stray pivxd_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "pivx_cli_"), $"stray pivx_cli_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "pivx_tx_"), $"stray pivx_tx_* variable remains:\n{makefile}");
+
         // Source filenames (.cpp/.rc) are intentionally left unchanged.
         Assert.Contains("pivxd.cpp", makefile, StringComparison.Ordinal);
         Assert.Contains("pivxd-res.rc", makefile, StringComparison.Ordinal);
+
+        // pivx-wallet is left alone (not part of the daemon/cli/tx triple): its bin_PROGRAMS entry AND
+        // its per-program variables keep the original prefix.
+        Assert.Contains("bin_PROGRAMS += pivx-wallet", makefile, StringComparison.Ordinal);
+        Assert.Contains("pivx_wallet_SOURCES = pivx-wallet.cpp", makefile, StringComparison.Ordinal);
+        Assert.Contains("pivx_wallet_LDADD = $(LIBBITCOIN_WALLET)", makefile, StringComparison.Ordinal);
+    }
+
+    /// <summary>True if any line begins (after CR/LF trimming) with the given program prefix.</summary>
+    private static bool HasLineLeadingPrefix(string makefile, string prefix)
+    {
+        foreach (string raw in makefile.Split('\n'))
+        {
+            if (raw.TrimEnd('\r').StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public void Dispose()

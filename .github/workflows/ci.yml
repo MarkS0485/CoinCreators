@@ -158,3 +158,197 @@ jobs:
             out/moon/genesis.json
             out/moon/COIN.md
             build-macos.log
+
+  # ---------------------------------------------------------------------------
+  # The three new coin types are autotools-based forks whose genesis is *mined
+  # by the daemon at runtime* (compile-and-mine). There is no precomputed
+  # genesis hash to diff against, so each smoke test instead asserts the daemon
+  # comes up and accepts a fresh height-0 best block — exactly what the proven
+  # box scripts (_scripts/box-dash-coin.sh, _scripts/box-moonstake.sh) prove on
+  # the laptop. We mirror those scripts step-for-step.
+  # ---------------------------------------------------------------------------
+
+  # Dash / Masternode (X11). Dash v23 compiles on a modern gcc, so this runs
+  # natively on ubuntu-latest. Mirrors _scripts/box-dash-coin.sh.
+  dash-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Dash v23 build deps (autotools, no wallet, no GUI)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libtool autotools-dev automake \
+            pkg-config bsdmainutils libssl-dev libevent-dev libboost-all-dev libgmp-dev
+
+      - name: Clone Dash v23.1.3 (shallow, pinned tag)
+        run: git clone --depth 1 --branch v23.1.3 https://github.com/dashpay/dash.git base-dash
+
+      - name: Generate the coin from the recipe
+        run: dotnet run -c Release --project src/CoinCreators.Cli -- new --recipe samples/mvp-moondash.json --base base-dash --out out/moondash
+
+      - name: Configure + build the daemon (autotools)
+        run: |
+          set -euo pipefail
+          cd out/moondash
+          ./autogen.sh
+          ./configure --without-gui --disable-wallet --disable-tests --disable-bench --disable-fuzz-binary
+          make -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/dash-build.log"
+
+      - name: Smoke test — daemon mines + accepts its own regtest genesis
+        run: |
+          set -euo pipefail
+          cd out/moondash
+          # Binaries are branded (e.g. moondashd); derive the daemon name.
+          DAEMON="$(ls src/*d 2>/dev/null | grep -vE '\-|test' | head -1)"
+          echo "daemon=$DAEMON"
+          [ -n "$DAEMON" ] || { echo "::error::no daemon binary produced"; exit 1; }
+          rm -rf rt && mkdir -p rt
+          # Foreground + -printtoconsole, killed by timeout — same as the box script.
+          timeout 120 "$DAEMON" -regtest -datadir="$PWD/rt" -printtoconsole > regtest-console.log 2>&1 || true
+          echo "----- genesis acceptance -----"
+          grep -iE 'UpdateTip: new best|init message: Done loading' regtest-console.log | head -4 || true
+          # A fresh node accepting genesis logs "UpdateTip: new best=... height=0".
+          if grep -qE 'UpdateTip: new best=.* height=0' regtest-console.log; then
+            echo "OK: moondashd built and accepted its freshly-mined height-0 genesis."
+          elif grep -qiE 'init message: Done loading' regtest-console.log; then
+            echo "OK: moondashd reached 'Done loading' (genesis accepted; no early-block log captured)."
+          else
+            echo "::error::daemon did not report genesis acceptance"
+            tail -40 regtest-console.log || true
+            exit 1
+          fi
+
+      - name: Upload Dash artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moondash-coin
+          path: |
+            out/moondash/COIN.md
+            out/moondash/genesis-mining.json
+            out/moondash/regtest-console.log
+            dash-build.log
+
+  # PIVX / Proof-of-Stake (Quark). PIVX v5.6.1 needs the old ubuntu:20.04
+  # toolchain (gcc-9, boost 1.71, openssl 1.1) so we generate on the runner and
+  # build inside a container. PIVX's masternode RPC references the wallet, so
+  # the wallet must stay enabled (--enable-wallet --with-incompatible-bdb).
+  # Mirrors _scripts/box-moonstake.sh.
+  pivx-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Clone PIVX v5.6.1 (shallow, pinned tag)
+        run: git clone --depth 1 --branch v5.6.1 https://github.com/PIVX-Project/PIVX.git base-pivx
+
+      - name: Generate the coin from the recipe (host dotnet)
+        run: dotnet run -c Release --project src/CoinCreators.Cli -- new --recipe samples/mvp-moonstake.json --base base-pivx --out out/moonstake
+
+      - name: Build + smoke test inside ubuntu:20.04 (old toolchain, with wallet)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/out/moonstake:/src" ubuntu:20.04 bash -lc '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq build-essential libtool autotools-dev automake pkg-config bsdmainutils \
+              python3 libssl-dev libevent-dev libboost-all-dev libgmp-dev libsodium-dev libdb5.3++-dev >/dev/null
+            cd /src
+            ./autogen.sh
+            ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench
+            make -j"$(nproc)"
+            echo "## CONTAINER_BUILD_OK"
+            DAEMON=$(ls src/*d | grep -vE "\-|test" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
+            rm -rf /tmp/psrt && mkdir -p /tmp/psrt
+            timeout 120 "$DAEMON" -regtest -datadir=/tmp/psrt -printtoconsole > /src/regtest-console.log 2>&1 || true
+            echo "----- genesis acceptance -----"
+            grep -iE "UpdateTip: new best|init message: Done loading" /src/regtest-console.log | head -4 || true
+            if grep -qE "UpdateTip: new best=.* height=0" /src/regtest-console.log; then
+              echo "OK: moonstaked built and accepted its freshly-mined height-0 genesis."
+            elif grep -qiE "init message: Done loading" /src/regtest-console.log; then
+              echo "OK: moonstaked reached Done loading (genesis accepted)."
+            else
+              echo "::error::daemon did not report genesis acceptance"
+              tail -40 /src/regtest-console.log || true
+              exit 1
+            fi
+          '
+
+      - name: Upload PIVX artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonstake-coin
+          path: |
+            out/moonstake/COIN.md
+            out/moonstake/genesis-mining.json
+            out/moonstake/regtest-console.log
+
+  # Ravencoin / asset-layer (x16r). v4.6.1 is also an old-toolchain autotools
+  # fork; build it in ubuntu:20.04 too. Ravencoin's configure trips over
+  # miniupnpc, so disable it (--without-miniupnpc, per box-pivx-raven-build.sh).
+  # Wallet stays enabled to match the asset-layer RPC surface.
+  raven-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Clone Ravencoin v4.6.1 (shallow, pinned tag)
+        run: git clone --depth 1 --branch v4.6.1 https://github.com/RavenProject/Ravencoin.git base-raven
+
+      - name: Generate the coin from the recipe (host dotnet)
+        run: dotnet run -c Release --project src/CoinCreators.Cli -- new --recipe samples/mvp-moontoken.json --base base-raven --out out/moontoken
+
+      - name: Build + smoke test inside ubuntu:20.04 (old toolchain, with wallet)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/out/moontoken:/src" ubuntu:20.04 bash -lc '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq build-essential libtool autotools-dev automake pkg-config bsdmainutils \
+              python3 libssl-dev libevent-dev libboost-all-dev libgmp-dev libsodium-dev libdb5.3++-dev >/dev/null
+            cd /src
+            ./autogen.sh
+            ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench --without-miniupnpc
+            make -j"$(nproc)"
+            echo "## CONTAINER_BUILD_OK"
+            DAEMON=$(ls src/*d | grep -vE "\-|test" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
+            rm -rf /tmp/rvrt && mkdir -p /tmp/rvrt
+            timeout 120 "$DAEMON" -regtest -datadir=/tmp/rvrt -printtoconsole > /src/regtest-console.log 2>&1 || true
+            echo "----- genesis acceptance -----"
+            grep -iE "UpdateTip: new best|init message: Done loading" /src/regtest-console.log | head -4 || true
+            if grep -qE "UpdateTip: new best=.* height=0" /src/regtest-console.log; then
+              echo "OK: moontokend built and accepted its freshly-mined height-0 genesis."
+            elif grep -qiE "init message: Done loading" /src/regtest-console.log; then
+              echo "OK: moontokend reached Done loading (genesis accepted)."
+            else
+              echo "::error::daemon did not report genesis acceptance"
+              tail -40 /src/regtest-console.log || true
+              exit 1
+            fi
+          '
+
+      - name: Upload Ravencoin artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moontoken-coin
+          path: |
+            out/moontoken/COIN.md
+            out/moontoken/genesis-mining.json
+            out/moontoken/regtest-console.log

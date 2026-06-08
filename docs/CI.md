@@ -3,10 +3,11 @@
 The whole point of CI here is that **a laptop should never compile a C++ coin daemon**. The
 .NET foundry runs anywhere; GitHub Actions (Ubuntu) does the heavy C++ compile.
 
-`.github/workflows/ci.yml` has three jobs: `dotnet` (build + test the foundry), `coin-build`
-(generate + compile the daemon on Ubuntu), and `macos-build` (the same, natively on macOS). For
-the full cross-platform build guide — including the Windows cross-compile on the build box — see
-[`BUILDING.md`](BUILDING.md).
+`.github/workflows/ci.yml` has six jobs. The Bitcoin-base (CMake) lane: `dotnet` (build + test
+the foundry), `coin-build` (generate + compile the daemon on Ubuntu), and `macos-build` (the same,
+natively on macOS). The new-coin-type (autotools) lane: `dash-build`, `pivx-build`, `raven-build`
+(below). For the full cross-platform build guide — including the Windows cross-compile on the build
+box — see [`BUILDING.md`](BUILDING.md).
 
 ## `dotnet` — build + test the foundry
 Builds `CoinCreators.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
@@ -45,6 +46,28 @@ Identical to `coin-build` but on a `macos-latest` runner with Homebrew deps
 (`cmake pkgconf boost libevent`). Cross-compiling Apple binaries would need the license-gated
 macOS SDK, so the Mac build runs natively on Apple hardware. Same generate → CMake build →
 regtest genesis smoke test.
+
+## The new coin types — `dash-build`, `pivx-build`, `raven-build`
+These three bases (Dash, PIVX, Ravencoin) are **autotools** forks, not CMake, and their genesis is
+**mined by the daemon at runtime** (compile-and-mine). There is therefore *no* precomputed genesis
+hash to diff against — instead each smoke test asserts the freshly-built daemon comes up and
+accepts a height-0 best block (`UpdateTip: new best=… height=0`, or failing an early-block log,
+`init message: Done loading`). All three mirror the proven box scripts
+(`_scripts/box-dash-coin.sh`, `_scripts/box-moonstake.sh`) step-for-step.
+
+| Job | Runner | Build env | configure flags |
+|---|---|---|---|
+| `dash-build` | ubuntu-latest (native) | Dash v23 builds on modern gcc | `--without-gui --disable-wallet --disable-tests --disable-bench --disable-fuzz-binary` |
+| `pivx-build` | ubuntu-latest → `ubuntu:20.04` container | old toolchain (gcc-9, boost 1.71, openssl 1.1) | `--without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench` |
+| `raven-build` | ubuntu-latest → `ubuntu:20.04` container | old toolchain | as PIVX, plus `--without-miniupnpc` |
+
+PIVX keeps the **wallet enabled** because its masternode RPC references the wallet, so
+`--disable-wallet` fails to link; `--with-incompatible-bdb` lets it use the modern system BDB.
+Ravencoin's asset-layer RPC keeps the wallet on too, and `--without-miniupnpc` sidesteps a
+configure failure. Each job clones the pinned tag (`v23.1.3` / `v5.6.1` / `v4.6.1`), generates the
+coin with the host dotnet, builds inside the container (or natively for Dash), runs the regtest
+smoke test, and uploads `COIN.md` + `genesis-mining.json` + a `regtest-console.log` snippet as an
+`if: always()` artifact.
 
 ## Reproducing the compile locally (WSL2 / Docker)
 You don't need this for development, only if you want to build a generated coin yourself:

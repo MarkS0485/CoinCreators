@@ -70,9 +70,14 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         Assert.Contains("MoonDash 08/Jun/2026 a from-scratch Masternode demonstration coin", chainparams, StringComparison.Ordinal);
         Assert.DoesNotContain("Wired 09/Jan/2014 The Grand Experiment", chainparams, StringComparison.Ordinal);
 
-        // Genesis output pubkey hex replaced (still inside ParseHex(...) << OP_CHECKSIG).
-        Assert.Contains("ParseHex(\"04a1b2c3d4e5f6", chainparams, StringComparison.Ordinal);
-        Assert.DoesNotContain("040184710fa689ad5023690c80f3a49c", chainparams, StringComparison.Ordinal);
+        // Genesis output pubkey hex replaced with the recipe value (still inside the
+        // ParseHex(...) << OP_CHECKSIG construct); the full base Dash pubkey is gone.
+        Assert.Contains(
+            "ParseHex(\"04a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f901\") << OP_CHECKSIG",
+            chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "040184710fa689ad5023690c80f3a49c8f13f8d45b8c857fbcbc8bc4a8e4d3eb4b10f4d4604fa08dce601aaf0f470216fe1b51850b4acf21b179c45070ac7b03a9",
+            chainparams, StringComparison.Ordinal);
 
         // --- Mainnet identity ---
         Assert.Contains("nDefaultPort = 29999;", chainparams, StringComparison.Ordinal);
@@ -154,18 +159,48 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         Assert.Contains("moondash_cli_SOURCES = bitcoin-cli.cpp", makefile, StringComparison.Ordinal);
         Assert.Contains("moondash_tx_SOURCES = bitcoin-tx.cpp", makefile, StringComparison.Ordinal);
 
+        // Prefix-based (not suffix-enumerated): an arbitrary automake suffix like _LIBTOOLFLAGS is
+        // renamed too, so the rename is COMPLETE for the renamed program.
+        Assert.Contains("moondashd_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)", makefile, StringComparison.Ordinal);
+
         // Old program identifiers are gone (line-leading, so "moondashd_SOURCES" is not a false hit).
         Assert.DoesNotContain("\ndashd_SOURCES", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("\ndash_cli_SOURCES", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("bin_PROGRAMS += dashd\n", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("bin_PROGRAMS += dash-cli\n", makefile, StringComparison.Ordinal);
 
+        // CONSISTENCY: no stray old-prefix automake variable survives for any renamed program.
+        Assert.False(HasLineLeadingPrefix(makefile, "dashd_"), $"stray dashd_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "dash_cli_"), $"stray dash_cli_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "dash_tx_"), $"stray dash_tx_* variable remains:\n{makefile}");
+
         // Source filenames (.cpp/.rc) are intentionally left unchanged.
         Assert.Contains("dashd-res.rc", makefile, StringComparison.Ordinal);
         Assert.Contains("dash-cli-res.rc", makefile, StringComparison.Ordinal);
 
-        // dash-node / dash-wallet are left alone (not part of the daemon/cli/tx triple).
+        // dash-node / dash-wallet are left alone (not part of the daemon/cli/tx triple): their
+        // bin_PROGRAMS entries AND their per-program variables keep the original prefix.
         Assert.Contains("bin_PROGRAMS += dash-node", makefile, StringComparison.Ordinal);
+        Assert.Contains("bin_PROGRAMS += dash-wallet", makefile, StringComparison.Ordinal);
+        Assert.Contains("dash_node_SOURCES = $(bitcoin_daemon_sources) init/bitcoin-node.cpp", makefile, StringComparison.Ordinal);
+        Assert.Contains("dash_node_LDADD = $(LIBBITCOIN_NODE) $(bitcoin_bin_ldadd)", makefile, StringComparison.Ordinal);
+        Assert.Contains("dash_wallet_SOURCES = bitcoin-wallet.cpp", makefile, StringComparison.Ordinal);
+    }
+
+    /// <summary>True if any line begins (after CR/LF trimming) with <paramref name="prefix"/> - a
+    /// surviving line-leading automake variable with that program prefix.</summary>
+    private static bool HasLineLeadingPrefix(string makefile, string prefix)
+    {
+        foreach (string raw in makefile.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            if (line.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static int CountOccurrences(string haystack, string needle)

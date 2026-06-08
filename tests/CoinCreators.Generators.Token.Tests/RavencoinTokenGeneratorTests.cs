@@ -104,8 +104,61 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
         Assert.Contains("moontoken_cli_SOURCES = raven-cli.cpp", makefile, StringComparison.Ordinal);
         Assert.Contains("moontoken_tx_LDADD = $(LIBRAVEN_COMMON)", makefile, StringComparison.Ordinal);
 
+        // Prefix-based (not suffix-enumerated): an arbitrary automake suffix like _LIBTOOLFLAGS is
+        // renamed too, so the rename is COMPLETE for the renamed program.
+        Assert.Contains("moontokend_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)", makefile, StringComparison.Ordinal);
+
         Assert.DoesNotContain("bin_PROGRAMS += ravend", makefile, StringComparison.Ordinal);
         Assert.DoesNotContain("ravend_SOURCES", makefile, StringComparison.Ordinal);
+
+        // CONSISTENCY: no stray old-prefix automake variable survives for any renamed program.
+        Assert.False(HasLineLeadingPrefix(makefile, "ravend_"), $"stray ravend_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "raven_cli_"), $"stray raven_cli_* variable remains:\n{makefile}");
+        Assert.False(HasLineLeadingPrefix(makefile, "raven_tx_"), $"stray raven_tx_* variable remains:\n{makefile}");
+
+        // raven-wallet is left alone (not part of the daemon/cli/tx triple): its bin_PROGRAMS entry AND
+        // its per-program variables keep the original prefix.
+        Assert.Contains("bin_PROGRAMS += raven-wallet", makefile, StringComparison.Ordinal);
+        Assert.Contains("raven_wallet_SOURCES = raven-wallet.cpp", makefile, StringComparison.Ordinal);
+        Assert.Contains("raven_wallet_LDADD = $(LIBRAVEN_WALLET)", makefile, StringComparison.Ordinal);
+    }
+
+    /// <summary>True if any line begins (after CR/LF trimming) with the given program prefix.</summary>
+    private static bool HasLineLeadingPrefix(string makefile, string prefix)
+    {
+        foreach (string raw in makefile.Split('\n'))
+        {
+            if (raw.TrimEnd('\r').StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [Fact]
+    public void rewrites_the_genesis_output_pubkey_to_the_recipe_value()
+    {
+        // The shipped moontoken recipe happens to reuse Ravencoin's base pubkey, which would make a
+        // "pubkey changed" assertion vacuous. Override the identity with a DISTINCT pubkey so the
+        // rewrite (base hex -> recipe hex, inside ParseHex(...) << OP_CHECKSIG) is observable.
+        BuildBaseTree();
+        const string DistinctPubKey =
+            "04a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f901";
+        CoinSpec spec = LoadRecipe();
+        spec = spec with { Identity = spec.Identity with { GenesisPubKeyHex = DistinctPubKey } };
+
+        GenerationResult result = Run(spec);
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Base genesis output pubkey is gone; the recipe value is now the ParseHex argument.
+        Assert.DoesNotContain(
+            "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f",
+            chainparams, StringComparison.Ordinal);
+        Assert.Contains($"ParseHex(\"{DistinctPubKey}\") << OP_CHECKSIG", chainparams, StringComparison.Ordinal);
     }
 
     [Fact]

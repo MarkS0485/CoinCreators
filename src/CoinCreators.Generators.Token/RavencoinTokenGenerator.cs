@@ -233,12 +233,12 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
     /// (e.g. <c>ravend.cpp</c>) are left untouched so no files need moving on disk.
     /// </summary>
     /// <remarks>
-    /// SECONDARY to genesis + identity. Autotools target-variable mangling is subtle (a <c>-</c> in a
-    /// program name becomes <c>_</c> in its variable prefix, and the same token also appears in
-    /// comments and the <c>raven-cli-res.rc</c> Windows resource line). The rename below is exact and
-    /// fail-loud, but is best-effort: TODO — verify the renamed targets link cleanly when Ravencoin
-    /// is compiled on the box. If a target fails to build, the safe fallback is to leave the binary
-    /// names as <c>raven*</c> (the daemon is otherwise fully branded by chainparams).
+    /// Renames BOTH the <c>bin_PROGRAMS</c> entries AND every line-leading per-program automake
+    /// variable for the daemon/cli/tx triple (prefix-based, any suffix) via
+    /// <see cref="MakefileProgramRenamer"/>, so the build emits a coin-named daemon (not <c>ravend</c>)
+    /// rather than only renaming the <c>bin_PROGRAMS</c> entry while the per-program variables keep the
+    /// old prefix. Ravencoin's <c>raven-wallet</c>/<c>raven-util</c>/<c>raven-gui</c> are left alone:
+    /// their variable prefixes differ and the prefix match is anchored to the exact program prefix.
     /// </remarks>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot, List<GeneratedFile> files)
     {
@@ -250,46 +250,9 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         }
 
         string m = File.ReadAllText(path);
-
-        // bin_PROGRAMS entries -> branded program names.
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += ravend", $"bin_PROGRAMS += {b.BinaryName}d");
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += raven-cli", $"bin_PROGRAMS += {b.BinaryName}-cli");
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += raven-tx", $"bin_PROGRAMS += {b.BinaryName}-tx");
-
-        // Automake target-variable prefixes. The cli/tx prefixes mangle '-' to '_'.
-        m = RenameTargetVariables(m, "ravend", $"{b.BinaryName}d");
-        m = RenameTargetVariables(m, "raven_cli", $"{ToVarPrefix(b.BinaryName)}_cli");
-        m = RenameTargetVariables(m, "raven_tx", $"{ToVarPrefix(b.BinaryName)}_tx");
-
+        m = MakefileProgramRenamer.Rename(m, "raven", b.BinaryName);
         File.WriteAllText(path, m);
-        files.Add(new GeneratedFile(MakefileRel, "binary names branded (autotools; verify on compile)"));
-    }
-
-    /// <summary>
-    /// Renames every <c>&lt;prefix&gt;_SOURCES</c>/<c>_CPPFLAGS</c>/<c>_CXXFLAGS</c>/<c>_LDFLAGS</c>/
-    /// <c>_LDADD</c> automake assignment for one program target. Only the variable name (left of the
-    /// token's trailing <c>_</c>) is changed; source/flag values on the right are preserved.
-    /// </summary>
-    private static string RenameTargetVariables(string m, string origPrefix, string newPrefix)
-    {
-        foreach (string suffix in new[] { "_SOURCES", "_CPPFLAGS", "_CXXFLAGS", "_LDFLAGS", "_LDADD" })
-        {
-            m = m.Replace(origPrefix + suffix, newPrefix + suffix, StringComparison.Ordinal);
-        }
-
-        return m;
-    }
-
-    /// <summary>The automake variable-name form of a binary name (non-alphanumerics become <c>_</c>).</summary>
-    private static string ToVarPrefix(string binaryName)
-    {
-        var sb = new StringBuilder(binaryName.Length);
-        foreach (char ch in binaryName)
-        {
-            sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
-        }
-
-        return sb.ToString();
+        files.Add(new GeneratedFile(MakefileRel, "daemon/cli/tx program names + per-program automake variables branded (autotools)"));
     }
 
     private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)

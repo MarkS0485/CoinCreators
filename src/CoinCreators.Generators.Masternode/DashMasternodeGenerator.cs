@@ -198,67 +198,19 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
     /// are intentionally left alone: they are not part of the daemon/cli/tx triple and still build.
     /// </summary>
     /// <remarks>
-    /// TODO(box): verify the renamed <c>Makefile.am</c> compiles end-to-end. This rewrites the
-    /// daemon/cli/tx program identifiers only; if a downstream <c>Makefile.am</c>/test references the
-    /// old program name it needs the same rename. The daemon already self-identifies as a coin
-    /// (e.g. mooncoind), so identity + genesis are the primary deliverable and this is secondary.
+    /// Renames BOTH the <c>bin_PROGRAMS</c> entries AND every line-leading per-program automake
+    /// variable for the daemon/cli/tx triple (prefix-based, any suffix) via
+    /// <see cref="MakefileProgramRenamer"/>, so the build emits a coin-named daemon (not <c>dashd</c>).
+    /// Dash's other programs (<c>dash-node</c>/<c>dash-wallet</c>/<c>dash-util</c>) are intentionally
+    /// left alone: they are not part of the triple and their variable prefixes differ.
     /// </remarks>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot)
     {
         ResolvedBranding b = spec.ResolveBranding();
-        string daemon = b.BinaryName + "d";          // e.g. moondashd
-        string cli = b.BinaryName + "-cli";          // e.g. moondash-cli
-        string tx = b.BinaryName + "-tx";            // e.g. moondash-tx
-        string cliVar = cli.Replace('-', '_');       // moondash_cli
-        string txVar = tx.Replace('-', '_');         // moondash_tx
-
         string path = Path.Combine(outRoot, MakefileAmRel.Replace('/', Path.DirectorySeparatorChar));
         string m = File.ReadAllText(path);
-
-        // 1. bin_PROGRAMS entries (each on its own line, 2-space indented, guarded by if(BUILD_*)).
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dashd", $"bin_PROGRAMS += {daemon}");
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dash-cli", $"bin_PROGRAMS += {cli}");
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += dash-tx", $"bin_PROGRAMS += {tx}");
-
-        // 2. Per-program variable prefixes (leave the .cpp/.rc source *values* alone).
-        m = RenameProgramVars(m, "dashd", daemon.Replace('-', '_'));
-        m = RenameProgramVars(m, "dash_cli", cliVar);
-        m = RenameProgramVars(m, "dash_tx", txVar);
-
+        m = MakefileProgramRenamer.Rename(m, "dash", b.BinaryName);
         File.WriteAllText(path, m);
-    }
-
-    /// <summary>
-    /// Renames every <c>&lt;oldPrefix&gt;_VAR</c> assignment/append (SOURCES, CPPFLAGS, CXXFLAGS,
-    /// LDFLAGS, LDADD) to <c>&lt;newPrefix&gt;_VAR</c>. Each is a distinct line, so each must match;
-    /// missing ones fail loud.
-    /// </summary>
-    private static string RenameProgramVars(string m, string oldPrefix, string newPrefix)
-    {
-        // The set of per-program variable suffixes Dash defines (each appears as a line-leading
-        // assignment). SOURCES and LDADD appear twice (a '=' and a '+=' line), so rename all.
-        foreach (string suffix in new[] { "_SOURCES", "_CPPFLAGS", "_CXXFLAGS", "_LDFLAGS", "_LDADD" })
-        {
-            string oldId = oldPrefix + suffix;
-            string newId = newPrefix + suffix;
-            m = RenameAllLineLeading(m, oldId, newId);
-        }
-
-        return m;
-    }
-
-    /// <summary>Replaces every line-leading occurrence of <paramref name="oldId"/> (followed by a
-    /// space, '=', or '+') with <paramref name="newId"/>. At least one must exist.</summary>
-    private static string RenameAllLineLeading(string m, string oldId, string newId)
-    {
-        string pattern = $@"(?m)^{System.Text.RegularExpressions.Regex.Escape(oldId)}(?=\s*\+?=)";
-        var rx = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
-        if (!rx.IsMatch(m))
-        {
-            throw new PatchAnchorException($"expected at least one line-leading occurrence of [{oldId}] in Makefile.am");
-        }
-
-        return rx.Replace(m, newId);
     }
 
     private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)

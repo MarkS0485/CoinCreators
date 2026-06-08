@@ -31,8 +31,14 @@ dashd_SOURCES = $(bitcoin_daemon_sources) init/bitcoind.cpp
 dashd_CPPFLAGS = $(bitcoin_bin_cppflags)
 dashd_CXXFLAGS = $(bitcoin_bin_cxxflags)
 dashd_LDFLAGS = $(bitcoin_bin_ldflags)
+dashd_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)
 dashd_LDADD = $(LIBBITCOIN_NODE) $(bitcoin_bin_ldadd)
 dashd_LDADD += $(BOOST_LIBS)
+
+# dash-node binary (NOT part of the daemon/cli/tx triple — must be left untouched) #
+dash_node_SOURCES = $(bitcoin_daemon_sources) init/bitcoin-node.cpp
+dash_node_CPPFLAGS = $(bitcoin_bin_cppflags)
+dash_node_LDADD = $(LIBBITCOIN_NODE) $(bitcoin_bin_ldadd)
 
 # dash-cli binary #
 dash_cli_SOURCES = bitcoin-cli.cpp
@@ -53,3 +59,7 @@ dash_tx_SOURCES += dash-tx-res.rc
 dash_tx_LDADD = \
   $(LIBBITCOIN_COMMON)
 dash_tx_LDADD += $(BACKTRACE_LIBS) $(GMP_LIBS)
+
+# dash-wallet binary (NOT part of the daemon/cli/tx triple — must be left untouched) #
+dash_wallet_SOURCES = bitcoin-wallet.cpp
+dash_wallet_LDADD = $(LIBBITCOIN_WALLET)

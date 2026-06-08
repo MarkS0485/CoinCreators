@@ -15,6 +15,10 @@ if BUILD_RAVEN_TX
   bin_PROGRAMS += raven-tx
 endif
 
+if ENABLE_WALLET
+  bin_PROGRAMS += raven-wallet
+endif
+
 # server: shared between ravend and raven-qt
 
 # ravend binary #
@@ -22,7 +26,12 @@ ravend_SOURCES = ravend.cpp
 ravend_CPPFLAGS = $(AM_CPPFLAGS) $(RAVEN_INCLUDES)
 ravend_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 ravend_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+ravend_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)
 ravend_LDADD = $(LIBRAVEN_SERVER)
+
+# raven-wallet binary (NOT part of the daemon/cli/tx triple — must be left untouched) #
+raven_wallet_SOURCES = raven-wallet.cpp
+raven_wallet_LDADD = $(LIBRAVEN_WALLET)
 
 # raven-cli binary #
 raven_cli_SOURCES = raven-cli.cpp

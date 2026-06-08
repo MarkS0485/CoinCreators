@@ -12,11 +12,16 @@ if BUILD_BITCOIN_UTILS
   bin_PROGRAMS += pivx-cli pivx-tx
 endif
 
+if ENABLE_WALLET
+  bin_PROGRAMS += pivx-wallet
+endif
+
 # pivxd binary #
 pivxd_SOURCES = pivxd.cpp
 pivxd_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
 pivxd_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 pivxd_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+pivxd_LIBTOOLFLAGS = $(AM_LIBTOOLFLAGS)
 
 if TARGET_WINDOWS
 pivxd_SOURCES += pivxd-res.rc
@@ -25,6 +30,10 @@ pivxd_LDADD = \
   $(LIBBITCOIN_SERVER)
 
 pivxd_LDADD += $(BOOST_LIBS) $(BDB_LIBS)
+
+# pivx-wallet binary (NOT part of the daemon/cli/tx triple — must be left untouched) #
+pivx_wallet_SOURCES = pivx-wallet.cpp
+pivx_wallet_LDADD = $(LIBBITCOIN_WALLET)
 
 # pivx-cli binary #
 pivx_cli_SOURCES = pivx-cli.cpp

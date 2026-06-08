@@ -187,66 +187,19 @@ public sealed class PivxPosGenerator : ICoinGenerator
     /// the existing source files still drive the renamed program.
     /// </summary>
     /// <remarks>
-    /// TODO(box): verify the renamed <c>Makefile.am</c> compiles end-to-end. This rewrites
-    /// program/variable identifiers only; if a downstream <c>Makefile.am</c>/test references the old
-    /// program name it will need the same rename. The daemon already self-identifies as a coin
-    /// (pivxd), so identity + genesis are the primary deliverable and this is secondary.
+    /// Renames BOTH the <c>bin_PROGRAMS</c> entries AND every line-leading per-program automake
+    /// variable for the daemon/cli/tx triple (prefix-based, any suffix) via
+    /// <see cref="MakefileProgramRenamer"/>, so the build emits a coin-named daemon (not <c>pivxd</c>).
+    /// PIVX lists <c>pivx-cli</c> and <c>pivx-tx</c> on one <c>bin_PROGRAMS +=</c> line; the renamer
+    /// handles multiple programs per line. PIVX's <c>pivx-wallet</c>/<c>pivx-util</c> are left alone.
     /// </remarks>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot)
     {
         ResolvedBranding b = spec.ResolveBranding();
-        string daemon = b.BinaryName + "d";          // e.g. mooncoind
-        string cli = b.BinaryName + "-cli";          // e.g. mooncoin-cli
-        string tx = b.BinaryName + "-tx";            // e.g. mooncoin-tx
-        string cliVar = cli.Replace('-', '_');       // mooncoin_cli
-        string txVar = tx.Replace('-', '_');         // mooncoin_tx
-
         string path = Path.Combine(outRoot, MakefileAmRel.Replace('/', Path.DirectorySeparatorChar));
         string m = File.ReadAllText(path);
-
-        // 1. bin_PROGRAMS entries.
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += pivxd", $"bin_PROGRAMS += {daemon}");
-        m = PatchSetEngine.ReplaceGlobalOnce(m, "bin_PROGRAMS += pivx-cli pivx-tx", $"bin_PROGRAMS += {cli} {tx}");
-
-        // 2. Per-program variable prefixes (leave the .cpp/.rc source *values* alone).
-        m = RenameProgramVars(m, "pivxd", daemon.Replace('-', '_'));
-        m = RenameProgramVars(m, "pivx_cli", cliVar);
-        m = RenameProgramVars(m, "pivx_tx", txVar);
-
+        m = MakefileProgramRenamer.Rename(m, "pivx", b.BinaryName);
         File.WriteAllText(path, m);
-    }
-
-    /// <summary>
-    /// Renames every <c>&lt;oldPrefix&gt;_VAR</c> assignment/append (SOURCES, CPPFLAGS, CXXFLAGS,
-    /// LDFLAGS, LDADD) to <c>&lt;newPrefix&gt;_VAR</c>. Each is a distinct line, so each must match;
-    /// missing ones fail loud.
-    /// </summary>
-    private static string RenameProgramVars(string m, string oldPrefix, string newPrefix)
-    {
-        // The set of per-program variable suffixes PIVX defines (each appears as a line-leading
-        // assignment). SOURCES and LDADD appear twice (a '=' and a '+=' line), so rename all.
-        foreach (string suffix in new[] { "_SOURCES", "_CPPFLAGS", "_CXXFLAGS", "_LDFLAGS", "_LDADD" })
-        {
-            string oldId = oldPrefix + suffix;
-            string newId = newPrefix + suffix;
-            m = RenameAllLineLeading(m, oldId, newId);
-        }
-
-        return m;
-    }
-
-    /// <summary>Replaces every line-leading occurrence of <paramref name="oldId"/> (followed by a
-    /// space, '=', or '+') with <paramref name="newId"/>. At least one must exist.</summary>
-    private static string RenameAllLineLeading(string m, string oldId, string newId)
-    {
-        string pattern = $@"(?m)^{System.Text.RegularExpressions.Regex.Escape(oldId)}(?=\s*\+?=)";
-        var rx = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
-        if (!rx.IsMatch(m))
-        {
-            throw new PatchAnchorException($"expected at least one line-leading occurrence of [{oldId}] in Makefile.am");
-        }
-
-        return rx.Replace(m, newId);
     }
 
     private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)

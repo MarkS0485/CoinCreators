@@ -1,0 +1,287 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CoinCreators.Core;
+using CoinCreators.Genesis;
+using CoinCreators.Templates;
+
+namespace CoinCreators.Generators.Pow;
+
+/// <summary>
+/// Generates a Bitcoin (v29.1) SHA-256d clone: copies the base tree, mines a fresh genesis for
+/// each classic network (main / testnet3 / regtest), and rewrites the chain-identity values in
+/// <c>chainparams.cpp</c> and <c>chainparamsbase.cpp</c> so the daemon builds and accepts its own
+/// genesis. testnet4 and signet are left untouched (they still compile; just unused).
+/// </summary>
+public sealed class BitcoinPowGenerator : ICoinGenerator
+{
+    private const string ChainParamsRel = "src/kernel/chainparams.cpp";
+    private const string ChainParamsBaseRel = "src/chainparamsbase.cpp";
+
+    // Shared genesis-helper literals (the 2-arg CreateGenesisBlock; one global edit each).
+    private const string OrigPszTimestamp =
+        "\"The Times 03/Jan/2009 Chancellor on brink of second bailout for banks\"";
+    private const string OrigGenesisPubKey =
+        "\"04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f\"";
+
+    public CoinFamily Family => CoinFamily.Pow;
+
+    public BaseChain Base => BaseChain.Bitcoin;
+
+    public bool CanGenerate(CoinSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return spec.Base == BaseChain.Bitcoin
+            && string.Equals(spec.Algorithm, "sha256d", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public GenerationResult Generate(CoinSpec spec, GenerationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var files = new List<GeneratedFile>();
+
+        try
+        {
+            CopyTree(context.BaseTreePath, context.OutputPath);
+
+            // Mine a fresh genesis per network.
+            var genesis = new Dictionary<string, GenesisConstants>(StringComparer.OrdinalIgnoreCase);
+            foreach (string network in CoinSpec.NetworkOrder)
+            {
+                NetworkSpec net = spec.Networks[network];
+                var parameters = new GenesisParameters(
+                    TimestampMessage: spec.Identity.PszTimestamp,
+                    OutputPubKey: Convert.FromHexString(spec.Identity.GenesisPubKeyHex),
+                    RewardSatoshis: spec.GenesisRewardSatoshis,
+                    Time: net.NTime,
+                    Bits: net.ParseNBits(),
+                    Version: 1);
+                genesis[network] = GenesisMiner.Mine(parameters, context.Algorithm);
+            }
+
+            PatchChainParams(spec, genesis, context.OutputPath);
+            files.Add(new GeneratedFile(ChainParamsRel, "chain identity + genesis patched"));
+
+            PatchChainParamsBase(spec, context.OutputPath);
+            files.Add(new GeneratedFile(ChainParamsBaseRel, "RPC ports patched"));
+
+            WriteGenesisJson(genesis, spec, context.OutputPath);
+            files.Add(new GeneratedFile("genesis.json", "mined genesis constants"));
+
+            WriteCoinMd(spec, genesis, context.OutputPath);
+            files.Add(new GeneratedFile("COIN.md", "human-readable summary"));
+
+            return new GenerationResult(true, files, [], genesis);
+        }
+        catch (PatchAnchorException ex)
+        {
+            return new GenerationResult(
+                false, files, [Diagnostic.Error("patch", ex.Message)],
+                new Dictionary<string, GenesisConstants>());
+        }
+    }
+
+    private static void PatchChainParams(
+        CoinSpec spec, Dictionary<string, GenesisConstants> genesis, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ChainParamsRel.Replace('/', Path.DirectorySeparatorChar));
+        string c = File.ReadAllText(path);
+
+        // Two global edits to the shared genesis helper.
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
+        c = PatchSetEngine.ReplaceGlobalOnce(c, OrigGenesisPubKey, CppString(spec.Identity.GenesisPubKeyHex));
+
+        long reward = spec.GenesisRewardSatoshis;
+
+        c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], genesis["main"], reward,
+            origPowLimit: "00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            origMagic: [0xf9, 0xbe, 0xb4, 0xd9], origPort: 8333,
+            origGenesisCall: "genesis = CreateGenesisBlock(1231006505, 2083236893, 0x1d00ffff, 1, 50 * COIN);",
+            origHash: "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+            origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
+            origBech32: "bc", origFixedSeeds: "chainparams_seed_main");
+
+        c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], genesis["testnet"], reward,
+            origPowLimit: "00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            origMagic: [0x0b, 0x11, 0x09, 0x07], origPort: 18333,
+            origGenesisCall: "genesis = CreateGenesisBlock(1296688602, 414098458, 0x1d00ffff, 1, 50 * COIN);",
+            origHash: "000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943",
+            origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
+            origBech32: "tb", origFixedSeeds: "chainparams_seed_test");
+
+        c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], genesis["regtest"], reward,
+            origPowLimit: "7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            origMagic: [0xfa, 0xbf, 0xb5, 0xda], origPort: 18444,
+            origGenesisCall: "genesis = CreateGenesisBlock(1296688602, 2, 0x207fffff, 1, 50 * COIN);",
+            origHash: "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
+            origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
+            origBech32: "bcrt", origFixedSeeds: null);
+
+        File.WriteAllText(path, c);
+    }
+
+    private static string PatchNetwork(
+        string c, string region, NetworkSpec net, GenesisConstants g, long reward,
+        string origPowLimit, byte[] origMagic, int origPort,
+        string origGenesisCall, string origHash, string origMerkle,
+        string origBech32, string? origFixedSeeds)
+    {
+        // powLimit = target(nBits), uniformly.
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"consensus.powLimit = uint256{{\"{origPowLimit}\"}};",
+            $"consensus.powLimit = uint256{{\"{PowLimitFormatter.ToUint256Hex(net.ParseNBits())}\"}};");
+
+        // Magic bytes.
+        byte[] magic = net.ParseMagicBytes();
+        for (int i = 0; i < 4; i++)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"pchMessageStart[{i}] = 0x{origMagic[i]:x2};",
+                $"pchMessageStart[{i}] = 0x{magic[i]:x2};");
+        }
+
+        // P2P port.
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"nDefaultPort = {origPort};", $"nDefaultPort = {net.P2pPort};");
+
+        // Genesis call + asserts.
+        c = PatchSetEngine.ReplaceInRegion(c, region, origGenesisCall,
+            $"genesis = CreateGenesisBlock({net.NTime}, {g.Nonce}, {net.NBits}, 1, {reward.ToString(CultureInfo.InvariantCulture)});");
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"assert(consensus.hashGenesisBlock == uint256{{\"{origHash}\"}});",
+            $"assert(consensus.hashGenesisBlock == uint256{{\"{g.BlockHashHex}\"}});");
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"assert(genesis.hashMerkleRoot == uint256{{\"{origMerkle}\"}});",
+            $"assert(genesis.hashMerkleRoot == uint256{{\"{g.MerkleRootHex}\"}});");
+
+        // base58 prefixes (regex tolerates the alignment spacing on SECRET_KEY).
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[PUBKEY_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,{net.PubkeyAddressPrefix});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SCRIPT_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,{net.ScriptAddressPrefix});");
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\d+\);",
+            $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix});");
+
+        // bech32 HRP.
+        c = PatchSetEngine.ReplaceInRegion(c, region,
+            $"bech32_hrp = \"{origBech32}\";", $"bech32_hrp = \"{net.Bech32Hrp}\";");
+
+        // Drop compiled-in fixed seed nodes (Bitcoin IPs); regtest already clears them.
+        if (origFixedSeeds is not null)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"vFixedSeeds = std::vector<uint8_t>(std::begin({origFixedSeeds}), std::end({origFixedSeeds}));",
+                "vFixedSeeds.clear();");
+        }
+
+        return c;
+    }
+
+    private static void PatchChainParamsBase(CoinSpec spec, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ChainParamsBaseRel.Replace('/', Path.DirectorySeparatorChar));
+        string c = File.ReadAllText(path);
+
+        c = PatchSetEngine.ReplaceGlobalOnce(c, "(\"\", 8332)", $"(\"\", {spec.Networks["main"].RpcPort})");
+        c = PatchSetEngine.ReplaceGlobalOnce(c, "(\"testnet3\", 18332)", $"(\"testnet3\", {spec.Networks["testnet"].RpcPort})");
+        c = PatchSetEngine.ReplaceGlobalOnce(c, "(\"regtest\", 18443)", $"(\"regtest\", {spec.Networks["regtest"].RpcPort})");
+
+        File.WriteAllText(path, c);
+    }
+
+    private static void WriteGenesisJson(
+        Dictionary<string, GenesisConstants> genesis, CoinSpec spec, string outRoot)
+    {
+        var root = new JsonObject();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            GenesisConstants g = genesis[network];
+            root[network] = new JsonObject
+            {
+                ["hash"] = g.BlockHashHex,
+                ["merkle"] = g.MerkleRootHex,
+                ["nonce"] = g.Nonce,
+                ["bits"] = spec.Networks[network].NBits,
+            };
+        }
+
+        string json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(Path.Combine(outRoot, "genesis.json"), json + Environment.NewLine);
+    }
+
+    private static void WriteCoinMd(
+        CoinSpec spec, Dictionary<string, GenesisConstants> genesis, string outRoot)
+    {
+        var sb = new StringBuilder();
+        sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
+        sb.AppendLine();
+        sb.Append("Generated by CoinCreators from Bitcoin ").Append(spec.BaseVersion)
+            .Append(" — algorithm `").Append(spec.Algorithm).AppendLine("`.");
+        sb.AppendLine();
+        sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
+        sb.AppendLine();
+        foreach (string network in CoinSpec.NetworkOrder)
+        {
+            GenesisConstants g = genesis[network];
+            NetworkSpec net = spec.Networks[network];
+            sb.Append("## ").AppendLine(network);
+            sb.Append("- genesis hash: `").Append(g.BlockHashHex).AppendLine("`");
+            sb.Append("- merkle root: `").Append(g.MerkleRootHex).AppendLine("`");
+            sb.Append("- nonce: ").Append(g.Nonce.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.Append("- nBits: ").AppendLine(net.NBits);
+            sb.Append("- magic: ").Append(net.MagicBytes)
+                .Append(", p2p port: ").Append(net.P2pPort.ToString(CultureInfo.InvariantCulture))
+                .Append(", rpc port: ").Append(net.RpcPort.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            sb.AppendLine();
+        }
+
+        File.WriteAllText(Path.Combine(outRoot, "COIN.md"), sb.ToString());
+    }
+
+    private static void CopyTree(string source, string destination)
+    {
+        var src = new DirectoryInfo(source);
+        if (!src.Exists)
+        {
+            throw new DirectoryNotFoundException($"base tree not found: {source}");
+        }
+
+        Directory.CreateDirectory(destination);
+        foreach (FileInfo file in src.GetFiles())
+        {
+            file.CopyTo(Path.Combine(destination, file.Name), overwrite: true);
+        }
+
+        foreach (DirectoryInfo dir in src.GetDirectories())
+        {
+            if (string.Equals(dir.Name, ".git", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            CopyTree(dir.FullName, Path.Combine(destination, dir.Name));
+        }
+    }
+
+    private static string CppString(string value)
+    {
+        var sb = new StringBuilder("\"");
+        foreach (char ch in value)
+        {
+            if (ch is '\\' or '"')
+            {
+                sb.Append('\\');
+            }
+
+            sb.Append(ch);
+        }
+
+        return sb.Append('"').ToString();
+    }
+}

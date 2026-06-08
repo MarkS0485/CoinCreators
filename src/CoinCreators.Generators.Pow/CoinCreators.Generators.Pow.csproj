@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CoinCreators.Generators.Pow</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoinCreators.Core\CoinCreators.Core.csproj" />
+    <ProjectReference Include="..\CoinCreators.Templates\CoinCreators.Templates.csproj" />
+    <ProjectReference Include="..\CoinCreators.Genesis\CoinCreators.Genesis.csproj" />
+    <ProjectReference Include="..\CoinCreators.Algorithms\CoinCreators.Algorithms.csproj" />
+  </ItemGroup>
+
+</Project>

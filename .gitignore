@@ -1,0 +1,21 @@
+# .NET build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+.vs/
+
+# Generated coin output trees (the foundry's product; never committed)
+/out/
+/_generated/
+
+# CI clones the Bitcoin base here; never committed
+/base-bitcoin/
+
+# Local tool state
+*.binlog
+
+# OS
+Thumbs.db
+.DS_Store

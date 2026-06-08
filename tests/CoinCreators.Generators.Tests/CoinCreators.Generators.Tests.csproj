@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CoinCreators.Generators.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CoinCreators.Generators.Pow\CoinCreators.Generators.Pow.csproj" />
+    <ProjectReference Include="..\..\src\CoinCreators.Core\CoinCreators.Core.csproj" />
+    <ProjectReference Include="..\..\src\CoinCreators.Genesis\CoinCreators.Genesis.csproj" />
+    <ProjectReference Include="..\..\src\CoinCreators.Algorithms\CoinCreators.Algorithms.csproj" />
+  </ItemGroup>
+
+</Project>

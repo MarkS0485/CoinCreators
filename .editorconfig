@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,slnx,json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# C#-only suite: Error/Result is the established idiom; VB keyword clash is irrelevant here.
+dotnet_diagnostic.CA1716.severity = none
+
+# Generator/spec types legitimately use auto-properties / records without ctors.
+dotnet_diagnostic.CA1812.severity = none
+
+# Domain types legitimately use otherwise-reserved suffixes.
+dotnet_diagnostic.CA1711.severity = none
+
+# ConfigureAwait(false) is not required in this tool's hosting model; enforcing it
+# everywhere is churn, not protection. (Reliability analyzers are otherwise at maximum.)
+dotnet_diagnostic.CA2007.severity = none
+
+# Consensus serialization is byte-exact: low-level byte[] params/returns are the domain,
+# not an abstraction leak. Wrapping them in collections would obscure the wire format.
+dotnet_diagnostic.CA1819.severity = none
+
+[tests/**.cs]
+# Test naming uses snake_case sentences; underscores are intentional.
+dotnet_diagnostic.CA1707.severity = none
+
+# Test fixtures create short-lived disposables the test host tears down; CA2000 here is noise.
+dotnet_diagnostic.CA2000.severity = none

@@ -1,0 +1,12 @@
+{
+  "bases": {
+    "bitcoin": {
+      "repo": "https://github.com/bitcoin/bitcoin.git",
+      "tag": "v29.1",
+      "commit": "fd784f277427aea7b25a8cdcd328b18a9fa64c0d",
+      "buildSystem": "cmake",
+      "license": "MIT",
+      "note": "Cloned shallow at this tag by CI; not vendored, to keep the repo lean. The generator patches a copy of this tree."
+    }
+  }
+}

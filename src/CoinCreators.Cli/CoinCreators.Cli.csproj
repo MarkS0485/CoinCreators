@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CoinCreators.Cli</RootNamespace>
+    <AssemblyName>coincreators</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>coincreators</ToolCommandName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoinCreators.Core\CoinCreators.Core.csproj" />
+    <ProjectReference Include="..\CoinCreators.Generators.Pow\CoinCreators.Generators.Pow.csproj" />
+  </ItemGroup>
+
+</Project>

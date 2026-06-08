@@ -1,0 +1,122 @@
+using System.Globalization;
+
+namespace CoinCreators.Core;
+
+/// <summary>Validates a <see cref="CoinSpec"/> before generation, returning structured diagnostics.</summary>
+public static class RecipeValidator
+{
+    /// <summary>Returns all problems found; an empty list means the recipe is valid.</summary>
+    public static IReadOnlyList<Diagnostic> Validate(CoinSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var issues = new List<Diagnostic>();
+
+        if (string.IsNullOrWhiteSpace(spec.Identity.Name))
+        {
+            issues.Add(Diagnostic.Error("identity.name", "coin name is required"));
+        }
+
+        if (string.IsNullOrWhiteSpace(spec.Identity.PszTimestamp))
+        {
+            issues.Add(Diagnostic.Error("identity.pszTimestamp", "genesis coinbase message is required"));
+        }
+
+        ValidatePubKey(spec.Identity.GenesisPubKeyHex, issues);
+
+        if (spec.GenesisRewardSatoshis <= 0)
+        {
+            issues.Add(Diagnostic.Error("genesisRewardSatoshis", "reward must be positive"));
+        }
+
+        foreach (string required in CoinSpec.NetworkOrder)
+        {
+            if (!spec.Networks.ContainsKey(required))
+            {
+                issues.Add(Diagnostic.Error("networks", $"missing required network '{required}'"));
+            }
+        }
+
+        foreach ((string name, NetworkSpec net) in spec.Networks)
+        {
+            ValidateNetwork(name, net, issues);
+        }
+
+        return issues;
+    }
+
+    private static void ValidatePubKey(string hex, List<Diagnostic> issues)
+    {
+        if (hex.Length != 130 || !hex.StartsWith("04", StringComparison.OrdinalIgnoreCase) || !IsHex(hex))
+        {
+            issues.Add(Diagnostic.Error(
+                "identity.genesisPubKeyHex",
+                "must be a 130-hex-char uncompressed public key starting with '04'"));
+        }
+    }
+
+    private static void ValidateNetwork(string name, NetworkSpec net, List<Diagnostic> issues)
+    {
+        if (!TryParseHexUInt(net.NBits, out _))
+        {
+            issues.Add(Diagnostic.Error($"networks.{name}.nBits", $"'{net.NBits}' is not a valid 0x hex compact target"));
+        }
+
+        if (net.MagicBytes.Length != 8 || !IsHex(net.MagicBytes))
+        {
+            issues.Add(Diagnostic.Error($"networks.{name}.magicBytes", "must be exactly 8 hex characters (4 bytes)"));
+        }
+
+        ValidatePort($"networks.{name}.p2pPort", net.P2pPort, issues);
+        ValidatePort($"networks.{name}.rpcPort", net.RpcPort, issues);
+
+        ValidatePrefix($"networks.{name}.pubkeyAddressPrefix", net.PubkeyAddressPrefix, issues);
+        ValidatePrefix($"networks.{name}.scriptAddressPrefix", net.ScriptAddressPrefix, issues);
+        ValidatePrefix($"networks.{name}.secretKeyPrefix", net.SecretKeyPrefix, issues);
+
+        if (string.IsNullOrWhiteSpace(net.Bech32Hrp))
+        {
+            issues.Add(Diagnostic.Error($"networks.{name}.bech32Hrp", "bech32 HRP is required"));
+        }
+    }
+
+    private static void ValidatePort(string code, int port, List<Diagnostic> issues)
+    {
+        if (port is < 1 or > 65535)
+        {
+            issues.Add(Diagnostic.Error(code, $"port {port} is out of range (1..65535)"));
+        }
+    }
+
+    private static void ValidatePrefix(string code, int prefix, List<Diagnostic> issues)
+    {
+        if (prefix is < 0 or > 255)
+        {
+            issues.Add(Diagnostic.Error(code, $"address prefix {prefix} is out of range (0..255)"));
+        }
+    }
+
+    private static bool IsHex(string s)
+    {
+        foreach (char c in s)
+        {
+            if (!Uri.IsHexDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return s.Length > 0;
+    }
+
+    private static bool TryParseHexUInt(string value, out uint result)
+    {
+        result = 0;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        string trimmed = value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? value[2..] : value;
+        return uint.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out result);
+    }
+}

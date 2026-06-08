@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CoinCreators.Algorithms/CoinCreators.Algorithms.csproj" />
+    <Project Path="src/CoinCreators.Cli/CoinCreators.Cli.csproj" />
+    <Project Path="src/CoinCreators.Core/CoinCreators.Core.csproj" />
+    <Project Path="src/CoinCreators.Generators.Pow/CoinCreators.Generators.Pow.csproj" />
+    <Project Path="src/CoinCreators.Genesis/CoinCreators.Genesis.csproj" />
+    <Project Path="src/CoinCreators.Templates/CoinCreators.Templates.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CoinCreators.Core.Tests/CoinCreators.Core.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Generators.Tests/CoinCreators.Generators.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Genesis.Tests/CoinCreators.Genesis.Tests.csproj" />
+    <Project Path="tests/CoinCreators.Templates.Tests/CoinCreators.Templates.Tests.csproj" />
+  </Folder>
+</Solution>

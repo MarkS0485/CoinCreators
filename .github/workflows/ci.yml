@@ -55,21 +55,25 @@ jobs:
         run: |
           set -euo pipefail
           BIND="out/moon/build/bin"
+          # Binaries are branded (e.g. mooncoind/mooncoin-cli), so derive their names.
+          DAEMON="$(ls "$BIND"/*d 2>/dev/null | grep -v -- '-' | head -1)"
+          CLI="$(ls "$BIND"/*-cli 2>/dev/null | head -1)"
+          echo "daemon=$DAEMON  cli=$CLI"
           mkdir -p rt
-          "$BIND/bitcoind" -regtest -datadir="$PWD/rt" -daemon -fallbackfee=0.0001
+          "$DAEMON" -regtest -datadir="$PWD/rt" -daemon -fallbackfee=0.0001
           up=0
           for _ in $(seq 1 30); do
-            if "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getblockchaininfo >/dev/null 2>&1; then up=1; break; fi
+            if "$CLI" -regtest -datadir="$PWD/rt" getblockchaininfo >/dev/null 2>&1; then up=1; break; fi
             sleep 2
           done
           if [ "$up" != "1" ]; then
             echo "::error::daemon did not come up"; cat rt/regtest/debug.log 2>/dev/null || true; exit 1
           fi
-          GOT="$("$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getbestblockhash)"
+          GOT="$("$CLI" -regtest -datadir="$PWD/rt" getbestblockhash)"
           EXPECTED="$(jq -r '.regtest.hash' out/moon/genesis.json)"
           echo "regtest best block: $GOT"
           echo "expected genesis:   $EXPECTED"
-          "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" stop || true
+          "$CLI" -regtest -datadir="$PWD/rt" stop || true
           if [ "$GOT" != "$EXPECTED" ]; then
             echo "::error::regtest best block does not match the mined genesis"; exit 1
           fi
@@ -97,7 +101,8 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Install Bitcoin build deps (Homebrew)
-        run: brew install cmake pkgconf boost libevent
+        # v29.1's GUI uses Qt5 (qt@5), plus sqlite for the wallet and qrencode for QR codes.
+        run: brew install cmake pkgconf boost libevent qt@5 sqlite qrencode
 
       - name: Clone Bitcoin Core v29.1 (shallow, pinned tag)
         run: git clone --depth 1 --branch v29.1 https://github.com/bitcoin/bitcoin.git base-bitcoin
@@ -105,35 +110,43 @@ jobs:
       - name: Generate the coin from the recipe
         run: dotnet run -c Release --project src/CoinCreators.Cli -- new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
 
-      - name: Configure (CMake)
-        run: cmake -B out/moon/build -S out/moon -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
+      - name: Configure (CMake, GUI + wallet)
+        run: >
+          cmake -B out/moon/build -S out/moon
+          -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
+          -DENABLE_HARDENING=ON
+          -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)"
 
-      - name: Build bitcoind + bitcoin-cli
-        run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" --target bitcoind bitcoin-cli 2>&1 | tee build-macos.log
+      - name: Build daemon + cli + GUI + wallet
+        run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" --target bitcoind bitcoin-cli bitcoin-qt bitcoin-wallet 2>&1 | tee build-macos.log
 
       - name: Smoke test — daemon accepts its own regtest genesis
         run: |
           set -euo pipefail
           BIND="out/moon/build/bin"
+          DAEMON="$(ls "$BIND"/*d 2>/dev/null | grep -v -- '-' | head -1)"
+          CLI="$(ls "$BIND"/*-cli 2>/dev/null | head -1)"
+          echo "daemon=$DAEMON  cli=$CLI"
+          echo "GUI binary: $(ls "$BIND"/*-qt 2>/dev/null || echo MISSING)"
           mkdir -p rt
-          "$BIND/bitcoind" -regtest -datadir="$PWD/rt" -daemon -fallbackfee=0.0001
+          "$DAEMON" -regtest -datadir="$PWD/rt" -daemon -fallbackfee=0.0001
           up=0
           for _ in $(seq 1 30); do
-            if "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getblockchaininfo >/dev/null 2>&1; then up=1; break; fi
+            if "$CLI" -regtest -datadir="$PWD/rt" getblockchaininfo >/dev/null 2>&1; then up=1; break; fi
             sleep 2
           done
           if [ "$up" != "1" ]; then
             echo "::error::daemon did not come up"; cat rt/regtest/debug.log 2>/dev/null || true; exit 1
           fi
-          GOT="$("$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getbestblockhash)"
+          GOT="$("$CLI" -regtest -datadir="$PWD/rt" getbestblockhash)"
           EXPECTED="$(jq -r '.regtest.hash' out/moon/genesis.json)"
           echo "regtest best block: $GOT"
           echo "expected genesis:   $EXPECTED"
-          "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" stop || true
+          "$CLI" -regtest -datadir="$PWD/rt" stop || true
           if [ "$GOT" != "$EXPECTED" ]; then
             echo "::error::regtest best block does not match the mined genesis"; exit 1
           fi
-          echo "OK: the generated macOS daemon built and accepted its own mined genesis."
+          echo "OK: the generated macOS daemon (with GUI) built and accepted its own mined genesis."
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4

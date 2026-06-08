@@ -1,25 +1,33 @@
 set -euo pipefail
 export PATH="$HOME/.dotnet:$PATH"
 HOST=x86_64-w64-mingw32
+OUT="$HOME/out/moon"
+COLLECT="$HOME/Build/Windows"
 
-echo "===STAGE depends ($HOST) — long==="
-make -C "$HOME/base-bitcoin/depends" HOST=$HOST NO_QT=1 -j28
+# Regenerate from current source (so it matches the latest branding/genesis).
+echo "===STAGE generate==="
+rm -rf "$OUT"
+dotnet run -c Release --project "$HOME/CoinCreators/src/CoinCreators.Cli" -- \
+  new --recipe "$HOME/CoinCreators/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT"
+
+# Build the Windows dependencies INCLUDING Qt (no NO_QT this time). Long; cached after first run.
+echo "===STAGE depends WITH Qt ($HOST) — long==="
+make -C "$HOME/base-bitcoin/depends" HOST=$HOST -j28
 
 TOOLCHAIN="$HOME/base-bitcoin/depends/$HOST/toolchain.cmake"
 echo "toolchain: $TOOLCHAIN"
-ls -la "$TOOLCHAIN"
 
-echo "===STAGE cmake-configure-win==="
-rm -rf "$HOME/out/moon/build-win"
-cmake -B "$HOME/out/moon/build-win" -S "$HOME/out/moon" --toolchain "$TOOLCHAIN" \
-  -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
+echo "===STAGE configure (GUI + wallet)==="
+rm -rf "$OUT/build-win"
+cmake -B "$OUT/build-win" -S "$OUT" --toolchain "$TOOLCHAIN" \
+  -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF -DENABLE_HARDENING=ON
 
-echo "===STAGE cmake-build-win==="
-cmake --build "$HOME/out/moon/build-win" -j28 --target bitcoind bitcoin-cli
+echo "===STAGE build==="
+cmake --build "$OUT/build-win" -j28 --target bitcoind bitcoin-cli bitcoin-qt bitcoin-wallet
 
-echo "===RESULT==="
-EXE="$(find "$HOME/out/moon/build-win" -name 'bitcoind.exe' | head -1)"
-echo "exe: $EXE"
-file "$EXE"
-ls -la "$EXE"
-echo "===WINDOWS BUILD DONE==="
+echo "===COLLECT -> $COLLECT==="
+mkdir -p "$COLLECT"; rm -f "$COLLECT"/*
+find "$OUT/build-win/bin" -maxdepth 1 -type f -name '*.exe' -exec cp {} "$COLLECT"/ \;
+ls -la "$COLLECT"
+file "$COLLECT"/*.exe | sed 's/,.*//'
+echo "===WINDOWS GUI BUILD DONE==="

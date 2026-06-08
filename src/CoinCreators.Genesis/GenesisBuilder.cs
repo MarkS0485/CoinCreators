@@ -11,6 +11,22 @@ public static class GenesisBuilder
 {
     private const byte OpCheckSig = 0xAC;
 
+    /// <summary>
+    /// Bitcoin consensus limit on a coinbase scriptSig (BIP34 era and earlier): it must be
+    /// between 2 and 100 bytes inclusive (<c>MAX_COINBASE_SCRIPT_SIZE</c>). A genesis coinbase
+    /// that exceeds this would be rejected by the generated daemon, so we fail fast here.
+    /// </summary>
+    private const int MaxCoinbaseScriptSigSize = 100;
+
+    /// <summary>
+    /// Bitcoin consensus limit on any single script (<c>MAX_SCRIPT_SIZE</c>); the genesis output
+    /// scriptPubKey must stay within it.
+    /// </summary>
+    private const int MaxScriptSize = 10_000;
+
+    /// <summary>The block identifier / merkle root digests are always 32-byte SHA-256d outputs.</summary>
+    private const int HashSizeBytes = 32;
+
     /// <summary>Serializes the genesis coinbase transaction (legacy, no witness).</summary>
     public static byte[] BuildCoinbaseTransaction(GenesisParameters p)
     {
@@ -18,6 +34,26 @@ public static class GenesisBuilder
 
         byte[] scriptSig = BuildGenesisScriptSig(p.ScriptSigLeadValue, p.TimestampMessage);
         byte[] scriptPubKey = BuildGenesisScriptPubKey(p.OutputPubKey);
+
+        // Defend against an oversized coinbase: the daemon enforces these consensus limits and
+        // would reject (or assert on) a genesis block that breaks them. GenesisParameters already
+        // caps the pszTimestamp, but the encoded scriptSig also carries the two leading pushes,
+        // so we re-check the serialized sizes here as the authoritative guard.
+        if (scriptSig.Length > MaxCoinbaseScriptSigSize)
+        {
+            throw new ArgumentException(
+                $"genesis coinbase scriptSig is {scriptSig.Length} bytes; the consensus limit is " +
+                $"{MaxCoinbaseScriptSigSize} bytes.",
+                nameof(p));
+        }
+
+        if (scriptPubKey.Length > MaxScriptSize)
+        {
+            throw new ArgumentException(
+                $"genesis output scriptPubKey is {scriptPubKey.Length} bytes; the consensus limit is " +
+                $"{MaxScriptSize} bytes.",
+                nameof(p));
+        }
 
         using var ms = new MemoryStream();
         BitcoinWriter.WriteInt32LE(ms, 1);                 // tx nVersion
@@ -69,9 +105,20 @@ public static class GenesisBuilder
         return new GenesisConstants(ToDisplayHex(blockHash), ToDisplayHex(merkle), nonce, p.Time, p.Bits, p.Version);
     }
 
-    /// <summary>Reverses internal byte order and renders lowercase hex (Bitcoin display order).</summary>
+    /// <summary>
+    /// Reverses internal byte order and renders lowercase hex (Bitcoin display order). Used only
+    /// for 32-byte SHA-256d digests (block hash / merkle root); a wrong length here would be a
+    /// caller bug producing a malformed <c>uint256</c> string, so it is rejected outright.
+    /// </summary>
     public static string ToDisplayHex(ReadOnlySpan<byte> internalBytes)
     {
+        if (internalBytes.Length != HashSizeBytes)
+        {
+            throw new ArgumentException(
+                $"display hash must be {HashSizeBytes} bytes (a SHA-256d digest); got {internalBytes.Length}.",
+                nameof(internalBytes));
+        }
+
         Span<byte> rev = stackalloc byte[internalBytes.Length];
         for (int i = 0; i < internalBytes.Length; i++)
         {

@@ -33,6 +33,16 @@ public static class GenesisMiner
         byte[] merkle = GenesisBuilder.ComputeMerkleRoot(p);
         BigInteger target = CompactToTarget(p.Bits);
 
+        // A zero (or negative) target is unsatisfiable: no 256-bit hash is <= 0, so mining would
+        // spin the entire 32-bit nonce space and throw. Fail fast with a clear cause instead.
+        if (target <= BigInteger.Zero)
+        {
+            throw new ArgumentException(
+                $"the target expanded from nBits=0x{p.Bits:x8} is {target}; a non-positive target is " +
+                "unsatisfiable. Raise nBits (powLimit).",
+                nameof(p));
+        }
+
         for (ulong i = startNonce; i <= uint.MaxValue; i++)
         {
             ct.ThrowIfCancellationRequested();
@@ -60,11 +70,40 @@ public static class GenesisMiner
             "exhausted the 32-bit nonce space without meeting the target; raise the powLimit (nBits) or adjust nTime.");
     }
 
+    /// <summary>
+    /// The largest compact-target exponent that still fits a 256-bit value. The exponent is the
+    /// byte length of the target, so a 32-byte (256-bit) target has exponent 0x20; anything above
+    /// 34 overflows uint256 in Bitcoin and is treated as malformed.
+    /// </summary>
+    private const int MaxCompactExponent = 34;
+
     /// <summary>Expands a compact <c>nBits</c> value into the full 256-bit target.</summary>
+    /// <remarks>
+    /// Guards a zero mantissa (which yields a zero, unsatisfiable target) and an out-of-range
+    /// exponent (which would shift the mantissa into an absurdly large, non-256-bit integer).
+    /// </remarks>
     public static BigInteger CompactToTarget(uint bits)
     {
         int exponent = (int)(bits >> 24);
         uint mantissa = bits & 0x007FFFFF;
+
+        if (mantissa == 0)
+        {
+            throw new ArgumentException(
+                $"nBits=0x{bits:x8} has a zero mantissa, which expands to a zero (unsatisfiable) target.",
+                nameof(bits));
+        }
+
+        if (exponent > MaxCompactExponent)
+        {
+            throw new ArgumentException(
+                $"nBits=0x{bits:x8} has exponent {exponent}, which overflows a 256-bit target " +
+                $"(max {MaxCompactExponent}).",
+                nameof(bits));
+        }
+
+        // exponent and (3 - exponent) / (exponent - 3) are now both in a small, safe range, so the
+        // shift counts cannot be negative or absurd.
         BigInteger m = new(mantissa);
         return exponent <= 3
             ? m >> (8 * (3 - exponent))

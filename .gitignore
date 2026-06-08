@@ -13,6 +13,9 @@ obj/
 # CI clones the Bitcoin base here; never committed
 /base-bitcoin/
 
+# Downloaded platform binaries (huge; never committed)
+/Build/
+
 # Local tool state
 *.binlog
 

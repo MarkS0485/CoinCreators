@@ -11,12 +11,14 @@ internal static class BitcoinWriter
     // (& 0xFF) before the cast — truncating a wider value straight to byte would throw.
     public static void WriteUInt16LE(Stream s, ushort v)
     {
+        ArgumentNullException.ThrowIfNull(s);
         s.WriteByte((byte)(v & 0xFF));
         s.WriteByte((byte)((v >> 8) & 0xFF));
     }
 
     public static void WriteUInt32LE(Stream s, uint v)
     {
+        ArgumentNullException.ThrowIfNull(s);
         for (int i = 0; i < 4; i++)
         {
             s.WriteByte((byte)((v >> (8 * i)) & 0xFFu));
@@ -27,6 +29,7 @@ internal static class BitcoinWriter
 
     public static void WriteUInt64LE(Stream s, ulong v)
     {
+        ArgumentNullException.ThrowIfNull(s);
         for (int i = 0; i < 8; i++)
         {
             s.WriteByte((byte)((v >> (8 * i)) & 0xFFul));
@@ -38,6 +41,11 @@ internal static class BitcoinWriter
     /// <summary>CompactSize varint (Bitcoin's variable-length integer).</summary>
     public static void WriteVarInt(Stream s, ulong n)
     {
+        ArgumentNullException.ThrowIfNull(s);
+
+        // Each branch's range check (n < 0xFD, <= 0xFFFF, <= 0xFFFFFFFF) is what makes the
+        // narrowing cast below safe under CheckForOverflowUnderflow: the value provably fits the
+        // smaller type before it is cast, so no checked-cast overflow can fire.
         if (n < 0xFD)
         {
             s.WriteByte((byte)n);
@@ -62,6 +70,8 @@ internal static class BitcoinWriter
     /// <summary>Length-prefixed (CompactSize) byte vector, as used for scripts.</summary>
     public static void WriteVarBytes(Stream s, ReadOnlySpan<byte> b)
     {
+        ArgumentNullException.ThrowIfNull(s);
+        // b.Length is a non-negative span length, so the cast to ulong is always well-defined.
         WriteVarInt(s, (ulong)b.Length);
         s.Write(b);
     }
@@ -72,6 +82,11 @@ internal static class BitcoinWriter
     /// </summary>
     public static void PushData(Stream s, ReadOnlySpan<byte> data)
     {
+        ArgumentNullException.ThrowIfNull(s);
+
+        // data.Length is a non-negative span length; each branch's bound (< 0x4C, <= 0xFF,
+        // <= 0xFFFF) guarantees the value fits the narrower type the cast targets, so the
+        // checked casts below cannot overflow.
         int len = data.Length;
         const int OP_PUSHDATA1 = 0x4C;
         const int OP_PUSHDATA2 = 0x4D;

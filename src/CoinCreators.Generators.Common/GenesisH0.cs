@@ -38,10 +38,17 @@ public static partial class GenesisH0
     /// <c>&lt;cstdio&gt;</c> is ensured for <c>fprintf</c>. Returns the patched text.
     /// </summary>
     /// <param name="chainParams">The full chainparams.cpp source.</param>
+    /// <param name="loopPreamble">
+    /// Optional C++ statement(s) injected at the very start of each mining loop block, before the
+    /// nonce search. Used for bases whose <c>GetHash()</c> depends on a global that the constructor
+    /// hasn't set yet at the injection point — e.g. Ravencoin's <c>nKAWPOWActivationTime</c>, which
+    /// must be pushed high so the genesis is mined with X16R (matching how it is validated at runtime).
+    /// </param>
     /// <returns>Patched source and the count of mining loops injected (one per network).</returns>
-    public static (string Text, int Networks) InjectMiningLoops(string chainParams)
+    public static (string Text, int Networks) InjectMiningLoops(string chainParams, string loopPreamble = "")
     {
         ArgumentNullException.ThrowIfNull(chainParams);
+        ArgumentNullException.ThrowIfNull(loopPreamble);
 
         int injected = GenesisHashAssert().Count(chainParams);
         if (injected == 0)
@@ -50,7 +57,9 @@ public static partial class GenesisH0
                 "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
         }
 
-        string text = GenesisHashAssert().Replace(chainParams, _ => MiningLoop);
+        // Insert the preamble right after the loop block's opening "{ ".
+        string loop = loopPreamble.Length == 0 ? MiningLoop : MiningLoop.Insert(2, loopPreamble + " ");
+        string text = GenesisHashAssert().Replace(chainParams, _ => loop);
         text = MerkleAssert().Replace(text, _ => "/* merkle assert removed for mining */");
 
         if (!text.Contains("#include <cstdio>", StringComparison.Ordinal))

@@ -123,7 +123,12 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         //    each assert first — region-scoped and fail-loud — then inject the mining loops.
         c = NormaliseGenesisAsserts(c);
         c = EnsureCstdioInclude(c);
-        (c, _) = GenesisH0.InjectMiningLoops(c);
+        // Ravencoin's GetHash() returns KAWPOW unless nTime < nKAWPOWActivationTime, but that global
+        // is set later in the chainparams constructor than our injected loop runs — at mine time it is
+        // still 0, so the genesis would be mined with KAWPOW then validated with X16R (mismatch, the
+        // daemon rejects its own genesis). Force it high before the loop so the genesis is mined — and
+        // accepted at runtime — with X16R consistently.
+        (c, _) = GenesisH0.InjectMiningLoops(c, loopPreamble: "nKAWPOWActivationTime = 0xFFFFFFFFu;");
 
         File.WriteAllText(path, c);
     }

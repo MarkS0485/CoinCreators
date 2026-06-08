@@ -66,12 +66,24 @@ internal static class Program
         }
 
         Console.WriteLine($"Generated {spec.Identity.Name} ({spec.Identity.Ticker}) into {outPath}");
-        foreach (string network in CoinSpec.NetworkOrder)
+        if (result.Genesis.Count == 0)
         {
-            Console.WriteLine($"  {network,-8} genesis {result.Genesis[network].BlockHashHex} (nonce {result.Genesis[network].Nonce})");
+            // Exotic-algorithm bases (X11/Quark/X16R) mine their genesis at build time via the
+            // daemon (compile-and-mine / GenesisH0); the constants aren't known here.
+            Console.WriteLine("  genesis: mined by the daemon at build time (compile-and-mine).");
+        }
+        else
+        {
+            foreach (string network in CoinSpec.NetworkOrder)
+            {
+                if (result.Genesis.TryGetValue(network, out var g))
+                {
+                    Console.WriteLine($"  {network,-8} genesis {g.BlockHashHex} (nonce {g.Nonce})");
+                }
+            }
         }
 
-        Console.WriteLine($"  {result.Files.Count} files written; build with cmake (see docs/CI.md).");
+        Console.WriteLine($"  {result.Files.Count} files written.");
         return 0;
     }
 

@@ -53,6 +53,8 @@ while true; do
     warns="$(grep -c -iE ': warning:' "$bl" || true)"
     mkdir -p "$COLLECT"; rm -f "$COLLECT"/*
     find "$OUT/build/bin" -maxdepth 1 -type f -exec cp {} "$COLLECT"/ \;
+    # Strip debug symbols — release-sized artifacts (a debug bitcoind/qt is ~10-20x larger).
+    strip "$COLLECT"/* 2>/dev/null || true
     echo "## RESULT: BUILD_OK  ${dt}s  warnings=$warns" >> "$LOG"
     echo "## Build/Linux:" >> "$LOG"
     ls -la "$COLLECT" | awk 'NR>1{print "##   "$5"  "$9}' >> "$LOG"

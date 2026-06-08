@@ -1,0 +1,66 @@
+using System.Text.RegularExpressions;
+
+namespace CoinCreators.Generators.Common;
+
+/// <summary>
+/// The compile-and-mine genesis technique (GenesisH0) for bases whose <c>GetHash()</c> is an
+/// exotic PoW algorithm (X11/Quark/X16R) rather than SHA-256d, so a managed C# miner can't match
+/// the daemon. Instead of mining in C#, we let the <i>daemon mine its own genesis</i>: every
+/// <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c> in <c>chainparams.cpp</c> is
+/// replaced with a loop that increments the nonce until the block's own <c>GetHash()</c> meets the
+/// target, prints the result, and re-sets the hash. Proven on Dash v23.1.3 (X11): the patched
+/// daemon mines a fresh genesis and accepts it (regtest best == mined, "Done loading", no abort).
+/// </summary>
+/// <remarks>
+/// Targets the older Bitcoin-derived form <c>uint256S("0x...")</c> used by Dash/PIVX/Ravencoin.
+/// (Bitcoin Core v29's SHA-256d path uses the managed <c>GenesisMiner</c> instead.)
+/// </remarks>
+public static partial class GenesisH0
+{
+    /// <summary>The C++ mining loop that replaces a genesis-hash assert. References only
+    /// <c>genesis</c>/<c>consensus</c>, which exist in every Bitcoin-family chainparams scope.</summary>
+    private const string MiningLoop =
+        "{ arith_uint256 bnT; bool fN, fO; bnT.SetCompact(genesis.nBits, &fN, &fO); "
+        + "while (UintToArith256(genesis.GetHash()) > bnT) { ++genesis.nNonce; } "
+        + "fprintf(stderr, \"GENESISMINE nbits=%08x nonce=%u time=%u hash=%s merkle=%s\\n\", "
+        + "genesis.nBits, genesis.nNonce, genesis.nTime, genesis.GetHash().ToString().c_str(), "
+        + "genesis.hashMerkleRoot.ToString().c_str()); consensus.hashGenesisBlock = genesis.GetHash(); }";
+
+    [GeneratedRegex(@"assert\(consensus\.hashGenesisBlock == uint256S\(""0x[0-9a-fA-F]+""\)\);")]
+    private static partial Regex GenesisHashAssert();
+
+    [GeneratedRegex(@"assert\(genesis\.hashMerkleRoot == uint256S\(""0x[0-9a-fA-F]+""\)\);")]
+    private static partial Regex MerkleAssert();
+
+    /// <summary>
+    /// Rewrites <c>chainparams.cpp</c> text so the daemon mines its own genesis for every network:
+    /// each hashGenesisBlock assert becomes the mining loop; each merkle assert is removed; and
+    /// <c>&lt;cstdio&gt;</c> is ensured for <c>fprintf</c>. Returns the patched text.
+    /// </summary>
+    /// <param name="chainParams">The full chainparams.cpp source.</param>
+    /// <returns>Patched source and the count of mining loops injected (one per network).</returns>
+    public static (string Text, int Networks) InjectMiningLoops(string chainParams)
+    {
+        ArgumentNullException.ThrowIfNull(chainParams);
+
+        int injected = GenesisHashAssert().Count(chainParams);
+        if (injected == 0)
+        {
+            throw new InvalidOperationException(
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+        }
+
+        string text = GenesisHashAssert().Replace(chainParams, _ => MiningLoop);
+        text = MerkleAssert().Replace(text, _ => "/* merkle assert removed for mining */");
+
+        if (!text.Contains("#include <cstdio>", StringComparison.Ordinal))
+        {
+            text = text.Replace(
+                "#include <chainparams.h>",
+                "#include <chainparams.h>\n#include <cstdio>",
+                StringComparison.Ordinal);
+        }
+
+        return (text, injected);
+    }
+}

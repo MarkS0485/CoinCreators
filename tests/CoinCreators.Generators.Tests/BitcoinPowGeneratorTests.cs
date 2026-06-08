@@ -95,6 +95,106 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         Assert.Contains("// Unix-like: ~/.bitcoin", args, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void deep_rebrands_user_facing_strings_without_touching_build_internals()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec spec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        // 1. Currency unit "BTC" -> "MOON" (shown on every amount).
+        string feerate = File.ReadAllText(Path.Combine(_outDir, "src", "policy", "feerate.h"));
+        Assert.Contains("const std::string CURRENCY_UNIT = \"MOON\";", feerate, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"BTC\"", feerate, StringComparison.Ordinal);
+        // Guard: the include-guard macro and #include lines must be UNCHANGED.
+        Assert.Contains("#ifndef BITCOIN_POLICY_FEERATE_H", feerate, StringComparison.Ordinal);
+        Assert.Contains("#include <consensus/amount.h>", feerate, StringComparison.Ordinal);
+        // CURRENCY_ATOM ("sat") is not a target and must remain.
+        Assert.Contains("const std::string CURRENCY_ATOM = \"sat\";", feerate, StringComparison.Ordinal);
+
+        // 2. Client display name "Bitcoin Core" -> "MoonCoin Core"; homepage URL -> placeholder.
+        string cmake = File.ReadAllText(Path.Combine(_outDir, "CMakeLists.txt"));
+        Assert.Contains("set(CLIENT_NAME \"MoonCoin Core\")", cmake, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Bitcoin Core\"", cmake, StringComparison.Ordinal);
+        Assert.Contains("HOMEPAGE_URL \"https://mooncoin.org/\"", cmake, StringComparison.Ordinal);
+        // Guard: the project() target identifier "BitcoinCore" must NOT be renamed.
+        Assert.Contains("project(BitcoinCore", cmake, StringComparison.Ordinal);
+
+        // 3. BIP21 URI scheme "bitcoin:" -> "mooncoin:" in the Qt GUI.
+        string guiutil = File.ReadAllText(Path.Combine(_outDir, "src", "qt", "guiutil.cpp"));
+        Assert.Contains("uri.scheme() != QString(\"mooncoin\")", guiutil, StringComparison.Ordinal);
+        Assert.Contains("QString(\"mooncoin:%1\")", guiutil, StringComparison.Ordinal);
+        Assert.DoesNotContain("QString(\"bitcoin\")", guiutil, StringComparison.Ordinal);
+        Assert.DoesNotContain("QString(\"bitcoin:%1\")", guiutil, StringComparison.Ordinal);
+        // Guard: include lines and the namespace/function identifiers must be UNCHANGED.
+        Assert.Contains("#include <qt/guiutil.h>", guiutil, StringComparison.Ordinal);
+        Assert.Contains("namespace GUIUtil", guiutil, StringComparison.Ordinal);
+        Assert.Contains("bool parseBitcoinURI(", guiutil, StringComparison.Ordinal);
+        Assert.Contains("QString formatBitcoinURI(", guiutil, StringComparison.Ordinal);
+
+        // 4. BIP21 IPC prefix value "bitcoin:" -> "mooncoin:"; the variable name stays.
+        string payment = File.ReadAllText(Path.Combine(_outDir, "src", "qt", "paymentserver.cpp"));
+        Assert.Contains("const QString BITCOIN_IPC_PREFIX(\"mooncoin:\");", payment, StringComparison.Ordinal);
+        Assert.DoesNotContain("BITCOIN_IPC_PREFIX(\"bitcoin:\")", payment, StringComparison.Ordinal);
+        Assert.Contains("#include <qt/paymentserver.h>", payment, StringComparison.Ordinal);
+
+        // The touched files are recorded in the result.
+        Assert.Contains(result.Files, f => f.RelativePath == "src/policy/feerate.h");
+        Assert.Contains(result.Files, f => f.RelativePath == "src/qt/guiutil.cpp");
+        Assert.Contains(result.Files, f => f.RelativePath == "src/qt/paymentserver.cpp");
+        Assert.Contains(result.Files, f => f.RelativePath == "CMakeLists.txt");
+    }
+
+    [Fact]
+    public void deep_rebrand_tolerates_a_base_tree_missing_an_optional_gui_file()
+    {
+        // Copy the fixture base tree, delete an optional GUI file, and confirm generation still
+        // succeeds (a missing file is skipped, not a hard failure).
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        string trimmedBase = Path.Combine(Path.GetTempPath(), "coincreators-base-" + Guid.NewGuid().ToString("N"));
+        CopyDirectory(baseTree, trimmedBase);
+        try
+        {
+            File.Delete(Path.Combine(trimmedBase, "src", "qt", "paymentserver.cpp"));
+
+            CoinSpec spec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+            var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+            GenerationResult result = pipeline.Run(spec, trimmedBase, _outDir);
+
+            Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+            // The present GUI file is still patched.
+            string guiutil = File.ReadAllText(Path.Combine(_outDir, "src", "qt", "guiutil.cpp"));
+            Assert.Contains("QString(\"mooncoin:%1\")", guiutil, StringComparison.Ordinal);
+            // The absent file was simply not recorded.
+            Assert.DoesNotContain(result.Files, f => f.RelativePath == "src/qt/paymentserver.cpp");
+        }
+        finally
+        {
+            if (Directory.Exists(trimmedBase))
+            {
+                Directory.Delete(trimmedBase, recursive: true);
+            }
+        }
+    }
+
+    private static void CopyDirectory(string source, string dest)
+    {
+        Directory.CreateDirectory(dest);
+        foreach (string file in Directory.GetFiles(source))
+        {
+            File.Copy(file, Path.Combine(dest, Path.GetFileName(file)), overwrite: true);
+        }
+
+        foreach (string dir in Directory.GetDirectories(source))
+        {
+            CopyDirectory(dir, Path.Combine(dest, Path.GetFileName(dir)));
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

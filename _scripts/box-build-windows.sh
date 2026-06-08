@@ -28,6 +28,8 @@ cmake --build "$OUT/build-win" -j28
 echo "===COLLECT -> $COLLECT==="
 mkdir -p "$COLLECT"; rm -f "$COLLECT"/*
 find "$OUT/build-win/bin" -maxdepth 1 -type f -name '*.exe' -exec cp {} "$COLLECT"/ \;
+# Strip debug symbols (PE via the mingw strip) for release-sized artifacts.
+for f in "$COLLECT"/*.exe; do x86_64-w64-mingw32-strip "$f" 2>/dev/null || true; done
 ls -la "$COLLECT"
 file "$COLLECT"/*.exe | sed 's/,.*//'
 echo "===WINDOWS GUI BUILD DONE==="

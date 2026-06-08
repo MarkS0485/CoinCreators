@@ -3,6 +3,7 @@
     <Project Path="src/CoinCreators.Algorithms/CoinCreators.Algorithms.csproj" />
     <Project Path="src/CoinCreators.Cli/CoinCreators.Cli.csproj" />
     <Project Path="src/CoinCreators.Core/CoinCreators.Core.csproj" />
+    <Project Path="src/CoinCreators.Generators.Common/CoinCreators.Generators.Common.csproj" />
     <Project Path="src/CoinCreators.Generators.Pow/CoinCreators.Generators.Pow.csproj" />
     <Project Path="src/CoinCreators.Genesis/CoinCreators.Genesis.csproj" />
     <Project Path="src/CoinCreators.Templates/CoinCreators.Templates.csproj" />

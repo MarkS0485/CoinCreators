@@ -14,7 +14,7 @@ namespace CoinCreators.Generators.Pow;
 /// <c>chainparams.cpp</c> and <c>chainparamsbase.cpp</c> so the daemon builds and accepts its own
 /// genesis. testnet4 and signet are left untouched (they still compile; just unused).
 /// </summary>
-public sealed class BitcoinPowGenerator : ICoinGenerator
+public sealed partial class BitcoinPowGenerator : ICoinGenerator
 {
     private const string ChainParamsRel = "src/kernel/chainparams.cpp";
     private const string ChainParamsBaseRel = "src/chainparamsbase.cpp";
@@ -73,6 +73,8 @@ public sealed class BitcoinPowGenerator : ICoinGenerator
             PatchBranding(spec, context.OutputPath);
             files.Add(new GeneratedFile(CMakeListsRel, "executable names branded"));
             files.Add(new GeneratedFile(ArgsRel, "conf filename + data dirs branded"));
+
+            DeepRebrand(spec, context.OutputPath, files);
 
             WriteGenesisJson(genesis, spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis.json", "mined genesis constants"));

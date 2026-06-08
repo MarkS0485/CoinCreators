@@ -41,7 +41,47 @@ public static class RecipeValidator
             ValidateNetwork(name, net, issues);
         }
 
+        ValidateBranding(spec.Branding, issues);
+
         return issues;
+    }
+
+    private static void ValidateBranding(BrandingSpec? branding, List<Diagnostic> issues)
+    {
+        if (branding is null)
+        {
+            return;
+        }
+
+        if (branding.BinaryName is not null)
+        {
+            if (string.IsNullOrWhiteSpace(branding.BinaryName))
+            {
+                issues.Add(Diagnostic.Error("branding.binaryName", "must be non-empty"));
+            }
+            else if (!IsLowerAlphanumeric(branding.BinaryName))
+            {
+                issues.Add(Diagnostic.Error("branding.binaryName", "must be lowercase alphanumeric (a-z, 0-9)"));
+            }
+        }
+
+        if (branding.ConfFileName is not null && string.IsNullOrWhiteSpace(branding.ConfFileName))
+        {
+            issues.Add(Diagnostic.Error("branding.confFileName", "must be non-empty"));
+        }
+    }
+
+    private static bool IsLowerAlphanumeric(string s)
+    {
+        foreach (char c in s)
+        {
+            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9')))
+            {
+                return false;
+            }
+        }
+
+        return s.Length > 0;
     }
 
     private static void ValidatePubKey(string hex, List<Diagnostic> issues)

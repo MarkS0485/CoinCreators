@@ -65,6 +65,36 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         Assert.Contains(result.Genesis["regtest"].BlockHashHex, genesisJson, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void brands_executables_conf_and_datadirs_from_the_default_recipe()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec spec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        // Default (MoonCoin) branding => mooncoin.
+        string cmake = File.ReadAllText(Path.Combine(_outDir, "src", "CMakeLists.txt"));
+        Assert.Contains("OUTPUT_NAME \"mooncoind\"", cmake, StringComparison.Ordinal);
+        Assert.Contains("OUTPUT_NAME \"mooncoin-cli\"", cmake, StringComparison.Ordinal);
+        // CMake target names are unchanged so `--target bitcoind` still works.
+        Assert.Contains("add_executable(bitcoind", cmake, StringComparison.Ordinal);
+        Assert.Contains("add_executable(bitcoin-cli", cmake, StringComparison.Ordinal);
+
+        string args = File.ReadAllText(Path.Combine(_outDir, "src", "common", "args.cpp"));
+        Assert.Contains("\"mooncoin.conf\"", args, StringComparison.Ordinal);
+        Assert.Contains("\".mooncoin\"", args, StringComparison.Ordinal);
+        Assert.Contains("\"Library/Application Support/MoonCoin\"", args, StringComparison.Ordinal);
+        Assert.Contains("/ \"MoonCoin\";", args, StringComparison.Ordinal); // Windows AppData dirs
+        Assert.DoesNotContain("\"bitcoin.conf\"", args, StringComparison.Ordinal);
+        Assert.DoesNotContain("\".bitcoin\"", args, StringComparison.Ordinal);
+        // The descriptive comment line referencing ~/.bitcoin must NOT be patched.
+        Assert.Contains("// Unix-like: ~/.bitcoin", args, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

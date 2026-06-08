@@ -46,8 +46,24 @@ public static class RecipeLoader
                 n.GetProperty("secretKeyPrefix").GetInt32());
         }
 
-        return new CoinSpec(identity, baseChain, baseVersion, algorithm, reward, networks);
+        BrandingSpec? branding = null;
+        if (root.TryGetProperty("branding", out JsonElement b) && b.ValueKind == JsonValueKind.Object)
+        {
+            branding = new BrandingSpec(
+                GetOptionalString(b, "binaryName"),
+                GetOptionalString(b, "brandName"),
+                GetOptionalString(b, "confFileName"),
+                GetOptionalString(b, "dataDirUnix"),
+                GetOptionalString(b, "dataDirOther"));
+        }
+
+        return new CoinSpec(identity, baseChain, baseVersion, algorithm, reward, networks, branding);
     }
+
+    private static string? GetOptionalString(JsonElement obj, string name)
+        => obj.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString()
+            : null;
 
     /// <summary>Reads and parses a recipe file from disk.</summary>
     public static CoinSpec Load(string path)

@@ -18,6 +18,8 @@ public sealed class BitcoinPowGenerator : ICoinGenerator
 {
     private const string ChainParamsRel = "src/kernel/chainparams.cpp";
     private const string ChainParamsBaseRel = "src/chainparamsbase.cpp";
+    private const string CMakeListsRel = "src/CMakeLists.txt";
+    private const string ArgsRel = "src/common/args.cpp";
 
     // Shared genesis-helper literals (the 2-arg CreateGenesisBlock; one global edit each).
     private const string OrigPszTimestamp =
@@ -67,6 +69,10 @@ public sealed class BitcoinPowGenerator : ICoinGenerator
 
             PatchChainParamsBase(spec, context.OutputPath);
             files.Add(new GeneratedFile(ChainParamsBaseRel, "RPC ports patched"));
+
+            PatchBranding(spec, context.OutputPath);
+            files.Add(new GeneratedFile(CMakeListsRel, "executable names branded"));
+            files.Add(new GeneratedFile(ArgsRel, "conf filename + data dirs branded"));
 
             WriteGenesisJson(genesis, spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis.json", "mined genesis constants"));
@@ -222,6 +228,65 @@ public sealed class BitcoinPowGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceGlobalOnce(c, "(\"regtest\", 18443)", $"(\"regtest\", {spec.Networks["regtest"].RpcPort})");
 
         File.WriteAllText(path, c);
+    }
+
+    /// <summary>
+    /// Renames the daemon/cli executables and the conf file + data directory names to the coin's
+    /// branding. CMake target names stay <c>bitcoind</c>/<c>bitcoin-cli</c> (so existing build
+    /// invocations keep working); only the output filename and the runtime filesystem names change.
+    /// </summary>
+    private static void PatchBranding(CoinSpec spec, string outRoot)
+    {
+        ResolvedBranding b = spec.ResolveBranding();
+
+        // 1. Executable output names: append a CMake block to src/CMakeLists.txt. Every Bitcoin
+        //    executable (daemon, cli, GUI, and the tx/util/wallet tools) is rebranded; each is
+        //    guarded by if(TARGET) so it applies only to whatever was actually built. CMake target
+        //    names stay bitcoin* (so `--target bitcoind` etc. keep working); only OUTPUT_NAME changes.
+        string cmakePath = Path.Combine(outRoot, CMakeListsRel.Replace('/', Path.DirectorySeparatorChar));
+        string cmake = File.ReadAllText(cmakePath);
+        var renames = new (string Target, string Output)[]
+        {
+            ("bitcoind", $"{b.BinaryName}d"),
+            ("bitcoin-cli", $"{b.BinaryName}-cli"),
+            ("bitcoin-qt", $"{b.BinaryName}-qt"),
+            ("bitcoin-tx", $"{b.BinaryName}-tx"),
+            ("bitcoin-util", $"{b.BinaryName}-util"),
+            ("bitcoin-wallet", $"{b.BinaryName}-wallet"),
+        };
+        var sb = new StringBuilder("\n# ---- CoinCreators branding: rename executables ----\n");
+        foreach ((string target, string output) in renames)
+        {
+            sb.Append("if(TARGET ").Append(target).Append(")\n")
+              .Append("  set_target_properties(").Append(target)
+              .Append(" PROPERTIES OUTPUT_NAME \"").Append(output).Append("\")\n")
+              .Append("endif()\n");
+        }
+
+        File.WriteAllText(cmakePath, cmake + sb);
+
+        // 2 + 3. Conf filename and data directory names: src/common/args.cpp.
+        string argsPath = Path.Combine(outRoot, ArgsRel.Replace('/', Path.DirectorySeparatorChar));
+        string args = File.ReadAllText(argsPath);
+
+        args = PatchSetEngine.ReplaceGlobalOnce(args,
+            "const char * const BITCOIN_CONF_FILENAME = \"bitcoin.conf\";",
+            $"const char * const BITCOIN_CONF_FILENAME = \"{b.ConfFileName}\";");
+
+        args = PatchSetEngine.ReplaceGlobalOnce(args,
+            "    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / \"Bitcoin\";",
+            $"    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / \"{b.DataDirOther}\";");
+        args = PatchSetEngine.ReplaceGlobalOnce(args,
+            "    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / \"Bitcoin\";",
+            $"    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / \"{b.DataDirOther}\";");
+        args = PatchSetEngine.ReplaceGlobalOnce(args,
+            "    return pathRet / \"Library/Application Support/Bitcoin\";",
+            $"    return pathRet / \"Library/Application Support/{b.DataDirOther}\";");
+        args = PatchSetEngine.ReplaceGlobalOnce(args,
+            "    return pathRet / \".bitcoin\";",
+            $"    return pathRet / \".{b.BinaryName}\";");
+
+        File.WriteAllText(argsPath, args);
     }
 
     private static void WriteGenesisJson(

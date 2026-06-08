@@ -48,8 +48,12 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         Assert.Contains("consensus.powLimit = uint256{\"00000ffff0000000000000000000000000000000000000000000000000000000\"};", chainparams, StringComparison.Ordinal);
         Assert.DoesNotContain("chainparams_seed_main", chainparams, StringComparison.Ordinal);
 
-        // testnet4 + signet must be left as vanilla Bitcoin.
+        // testnet4 uses its own coinbase message, so it stays vanilla Bitcoin.
         Assert.Contains("uint256{\"00000000da84f2bafbbc53dee25a72ae507ff4914b867c565be350b0da8bf043\"}", chainparams, StringComparison.Ordinal);
+
+        // signet shares the genesis helper, so its asserts MUST be rewritten (else the daemon
+        // aborts at startup). The original signet genesis hash must be gone.
+        Assert.DoesNotContain("00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6", chainparams, StringComparison.Ordinal);
 
         // RPC ports patched.
         string basecpp = File.ReadAllText(Path.Combine(_outDir, "src", "chainparamsbase.cpp"));

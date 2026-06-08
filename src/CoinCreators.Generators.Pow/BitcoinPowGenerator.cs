@@ -120,7 +120,36 @@ public sealed class BitcoinPowGenerator : ICoinGenerator
             origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
             origBech32: "bcrt", origFixedSeeds: null);
 
+        c = PatchSignetAsserts(c, spec);
+
         File.WriteAllText(path, c);
+    }
+
+    /// <summary>
+    /// Signet also uses the shared 5-arg <c>CreateGenesisBlock</c>, so the global pszTimestamp/pubkey
+    /// edits changed its genesis too. We don't run signet, but its constructor asserts the genesis hash
+    /// at daemon startup, so the asserts must stay consistent. Recompute at signet's fixed v29.1 params
+    /// (no mining — signet's PoW is never validated because the chain isn't run). testnet4 is untouched
+    /// (it uses its own coinbase message).
+    /// </summary>
+    private static string PatchSignetAsserts(string c, CoinSpec spec)
+    {
+        var p = new GenesisParameters(
+            TimestampMessage: spec.Identity.PszTimestamp,
+            OutputPubKey: Convert.FromHexString(spec.Identity.GenesisPubKeyHex),
+            RewardSatoshis: 5_000_000_000L, // signet keeps its original `50 * COIN`
+            Time: 1598918400u,
+            Bits: 0x1e0377aeu,
+            Version: 1);
+        GenesisConstants g = GenesisBuilder.Compute(p, 52613770u);
+
+        c = PatchSetEngine.ReplaceInRegion(c, "class SigNetParams",
+            "assert(consensus.hashGenesisBlock == uint256{\"00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6\"});",
+            $"assert(consensus.hashGenesisBlock == uint256{{\"{g.BlockHashHex}\"}});");
+        c = PatchSetEngine.ReplaceInRegion(c, "class SigNetParams",
+            "assert(genesis.hashMerkleRoot == uint256{\"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b\"});",
+            $"assert(genesis.hashMerkleRoot == uint256{{\"{g.MerkleRootHex}\"}});");
+        return c;
     }
 
     private static string PatchNetwork(

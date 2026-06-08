@@ -262,7 +262,12 @@ jobs:
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
             apt-get install -y -qq build-essential libtool autotools-dev automake pkg-config bsdmainutils \
-              python3 libssl-dev libevent-dev libboost-all-dev libgmp-dev libsodium-dev libdb5.3++-dev >/dev/null
+              python3 libssl-dev libevent-dev libboost-all-dev libgmp-dev libsodium-dev libdb5.3++-dev \
+              curl ca-certificates >/dev/null
+            # PIVX builds librustzcash (Sapling) via cargo; the old toolchain has no Rust, so install
+            # a pinned rustup. Without this, configure/make fail with "cargo-build Error 127".
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.69.0 --profile minimal >/dev/null
+            export PATH="$HOME/.cargo/bin:$PATH"
             cd /src
             ./autogen.sh
             ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench

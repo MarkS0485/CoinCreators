@@ -1,0 +1,82 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace CoinCreatorsWebsite.Models;
+
+/// <summary>
+/// A customer's submitted coin specification. Fields mirror the CoinCreators recipe
+/// surface plus the forward-looking knobs (block spacing, amounts, difficulty algos,
+/// specific rewards, random blocks). Optional fields are nullable so the form stays
+/// generous and future-proof.
+/// </summary>
+public class CoinRequest
+{
+    public int Id { get; set; }
+
+    /// <summary>ASP.NET Identity user id of the owner.</summary>
+    [Required]
+    public string OwnerUserId { get; set; } = string.Empty;
+
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+
+    // ---- Core identity of the coin ----
+
+    [Required]
+    [Display(Name = "Coin name")]
+    [StringLength(64)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required]
+    [Display(Name = "Ticker")]
+    [StringLength(12)]
+    public string Ticker { get; set; } = string.Empty;
+
+    [Display(Name = "Genesis timestamp message")]
+    [StringLength(256)]
+    public string? PszTimestamp { get; set; }
+
+    [Display(Name = "Tier")]
+    public CoinTier Tier { get; set; } = CoinTier.Demo;
+
+    // ---- Configurable economics & consensus ----
+
+    [Display(Name = "Proof-of-work / hash algorithm")]
+    [StringLength(64)]
+    public string? Algorithm { get; set; }
+
+    [Display(Name = "Block reward (satoshis)")]
+    public long? GenesisRewardSatoshis { get; set; }
+
+    [Display(Name = "Target block spacing (seconds)")]
+    public int? BlockSpacingSeconds { get; set; }
+
+    [Display(Name = "Maximum supply (coins)")]
+    public long? MaxSupply { get; set; }
+
+    [Display(Name = "Difficulty-adjustment algorithm")]
+    [StringLength(64)]
+    public string? DifficultyAlgo { get; set; }
+
+    // ---- Forward-looking / advanced knobs ----
+
+    [Display(Name = "Special / scheduled rewards")]
+    [StringLength(4000)]
+    public string? SpecialRewards { get; set; }
+
+    [Display(Name = "Enable random-reward blocks")]
+    public bool RandomBlocks { get; set; }
+
+    [Display(Name = "Network ports (JSON)")]
+    [StringLength(1000)]
+    public string? NetworkPortsJson { get; set; }
+
+    [Display(Name = "Anything else we should know?")]
+    [StringLength(4000)]
+    public string? ExtraSpecNotes { get; set; }
+
+    // ---- Lifecycle ----
+
+    public CoinRequestStatus Status { get; set; } = CoinRequestStatus.Submitted;
+
+    public ICollection<BuildArtifact> Artifacts { get; set; } = new List<BuildArtifact>();
+    public ICollection<PaymentRecord> Payments { get; set; } = new List<PaymentRecord>();
+}

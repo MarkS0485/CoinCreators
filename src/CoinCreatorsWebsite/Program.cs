@@ -1,0 +1,73 @@
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---- Database (EF Core + SQLite, self-contained file DB) ----
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(connectionString));
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+// ---- Identity (individual user accounts) ----
+builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+    .AddEntityFrameworkStores<AppDbContext>();
+builder.Services.AddControllersWithViews();
+
+// ---- Build-handoff folders (resolved against the content root so they live under the app) ----
+builder.Services.Configure<BuildFolderOptions>("BuildIntake", o =>
+    o.Path = ResolvePath(builder, builder.Configuration["BuildIntake:Path"] ?? "App_Data/intake"));
+builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
+    o.Path = ResolvePath(builder, builder.Configuration["BuildOutput:Path"] ?? "App_Data/output"));
+
+// ---- Service seams (default implementations; swap via DI when real providers land) ----
+builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
+builder.Services.AddSingleton<IBuildHandoff, FolderBuildHandoff>();
+builder.Services.AddHostedService<BuildStatusPoller>();
+
+var app = builder.Build();
+
+// ---- Apply migrations on startup so the SQLite file exists on first run ----
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseMigrationsEndPoint();
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.MapRazorPages()
+   .WithStaticAssets();
+
+app.Run();
+
+static string ResolvePath(WebApplicationBuilder builder, string configured)
+    => Path.IsPathRooted(configured)
+        ? configured
+        : Path.Combine(builder.Environment.ContentRootPath, configured);

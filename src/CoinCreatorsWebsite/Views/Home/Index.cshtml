@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "Your coin, built for you";
+}
+
+<section class="text-center py-5">
+    <h1 class="display-4">CoinCreators</h1>
+    <p class="lead">A from-scratch coin foundry. You describe the coin; our fully-automated
+        daily build engine produces a complete, forkable cryptocurrency daemon &mdash; source and all.</p>
+    <p class="mt-4">
+        <a class="btn btn-primary btn-lg" asp-controller="Coins" asp-action="Submit">Submit a coin spec</a>
+        <a class="btn btn-outline-secondary btn-lg" asp-controller="Home" asp-action="Features">See what's possible</a>
+    </p>
+    <p class="text-muted"><span class="badge bg-success">Available now</span> Free demo coins, built daily.</p>
+</section>
+
+<hr />
+
+<section class="row g-4 py-4">
+    <div class="col-md-4">
+        <h3>Fully automated</h3>
+        <p>Submit a spec and our daily build engine takes over. No tickets, no waiting on a human &mdash;
+            your coin is compiled on the next scheduled run and delivered when it's ready.</p>
+    </div>
+    <div class="col-md-4">
+        <h3>Fully configurable</h3>
+        <p>Block spacing, block rewards, maximum supply, difficulty-adjustment algorithm,
+            special or scheduled rewards, random-reward blocks, network ports &mdash; tune the
+            economics and consensus to your design.</p>
+    </div>
+    <div class="col-md-4">
+        <h3>Multi-algorithm</h3>
+        <p>Choose your proof-of-work hash, including CPU-only options. The foundry emits
+            buildable C++ daemon source you can fork and run.</p>
+    </div>
+</section>
+
+<hr />
+
+<section class="row g-4 py-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h3 class="card-title">Demo tier <span class="badge bg-success">Available now</span></h3>
+                <p class="card-text">A free, fully-built coin to try the foundry. You get almost the
+                    complete source. Demo coins self-terminate 90 days after the build &mdash; perfect
+                    for evaluation and experimentation.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h3 class="card-title">Paid tier <span class="badge bg-secondary">Coming soon</span></h3>
+                <p class="card-text">A small fee gets you the full coin built exactly to spec, with
+                    <strong>all</strong> source included and no self-termination. An optional
+                    maintenance package keeps the core software up to date and gives you private-repo
+                    access from our account so you can generate patchfiles.</p>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "Features";
+}
+
+<h1>Features</h1>
+<p class="lead">Everything the foundry can do today, and what's on the way.</p>
+
+<h2 class="mt-4">Fully-automated daily builds <span class="badge bg-success">Available now</span></h2>
+<p>Once you confirm a spec it is queued for the next scheduled build run. The engine compiles a
+    complete, forkable C++ coin daemon and publishes the result back to your account &mdash; no manual
+    intervention in the loop.</p>
+
+<h2 class="mt-4">Fully-configurable coins <span class="badge bg-success">Available now</span></h2>
+<ul>
+    <li><strong>Block spacing</strong> &mdash; target time between blocks.</li>
+    <li><strong>Block rewards &amp; amounts</strong> &mdash; genesis and ongoing reward in satoshis.</li>
+    <li><strong>Maximum supply</strong> &mdash; the supply cap for your coin.</li>
+    <li><strong>Difficulty-adjustment algorithm</strong> &mdash; pick the retargeting scheme.</li>
+    <li><strong>Specific / scheduled rewards</strong> &mdash; describe bespoke reward rules.</li>
+    <li><strong>Random-reward blocks</strong> &mdash; opt in to randomised block rewards.</li>
+    <li><strong>Hash algorithm</strong> &mdash; multiple proof-of-work algorithms, including CPU-only.</li>
+    <li><strong>Network ports</strong> &mdash; choose your P2P / RPC ports.</li>
+</ul>
+
+<h2 class="mt-4">Demo vs paid tiers</h2>
+<div class="row g-4">
+    <div class="col-md-6">
+        <h4>Demo <span class="badge bg-success">Available now</span></h4>
+        <p>Free. A fully-built coin with almost-complete source. Downloads self-terminate 90 days
+            after the build.</p>
+    </div>
+    <div class="col-md-6">
+        <h4>Paid <span class="badge bg-secondary">Coming soon</span></h4>
+        <p>A small fee for the full coin to spec, with all source included and no self-termination.</p>
+    </div>
+</div>
+
+<h2 class="mt-4">Optional maintenance package <span class="badge bg-secondary">Coming soon</span></h2>
+<p>We keep the core software up to date and give you private-repo access from our account, so you
+    can generate patchfiles and stay current as the underlying chain code evolves.</p>
+
+<p class="mt-4">
+    <a class="btn btn-primary" asp-controller="Coins" asp-action="Submit">Submit a coin spec</a>
+</p>

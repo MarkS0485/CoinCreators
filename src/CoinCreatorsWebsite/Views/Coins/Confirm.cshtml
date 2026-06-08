@@ -1,0 +1,38 @@
+@model CoinRequest
+@{
+    ViewData["Title"] = "Confirm your coin";
+}
+
+<h1>Confirm your coin</h1>
+<p class="text-muted">Review the spec below, then confirm to queue it for the next daily build.</p>
+
+<dl class="row mt-4">
+    <dt class="col-sm-4">Name</dt><dd class="col-sm-8">@Model.Name</dd>
+    <dt class="col-sm-4">Ticker</dt><dd class="col-sm-8">@Model.Ticker</dd>
+    <dt class="col-sm-4">Tier</dt><dd class="col-sm-8">@Model.Tier</dd>
+    <dt class="col-sm-4">Genesis message</dt><dd class="col-sm-8">@(Model.PszTimestamp ?? "—")</dd>
+    <dt class="col-sm-4">Algorithm</dt><dd class="col-sm-8">@(Model.Algorithm ?? "—")</dd>
+    <dt class="col-sm-4">Difficulty algorithm</dt><dd class="col-sm-8">@(Model.DifficultyAlgo ?? "—")</dd>
+    <dt class="col-sm-4">Block reward (sat)</dt><dd class="col-sm-8">@(Model.GenesisRewardSatoshis?.ToString() ?? "—")</dd>
+    <dt class="col-sm-4">Block spacing (s)</dt><dd class="col-sm-8">@(Model.BlockSpacingSeconds?.ToString() ?? "—")</dd>
+    <dt class="col-sm-4">Max supply</dt><dd class="col-sm-8">@(Model.MaxSupply?.ToString() ?? "—")</dd>
+    <dt class="col-sm-4">Random-reward blocks</dt><dd class="col-sm-8">@(Model.RandomBlocks ? "Yes" : "No")</dd>
+    <dt class="col-sm-4">Special rewards</dt><dd class="col-sm-8">@(Model.SpecialRewards ?? "—")</dd>
+    <dt class="col-sm-4">Network ports</dt><dd class="col-sm-8">@(Model.NetworkPortsJson ?? "—")</dd>
+    <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">@(Model.ExtraSpecNotes ?? "—")</dd>
+</dl>
+
+<div class="my-5 py-4">
+    <div class="card border-info bg-light text-center mx-auto" style="max-width: 36rem;">
+        <div class="card-body py-4">
+            <h2 class="h5 text-info mb-2">Payment</h2>
+            <p class="mb-0"><strong>Free demo &mdash; no payment required yet.</strong></p>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Confirm" asp-route-id="@Model.Id" method="post" class="text-center mb-5">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-success btn-lg">Confirm &amp; queue build</button>
+    <a class="btn btn-link" asp-controller="Coins" asp-action="Index">Cancel</a>
+</form>

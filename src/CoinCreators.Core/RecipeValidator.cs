@@ -113,10 +113,8 @@ public static class RecipeValidator
         ValidatePrefix($"networks.{name}.scriptAddressPrefix", net.ScriptAddressPrefix, issues);
         ValidatePrefix($"networks.{name}.secretKeyPrefix", net.SecretKeyPrefix, issues);
 
-        if (string.IsNullOrWhiteSpace(net.Bech32Hrp))
-        {
-            issues.Add(Diagnostic.Error($"networks.{name}.bech32Hrp", "bech32 HRP is required"));
-        }
+        // bech32 HRP is optional: SegWit-style bases (Bitcoin) set it; others (Dash, Ravencoin)
+        // have no bech32. When present the generator uses it; when empty it is skipped.
     }
 
     private static void ValidatePort(string code, int port, List<Diagnostic> issues)

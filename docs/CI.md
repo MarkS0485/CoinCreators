@@ -3,7 +3,10 @@
 The whole point of CI here is that **a laptop should never compile a C++ coin daemon**. The
 .NET foundry runs anywhere; GitHub Actions (Ubuntu) does the heavy C++ compile.
 
-`.github/workflows/ci.yml` has two jobs:
+`.github/workflows/ci.yml` has three jobs: `dotnet` (build + test the foundry), `coin-build`
+(generate + compile the daemon on Ubuntu), and `macos-build` (the same, natively on macOS). For
+the full cross-platform build guide — including the Windows cross-compile on the build box — see
+[`BUILDING.md`](BUILDING.md).
 
 ## `dotnet` — build + test the foundry
 Builds `CoinCreators.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
@@ -34,6 +37,14 @@ would add ~15 minutes single-threaded. Run it locally with
    genesis, so this proves the compiled daemon accepts the genesis the foundry mined — the
    end-to-end correctness guarantee.
 6. Uploads `COIN.md`, `genesis.json` and the build log as the `moon-coin` artifact.
+
+Both `bitcoind` and `bitcoin-cli` are built (the smoke test needs the CLI).
+
+## `macos-build` — native macOS build
+Identical to `coin-build` but on a `macos-latest` runner with Homebrew deps
+(`cmake pkgconf boost libevent`). Cross-compiling Apple binaries would need the license-gated
+macOS SDK, so the Mac build runs natively on Apple hardware. Same generate → CMake build →
+regtest genesis smoke test.
 
 ## Reproducing the compile locally (WSL2 / Docker)
 You don't need this for development, only if you want to build a generated coin yourself:

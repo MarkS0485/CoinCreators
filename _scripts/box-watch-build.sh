@@ -40,15 +40,17 @@ while true; do
   fi
 
   if ! cmake -B "$OUT/build" -S "$OUT" \
-        -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF \
+        -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_WALLET_TOOL=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF \
         -DENABLE_HARDENING=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache >> "$bl" 2>&1; then
     echo "## RESULT: CMAKE_CONFIGURE_FAILED ---- tail ----" >> "$LOG"; tail -40 "$bl" >> "$LOG"; continue
   fi
 
   t0=$(date +%s)
-  if cmake --build "$OUT/build" -j28 --target bitcoind bitcoin-cli bitcoin-qt bitcoin-wallet >> "$bl" 2>&1; then
+  # Build all enabled executables (daemon, cli, GUI, tx/util/wallet) — no explicit target list,
+  # so a target that isn't configured can't abort the build.
+  if cmake --build "$OUT/build" -j28 >> "$bl" 2>&1; then
     dt=$(( $(date +%s) - t0 ))
-    warns="$(grep -c -iE 'warning:' "$bl" || true)"
+    warns="$(grep -c -iE ': warning:' "$bl" || true)"
     mkdir -p "$COLLECT"; rm -f "$COLLECT"/*
     find "$OUT/build/bin" -maxdepth 1 -type f -exec cp {} "$COLLECT"/ \;
     echo "## RESULT: BUILD_OK  ${dt}s  warnings=$warns" >> "$LOG"
@@ -56,7 +58,7 @@ while true; do
     ls -la "$COLLECT" | awk 'NR>1{print "##   "$5"  "$9}' >> "$LOG"
   else
     dt=$(( $(date +%s) - t0 ))
-    echo "## RESULT: BUILD_FAILED  ${dt}s  ---- first errors ----" >> "$LOG"
-    grep -iE 'error:|FAILED|fatal error' "$bl" | head -40 >> "$LOG"
+    echo "## RESULT: BUILD_FAILED  ${dt}s  ---- real errors ----" >> "$LOG"
+    grep -iE ': error:|undefined reference|fatal error|No rule to make|ld returned' "$bl" | grep -v 'Performing Test' | head -40 >> "$LOG"
   fi
 done

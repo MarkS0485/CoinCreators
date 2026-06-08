@@ -20,10 +20,10 @@ echo "toolchain: $TOOLCHAIN"
 echo "===STAGE configure (GUI + wallet)==="
 rm -rf "$OUT/build-win"
 cmake -B "$OUT/build-win" -S "$OUT" --toolchain "$TOOLCHAIN" \
-  -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF -DENABLE_HARDENING=ON
+  -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_WALLET_TOOL=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF -DENABLE_HARDENING=ON
 
-echo "===STAGE build==="
-cmake --build "$OUT/build-win" -j28 --target bitcoind bitcoin-cli bitcoin-qt bitcoin-wallet
+echo "===STAGE build (all enabled targets)==="
+cmake --build "$OUT/build-win" -j28
 
 echo "===COLLECT -> $COLLECT==="
 mkdir -p "$COLLECT"; rm -f "$COLLECT"/*

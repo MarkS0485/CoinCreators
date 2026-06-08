@@ -113,12 +113,12 @@ jobs:
       - name: Configure (CMake, GUI + wallet)
         run: >
           cmake -B out/moon/build -S out/moon
-          -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
+          -DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_WALLET_TOOL=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
           -DENABLE_HARDENING=ON
           -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)"
 
-      - name: Build daemon + cli + GUI + wallet
-        run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" --target bitcoind bitcoin-cli bitcoin-qt bitcoin-wallet 2>&1 | tee build-macos.log
+      - name: Build all enabled binaries (daemon, cli, GUI, wallet)
+        run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" 2>&1 | tee build-macos.log
 
       - name: Smoke test — daemon accepts its own regtest genesis
         run: |
@@ -148,11 +148,13 @@ jobs:
           fi
           echo "OK: the generated macOS daemon (with GUI) built and accepted its own mined genesis."
 
-      - name: Upload macOS artifacts
+      - name: Upload macOS artifacts (binaries + logs)
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: moon-coin-macos
           path: |
+            out/moon/build/bin/mooncoin*
             out/moon/genesis.json
+            out/moon/COIN.md
             build-macos.log

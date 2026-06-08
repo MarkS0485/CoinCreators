@@ -48,8 +48,8 @@ jobs:
       - name: Configure (CMake)
         run: cmake -B out/moon/build -S out/moon -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
 
-      - name: Build bitcoind
-        run: cmake --build out/moon/build -j"$(nproc)" --target bitcoind 2>&1 | tee build.log
+      - name: Build bitcoind + bitcoin-cli
+        run: cmake --build out/moon/build -j"$(nproc)" --target bitcoind bitcoin-cli 2>&1 | tee build.log
 
       - name: Smoke test — daemon accepts its own regtest genesis
         run: |
@@ -84,3 +84,62 @@ jobs:
             out/moon/COIN.md
             out/moon/genesis.json
             build.log
+
+  # macOS native build. Cross-compiling Apple binaries needs the license-gated macOS SDK,
+  # so we build natively on a macOS runner rather than cross-compiling on Linux.
+  macos-build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Bitcoin build deps (Homebrew)
+        run: brew install cmake pkgconf boost libevent
+
+      - name: Clone Bitcoin Core v29.1 (shallow, pinned tag)
+        run: git clone --depth 1 --branch v29.1 https://github.com/bitcoin/bitcoin.git base-bitcoin
+
+      - name: Generate the coin from the recipe
+        run: dotnet run -c Release --project src/CoinCreators.Cli -- new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
+
+      - name: Configure (CMake)
+        run: cmake -B out/moon/build -S out/moon -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF
+
+      - name: Build bitcoind + bitcoin-cli
+        run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" --target bitcoind bitcoin-cli 2>&1 | tee build-macos.log
+
+      - name: Smoke test — daemon accepts its own regtest genesis
+        run: |
+          set -euo pipefail
+          BIND="out/moon/build/bin"
+          mkdir -p rt
+          "$BIND/bitcoind" -regtest -datadir="$PWD/rt" -daemon -fallbackfee=0.0001
+          up=0
+          for _ in $(seq 1 30); do
+            if "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getblockchaininfo >/dev/null 2>&1; then up=1; break; fi
+            sleep 2
+          done
+          if [ "$up" != "1" ]; then
+            echo "::error::daemon did not come up"; cat rt/regtest/debug.log 2>/dev/null || true; exit 1
+          fi
+          GOT="$("$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" getbestblockhash)"
+          EXPECTED="$(jq -r '.regtest.hash' out/moon/genesis.json)"
+          echo "regtest best block: $GOT"
+          echo "expected genesis:   $EXPECTED"
+          "$BIND/bitcoin-cli" -regtest -datadir="$PWD/rt" stop || true
+          if [ "$GOT" != "$EXPECTED" ]; then
+            echo "::error::regtest best block does not match the mined genesis"; exit 1
+          fi
+          echo "OK: the generated macOS daemon built and accepted its own mined genesis."
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moon-coin-macos
+          path: |
+            out/moon/genesis.json
+            build-macos.log

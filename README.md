@@ -48,3 +48,7 @@ coincreators new --recipe samples/mvp-moon.json --base <bitcoin-source-tree> --o
 
 Compiling the generated coin is a Linux/Docker job (Bitcoin Core builds with CMake) — see
 `docs/CI.md`. `CONTRACT.md` documents the recipe schema and CLI contract.
+
+For the full user guide and recipe reference, see
+[`docs/USING-COINCREATORS.md`](docs/USING-COINCREATORS.md) and
+[`docs/RECIPE-REFERENCE.md`](docs/RECIPE-REFERENCE.md).

@@ -23,6 +23,7 @@ internal static class Program
                 "new" => CmdNew(args),
                 "validate" => CmdValidate(args),
                 "algos" => CmdAlgos(),
+                "address-prefix" => CmdAddressPrefix(args),
                 "-h" or "--help" or "help" => Usage(),
                 _ => Fail($"unknown command '{args[0]}'"),
             };
@@ -123,6 +124,32 @@ internal static class Program
         return 0;
     }
 
+    private static int CmdAddressPrefix(string[] args)
+    {
+        if (args.Length < 2 || args[1].Length != 1)
+        {
+            return Fail("address-prefix requires a single leading character, e.g. `address-prefix M`");
+        }
+
+        char want = args[1][0];
+        AddressPrefixSolver.Solution s = AddressPrefixSolver.Solve(want);
+        if (!s.Found)
+        {
+            Console.WriteLine($"No chain-wide address can start with '{want}'.");
+            Console.WriteLine("Only the FIRST character is a chain parameter (set by the base58 version byte);");
+            Console.WriteLine("'0', 'O', 'I', 'l' are not in the base58 alphabet, and some characters only occur");
+            Console.WriteLine("as unstable boundary cases. A multi-character prefix like \"M00n\" is a per-address");
+            Console.WriteLine("wallet vanity grind, not a chain setting.");
+            return 1;
+        }
+
+        string sample = Base58Check.Encode(s.VersionByte, new byte[20]);
+        Console.WriteLine($"Leading '{want}'  ->  base58 version byte {s.VersionByte} (0x{s.VersionByte:x2})");
+        Console.WriteLine($"  set as pubkeyAddressPrefix / scriptAddressPrefix in the recipe network(s).");
+        Console.WriteLine($"  example address (zero hash): {sample}");
+        return 0;
+    }
+
     private static string? GetOption(string[] args, string name)
     {
         for (int i = 0; i < args.Length - 1; i++)
@@ -151,6 +178,7 @@ internal static class Program
               coincreators new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
               coincreators validate --recipe <recipe.json>
               coincreators algos
+              coincreators address-prefix <char>   (e.g. M — solves the base58 version byte)
             """);
         return 0;
     }

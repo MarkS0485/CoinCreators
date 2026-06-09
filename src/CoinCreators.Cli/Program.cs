@@ -58,9 +58,11 @@ internal static class Program
             new VertcoinPowGenerator(),
             new FeathercoinPowGenerator(),
             new PepecoinPowGenerator(),
+            new VergePowGenerator(),
             new DashMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),
+            new ParticlPosGenerator(),
             new RavencoinTokenGenerator(),
         ];
         var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());

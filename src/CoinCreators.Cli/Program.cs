@@ -63,6 +63,7 @@ internal static class Program
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),
             new ParticlPosGenerator(),
+            new PeercoinPosGenerator(),
             new RavencoinTokenGenerator(),
         ];
         var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());

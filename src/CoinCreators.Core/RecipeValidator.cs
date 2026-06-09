@@ -42,8 +42,72 @@ public static class RecipeValidator
         }
 
         ValidateBranding(spec.Branding, issues);
+        ValidateKnobs(spec, issues);
 
         return issues;
+    }
+
+    /// <summary>Validates the optional economics/difficulty/checkpointing/lottery knobs. Each is a no-op
+    /// when null; present values must be sane. Per-base support is enforced by the generators, not here.</summary>
+    private static void ValidateKnobs(CoinSpec spec, List<Diagnostic> issues)
+    {
+        if (spec.Economics is { } e)
+        {
+            if (e.BlockTargetSpacingSeconds is <= 0)
+            {
+                issues.Add(Diagnostic.Error("economics.blockTargetSpacingSeconds", "must be positive"));
+            }
+
+            if (e.SubsidyHalvingIntervalBlocks is <= 0)
+            {
+                issues.Add(Diagnostic.Error("economics.subsidyHalvingIntervalBlocks", "must be positive"));
+            }
+
+            if (e.InitialBlockRewardSatoshis is <= 0)
+            {
+                issues.Add(Diagnostic.Error("economics.initialBlockRewardSatoshis", "must be positive"));
+            }
+
+            if (e.MaxMoneySatoshis is <= 0)
+            {
+                issues.Add(Diagnostic.Error("economics.maxMoneySatoshis", "must be positive"));
+            }
+        }
+
+        if (spec.Difficulty is { PowTargetTimespanSeconds: <= 0 })
+        {
+            issues.Add(Diagnostic.Error("difficulty.powTargetTimespanSeconds", "must be positive"));
+        }
+
+        if (spec.Checkpointing is { } c)
+        {
+            if (c.MaxReorgDepth is <= 0)
+            {
+                issues.Add(Diagnostic.Error("checkpointing.maxReorgDepth", "must be positive"));
+            }
+
+            foreach (CheckpointSpec cp in c.Static)
+            {
+                if (cp.Height < 0 || cp.Hash.Length != 64 || !IsHex(cp.Hash))
+                {
+                    issues.Add(Diagnostic.Error(
+                        "checkpointing.static", $"checkpoint at height {cp.Height} needs height >= 0 and a 64-hex-char hash"));
+                }
+            }
+        }
+
+        if (spec.Rewards?.Lottery is { Enabled: true } lot)
+        {
+            if (lot.OneIn <= 0)
+            {
+                issues.Add(Diagnostic.Error("rewards.lottery.oneIn", "must be positive"));
+            }
+
+            if (lot.BonusMultiplier <= 1)
+            {
+                issues.Add(Diagnostic.Error("rewards.lottery.bonusMultiplier", "must be greater than 1"));
+            }
+        }
     }
 
     private static void ValidateBranding(BrandingSpec? branding, List<Diagnostic> issues)

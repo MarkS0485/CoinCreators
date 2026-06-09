@@ -1,0 +1,30 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFlo",
+    "ticker": "MFL",
+    "pszTimestamp": "MoonFlo 09/Jun/2026 a from-scratch scrypt on-chain-data demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Florincoin",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000, "nBits": "0x1e0ffff0", "magicBytes": "4d464c31",
+      "p2pPort": 9026, "rpcPort": 9027, "bech32Hrp": "mfl",
+      "pubkeyLeadingChar": "M", "scriptAddressPrefix": 5, "secretKeyPrefix": 163
+    },
+    "testnet": {
+      "nTime": 1733904000, "nBits": "0x1e0ffff0", "magicBytes": "4d464c54",
+      "p2pPort": 19026, "rpcPort": 19027, "bech32Hrp": "tmfl",
+      "pubkeyAddressPrefix": 111, "scriptAddressPrefix": 196, "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000, "nBits": "0x207fffff", "magicBytes": "4d464c52",
+      "p2pPort": 19126, "rpcPort": 19127, "bech32Hrp": "rmfl",
+      "pubkeyAddressPrefix": 111, "scriptAddressPrefix": 196, "secretKeyPrefix": 239
+    }
+  }
+}

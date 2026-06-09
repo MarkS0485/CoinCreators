@@ -53,6 +53,10 @@ else
                     {
                         <a class="btn btn-sm btn-outline-success" asp-action="Confirm" asp-route-id="@r.Id">Confirm</a>
                     }
+                    else if (r.Status == CoinRequestStatus.AwaitingPayment && r.Tier == CoinTier.Paid)
+                    {
+                        <a class="btn btn-sm btn-warning" asp-action="Pay" asp-route-id="@r.Id">Pay with Bitcoin</a>
+                    }
                     else if (r.Status == CoinRequestStatus.Ready && r.Artifacts.Any())
                     {
                         foreach (var a in r.Artifacts)

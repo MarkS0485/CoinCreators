@@ -1,5 +1,6 @@
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,17 @@ builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();
 builder.Services.AddSingleton<IBuildHandoff, FolderBuildHandoff>();
 builder.Services.AddHostedService<BuildStatusPoller>();
+
+// ---- Internal, receive-only Bitcoin payment pool ----
+builder.Services.Configure<PaymentsOptions>(builder.Configuration.GetSection(PaymentsOptions.SectionName));
+builder.Services.AddHttpClient<EsploraClient>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(15);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("CoinCreatorsWebsite/1.0 (+https://coincreators)");
+});
+builder.Services.AddSingleton<IBlockExplorerClient, RotatingExplorerClient>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHostedService<PaymentMonitor>();
 
 var app = builder.Build();
 

@@ -127,6 +127,56 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.ToTable("CoinRequests");
                 });
 
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentIntent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ConfirmedTxId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ConfirmedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ExpectedSatoshis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ReceivedSatoshis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Address");
+
+                    b.HasIndex("CoinRequestId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("PaymentIntents");
+                });
+
             modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -357,6 +407,17 @@ namespace CoinCreatorsWebsite.Data.Migrations
                 {
                     b.HasOne("CoinCreatorsWebsite.Models.CoinRequest", "CoinRequest")
                         .WithMany("Artifacts")
+                        .HasForeignKey("CoinRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CoinRequest");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentIntent", b =>
+                {
+                    b.HasOne("CoinCreatorsWebsite.Models.CoinRequest", "CoinRequest")
+                        .WithMany()
                         .HasForeignKey("CoinRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

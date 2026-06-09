@@ -1,0 +1,155 @@
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace CoinCreatorsWebsite.Services.Payments;
+
+/// <summary>
+/// Hosted service that watches every <see cref="PaymentStatus.AwaitingDeposit"/> intent.
+/// Each cycle: expire past-window intents (freeing their address), then for the rest query
+/// the rotating explorer, sum FRESH deposits meeting the confirmation policy, and credit /
+/// queue the build when the expected amount is reached. Receive-only — it never spends.
+/// </summary>
+public sealed class PaymentMonitor(
+    IServiceScopeFactory scopeFactory,
+    IBlockExplorerClient explorer,
+    IBuildHandoff handoff,
+    IOptions<PaymentsOptions> options,
+    ILogger<PaymentMonitor> logger) : BackgroundService
+{
+    private readonly PaymentsOptions _opts = options.Value;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (!_opts.Enabled)
+        {
+            logger.LogInformation("Payments disabled; PaymentMonitor will not poll.");
+            return;
+        }
+
+        var interval = TimeSpan.FromSeconds(Math.Max(15, _opts.PollIntervalSeconds));
+        using var timer = new PeriodicTimer(interval);
+        do
+        {
+            try
+            {
+                await PollAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Payment monitor cycle failed");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task PollAsync(CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var now = DateTime.UtcNow;
+
+        var intents = await db.PaymentIntents
+            .Where(i => i.Status == PaymentStatus.AwaitingDeposit)
+            .ToListAsync(ct);
+
+        foreach (var intent in intents)
+        {
+            // 1) Expire first — frees the address even if the explorer is down.
+            if (intent.ExpiresUtc <= now)
+            {
+                intent.Status = PaymentStatus.Expired;
+                logger.LogInformation("Intent {IntentId} expired (request {RequestId})",
+                    intent.Id, intent.CoinRequestId);
+                continue;
+            }
+
+            // 2) Watch the address. One address/explorer failure must not kill the loop.
+            AddressDeposits deposits;
+            try
+            {
+                deposits = await explorer.GetDepositsAsync(intent.Address, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not query deposits for intent {IntentId} ({Address})",
+                    intent.Id, intent.Address);
+                continue;
+            }
+
+            // 3) Sum only FRESH deposits meeting the confirmation policy. The freshness window
+            //    guards against a recycled address crediting a previous order's payment.
+            var freshSince = intent.CreatedUtc.AddSeconds(-_opts.FreshTxGraceSeconds);
+            long received = 0;
+            string? lastTxId = null;
+            foreach (var tx in deposits.Transactions)
+            {
+                if (tx.SeenUtc < freshSince)
+                {
+                    continue;
+                }
+                if (tx.Confirmations < _opts.MinConfirmations)
+                {
+                    continue;
+                }
+                received += tx.ValueSatoshis;
+                lastTxId = tx.TxId;
+            }
+
+            if (received != intent.ReceivedSatoshis)
+            {
+                intent.ReceivedSatoshis = received;
+            }
+
+            if (received >= intent.ExpectedSatoshis)
+            {
+                await CreditAndQueueAsync(db, intent, lastTxId, now, ct);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task CreditAndQueueAsync(
+        AppDbContext db, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
+    {
+        var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == intent.CoinRequestId, ct);
+        if (request is null)
+        {
+            intent.Status = PaymentStatus.Cancelled;
+            return;
+        }
+
+        intent.Status = PaymentStatus.Paid;
+        intent.ConfirmedUtc = now;
+        intent.ConfirmedTxId = txId;
+
+        // Idempotency: only queue once. Anything past AwaitingPayment is already moving.
+        if (request.Status is CoinRequestStatus.Submitted or CoinRequestStatus.AwaitingPayment)
+        {
+            request.Status = CoinRequestStatus.Queued;
+            await db.SaveChangesAsync(ct);
+
+            await handoff.QueueAsync(request, ct);
+            logger.LogInformation(
+                "Intent {IntentId} paid ({Received}/{Expected} sat); request {RequestId} queued (tx {TxId})",
+                intent.Id, intent.ReceivedSatoshis, intent.ExpectedSatoshis, request.Id, txId);
+        }
+        else
+        {
+            logger.LogInformation(
+                "Intent {IntentId} paid but request {RequestId} already at {Status}; not re-queued",
+                intent.Id, request.Id, request.Status);
+        }
+    }
+}

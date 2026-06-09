@@ -4,6 +4,7 @@ using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
 using CoinCreatorsWebsite.Models.Recipe;
 using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Payments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ namespace CoinCreatorsWebsite.Controllers;
 public class CoinsController(
     AppDbContext db,
     IPaymentProvider payments,
+    PaymentService paymentService,
     IBuildHandoff handoff,
     ILogger<CoinsController> logger) : Controller
 {
@@ -108,10 +110,38 @@ public class CoinsController(
 
         if (request.Status != CoinRequestStatus.Submitted)
         {
-            // Already processed — just show My Coins.
+            // Already processed. If it's a paid order awaiting payment, send them to Pay.
+            if (request.Status == CoinRequestStatus.AwaitingPayment)
+            {
+                return RedirectToAction(nameof(Pay), new { id });
+            }
             return RedirectToAction(nameof(Index));
         }
 
+        // Paid coins go through the Bitcoin flow; demo coins stay free and instant.
+        if (request.Tier == CoinTier.Paid)
+        {
+            var allocation = await paymentService.AllocateAsync(request);
+            switch (allocation.Outcome)
+            {
+                case AllocationOutcome.NotConfigured:
+                    TempData["Error"] = "Bitcoin payments are not configured yet. Please try again later.";
+                    return RedirectToAction(nameof(Confirm), new { id });
+
+                case AllocationOutcome.NoAddressAvailable:
+                    TempData["Error"] = "All payment slots are currently in use. Please try again in a few minutes.";
+                    return RedirectToAction(nameof(Confirm), new { id });
+
+                default:
+                    request.Status = CoinRequestStatus.AwaitingPayment;
+                    await db.SaveChangesAsync();
+                    logger.LogInformation("Request {RequestId} awaiting BTC payment (intent {IntentId})",
+                        request.Id, allocation.Intent!.Id);
+                    return RedirectToAction(nameof(Pay), new { id });
+            }
+        }
+
+        // ---- Free demo path (instant) ----
         var result = await payments.ChargeAsync(request);
 
         db.PaymentRecords.Add(new PaymentRecord
@@ -139,6 +169,96 @@ public class CoinsController(
 
         TempData["Message"] = $"\"{request.Name}\" is queued. We will build it on the next daily run.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Pay: show the BTC deposit page for a paid order ----
+    [HttpGet]
+    public async Task<IActionResult> Pay(int id)
+    {
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var vm = await BuildPayViewModel(request);
+        return View(vm);
+    }
+
+    // ---- Restart payment: cancel the current intent and allocate a fresh address ----
+    [HttpPost, ActionName("Restart")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestartPost(int id)
+    {
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        if (request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
+            or CoinRequestStatus.Ready)
+        {
+            // Already paid/moving — nothing to restart.
+            return RedirectToAction(nameof(Index));
+        }
+
+        var allocation = await paymentService.RestartAsync(request);
+        switch (allocation.Outcome)
+        {
+            case AllocationOutcome.NotConfigured:
+                TempData["Error"] = "Bitcoin payments are not configured yet. Please try again later.";
+                break;
+            case AllocationOutcome.NoAddressAvailable:
+                TempData["Error"] = "All payment slots are currently in use. Please try again in a few minutes.";
+                break;
+            default:
+                request.Status = CoinRequestStatus.AwaitingPayment;
+                await db.SaveChangesAsync();
+                TempData["Message"] = "A fresh payment address has been issued.";
+                break;
+        }
+
+        return RedirectToAction(nameof(Pay), new { id });
+    }
+
+    // ---- Lightweight JSON status for the Pay page's periodic refresh ----
+    [HttpGet]
+    public async Task<IActionResult> PayStatus(int id)
+    {
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var intent = await paymentService.GetActiveIntentAsync(request.Id);
+        return Json(new
+        {
+            requestStatus = request.Status.ToString(),
+            paymentStatus = intent?.Status.ToString(),
+            received = intent?.ReceivedSatoshis ?? 0,
+            expected = intent?.ExpectedSatoshis ?? paymentService.PriceSatoshis,
+            expiresUtc = intent?.ExpiresUtc,
+            paid = request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
+                or CoinRequestStatus.Ready,
+        });
+    }
+
+    private async Task<PayViewModel> BuildPayViewModel(CoinRequest request)
+    {
+        var intent = await paymentService.GetActiveIntentAsync(request.Id);
+        var paid = request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
+            or CoinRequestStatus.Ready;
+
+        return new PayViewModel
+        {
+            Request = request,
+            Intent = intent,
+            Configured = paymentService.IsConfigured,
+            ExpectedSatoshis = intent?.ExpectedSatoshis ?? paymentService.PriceSatoshis,
+            Paid = paid,
+        };
     }
 
     // ---- Download a finished artifact ----

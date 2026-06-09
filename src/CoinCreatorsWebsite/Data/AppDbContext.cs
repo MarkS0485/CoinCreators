@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CoinRequest> CoinRequests => Set<CoinRequest>();
     public DbSet<BuildArtifact> BuildArtifacts => Set<BuildArtifact>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
+    public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,5 +37,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         builder.Entity<PaymentRecord>(e =>
             e.Property(p => p.Amount).HasColumnType("TEXT"));
+
+        builder.Entity<PaymentIntent>(e =>
+        {
+            e.Property(p => p.Status).HasConversion<string>();
+            e.HasIndex(p => p.CoinRequestId);
+            e.HasIndex(p => p.Status);
+            e.HasIndex(p => p.Address);
+            e.HasOne(p => p.CoinRequest)
+                .WithMany()
+                .HasForeignKey(p => p.CoinRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

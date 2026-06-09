@@ -26,13 +26,31 @@
     <div class="card border-info bg-light text-center mx-auto" style="max-width: 36rem;">
         <div class="card-body py-4">
             <h2 class="h5 text-info mb-2">Payment</h2>
-            <p class="mb-0"><strong>Free demo &mdash; no payment required yet.</strong></p>
+            @if (Model.Tier == CoinTier.Paid)
+            {
+                <p class="mb-1"><strong>Paid coin &mdash; settled in Bitcoin.</strong></p>
+                <p class="mb-0 text-muted">
+                    On the next step we will show you a Bitcoin address to deposit to.
+                    Your build queues automatically once the deposit is seen.
+                </p>
+            }
+            else
+            {
+                <p class="mb-0"><strong>Free demo &mdash; no payment required.</strong></p>
+            }
         </div>
     </div>
 </div>
 
 <form asp-action="Confirm" asp-route-id="@Model.Id" method="post" class="text-center mb-5">
     @Html.AntiForgeryToken()
-    <button type="submit" class="btn btn-success btn-lg">Confirm &amp; queue build</button>
+    @if (Model.Tier == CoinTier.Paid)
+    {
+        <button type="submit" class="btn btn-success btn-lg">Confirm &amp; pay with Bitcoin</button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-success btn-lg">Confirm &amp; queue build</button>
+    }
     <a class="btn btn-link" asp-controller="Coins" asp-action="Index">Cancel</a>
 </form>

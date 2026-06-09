@@ -88,8 +88,15 @@
 
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
                     <h3 class="text-secondary dark:text-accent">Spec &amp; notes</h3>
-                    <textarea asp-for="SpecNotes" rows="6" class="auth-form-input"
+                    @* Multi-line free text, capped at 2000 chars (model: [StringLength(2000)]).
+                       Inline min-height guarantees a real multi-line box even though the shared
+                       .auth-form-input sets a fixed single-line height. *@
+                    <textarea asp-for="SpecNotes" rows="6" maxlength="2000"
+                              style="min-height:160px;height:auto;resize:vertical;" class="auth-form-input"
                               placeholder="Describe what makes your coin different — supply, block timing, special rewards, branding, anything we should know."></textarea>
+                    <div class="flex justify-end">
+                        <span class="text-tagline-3 text-secondary/50 dark:text-accent/50">Up to 2000 characters.</span>
+                    </div>
                     <span asp-validation-for="SpecNotes" class="block text-red-500 text-tagline-3 mt-1"></span>
                 </div>
 

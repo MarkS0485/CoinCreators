@@ -117,6 +117,13 @@ public class HomeController(
         return View();
     }
 
+    // The software stack behind the platform, by name: CoinCreators (this site),
+    // Forge (the generator library), and the JACK suite (JACK.FrontEnd over JACK.Core).
+    public IActionResult Software()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
         // The data controller's contact address is the configured Business email (single source of truth).

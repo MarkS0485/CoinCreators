@@ -34,7 +34,7 @@ public sealed class CustomBuildViewModel
     public List<string> AddonNames { get; set; } = [];
 
     [Display(Name = "Spec / notes")]
-    [StringLength(8000)]
+    [StringLength(2000, ErrorMessage = "Please keep the spec & notes under 2000 characters.")]
     public string? SpecNotes { get; set; }
 
     /// <summary>The cryptocurrency to settle in (retail). Ignored for white-label token billing.</summary>

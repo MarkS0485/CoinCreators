@@ -527,6 +527,30 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
         Assert.Equal(3, CountOccurrences(chainparams, "GENESISMINE"));
     }
 
+    [Fact]
+    public void seed_nodes_are_injected_with_ravencoin_seedspec6_anchor()
+    {
+        BuildBaseTree();
+        string[] seeds = ["149.36.0.45", "node.example.com"];
+        CoinSpec baseSpec = LoadRecipe();
+        var nets = new Dictionary<string, NetworkSpec>(baseSpec.Networks, StringComparer.OrdinalIgnoreCase)
+        {
+            ["main"] = baseSpec.Networks["main"] with { SeedNodes = seeds },
+        };
+        CoinSpec spec = baseSpec with { Networks = nets };
+
+        GenerationResult result = Run(spec);
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+        // Ravencoin uses the two-arg emplace_back; configured main seeds injected.
+        Assert.Contains("vSeeds.emplace_back(\"149.36.0.45\", false);", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.emplace_back(\"node.example.com\", false);", chainparams, StringComparison.Ordinal);
+        // The main SeedSpec6 fixed-seeds assignment was replaced; testnet (no seeds) is untouched.
+        Assert.DoesNotContain("SeedSpec6>(pnSeed6_main", chainparams, StringComparison.Ordinal);
+        Assert.Contains("SeedSpec6>(pnSeed6_test", chainparams, StringComparison.Ordinal);
+    }
+
     private GenerationResult Run(CoinSpec spec)
     {
         var gen = new RavencoinTokenGenerator();

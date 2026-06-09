@@ -124,14 +124,16 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
             origPort: 8767,
             origAssetActivationHeight: 435456,
             origAllowMinDifficultyBlocks: false,
-            origNoRetargeting: false);
+            origNoRetargeting: false,
+            origFixedSeedsSymbol: "pnSeed6_main");
 
         c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], reward, spec,
             origMagic: ["52", "56", "4E", "54"],
             origPort: 18770,
             origAssetActivationHeight: 6048,
             origAllowMinDifficultyBlocks: true,
-            origNoRetargeting: false);
+            origNoRetargeting: false,
+            origFixedSeedsSymbol: "pnSeed6_test");
 
         // Regtest already activates assets at height 0, so there is nothing to lower there.
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward, spec,
@@ -139,7 +141,8 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
             origPort: 18444,
             origAssetActivationHeight: null,
             origAllowMinDifficultyBlocks: true,
-            origNoRetargeting: true);
+            origNoRetargeting: true,
+            origFixedSeedsSymbol: null);
 
         // 3. Genesis: let the daemon mine its own X16R genesis for every network.
         //    GenesisH0 expects the canonical `uint256S("0x<hash>")` assert form; Ravencoin's source
@@ -193,7 +196,8 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         string[] origMagic, int origPort,
         int? origAssetActivationHeight,
         bool origAllowMinDifficultyBlocks,
-        bool origNoRetargeting)
+        bool origNoRetargeting,
+        string? origFixedSeedsSymbol)
     {
         // Magic bytes. origMagic carries the source's exact hex text (its case varies per network).
         byte[] magic = net.ParseMagicBytes();
@@ -208,6 +212,17 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceInRegion(c, region,
             $"nDefaultPort = {origPort.ToString(CultureInfo.InvariantCulture)};",
             $"nDefaultPort = {net.P2pPort.ToString(CultureInfo.InvariantCulture)};");
+
+        // Seed nodes: when this network configures them, drop the base's compiled fixed seeds AND
+        // its DNS seeds, then add the configured ones. Ravencoin's fixed seeds are SeedSpec6 arrays
+        // (pnSeed6_*), and vSeeds uses the two-arg emplace_back form. Only main/testnet pass a
+        // symbol; regtest has no fixed-seeds assignment and is left untouched.
+        if (origFixedSeedsSymbol is not null && net.Seeds.Count > 0)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"vFixedSeeds = std::vector<SeedSpec6>({origFixedSeedsSymbol}, {origFixedSeedsSymbol} + ARRAYLEN({origFixedSeedsSymbol}));",
+                SeedNodes.ReplacementForFixedSeeds(net.Seeds, twoArg: true));
+        }
 
         // base58 address prefixes (regex tolerates the alignment spacing before the value).
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,

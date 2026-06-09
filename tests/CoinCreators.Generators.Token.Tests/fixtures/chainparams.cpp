@@ -45,6 +45,9 @@ public:
         nDefaultPort = 8767;
         nPruneAfterHeight = 100000;
 
+        vSeeds.emplace_back("seed-raven.ravencoin.org", false);
+        vFixedSeeds = std::vector<SeedSpec6>(pnSeed6_main, pnSeed6_main + ARRAYLEN(pnSeed6_main));
+
         genesis = CreateGenesisBlock(1514999494, 25023712, 0x1e00ffff, 4, 5000 * COIN);
 
         consensus.hashGenesisBlock = genesis.GetX16RHash();
@@ -89,6 +92,9 @@ public:
         pchMessageStart[3] = 0x54; // T
         nDefaultPort = 18770;
         nPruneAfterHeight = 1000;
+
+        vSeeds.emplace_back("seed-testnet-raven.ravencoin.com", false);
+        vFixedSeeds = std::vector<SeedSpec6>(pnSeed6_test, pnSeed6_test + ARRAYLEN(pnSeed6_test));
 
         uint32_t nGenesisTime = 1537466400;
 

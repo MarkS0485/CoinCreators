@@ -61,6 +61,7 @@ internal static class Program
             new VergePowGenerator(),
             new MyriadcoinPowGenerator(),
             new EcashPowGenerator(),
+            new BitcoinGoldPowGenerator(),
             new DashMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),

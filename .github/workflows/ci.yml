@@ -274,6 +274,8 @@ jobs:
             make -j"$(nproc)"
             echo "## CONTAINER_BUILD_OK"
             DAEMON=$(ls src/*d | grep -vE "\-|test" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
+            # PIVX (Zcash-derived) refuses to start without the bundled Sapling params in ~/.pivx-params.
+            if ls params/*.params >/dev/null 2>&1; then mkdir -p "$HOME/.pivx-params"; cp params/*.params "$HOME/.pivx-params/"; fi
             rm -rf /tmp/psrt && mkdir -p /tmp/psrt
             timeout 120 "$DAEMON" -regtest -datadir=/tmp/psrt -printtoconsole > /src/regtest-console.log 2>&1 || true
             echo "----- genesis acceptance -----"

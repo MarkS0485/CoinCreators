@@ -138,8 +138,15 @@ public sealed record NetworkSpec(
     string Bech32Hrp,
     int PubkeyAddressPrefix,
     int ScriptAddressPrefix,
-    int SecretKeyPrefix)
+    int SecretKeyPrefix,
+    IReadOnlyList<string>? SeedNodes = null)
 {
+    /// <summary>Configured seed nodes for this network (host or host:port; IPv4 or DNS name).
+    /// Empty when the recipe sets none — generators then clear the base chain's compiled-in seeds.
+    /// When non-empty, generators inject these as the network's seeds so a fresh chain can
+    /// bootstrap (e.g. the build server that runs test wallets).</summary>
+    public IReadOnlyList<string> Seeds => SeedNodes ?? [];
+
     /// <summary>Parses <see cref="NBits"/> (e.g. <c>"0x1e0ffff0"</c>) into a compact target.</summary>
     public uint ParseNBits() => ParseHexUInt(NBits);
 

@@ -34,6 +34,19 @@ public static class RecipeLoader
         foreach (JsonProperty net in root.GetProperty("networks").EnumerateObject())
         {
             JsonElement n = net.Value;
+            List<string>? seeds = null;
+            if (n.TryGetProperty("seedNodes", out JsonElement sn) && sn.ValueKind == JsonValueKind.Array)
+            {
+                seeds = [];
+                foreach (JsonElement s in sn.EnumerateArray())
+                {
+                    if (s.ValueKind == JsonValueKind.String)
+                    {
+                        seeds.Add(s.GetString() ?? "");
+                    }
+                }
+            }
+
             networks[net.Name] = new NetworkSpec(
                 n.GetProperty("nTime").GetUInt32(),
                 n.GetProperty("nBits").GetString() ?? "",
@@ -43,7 +56,8 @@ public static class RecipeLoader
                 n.GetProperty("bech32Hrp").GetString() ?? "",
                 ResolveAddressByte(n, "pubkeyLeadingChar", "pubkeyAddressPrefix"),
                 ResolveAddressByte(n, "scriptLeadingChar", "scriptAddressPrefix"),
-                n.GetProperty("secretKeyPrefix").GetInt32());
+                n.GetProperty("secretKeyPrefix").GetInt32(),
+                seeds);
         }
 
         BrandingSpec? branding = null;

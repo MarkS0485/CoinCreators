@@ -204,6 +204,42 @@ public static class RecipeValidator
 
         // bech32 HRP is optional: SegWit-style bases (Bitcoin) set it; others (Dash, Ravencoin)
         // have no bech32. When present the generator uses it; when empty it is skipped.
+
+        ValidateSeeds(name, net.Seeds, issues);
+    }
+
+    /// <summary>Validates optional seed nodes. Each is a host or host:port (IPv4 or DNS name);
+    /// when present the host must be non-empty and any explicit port in range.</summary>
+    private static void ValidateSeeds(string name, IReadOnlyList<string> seeds, List<Diagnostic> issues)
+    {
+        for (int i = 0; i < seeds.Count; i++)
+        {
+            string seed = seeds[i];
+            string code = $"networks.{name}.seedNodes[{i}]";
+            if (string.IsNullOrWhiteSpace(seed))
+            {
+                issues.Add(Diagnostic.Error(code, "seed node must be a non-empty host or host:port"));
+                continue;
+            }
+
+            // Treat a trailing ":<digits>" as an explicit port (IPv4/DNS host:port). Bare IPv6 has
+            // no port here, so only split when the tail is all digits.
+            string host = seed;
+            int colon = seed.LastIndexOf(':');
+            if (colon > 0 && colon < seed.Length - 1 && seed.AsSpan(colon + 1).IndexOfAnyExceptInRange('0', '9') < 0)
+            {
+                host = seed[..colon];
+                if (!int.TryParse(seed[(colon + 1)..], out int port) || port is < 1 or > 65535)
+                {
+                    issues.Add(Diagnostic.Error(code, $"seed node port in '{seed}' is out of range (1..65535)"));
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                issues.Add(Diagnostic.Error(code, $"seed node '{seed}' has an empty host"));
+            }
+        }
     }
 
     private static void ValidatePort(string code, int port, List<Diagnostic> issues)

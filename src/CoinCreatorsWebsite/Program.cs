@@ -1,4 +1,5 @@
 using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Recipe;
@@ -14,10 +15,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// ---- Identity (individual user accounts) ----
+// ---- Identity (individual user accounts) + roles for the Admin area ----
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddControllersWithViews();
+
+// ---- Admin allowlist + role seeder (config-seeded, idempotent) ----
+builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
+builder.Services.AddHostedService<AdminSeeder>();
 
 // ---- Build-handoff folders (resolved against the content root so they live under the app) ----
 builder.Services.Configure<BuildFolderOptions>("BuildIntake", o =>
@@ -71,6 +77,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

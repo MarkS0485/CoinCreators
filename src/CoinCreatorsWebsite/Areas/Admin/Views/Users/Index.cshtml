@@ -1,0 +1,66 @@
+@model UsersViewModel
+@using CoinCreatorsWebsite.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1 class="h3 mb-3">Users</h1>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr><th>Email</th><th>Confirmed</th><th>Admin</th><th>Orders</th><th>Paid</th><th>Total spent</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var u in Model.Users)
+    {
+        <tr>
+            <td>@u.Email @if (u.IsSelf) { <span class="badge bg-info text-dark">you</span> }</td>
+            <td>
+                @if (u.EmailConfirmed)
+                {
+                    <span class="badge bg-success">Yes</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">No</span>
+                }
+            </td>
+            <td>
+                @if (u.IsAdmin)
+                {
+                    <span class="badge bg-primary">Admin</span>
+                }
+                else
+                {
+                    <span class="text-muted">—</span>
+                }
+            </td>
+            <td>@u.OrderCount</td>
+            <td>@u.PaidOrderCount</td>
+            <td class="small">@Sats.ToBtc(u.TotalSpentSatoshis) BTC</td>
+            <td>
+                @if (u.IsSelf && u.IsAdmin)
+                {
+                    <button class="btn btn-sm btn-outline-secondary" disabled title="You cannot remove your own Admin role">Toggle Admin</button>
+                }
+                else
+                {
+                    var confirmMsg = u.IsAdmin
+                        ? $"Remove Admin from {u.Email}?"
+                        : $"Grant Admin to {u.Email}?";
+                    <form asp-action="ToggleAdmin" asp-route-id="@u.Id" method="post" onsubmit="return confirm('@confirmMsg');">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-sm @(u.IsAdmin ? "btn-outline-danger" : "btn-outline-primary")" type="submit">
+                            @(u.IsAdmin ? "Remove Admin" : "Make Admin")
+                        </button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (!Model.Users.Any())
+    {
+        <tr><td colspan="7" class="text-muted">No users registered.</td></tr>
+    }
+    </tbody>
+</table>

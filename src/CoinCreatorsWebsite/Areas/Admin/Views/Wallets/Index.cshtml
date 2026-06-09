@@ -1,0 +1,71 @@
+@model WalletsViewModel
+@using CoinCreatorsWebsite.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Wallets";
+}
+
+<h1 class="h3 mb-3">Wallets <span class="text-muted fs-6">BTC receive pool (config-managed, read-only)</span></h1>
+
+@if (!Model.Enabled)
+{
+    <div class="alert alert-warning">Payments are <strong>disabled</strong> (<code>Payments:Enabled = false</code>).</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">Total</div><div class="fs-4 fw-bold">@Model.Total</div></div></div></div>
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">Valid</div><div class="fs-4 fw-bold text-success">@Model.Valid</div></div></div></div>
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">Placeholder</div><div class="fs-4 fw-bold text-warning">@Model.Placeholder</div></div></div></div>
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">In use</div><div class="fs-4 fw-bold">@Model.InUse</div></div></div></div>
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">Free</div><div class="fs-4 fw-bold">@Model.Free</div></div></div></div>
+    <div class="col-6 col-md-2"><div class="card text-bg-light"><div class="card-body py-2">
+        <div class="text-muted small">Price</div><div class="fs-6 fw-bold">@Sats.ToBtc(Model.PriceSatoshis) BTC</div>
+        <div class="text-muted small">@Sats.Format(Model.PriceSatoshis) sats</div></div></div></div>
+</div>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr><th>Address</th><th>Validity</th><th>In use</th><th>Lifetime received</th><th>Intents</th><th>Last used (UTC)</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var w in Model.Wallets)
+    {
+        <tr>
+            <td class="small"><code>@w.Address</code></td>
+            <td>
+                @if (w.IsValid)
+                {
+                    <span class="badge bg-success">Valid</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">Placeholder</span>
+                }
+            </td>
+            <td>
+                @if (w.InUse)
+                {
+                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@w.InUseOrderId">Order #@w.InUseOrderId</a>
+                }
+                else
+                {
+                    <span class="text-muted">free</span>
+                }
+            </td>
+            <td class="small">@Sats.ToBtc(w.LifetimeReceivedSatoshis) BTC</td>
+            <td>@w.IntentCount</td>
+            <td class="small">@(w.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+        </tr>
+    }
+    @if (!Model.Wallets.Any())
+    {
+        <tr><td colspan="6" class="text-muted">No addresses configured.</td></tr>
+    }
+    </tbody>
+</table>
+
+<p class="text-muted small">Edit the pool in <code>appsettings.json</code> under <code>Payments:Addresses</code>.</p>

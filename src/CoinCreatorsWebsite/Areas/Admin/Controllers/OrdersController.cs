@@ -1,0 +1,214 @@
+using System.Text.Json;
+using CoinCreatorsWebsite.Areas.Admin.Models;
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
+
+[Area("Admin")]
+[Authorize(Roles = "Admin")]
+public class OrdersController(
+    AppDbContext db,
+    UserManager<IdentityUser> userManager,
+    IBuildHandoff handoff,
+    ILogger<OrdersController> logger) : Controller
+{
+    private const int PageSize = 25;
+
+    private static readonly JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
+
+    public async Task<IActionResult> Index(CoinRequestStatus? status, CoinTier? tier, string? search, int page = 1)
+    {
+        if (page < 1)
+        {
+            page = 1;
+        }
+
+        var query = db.CoinRequests.AsNoTracking().AsQueryable();
+
+        if (status is { } s)
+        {
+            query = query.Where(r => r.Status == s);
+        }
+
+        if (tier is { } t)
+        {
+            query = query.Where(r => r.Tier == t);
+        }
+
+        // Resolve search against name/ticker directly, and against owner email via a user-id prefilter.
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            var matchedUserIds = await userManager.Users
+                .Where(u => u.Email != null && u.Email.Contains(term))
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            query = query.Where(r =>
+                r.Name.Contains(term) ||
+                r.Ticker.Contains(term) ||
+                matchedUserIds.Contains(r.OwnerUserId));
+        }
+
+        var total = await query.CountAsync();
+
+        var page1 = await query
+            .OrderByDescending(r => r.CreatedUtc)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
+            .Select(r => new { r.Id, r.Name, r.Ticker, r.Tier, r.Status, r.CreatedUtc, r.OwnerUserId })
+            .ToListAsync();
+
+        var emails = await ResolveEmailsAsync(page1.Select(o => o.OwnerUserId));
+
+        var rows = page1
+            .Select(o => new OrderRow(
+                o.Id, o.Name, o.Ticker, o.Tier, o.Status, o.CreatedUtc,
+                emails.GetValueOrDefault(o.OwnerUserId, "(unknown)")))
+            .ToList();
+
+        var vm = new OrdersIndexViewModel
+        {
+            Orders = rows,
+            Status = status,
+            Tier = tier,
+            Search = search,
+            Page = page,
+            PageSize = PageSize,
+            TotalCount = total,
+        };
+
+        return View(vm);
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var request = await db.CoinRequests
+            .AsNoTracking()
+            .Include(r => r.Artifacts)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var ownerEmail = (await userManager.FindByIdAsync(request.OwnerUserId))?.Email ?? "(unknown)";
+
+        var latestIntent = await db.PaymentIntents
+            .AsNoTracking()
+            .Where(i => i.CoinRequestId == id)
+            .OrderByDescending(i => i.CreatedUtc)
+            .FirstOrDefaultAsync();
+
+        var vm = new OrderDetailsViewModel
+        {
+            Request = request,
+            OwnerEmail = ownerEmail,
+            PrettyRecipeJson = PrettyPrint(request.RecipeJson),
+            LatestIntent = latestIntent,
+            Artifacts = request.Artifacts.OrderByDescending(a => a.CreatedUtc).ToList(),
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Requeue(int id) => SetStatusAsync(id, CoinRequestStatus.Queued, "requeued");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> MarkReady(int id) => SetStatusAsync(id, CoinRequestStatus.Ready, "marked Ready");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> MarkFailed(int id) => SetStatusAsync(id, CoinRequestStatus.Failed, "marked Failed");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Cancel(int id) => SetStatusAsync(id, CoinRequestStatus.Expired, "cancelled");
+
+    private async Task<IActionResult> SetStatusAsync(int id, CoinRequestStatus status, string verb)
+    {
+        var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var previous = request.Status;
+        request.Status = status;
+        await db.SaveChangesAsync();
+
+        logger.LogInformation("Admin {Admin} {Verb} order {OrderId} ({Previous} -> {Status})",
+            User.Identity?.Name, verb, id, previous, status);
+
+        TempData["Message"] = $"Order #{id} ({request.Name}) {verb}.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private static string PrettyPrint(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return "(no recipe captured)";
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return JsonSerializer.Serialize(doc.RootElement, PrettyJson);
+        }
+        catch (JsonException)
+        {
+            // Fall back to the raw text rather than failing the page.
+            return json;
+        }
+    }
+
+    private async Task<Dictionary<string, string>> ResolveEmailsAsync(IEnumerable<string> userIds)
+    {
+        var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        return await userManager.Users
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email })
+            .ToDictionaryAsync(u => u.Id, u => u.Email ?? "(no email)");
+    }
+
+    // Admin-scoped artifact download: no owner check and no demo-expiry block —
+    // operators can retrieve any customer's build for support/accounting.
+    public async Task<IActionResult> Download(int id)
+    {
+        var artifact = await db.BuildArtifacts
+            .Include(a => a.CoinRequest)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (artifact is null || artifact.CoinRequest is null)
+        {
+            return NotFound();
+        }
+
+        var fullPath = handoff.ResolveOutputPath(artifact.RelativePath);
+        if (!System.IO.File.Exists(fullPath))
+        {
+            TempData["Error"] = "That artifact is no longer available on disk.";
+            return RedirectToAction(nameof(Details), new { id = artifact.CoinRequestId });
+        }
+
+        logger.LogInformation("Admin downloaded artifact {ArtifactId} for order {OrderId}", artifact.Id, artifact.CoinRequestId);
+        var stream = System.IO.File.OpenRead(fullPath);
+        return File(stream, "application/octet-stream", artifact.FileName);
+    }
+}

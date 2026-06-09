@@ -1,0 +1,110 @@
+@model OrderDetailsViewModel
+@using CoinCreatorsWebsite.Areas.Admin.Models
+@{
+    ViewData["Title"] = $"Order #{Model.Request.Id}";
+    var r = Model.Request;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Order #@r.Id — @r.Name <span class="text-muted">(@r.Ticker)</span></h1>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">&larr; All orders</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">Order</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Owner</dt><dd class="col-sm-8">@Model.OwnerEmail</dd>
+                    <dt class="col-sm-4">Tier</dt><dd class="col-sm-8">@r.Tier</dd>
+                    <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge bg-secondary">@r.Status</span></dd>
+                    <dt class="col-sm-4">Algorithm</dt><dd class="col-sm-8">@(r.Algorithm ?? "—")</dd>
+                    <dt class="col-sm-4">Created</dt><dd class="col-sm-8">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Actions</div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                <form asp-action="Requeue" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Requeue this order (set to Queued)?');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-sm btn-primary" type="submit">Requeue</button>
+                </form>
+                <form asp-action="MarkReady" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Ready?');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-sm btn-success" type="submit">Mark Ready</button>
+                </form>
+                <form asp-action="MarkFailed" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Failed?');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-sm btn-warning" type="submit">Mark Failed</button>
+                </form>
+                <form asp-action="Cancel" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Cancel this order (set to Expired)?');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Latest payment intent</div>
+            <div class="card-body">
+                @if (Model.LatestIntent is { } i)
+                {
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Intent</dt>
+                        <dd class="col-sm-8"><a asp-controller="Payments" asp-action="Details" asp-route-id="@i.Id">#@i.Id</a></dd>
+                        <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@i.Status</dd>
+                        <dt class="col-sm-4">Address</dt><dd class="col-sm-8"><code>@i.Address</code></dd>
+                        <dt class="col-sm-4">Expected</dt><dd class="col-sm-8">@Sats.ToBtc(i.ExpectedSatoshis) BTC (@Sats.Format(i.ExpectedSatoshis) sats)</dd>
+                        <dt class="col-sm-4">Received</dt><dd class="col-sm-8">@Sats.ToBtc(i.ReceivedSatoshis) BTC (@Sats.Format(i.ReceivedSatoshis) sats)</dd>
+                        @if (i.ConfirmedTxId is { } tx)
+                        {
+                            <dt class="col-sm-4">Tx</dt><dd class="col-sm-8"><code class="small">@tx</code></dd>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <span class="text-muted">No payment intent for this order.</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">Artifacts</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var a in Model.Artifacts)
+                {
+                    var expired = a.ExpiresUtc is { } e && e < DateTime.UtcNow;
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@a.FileName <span class="text-muted small">(@a.SizeBytes bytes)</span></span>
+                        @if (expired)
+                        {
+                            <span class="text-muted">Expired</span>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-outline-success"
+                               asp-area="Admin" asp-controller="Orders" asp-action="Download" asp-route-id="@a.Id">Download</a>
+                        }
+                    </li>
+                }
+                @if (!Model.Artifacts.Any())
+                {
+                    <li class="list-group-item text-muted">No artifacts yet.</li>
+                }
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Recipe</div>
+            <div class="card-body">
+                <pre class="bg-light p-2 small mb-0" style="max-height: 480px; overflow:auto;">@Model.PrettyRecipeJson</pre>
+            </div>
+        </div>
+    </div>
+</div>

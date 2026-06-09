@@ -1,0 +1,162 @@
+using System.Globalization;
+using System.Text;
+using CoinCreatorsWebsite.Areas.Admin.Models;
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
+
+[Area("Admin")]
+[Authorize(Roles = "Admin")]
+public class PaymentsController(
+    AppDbContext db,
+    UserManager<IdentityUser> userManager) : Controller
+{
+    public async Task<IActionResult> Index(PaymentStatus? status)
+    {
+        var query = db.PaymentIntents.AsNoTracking().AsQueryable();
+        if (status is { } s)
+        {
+            query = query.Where(i => i.Status == s);
+        }
+
+        var rows = await query
+            .OrderByDescending(i => i.CreatedUtc)
+            .Select(i => new PaymentRow(
+                i.Id, i.CoinRequestId,
+                i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
+                i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status,
+                i.CreatedUtc, i.ExpiresUtc, i.ConfirmedUtc, i.ConfirmedTxId))
+            .ToListAsync();
+
+        var vm = new PaymentsIndexViewModel
+        {
+            Payments = rows,
+            Status = status,
+            Accounting = await BuildAccountingAsync(),
+        };
+
+        return View(vm);
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var intent = await db.PaymentIntents
+            .AsNoTracking()
+            .Include(i => i.CoinRequest)
+            .FirstOrDefaultAsync(i => i.Id == id);
+
+        if (intent is null)
+        {
+            return NotFound();
+        }
+
+        var ownerEmail = string.IsNullOrEmpty(intent.OwnerUserId)
+            ? "(unknown)"
+            : (await userManager.FindByIdAsync(intent.OwnerUserId))?.Email ?? "(unknown)";
+
+        var vm = new PaymentDetailsViewModel
+        {
+            Intent = intent,
+            Request = intent.CoinRequest,
+            OwnerEmail = ownerEmail,
+        };
+
+        return View(vm);
+    }
+
+    public async Task<IActionResult> ExportCsv()
+    {
+        var rows = await db.PaymentIntents
+            .AsNoTracking()
+            .OrderByDescending(i => i.CreatedUtc)
+            .Select(i => new
+            {
+                i.Id,
+                i.CreatedUtc,
+                i.CoinRequestId,
+                Ticker = i.CoinRequest != null ? i.CoinRequest.Ticker : "",
+                i.Address,
+                i.ExpectedSatoshis,
+                i.ReceivedSatoshis,
+                i.Status,
+                i.ConfirmedUtc,
+                i.ConfirmedTxId,
+            })
+            .ToListAsync();
+
+        var sb = new StringBuilder();
+        sb.AppendLine("id,createdUtc,order,ticker,address,expectedSats,receivedSats,status,confirmedUtc,txid");
+
+        foreach (var r in rows)
+        {
+            sb.Append(r.Id).Append(',')
+              .Append(Csv(r.CreatedUtc.ToString("o", CultureInfo.InvariantCulture))).Append(',')
+              .Append(r.CoinRequestId).Append(',')
+              .Append(Csv(r.Ticker)).Append(',')
+              .Append(Csv(r.Address)).Append(',')
+              .Append(r.ExpectedSatoshis).Append(',')
+              .Append(r.ReceivedSatoshis).Append(',')
+              .Append(Csv(r.Status.ToString())).Append(',')
+              .Append(Csv(r.ConfirmedUtc?.ToString("o", CultureInfo.InvariantCulture) ?? "")).Append(',')
+              .Append(Csv(r.ConfirmedTxId ?? ""))
+              .AppendLine();
+        }
+
+        var fileName = $"payment-intents-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv";
+        var bytes = Encoding.UTF8.GetBytes(sb.ToString());
+        return File(bytes, "text/csv", fileName);
+    }
+
+    private async Task<AccountingSummary> BuildAccountingAsync()
+    {
+        var byStatus = await db.PaymentIntents
+            .GroupBy(i => i.Status)
+            .Select(g => new StatusTotal(
+                g.Key,
+                g.Count(),
+                g.Sum(i => (long?)i.ReceivedSatoshis) ?? 0L))
+            .ToListAsync();
+
+        var paid = db.PaymentIntents.Where(i => i.Status == PaymentStatus.Paid);
+
+        var totalRevenue = await paid.SumAsync(i => (long?)i.ReceivedSatoshis) ?? 0L;
+        var paidCount = await paid.CountAsync();
+
+        var now = DateTime.UtcNow;
+        var startOfDay = now.Date;
+        var startOfMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // Revenue is recognised when the intent confirms (ConfirmedUtc).
+        var todayRevenue = await paid
+            .Where(i => i.ConfirmedUtc != null && i.ConfirmedUtc >= startOfDay)
+            .SumAsync(i => (long?)i.ReceivedSatoshis) ?? 0L;
+
+        var monthRevenue = await paid
+            .Where(i => i.ConfirmedUtc != null && i.ConfirmedUtc >= startOfMonth)
+            .SumAsync(i => (long?)i.ReceivedSatoshis) ?? 0L;
+
+        return new AccountingSummary
+        {
+            ByStatus = byStatus,
+            TotalRevenueSatoshis = totalRevenue,
+            PaidCount = paidCount,
+            TodayRevenueSatoshis = todayRevenue,
+            MonthRevenueSatoshis = monthRevenue,
+        };
+    }
+
+    /// <summary>Minimal RFC-4180 CSV field escaping.</summary>
+    private static string Csv(string value)
+    {
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+        {
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+        return value;
+    }
+}

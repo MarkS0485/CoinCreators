@@ -1,0 +1,64 @@
+@{
+    var controller = (ViewContext.RouteData.Values["controller"] as string) ?? "Dashboard";
+    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CoinCreators Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CoinCreatorsWebsite.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-12 col-md-3 col-lg-2 bg-dark text-white p-3 min-vh-100">
+                <a class="navbar-brand text-white fw-bold d-block mb-3" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    CoinCreators Admin
+                </a>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index">Orders</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Payments")" asp-area="Admin" asp-controller="Payments" asp-action="Index">Payments</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Wallets")" asp-area="Admin" asp-controller="Wallets" asp-action="Index">Wallets</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Builds")" asp-area="Admin" asp-controller="Builds" asp-action="Index">Builds</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white @Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+                    </li>
+                </ul>
+                <hr class="text-secondary" />
+                <a class="nav-link text-white-50" asp-area="" asp-controller="Home" asp-action="Index">&larr; Back to site</a>
+            </nav>
+
+            <main role="main" class="col-12 col-md-9 col-lg-10 p-4">
+                @if (TempData["Message"] is string okMsg)
+                {
+                    <div class="alert alert-success" role="alert">@okMsg</div>
+                }
+                @if (TempData["Error"] is string errMsg)
+                {
+                    <div class="alert alert-danger" role="alert">@errMsg</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

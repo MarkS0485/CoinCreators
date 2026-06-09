@@ -1,0 +1,32 @@
+@model PaymentDetailsViewModel
+@using CoinCreatorsWebsite.Areas.Admin.Models
+@{
+    ViewData["Title"] = $"Payment #{Model.Intent.Id}";
+    var i = Model.Intent;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Payment intent #@i.Id</h1>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">&larr; Ledger</a>
+</div>
+
+<div class="card" style="max-width: 720px;">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Order</dt>
+            <dd class="col-sm-8">
+                <a asp-controller="Orders" asp-action="Details" asp-route-id="@i.CoinRequestId">#@i.CoinRequestId</a>
+                @if (Model.Request is { } req) { <span class="text-muted">@req.Name (@req.Ticker)</span> }
+            </dd>
+            <dt class="col-sm-4">Owner</dt><dd class="col-sm-8">@Model.OwnerEmail</dd>
+            <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge bg-secondary">@i.Status</span></dd>
+            <dt class="col-sm-4">Address</dt><dd class="col-sm-8"><code>@i.Address</code></dd>
+            <dt class="col-sm-4">Expected</dt><dd class="col-sm-8">@Sats.ToBtc(i.ExpectedSatoshis) BTC (@Sats.Format(i.ExpectedSatoshis) sats)</dd>
+            <dt class="col-sm-4">Received</dt><dd class="col-sm-8">@Sats.ToBtc(i.ReceivedSatoshis) BTC (@Sats.Format(i.ReceivedSatoshis) sats)</dd>
+            <dt class="col-sm-4">Created</dt><dd class="col-sm-8">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+            <dt class="col-sm-4">Expires</dt><dd class="col-sm-8">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+            <dt class="col-sm-4">Confirmed</dt><dd class="col-sm-8">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>
+            <dt class="col-sm-4">Tx id</dt><dd class="col-sm-8">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? "—" : i.ConfirmedTxId)</dd>
+        </dl>
+    </div>
+</div>

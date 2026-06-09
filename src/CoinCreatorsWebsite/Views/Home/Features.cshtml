@@ -1,5 +1,19 @@
+@using CoinCreatorsWebsite.Models
+@using CoinCreatorsWebsite.Models.Recipe
 @{
     ViewData["Title"] = "Features";
+
+    string FamilyTag(CoinFamily f) => f switch
+    {
+        CoinFamily.Pow => "Proof-of-Work",
+        CoinFamily.Masternode => "Masternode",
+        CoinFamily.Pos => "Proof-of-Stake",
+        CoinFamily.Token => "Token / assets",
+        _ => f.ToString(),
+    };
+
+    var availableBases = BaseCatalog.All.Where(b => b.IsAvailable).ToList();
+    var comingSoonBases = BaseCatalog.All.Where(b => !b.IsAvailable).ToList();
 }
 @*
     Features / Coin Options page — adapted from CoinGenTheme/pos-system-features.html.
@@ -21,6 +35,71 @@
                 everything works with everything else &mdash; but the generator is built to take it. Our
                 test suite deployed 62 random coins in 4 hours with zero build or generation issues.
             </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Supported coin bases (showcase) — every base we can fork, at scale
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-green">Supported coin bases</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[680px] mx-auto">We can do them all, at scale</h2>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                What sets us apart? Just look at the supported coin bases, we can do them all, at scale, fully
+                automated, without human input.
+            </p>
+        </div>
+
+        <!-- Available now -->
+        <div class="mb-10">
+            <div class="flex flex-wrap items-center gap-3 mb-5">
+                <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Available now</h3>
+                <span class="badge badge-green">Build-proven</span>
+            </div>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                @foreach (var b in availableBases)
+                {
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 lg:p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
+                            <span class="badge badge-green">Available now</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            <span class="badge badge-cyan">@FamilyTag(b.Family)</span>
+                            <span class="badge badge-gray">@b.Algorithm</span>
+                            <span class="badge badge-gray">@b.BaseVersion</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">@b.UniqueHook</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Coming soon -->
+        <div>
+            <div class="flex flex-wrap items-center gap-3 mb-5">
+                <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Coming soon</h3>
+                <span class="badge badge-yellow">In the pipeline</span>
+            </div>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                @foreach (var b in comingSoonBases)
+                {
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-3 dark:bg-background-8 rounded-[20px] p-6 lg:p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
+                            <span class="badge badge-yellow">Soon</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            <span class="badge badge-cyan">@FamilyTag(b.Family)</span>
+                            <span class="badge badge-gray">@b.Algorithm</span>
+                        </div>
+                        <p class="text-secondary/70 dark:text-accent/70">@b.UniqueHook</p>
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </section>

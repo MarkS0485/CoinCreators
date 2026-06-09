@@ -2,6 +2,10 @@
 @using CoinCreatorsWebsite.Models.Recipe
 @model CoinCreatorsWebsite.Models.Recipe.CoinTypeSection
 @{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+
     // HtmlFieldPrefix is already "CoinType" (set by Submit.cshtml), so all asp-for here are bare.
     var families = CoinTypeCatalog.All;
 
@@ -24,87 +28,143 @@
     };
 
     var blurbMap = families.Keys.ToDictionary(f => f.ToString(), FamilyBlurb);
+
+    // Available (orderable) bases per family, for the client-side base picker. Coming-soon bases
+    // are NOT offered here — they live in the "Supported coin bases" showcase only.
+    var basesByFamily = families.Keys.ToDictionary(
+        f => f.ToString(),
+        f => BaseCatalog.AvailableFor(f)
+            .Select(b => new { name = b.Name, version = b.BaseVersion, algorithm = b.Algorithm, hook = b.UniqueHook })
+            .ToArray());
+
+    // The base the form is currently bound to (default = the family's default base).
+    var currentBase = string.IsNullOrWhiteSpace(Model.Base) ? BaseCatalog.DefaultFor(Model.Family) : Model.Base;
+    var currentInfo = BaseCatalog.Find(currentBase);
 }
 
 <div class="space-y-2 mb-6">
     <h2 class="text-secondary dark:text-accent">Coin type</h2>
-    <p class="text-secondary/70 dark:text-accent/70">Pick the kind of coin you want. The base chain, version and hash algorithm are
-        chosen for you to match a proven reference implementation.</p>
+    <p class="text-secondary/70 dark:text-accent/70">Pick the kind of coin you want, then choose a proven base chain to fork.
+        The pinned version and hash algorithm are set for you to match a build-proven reference implementation.</p>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-5">
     <fieldset class="space-y-2">
-        <div class="field-label-row">
-            <label asp-for="Family" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-            <partial name="Sections/_FieldTip" model="@("The kind of coin to generate. This choice fixes the proven base chain, version and hash algorithm shown to the right — each family forks a different reference implementation (Bitcoin, Dash, PIVX or Ravencoin).")" />
+        <div class="@LblRow">
+            <label asp-for="Family" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("The kind of coin to generate. This choice fixes which proven base chains you can fork — each family forks a different reference implementation (Bitcoin-style PoW, Dash, PIVX or Ravencoin).")" />
         </div>
         <select asp-for="Family" id="coinType-family" class="auth-form-input">
             @foreach (var kvp in families)
             {
-                var d = kvp.Value;
-                <option value="@kvp.Key"
-                        data-base="@d.Base"
-                        data-base-version="@d.BaseVersion"
-                        data-algorithm="@d.Algorithm">
-                    @FamilyLabel(kvp.Key)
-                </option>
+                <option value="@kvp.Key">@FamilyLabel(kvp.Key)</option>
             }
         </select>
         <span asp-validation-for="Family" class="text-red-500 text-tagline-3"></span>
         <div id="coinType-blurb" class="text-tagline-3 text-secondary/60 dark:text-accent/60">@FamilyBlurb(Model.Family)</div>
     </fieldset>
 
-    @* The three derived fields are read-only and short — group them so they share one row
-       and never collapse into squashed, label-overflowing cells. *@
-    <div class="grid grid-cols-3 gap-x-6 gap-y-5 self-start">
+    <fieldset class="space-y-2">
+        <div class="@LblRow">
+            <label asp-for="Base" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("The build-proven chain your coin forks from. Proof-of-Work offers six bases (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte); the other families fork their single proven base. The pinned version and algorithm are set automatically from your choice.")" />
+        </div>
+        <select asp-for="Base" id="coinType-base" class="auth-form-input">
+            @* Options are populated/filtered client-side from the selected family. Seed with the
+               current family's available bases so the control is valid without JS too. *@
+            @foreach (var b in BaseCatalog.AvailableFor(Model.Family))
+            {
+                if (string.Equals(b.Name, currentBase, StringComparison.OrdinalIgnoreCase))
+                {
+                    <option value="@b.Name" selected>@b.Name</option>
+                }
+                else
+                {
+                    <option value="@b.Name">@b.Name</option>
+                }
+            }
+        </select>
+        <span asp-validation-for="Base" class="text-red-500 text-tagline-3"></span>
+        <div id="coinType-baseHook" class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(currentInfo?.UniqueHook ?? string.Empty)</div>
+    </fieldset>
+
+    @* The two derived fields are read-only and short. Give them their own responsive grid so
+       they stack on phones and only share a row once there is genuine room — never squashed. *@
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 self-start lg:col-span-2">
         <fieldset class="space-y-2">
-            <div class="field-label-row">
-                <label asp-for="Base" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-                <partial name="Sections/_FieldTip" model="@("The reference chain this coin forks from (e.g. Bitcoin). Set automatically by the coin family — read-only.")" />
-            </div>
-            <input asp-for="Base" id="coinType-base" class="auth-form-input" readonly />
-        </fieldset>
-        <fieldset class="space-y-2">
-            <div class="field-label-row">
-                <label asp-for="BaseVersion" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-                <partial name="Sections/_FieldTip" model="@("The pinned upstream version of the base chain that the daemon source is generated from. Set automatically by the coin family — read-only.")" />
+            <div class="@LblRow">
+                <label asp-for="BaseVersion" class="@LblCls"></label>
+                <partial name="Sections/_FieldTip" model="@("The pinned upstream version of the base chain that the daemon source is generated from. Set automatically by the chosen base — read-only.")" />
             </div>
             <input asp-for="BaseVersion" id="coinType-baseVersion" class="auth-form-input" readonly />
         </fieldset>
         <fieldset class="space-y-2">
-            <div class="field-label-row">
-                <label asp-for="Algorithm" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-                <partial name="Sections/_FieldTip" model="@("Proof-of-work hash algorithm (e.g. sha256d, x11, quark, x16r). Set automatically by the coin family — read-only.")" />
+            <div class="@LblRow">
+                <label asp-for="Algorithm" class="@LblCls"></label>
+                <partial name="Sections/_FieldTip" model="@("Proof-of-work hash algorithm (e.g. sha256d, scrypt, groestl, x11, quark, x16r). Set automatically by the chosen base — read-only.")" />
             </div>
             <input asp-for="Algorithm" id="coinType-algorithm" class="auth-form-input" readonly />
         </fieldset>
     </div>
 </div>
 
-@* Family-driven auto-fill of base / version / algorithm. Values come from the catalog (data-*
-   attributes above) so the view never hard-codes them. Blurbs are keyed off the enum value. *@
+@* Family drives the base options; the chosen base drives version / algorithm. All values come
+   from the catalog (serialised below) so the view never hard-codes them. *@
 <script>
     (function () {
-        var sel = document.getElementById("coinType-family");
-        if (!sel) { return; }
+        var familySel = document.getElementById("coinType-family");
+        var baseSel = document.getElementById("coinType-base");
+        if (!familySel || !baseSel) { return; }
 
         var blurbs = @Html.Raw(Json.Serialize(blurbMap));
+        var basesByFamily = @Html.Raw(Json.Serialize(basesByFamily));
 
-        var baseEl = document.getElementById("coinType-base");
         var verEl = document.getElementById("coinType-baseVersion");
         var algoEl = document.getElementById("coinType-algorithm");
         var blurbEl = document.getElementById("coinType-blurb");
+        var hookEl = document.getElementById("coinType-baseHook");
 
-        function sync() {
-            var opt = sel.options[sel.selectedIndex];
-            if (!opt) { return; }
-            if (baseEl) { baseEl.value = opt.getAttribute("data-base") || ""; }
-            if (verEl) { verEl.value = opt.getAttribute("data-base-version") || ""; }
-            if (algoEl) { algoEl.value = opt.getAttribute("data-algorithm") || ""; }
-            if (blurbEl) { blurbEl.textContent = blurbs[sel.value] || ""; }
+        function currentBases() {
+            return basesByFamily[familySel.value] || [];
         }
 
-        sel.addEventListener("change", sync);
-        sync();
+        function syncDerived() {
+            var list = currentBases();
+            var chosen = null;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].name === baseSel.value) { chosen = list[i]; break; }
+            }
+            if (!chosen && list.length) { chosen = list[0]; }
+            if (verEl) { verEl.value = chosen ? chosen.version : ""; }
+            if (algoEl) { algoEl.value = chosen ? chosen.algorithm : ""; }
+            if (hookEl) { hookEl.textContent = chosen ? chosen.hook : ""; }
+        }
+
+        function rebuildBases(preferred) {
+            var list = currentBases();
+            baseSel.innerHTML = "";
+            for (var i = 0; i < list.length; i++) {
+                var opt = document.createElement("option");
+                opt.value = list[i].name;
+                opt.textContent = list[i].name;
+                baseSel.appendChild(opt);
+            }
+            // Keep the preferred base selected if it's still valid for this family, else first.
+            if (preferred) {
+                for (var j = 0; j < baseSel.options.length; j++) {
+                    if (baseSel.options[j].value === preferred) { baseSel.selectedIndex = j; break; }
+                }
+            }
+            syncDerived();
+        }
+
+        familySel.addEventListener("change", function () {
+            if (blurbEl) { blurbEl.textContent = blurbs[familySel.value] || ""; }
+            rebuildBases(null);
+        });
+        baseSel.addEventListener("change", syncDerived);
+
+        // Initial sync (preserve the server-rendered selection).
+        syncDerived();
     })();
 </script>

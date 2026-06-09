@@ -53,6 +53,18 @@ public class CoinsController(
             return View(form);
         }
 
+        // The submitted base must be a build-proven (Available) base for the chosen family. This
+        // rejects coming-soon / unknown bases and tampering before the recipe is assembled. When a
+        // valid base IS posted, it flows through unchanged; an empty/legacy post keeps the default.
+        if (!string.IsNullOrWhiteSpace(form.CoinType.Base)
+            && !BaseCatalog.IsAvailableFor(form.CoinType.Base, form.CoinType.Family))
+        {
+            ModelState.AddModelError(
+                $"{nameof(CoinRecipeForm.CoinType)}.{nameof(CoinTypeSection.Base)}",
+                "That base chain isn't available for the selected coin family yet. Please pick one of the available bases.");
+            return View(form);
+        }
+
         // Run the real build engine's recipe validator over the assembled recipe so we never
         // save/queue a spec the foundry would reject. (No-op when the engine library is absent.)
         var recipeJson = recipeAssembler.BuildJson(form);

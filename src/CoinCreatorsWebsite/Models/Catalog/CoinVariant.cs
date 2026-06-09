@@ -1,22 +1,23 @@
 namespace CoinCreatorsWebsite.Models.Catalog;
 
 /// <summary>
-/// One of the 62 buildable coin variants the foundry ships (4 bases x ~15 knob combos).
-/// Seeded from the committed <c>Data/Catalog/coin-variants.json</c> snapshot (parsed once from
-/// the sibling CoinCreators recipes at implementation time) so the app has NO runtime dependency
+/// One of the buildable coin variants the foundry ships (the 4 original bases x ~15 knob combos,
+/// plus a baseline row for each newly build-proven base — Litecoin/Monacoin/Groestlcoin/Namecoin/
+/// DigiByte). Seeded from the committed <c>Data/Catalog/coin-variants.json</c> snapshot (parsed once
+/// from the sibling CoinCreators recipes at implementation time) so the app has NO runtime dependency
 /// on that repo. Matched/upserted on <see cref="VariantNo"/>.
 /// </summary>
 public class CoinVariant
 {
     public int Id { get; set; }
 
-    /// <summary>Unique 1-based variant number (1..62), matching the MANIFEST row.</summary>
+    /// <summary>Unique 1-based variant number, matching the MANIFEST row.</summary>
     public int VariantNo { get; set; }
 
-    /// <summary>Base chain forked: Bitcoin | Dash | Pivx | Ravencoin.</summary>
+    /// <summary>Base chain forked: Bitcoin | Litecoin | Monacoin | Groestlcoin | Namecoin | DigiByte | Dash | Pivx | Ravencoin.</summary>
     public string Base { get; set; } = string.Empty;
 
-    /// <summary>Coin family derived from <see cref="Base"/> (Bitcoin->Pow, Dash->Masternode, Pivx->Pos, Ravencoin->Token).</summary>
+    /// <summary>Coin family derived from <see cref="Base"/> (the PoW bases->Pow, Dash->Masternode, Pivx->Pos, Ravencoin->Token).</summary>
     public CoinFamily Family { get; set; }
 
     /// <summary>Hash algorithm, e.g. sha256d | x11 | quark | x16r.</summary>

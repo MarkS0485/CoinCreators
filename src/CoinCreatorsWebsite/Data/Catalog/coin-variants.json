@@ -932,5 +932,70 @@
     ],
     "recipeFile": "moontok62-kitchen-sink.json",
     "description": "kitchen-sink"
+  },
+  {
+    "variantNo": 63,
+    "base": "Litecoin",
+    "family": "Pow",
+    "algorithm": "scrypt",
+    "baseVersion": "v0.21.5.5",
+    "name": "MoonLite 63 baseline",
+    "ticker": "MLT",
+    "binaryName": "moonlited",
+    "knobBlocks": [],
+    "recipeFile": "mvp-litecoin.json",
+    "description": "Scrypt + MWEB — the canonical scrypt base"
+  },
+  {
+    "variantNo": 64,
+    "base": "Monacoin",
+    "family": "Pow",
+    "algorithm": "lyra2rev2",
+    "baseVersion": "v25.0.1",
+    "name": "MoonMona 64 baseline",
+    "ticker": "MMN",
+    "binaryName": "moonmonad",
+    "knobBlocks": [],
+    "recipeFile": "mvp-monacoin.json",
+    "description": "Lyra2REv2 on a modern Bitcoin Core 25 base"
+  },
+  {
+    "variantNo": 65,
+    "base": "Groestlcoin",
+    "family": "Pow",
+    "algorithm": "groestl",
+    "baseVersion": "v29.0",
+    "name": "MoonGroestl 65 baseline",
+    "ticker": "MGR",
+    "binaryName": "moongroestld",
+    "knobBlocks": [],
+    "recipeFile": "mvp-groestlcoin.json",
+    "description": "Groestl PoW, ASIC-free; tracks Bitcoin Core"
+  },
+  {
+    "variantNo": 66,
+    "base": "Namecoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "nc29.1",
+    "name": "MoonName 66 baseline",
+    "ticker": "MNM",
+    "binaryName": "moonnamed",
+    "knobBlocks": [],
+    "recipeFile": "mvp-namecoin.json",
+    "description": "Merged mining + .bit decentralised DNS"
+  },
+  {
+    "variantNo": 67,
+    "base": "DigiByte",
+    "family": "Pow",
+    "algorithm": "scrypt",
+    "baseVersion": "v8.26.2",
+    "name": "MoonDigi 67 baseline",
+    "ticker": "MDG",
+    "binaryName": "moondigid",
+    "knobBlocks": [],
+    "recipeFile": "mvp-digibyte.json",
+    "description": "Five simultaneous PoW algos + DigiShield + Odocrypt"
   }
 ]

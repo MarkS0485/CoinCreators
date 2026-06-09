@@ -60,6 +60,7 @@ internal static class Program
             new PepecoinPowGenerator(),
             new VergePowGenerator(),
             new MyriadcoinPowGenerator(),
+            new EcashPowGenerator(),
             new DashMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),

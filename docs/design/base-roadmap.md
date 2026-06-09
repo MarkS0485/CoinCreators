@@ -86,7 +86,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [ ] **verge** — multi-algo + Tor/I2P/Wraith. Resolve tag on box.
 - [ ] **pepecoin** — `scrypt` + AuxPoW; reuse dogecoin generator.
 - [ ] **peercoin** — `sha256d` first-PoS hybrid; model on PIVX. Resolve tag on box.
-- [ ] **florincoin** — `scrypt` + floData; reuse litecoin generator. Resolve tag on box.
+- [x] **florincoin** — `scrypt` + floData. DONE: `FlorincoinPowGenerator` (Litecoin-derived; scrypt `GetPoWHash` grind; `flod` binaries; 100·COIN reward; quoted includes; no bech32). Builds in **ubuntu:20.04 container** (2018-era code won't build on gcc-13) + regtest genesis accepted (height=0) on box 2026-06-09. floData inherited.
 - [ ] **komodo** — `equihash` + dPoW + assetchains; **Zcash-derived**, GPL, container. Highest-effort exotic. Resolve tag on box.
 - [ ] **myriadcoin** — five-algo multi-algo; Core 0.14, oldest, container.
 

@@ -118,6 +118,17 @@ builder.Services.AddScoped<IHmacKeyResolver, ResellerHmacKeyResolver>();
 builder.Services.AddScoped<HmacRequestValidator>();
 builder.Services.AddScoped<ResellerService>();
 builder.Services.AddHostedService<WhitelabelRoleSeeder>();
+
+// ---- DEVELOPMENT-ONLY demo-data seeder: top every domain table up to 100+ realistic fake rows ----
+// Registered ONLY in Development (and re-checks the environment internally) and LAST among the
+// seeders, so roles/admin/catalogue/reseller-role reconciliation all run first. Idempotent top-up:
+// each table inserts only max(0, 100 - count) rows, so re-running on every startup never balloons
+// the data. It can NEVER seed in Production.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<CoinCreatorsWebsite.Services.Startup.DevDataSeeder>();
+}
+
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiHmacAuthenticationHandler>(
         ApiHmacAuthenticationHandler.SchemeName, _ => { });

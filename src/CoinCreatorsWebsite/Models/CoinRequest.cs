@@ -87,6 +87,37 @@ public class CoinRequest
 
     public CoinRequestStatus Status { get; set; } = CoinRequestStatus.Submitted;
 
+    // ---- Funding / scheduling ----
+
+    /// <summary>
+    /// When set, this build was funded by a white-label reseller's build TOKEN (an API build): the
+    /// id of the reseller whose balance paid for it. Used to refund the token (idempotently) if the
+    /// build ends <see cref="CoinRequestStatus.Failed"/>. Null for retail (crypto-order) builds.
+    /// </summary>
+    public int? FundedByResellerId { get; set; }
+
+    /// <summary>
+    /// True for reseller / API builds: the <c>BuildWorker</c> claims priority Queued requests ahead
+    /// of retail ones (queue-jump). Retail builds leave this false.
+    /// </summary>
+    public bool IsPriority { get; set; }
+
+    /// <summary>
+    /// Set true when a build ends <see cref="CoinRequestStatus.Failed"/> so the customer may re-queue
+    /// it WITHOUT a new charge (token already refunded / retail order not re-charged). Cleared when a
+    /// fresh attempt is queued. Makes the free-retry entitlement idempotent and explicit.
+    /// </summary>
+    public bool RetryAllowedFree { get; set; }
+
+    // ---- Delivery / GitHub (populated by a later wave / external engine) ----
+
+    /// <summary>The private GitHub repo created for this build (<c>{OrderNumber}-{CoinName}</c>), once provisioned.</summary>
+    [StringLength(400)]
+    public string? RepoUrl { get; set; }
+
+    /// <summary>True once the customer has been granted access to <see cref="RepoUrl"/>.</summary>
+    public bool RepoAccessGranted { get; set; }
+
     // ---- In-app build job telemetry (populated by BuildWorker) ----
 
     /// <summary>Full step-by-step log of the most recent build run (assemble → validate → base tree → generate → zip), including mined genesis hashes.</summary>

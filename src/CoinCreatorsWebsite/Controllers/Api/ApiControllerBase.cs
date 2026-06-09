@@ -54,6 +54,7 @@ public abstract class ApiControllerBase(AppDbContext db) : ControllerBase
         403 => "Forbidden",
         404 => "Not Found",
         409 => "Conflict",
+        429 => "Too Many Requests",
         _ => "Error",
     };
 }

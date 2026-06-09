@@ -15,11 +15,12 @@
     <div class="main-container">
         <div class="mx-auto max-w-[720px] space-y-4 text-center">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Our pricing</span>
-            <h1 data-ns-animate data-delay="0.2">Simple prices, paid in Bitcoin</h1>
+            <h1 data-ns-animate data-delay="0.2">Simple prices, paid in crypto</h1>
             <p data-ns-animate data-delay="0.3">
-                Try the foundry for free with a demo coin, mirror an existing coin's native spec,
-                or commission a custom build priced by the changes you need. Prices are quoted in
-                GBP &mdash; the exact BTC amount is shown at checkout.
+                Try the generator for free with a demo coin, mirror an existing coin's native spec, or
+                commission a full custom coin. Prices are quoted in GBP for reference &mdash; you pay in
+                crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto
+                amount you paid.
             </p>
         </div>
     </div>
@@ -117,9 +118,95 @@
         </div>
 
         <p class="mt-8 text-center text-tagline-2 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.4">
-            Prices are quoted in GBP. We accept payment in Bitcoin &mdash; the exact BTC amount for
-            your order is shown at checkout.
+            Prices are quoted in GBP for reference. We accept payment in crypto &mdash; the exact amount
+            for your order is shown at checkout, and fiat value varies.
         </p>
+    </div>
+</section>
+
+<!-- =========================
+     Custom coin (£1,000 / £2,000)
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Custom coin</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">A full custom coin, built and maintained</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto">
+                For a coin you intend to run for real. Built to your spec, delivered with Windows, Linux
+                and macOS wallets and your own private GitHub repo &mdash; then kept healthy with monthly
+                update sessions.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <!-- Wallet -->
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
+                <div class="space-y-3">
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom coin &mdash; Wallet</p>
+                    <h3 class="text-heading-3 font-medium text-secondary dark:text-accent">£1,000</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        A full custom coin with 90 days of updates included.
+                    </p>
+                </div>
+                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                    <li>Built to your spec &mdash; full source, no self-termination</li>
+                    <li>Windows (CLI + Qt), Linux (GUI + Qt) and macOS wallets</li>
+                    <li>Private GitHub repo with access instructions</li>
+                    <li>90 days of updates &mdash; three monthly update sessions</li>
+                </ul>
+            </div>
+            <!-- Full suite -->
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
+                <div class="space-y-3">
+                    <p class="text-tagline-1 font-medium text-accent">Custom coin &mdash; Full suite</p>
+                    <h3 class="text-heading-3 font-medium text-accent">£2,000</h3>
+                    <p class="text-accent/70">
+                        Everything in Wallet plus a year of software updates.
+                    </p>
+                </div>
+                <ul class="space-y-3 text-accent/70 grow">
+                    <li>Everything in the Wallet tier</li>
+                    <li>90 days of wallet updates</li>
+                    <li>Annual software updates</li>
+                    <li>Optional code pack: web wallet, exchange, masternode or stake pool &mdash; and more</li>
+                </ul>
+            </div>
+        </div>
+        <div data-ns-animate data-delay="0.3" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 p-6 lg:p-8">
+            <p class="text-secondary/70 dark:text-accent/70">
+                An <strong class="text-secondary dark:text-accent">update session</strong> is a full day &mdash;
+                8 hours &mdash; of bug-fixing, one day per month, after which you get fresh code and rebuilt
+                clients. So £1,000 covers three monthly sessions over 90 days; the full suite adds annual
+                software updates on top.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     White-label
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-8 items-center">
+            <div class="col-span-12 lg:col-span-5 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">White-label</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Resell builds with tokens</h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/70 dark:text-accent/70">
+                    Buy build tokens and spend one per complete build of any spec, with the same
+                    guarantees as a retail build. Built for resellers who run their own pipeline.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
+                <ul class="space-y-3 text-secondary/70 dark:text-accent/70">
+                    <li><strong class="text-secondary dark:text-accent">£20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
+                    <li><strong class="text-secondary dark:text-accent">1 token = one complete build</strong> of any spec, same guarantees.</li>
+                    <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products.</li>
+                    <li><strong class="text-secondary dark:text-accent">Up to 3 builds per 12 hours</strong>, with priority in the build queue.</li>
+                    <li>White-label customers generate their own patch sets &mdash; more of the ongoing work falls on you.</li>
+                </ul>
+            </div>
+        </div>
     </div>
 </section>
 

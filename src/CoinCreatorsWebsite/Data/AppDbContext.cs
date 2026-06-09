@@ -1,5 +1,6 @@
 using CoinCreatorsWebsite.Models;
 using CoinCreatorsWebsite.Models.Catalog;
+using CoinCreatorsWebsite.Models.Support;
 using CoinCreatorsWebsite.Models.WhiteLabel;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Reseller> Resellers => Set<Reseller>();
     public DbSet<CreditLedgerEntry> CreditLedgerEntries => Set<CreditLedgerEntry>();
     public DbSet<ApiIdempotencyRecord> ApiIdempotencyRecords => Set<ApiIdempotencyRecord>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +36,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(c => c.Status).HasConversion<string>();
             e.Property(c => c.Tier).HasConversion<string>();
             e.HasIndex(c => c.OwnerUserId);
+            // Supports the BuildWorker claim: filter Queued, order priority-first then oldest.
+            e.HasIndex(c => new { c.Status, c.IsPriority, c.CreatedUtc });
             e.HasMany(c => c.Artifacts)
                 .WithOne(a => a.CoinRequest!)
                 .HasForeignKey(a => a.CoinRequestId)
@@ -70,6 +75,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(o => o.ProductCode).HasConversion<string>();
             e.Property(o => o.MaintenancePlan).HasConversion<string>();
             e.Property(o => o.Coin).HasConversion<string>();
+            e.Property(o => o.RefundStatus).HasConversion<string>();
+            e.Property(o => o.RefundCoin).HasConversion<string>();
+            e.Property(o => o.CustomFlavour).HasConversion<string>();
             // Money columns: GBP decimals stored as TEXT to avoid any binary float representation.
             e.Property(o => o.SubtotalGbp).HasColumnType("TEXT");
             e.Property(o => o.TotalGbp).HasColumnType("TEXT");
@@ -119,6 +127,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<ApiIdempotencyRecord>(e =>
         {
             e.HasIndex(r => new { r.ResellerId, r.IdempotencyKey }).IsUnique();
+        });
+
+        builder.Entity<Ticket>(e =>
+        {
+            e.Property(t => t.Type).HasConversion<string>();
+            e.Property(t => t.Status).HasConversion<string>();
+            e.HasIndex(t => t.OwnerUserId);
+            e.HasIndex(t => t.Status);
+            e.HasIndex(t => t.OrderId);
+            e.HasIndex(t => t.CoinRequestId);
+            e.HasMany(t => t.Messages)
+                .WithOne(m => m.Ticket!)
+                .HasForeignKey(m => m.TicketId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TicketMessage>(e =>
+        {
+            e.HasIndex(m => m.TicketId);
+            e.HasIndex(m => m.CreatedUtc);
         });
     }
 }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
 using CoinCreatorsWebsite.Models.Recipe;
+using CoinCreatorsWebsite.Models.WhiteLabel;
 using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -81,6 +82,86 @@ public sealed class BuildWorker(
             }
 
             await BuildAsync(claimedId.Value, ct);
+
+            // Build correctness: a Failed build must never burn a token / finalise a retail charge.
+            // Refund a token-funded build (idempotently) and mark it free-to-retry. Runs in its own
+            // scope reading the now-persisted status, so it covers every failure path in BuildAsync.
+            await CompensateIfFailedAsync(claimedId.Value, ct);
+        }
+    }
+
+    /// <summary>
+    /// After a build attempt, if the request ended <see cref="CoinRequestStatus.Failed"/>: refund the
+    /// build token to the funding reseller (a <see cref="CreditLedgerKind.Refund"/> ledger entry,
+    /// +1 to <see cref="Reseller.TokenBalance"/>) IDEMPOTENTLY — guarded by an existing Refund entry
+    /// for this request — and flag <see cref="CoinRequest.RetryAllowedFree"/> so the customer can
+    /// re-queue without a new charge. Retail (non-token) builds just get the free-retry flag; their
+    /// paid order is never re-charged. Never throws out of the build loop.
+    /// </summary>
+    private async Task CompensateIfFailedAsync(int requestId, CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == requestId, ct);
+            if (request is null || request.Status != CoinRequestStatus.Failed)
+            {
+                return;
+            }
+
+            var changed = false;
+
+            // Free-retry entitlement (idempotent flag).
+            if (!request.RetryAllowedFree)
+            {
+                request.RetryAllowedFree = true;
+                changed = true;
+            }
+
+            // Token refund for token-funded (API) builds, once only.
+            if (request.FundedByResellerId is { } resellerId)
+            {
+                var alreadyRefunded = await db.CreditLedgerEntries.AnyAsync(
+                    l => l.Kind == CreditLedgerKind.Refund && l.RelatedCoinRequestId == request.Id, ct);
+
+                if (!alreadyRefunded)
+                {
+                    var reseller = await db.Resellers.FirstOrDefaultAsync(r => r.Id == resellerId, ct);
+                    if (reseller is not null)
+                    {
+                        reseller.TokenBalance += 1;
+                        db.CreditLedgerEntries.Add(new CreditLedgerEntry
+                        {
+                            ResellerId = reseller.Id,
+                            Delta = 1,
+                            Kind = CreditLedgerKind.Refund,
+                            BalanceAfter = reseller.TokenBalance,
+                            RelatedCoinRequestId = request.Id,
+                            Notes = $"Refund: build {request.Id} failed",
+                            CreatedUtc = DateTime.UtcNow,
+                        });
+                        changed = true;
+                        logger.LogInformation(
+                            "Refunded 1 token to reseller {ResellerId} for failed build {RequestId} (balance {Balance})",
+                            reseller.Id, request.Id, reseller.TokenBalance);
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed-build compensation threw for request {RequestId}", requestId);
         }
     }
 
@@ -93,9 +174,11 @@ public sealed class BuildWorker(
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        // Priority (reseller/API) builds jump the queue ahead of retail, then oldest-first.
         var next = await db.CoinRequests
             .Where(r => r.Status == CoinRequestStatus.Queued)
-            .OrderBy(r => r.CreatedUtc)
+            .OrderByDescending(r => r.IsPriority)
+            .ThenBy(r => r.CreatedUtc)
             .FirstOrDefaultAsync(ct);
 
         if (next is null)
@@ -311,6 +394,7 @@ public sealed class BuildWorker(
             return;
         }
 
+        var parkedFailed = new List<int>();
         foreach (var r in stuck)
         {
             if (r.BuildAttempts >= engine.MaxAttempts)
@@ -318,6 +402,7 @@ public sealed class BuildWorker(
                 r.Status = CoinRequestStatus.Failed;
                 r.LastBuildError = $"build exceeded {engine.MaxAttempts} attempts and was parked as Failed";
                 r.BuildFinishedUtc = DateTime.UtcNow;
+                parkedFailed.Add(r.Id);
                 logger.LogWarning("Request {RequestId} parked Failed after {Attempts} attempts", r.Id, r.BuildAttempts);
             }
             else
@@ -329,6 +414,12 @@ public sealed class BuildWorker(
         }
 
         await db.SaveChangesAsync(ct);
+
+        // Apply the same Failed-build compensation (token refund + free retry) to parked builds.
+        foreach (var id in parkedFailed)
+        {
+            await CompensateIfFailedAsync(id, ct);
+        }
     }
 
     private async Task MaybeDailySweepAsync(CancellationToken ct)

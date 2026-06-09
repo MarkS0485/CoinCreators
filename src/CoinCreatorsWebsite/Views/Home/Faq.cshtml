@@ -17,7 +17,7 @@
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">FAQ</span>
             <h1 data-ns-animate data-delay="0.2">Frequently asked questions</h1>
             <p data-ns-animate data-delay="0.3">
-                How the foundry works, how updates and payment work, and what to expect from a demo.
+                Combination failures, updates and GitHub, delivery and platforms, custom builds, white-label, and payment.
             </p>
         </div>
     </div>
@@ -30,30 +30,11 @@
     <div class="main-container">
         <div class="accordion max-w-[850px] mx-auto space-y-4">
 
-            <!-- How source updates work -->
+            <!-- Combination won't build -->
             <div class="accordion-item active-accordion bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
                 <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
                     <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
-                        How do source updates work?
-                    </span>
-                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
-                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
-                        </svg>
-                    </span>
-                </button>
-                <div class="accordion-content">
-                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
-                        <p>@Pricing.SourceUpdatesExplainer</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Why the two-week update cadence -->
-            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
-                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
-                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
-                        Why a two-week update cadence?
+                        What if my combination won't build?
                     </span>
                     <span class="accordion-arrow ml-2.5 block sm:ml-auto">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
@@ -64,9 +45,112 @@
                 <div class="accordion-content">
                     <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
                         <p>
-                            Development takes time. Two weeks breaks down to 5 projects, ~2 days a week each:
-                            2 days of code and fixes, publish, then ~10 days awaiting feedback. The
-                            CoinGenerators library updates on Wednesdays; this website on Fridays.
+                            There's a vast range of combinations and not everything works with everything
+                            else. If yours won't build you can try again with different settings (free),
+                            open a ticket to ask if and when it'll be supported, or open a ticket for a
+                            refund. A failed build never consumes a paid build or a white-label token.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How updates / GitHub work -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        How do updates and the GitHub repo work?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            We build your coin and push it to a private GitHub repo &mdash; a branch for
+                            your original coinbase plus a changelog branch &mdash; and send you access. On
+                            your cadence (daily, weekly or monthly) we pull your original settings and the
+                            updated codebase and rebuild; if it builds and the on-disk chain is accepted,
+                            the repo updates and you just <code>git pull</code> or generate a patch set.
+                            Updated clients are always included. Monthly refresh builds are included;
+                            weekly and daily are the paid cadence tiers.
+                            <a asp-controller="Home" asp-action="Updates" class="underline">See the full walkthrough</a>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Platforms / what you get -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        What do I actually receive, and on which platforms?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            After you pay, within a day &mdash; usually hours &mdash; you get Windows
+                            wallets (CLI + Qt), Linux wallets (GUI + Qt), a macOS wallet, and instructions
+                            to access your private GitHub repo.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom builds -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        What's a custom build?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            A custom coin built to your spec. Wallet is £1,000 (90 days of updates &mdash;
+                            three monthly update sessions); the full suite is £2,000 (90 days of wallet
+                            updates plus annual software updates, with an optional code pack: web wallet,
+                            exchange, masternode or stake pool, and more). An update session is a full day
+                            &mdash; 8 hours &mdash; of bug-fixing per month, then fresh code and rebuilt
+                            clients.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- White-label -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        Do you offer white-label?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            Yes. You buy build tokens &mdash; £20 each, cheaper by volume, 10 to 120 per
+                            order &mdash; and spend one per complete build of any spec, with the same
+                            guarantees. White-label accounts get 30% off all other products and priority
+                            in the queue, limited to three builds per rolling 12 hours. White-label
+                            customers generate their own patch sets.
                         </p>
                     </div>
                 </div>
@@ -76,7 +160,7 @@
             <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
                 <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
                     <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
-                        How do I pay?
+                        How do I pay, and what about refunds?
                     </span>
                     <span class="accordion-arrow ml-2.5 block sm:ml-auto">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
@@ -87,9 +171,11 @@
                 <div class="accordion-content">
                     <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
                         <p>
-                            You pay in Bitcoin. Prices are quoted in GBP and the exact BTC amount is shown at
-                            checkout. We only need the transaction to appear on a block explorer &mdash; we
-                            require just 0 confirmations and hold no wallets ourselves.
+                            You pay in crypto. Prices are quoted in GBP for reference and the exact amount
+                            is shown at checkout. We only need the transaction to appear on a block explorer
+                            &mdash; just 0 confirmations &mdash; and we hold no wallets ourselves. Refunds,
+                            when due, are the same crypto amount you paid (not a GBP figure, since fiat
+                            value varies).
                         </p>
                     </div>
                 </div>
@@ -133,8 +219,10 @@
                 <div class="accordion-content">
                     <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
                         <p>
-                            Allow up to @Pricing.DeliveryHours hours for delivery. Builds run on a scheduled,
-                            fully-automated cycle and are published back to your account when ready.
+                            Within a day of payment &mdash; usually hours, and never more than
+                            @Pricing.DeliveryHours hours. Builds run on a scheduled, fully-automated cycle
+                            and are published back to your account when ready, with wallets for Windows
+                            (CLI + Qt), Linux (GUI + Qt) and macOS plus your private GitHub repo.
                         </p>
                     </div>
                 </div>

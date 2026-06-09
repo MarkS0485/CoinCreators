@@ -76,6 +76,18 @@ public enum ProductCode
     /// <c>WhiteLabel:TokenTiers</c>, quantity in <see cref="Order.TokenQuantity"/>). Not a coin build.
     /// </summary>
     CreditPack,
+
+    /// <summary>
+    /// Custom Wallet (£1000): a bespoke coin with 90 days of updates (3 monthly update sessions).
+    /// Priced from <see cref="Pricing.CustomWalletGbp"/>. The guided request flow is a later wave.
+    /// </summary>
+    CustomWallet,
+
+    /// <summary>
+    /// Custom Full Suite (£2000): a bespoke coin with 90 days of wallet updates plus annual software
+    /// updates. Priced from <see cref="Pricing.CustomFullSuiteGbp"/>. Request flow is a later wave.
+    /// </summary>
+    CustomFullSuite,
 }
 
 /// <summary>The after-sales maintenance plan attached to an <see cref="Order"/>.</summary>
@@ -148,4 +160,41 @@ public enum OrderStatus
 
     /// <summary>Abandoned/cancelled before payment.</summary>
     Cancelled,
+}
+
+/// <summary>
+/// The refund lifecycle of an <see cref="Order"/>. Refunds are MANUAL and admin-approved: the
+/// server holds no keys, so it only records that a refund is owed (and how much, in the ORIGINAL
+/// crypto smallest-units) and frees the order. The actual payout is performed off-site by the
+/// operator, who records the resulting <see cref="Order.RefundTxId"/>.
+/// </summary>
+public enum RefundStatus
+{
+    /// <summary>No refund requested (the default for every order).</summary>
+    None,
+
+    /// <summary>A refund has been requested (e.g. via a RefundRequest ticket) and is awaiting review.</summary>
+    Requested,
+
+    /// <summary>An admin has approved the refund; the operator owes the customer the recorded amount.</summary>
+    Approved,
+
+    /// <summary>The operator has paid the refund off-site and recorded the <see cref="Order.RefundTxId"/>.</summary>
+    Paid,
+}
+
+/// <summary>
+/// The custom-build flavour an <see cref="Order"/> represents when <see cref="Order.IsCustom"/> is
+/// true. Drives the entitlement (update sessions / support window) recorded on payment.
+/// </summary>
+public enum CustomFlavour
+{
+    /// <summary>Not a custom build (the default).</summary>
+    None,
+
+    /// <summary>Custom Wallet (£1000): 90 days of updates (3 monthly update sessions).</summary>
+    WalletOnly,
+
+    /// <summary>Custom Full Suite (£2000): 90 days wallet + annual software updates.</summary>
+    FullSuite,
 }

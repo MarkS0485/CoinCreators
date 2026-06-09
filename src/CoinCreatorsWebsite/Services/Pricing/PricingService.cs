@@ -1,4 +1,5 @@
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.WhiteLabel;
 
 namespace CoinCreatorsWebsite.Services.Pricing;
 
@@ -23,6 +24,8 @@ public sealed class PricingService
             ProductCode.Demo => 0m,
             ProductCode.Mirror => Models.Pricing.MirrorGbp,
             ProductCode.Custom => ModificationTierFor(modificationCount).Gbp,
+            ProductCode.CustomWallet => Models.Pricing.CustomWalletGbp,
+            ProductCode.CustomFullSuite => Models.Pricing.CustomFullSuiteGbp,
             _ => 0m,
         };
 
@@ -91,10 +94,29 @@ public sealed class PricingService
         return new Quote(lines, subtotal, total);
     }
 
+    /// <summary>The result of quoting a token purchase order: the clamped quantity, its unit price, and the quote.</summary>
+    public sealed record TokenOrderQuote(int Quantity, decimal UnitPriceGbp, Quote Quote);
+
+    /// <summary>
+    /// Quotes a white-label token purchase from the <paramref name="options"/> tier table: clamps the
+    /// requested <paramref name="requestedQuantity"/> into the Min..Max-per-order range, resolves the
+    /// volume unit price for that quantity, and builds the credit-pack quote. The token line itself is
+    /// NOT discounted — the white-label discount applies to NON-token products — so this passes no
+    /// discount through to <see cref="BuildTokenQuote"/>.
+    /// </summary>
+    public TokenOrderQuote QuoteTokenOrder(WhiteLabelOptions options, int requestedQuantity)
+    {
+        var qty = options.ClampQuantity(requestedQuantity);
+        var unit = options.UnitPriceFor(qty);
+        var quote = BuildTokenQuote(qty, unit);
+        return new TokenOrderQuote(qty, unit, quote);
+    }
+
     /// <summary>
     /// Builds the itemised lines + totals for a white-label CREDIT-PACK order: a single line for
-    /// <paramref name="tokenQuantity"/> build tokens priced at the tier's unit price, with the same
-    /// optional reseller discount applied as any other order ("25% off ALL orders").
+    /// <paramref name="tokenQuantity"/> build tokens priced at the tier's unit price. Tokens are sold
+    /// at the tier price; the white-label discount applies to non-token products, so callers normally
+    /// pass <paramref name="discountPercent"/> = 0 here.
     /// </summary>
     public Quote BuildTokenQuote(int tokenQuantity, decimal unitPriceGbp, int discountPercent = 0)
     {

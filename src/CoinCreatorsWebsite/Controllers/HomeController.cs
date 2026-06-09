@@ -94,6 +94,11 @@ public class HomeController(
         return View();
     }
 
+    public IActionResult Updates()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
         return View();

@@ -1,0 +1,92 @@
+@{
+    ViewData["Title"] = "How updates work";
+}
+@*
+    "How updates work" page (WS2) — GitHub-based build/rebuild model in Mark's words.
+    Content view only; header/footer/scripts live in _Layout. NEEDS a HomeController
+    action: public IActionResult Updates() => View();  (flagged to the orchestrator).
+    Theme component classes per THEME-CONVENTIONS.md; dark-mode-safe throughout.
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How updates work</span>
+            <h1 data-ns-animate data-delay="0.2">Built once, kept current via GitHub</h1>
+            <p data-ns-animate data-delay="0.3">
+                Your coin lives in a private GitHub repo. We rebuild it from your original settings on
+                the cadence you choose, and updated clients are always included. Here's exactly how it
+                works.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The flow
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Step 1</span>
+                <h3 class="text-secondary dark:text-accent">We build and push</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    We build your coin and push it to a private repo &mdash; a branch holding your
+                    original coinbase, plus a changelog branch. You get access instructions so you can
+                    clone it straight away.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Step 2</span>
+                <h3 class="text-secondary dark:text-accent">You pick a cadence</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Choose how often you want a rebuild &mdash; daily, weekly or monthly. Monthly refresh
+                    builds are included; weekly and daily are the paid cadence tiers.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Step 3</span>
+                <h3 class="text-secondary dark:text-accent">We rebuild from your settings</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    On your cadence we pull your original settings together with the updated codebase and
+                    rebuild. If it builds and the on-disk chain is accepted, the repo updates &mdash;
+                    otherwise nothing changes.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Step 4</span>
+                <h3 class="text-secondary dark:text-accent">You pull, or take a patch set</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Stay current with a simple <code>git pull</code>, or generate a patch set from the
+                    source. Either way, updated clients are always included.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     In Mark's words
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-8 items-center">
+            <div class="col-span-12 lg:col-span-5 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The detail</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Painless by design</h2>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
+                <p class="text-secondary/70 dark:text-accent/70">@Pricing.SourceUpdatesExplainer</p>
+            </div>
+        </div>
+        <div class="mt-10 text-center" data-ns-animate data-delay="0.4">
+            <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
+                <span>Build a coin</span>
+            </a>
+        </div>
+    </div>
+</section>

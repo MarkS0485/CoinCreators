@@ -74,13 +74,18 @@ public sealed class CreditsApiController(
         {
             return Problem(403, "reseller.not-found", "Reseller account not found.");
         }
-        if (dto is null || dto.Quantity < 1)
+        if (dto is null || dto.Quantity < _wl.MinTokens || dto.Quantity > _wl.MaxTokens)
         {
-            return Problem(400, "credits.invalid-quantity", "Quantity must be at least 1.");
+            return Problem(400, "credits.invalid-quantity",
+                $"Quantity must be between {_wl.MinTokens} and {_wl.MaxTokens} tokens per order.");
         }
 
-        var unit = _wl.UnitPriceFor(dto.Quantity);
-        var quote = pricing.BuildTokenQuote(dto.Quantity, unit, r.DiscountPercent);
+        // Quote from the volume tiers (clamped to Min..Max). Tokens are sold at the tier price; the
+        // white-label discount applies to non-token products, so it is NOT applied here.
+        var tokenQuote = pricing.QuoteTokenOrder(_wl, dto.Quantity);
+        var quantity = tokenQuote.Quantity;
+        var unit = tokenQuote.UnitPriceGbp;
+        var quote = tokenQuote.Quote;
 
         if (!paymentService.IsCoinConfigured(dto.Coin))
         {
@@ -94,7 +99,7 @@ public sealed class CreditsApiController(
             CoinRequestId = null,
             CreatedUtc = DateTime.UtcNow,
             ProductCode = ProductCode.CreditPack,
-            TokenQuantity = dto.Quantity,
+            TokenQuantity = quantity,
             ResellerId = r.Id,
             MaintenancePlan = MaintenancePlan.None,
             Coin = dto.Coin,
@@ -123,7 +128,7 @@ public sealed class CreditsApiController(
         {
             orderId = order.Id,
             orderNumber = order.OrderNumber,
-            quantity = dto.Quantity,
+            quantity,
             unitPriceGbp = unit,
             subtotalGbp = order.SubtotalGbp,
             totalGbp = order.TotalGbp,

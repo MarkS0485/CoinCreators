@@ -7,8 +7,10 @@
     <div class="container mx-auto max-w-3xl">
         <h1 class="text-heading-3 font-semibold text-secondary dark:text-accent mb-2">Buy build credits</h1>
         <p class="text-tagline-1 text-secondary/70 dark:text-accent/70 mb-8">
-            One build token = one coin build of any complexity. Buy in bulk for a lower unit price;
-            your @Model.DiscountPercent% whitelabel discount applies on top at checkout.
+            One build token = one coin build of any complexity. Pricing starts at
+            @CoinCreatorsWebsite.Models.Pricing.Gbp(20m)/token and gets cheaper with volume. Buy
+            between <strong>@Model.MinTokens</strong> and <strong>@Model.MaxTokens</strong> tokens per order.
+            Your @Model.DiscountPercent% whitelabel discount applies to non-token products (not tokens themselves).
         </p>
 
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 mb-8">
@@ -34,8 +36,8 @@
             <div asp-validation-summary="All" class="text-red-500 text-tagline-3 mb-3"></div>
             <div class="grid gap-4 sm:grid-cols-2 mb-5">
                 <div>
-                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Quantity</label>
-                    <input asp-for="Quantity" type="number" min="1" class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-1 text-secondary dark:text-accent" />
+                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Quantity (@Model.MinTokens–@Model.MaxTokens)</label>
+                    <input asp-for="Quantity" type="number" min="@Model.MinTokens" max="@Model.MaxTokens" step="1" class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-1 text-secondary dark:text-accent" />
                 </div>
                 <div>
                     <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Pay with</label>
@@ -49,9 +51,8 @@
             </div>
 
             <div class="border-t border-stroke-1 dark:border-stroke-8 pt-4 text-tagline-2 text-secondary dark:text-accent space-y-1">
-                <div class="flex justify-between"><span class="text-secondary/60 dark:text-accent/60">Unit price (at this quantity)</span><span>@CoinCreatorsWebsite.Models.Pricing.Gbp(Model.UnitPriceGbp)</span></div>
-                <div class="flex justify-between"><span class="text-secondary/60 dark:text-accent/60">Subtotal</span><span>@CoinCreatorsWebsite.Models.Pricing.Gbp(Model.SubtotalGbp)</span></div>
-                <div class="flex justify-between"><span class="text-secondary/60 dark:text-accent/60">After @Model.DiscountPercent% discount</span><span class="font-semibold">@CoinCreatorsWebsite.Models.Pricing.Gbp(Model.TotalGbp)</span></div>
+                <div class="flex justify-between"><span class="text-secondary/60 dark:text-accent/60">Unit price (at this quantity)</span><span>@CoinCreatorsWebsite.Models.Pricing.Gbp(Model.UnitPriceGbp)/token</span></div>
+                <div class="flex justify-between"><span class="text-secondary/60 dark:text-accent/60">Total (@Model.Quantity tokens)</span><span class="font-semibold">@CoinCreatorsWebsite.Models.Pricing.Gbp(Model.TotalGbp)</span></div>
                 <div class="flex justify-between text-tagline-3 text-secondary/60 dark:text-accent/60"><span>Estimated crypto</span><span>@Model.TotalCoin.ToString("0.########") @CoinMeta.Ticker(Model.Coin)</span></div>
             </div>
 

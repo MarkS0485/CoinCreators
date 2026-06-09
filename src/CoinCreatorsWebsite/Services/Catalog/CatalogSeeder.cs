@@ -157,6 +157,39 @@ public sealed class CatalogSeeder(
             });
         }
 
+        // ---- Custom (bespoke, dev-fulfilled) coin SKUs ----
+        list.Add(new Product
+        {
+            Code = "wallet.custom.full",
+            Category = ProductCategory.Wallet,
+            Name = "Custom Wallet",
+            Description = $"Bespoke coin built to spec with {PriceBook.CustomSupportDays} days of updates " +
+                          $"({PriceBook.CustomWalletUpdateSessions} monthly update sessions). {PriceBook.UpdateSessionNote}",
+            PriceGbp = PriceBook.CustomWalletGbp,
+            Recurring = false,
+            BillingPeriod = BillingPeriod.None,
+            ComingSoon = false,
+            Active = true,
+            SortOrder = sort++,
+            MetadataJson = $$"""{"flavour":"walletOnly","updateSessions":{{PriceBook.CustomWalletUpdateSessions}},"supportDays":{{PriceBook.CustomSupportDays}}}""",
+        });
+
+        list.Add(new Product
+        {
+            Code = "wallet.custom.suite",
+            Category = ProductCategory.Wallet,
+            Name = "Custom Full Suite",
+            Description = $"Bespoke coin with {PriceBook.CustomSupportDays} days of wallet updates plus annual " +
+                          $"software updates for your chosen code packs. {PriceBook.UpdateSessionNote}",
+            PriceGbp = PriceBook.CustomFullSuiteGbp,
+            Recurring = false,
+            BillingPeriod = BillingPeriod.None,
+            ComingSoon = false,
+            Active = true,
+            SortOrder = sort++,
+            MetadataJson = $$"""{"flavour":"fullSuite","updateSessions":{{PriceBook.CustomWalletUpdateSessions}},"supportDays":{{PriceBook.CustomSupportDays}},"annualSoftwareUpdates":true}""",
+        });
+
         // ---- Maintenance plans ----
         foreach (var plan in PriceBook.MaintenanceTiers)
         {

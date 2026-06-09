@@ -170,6 +170,9 @@ builder.Services.AddHostedService<CryptoRateRefresher>();
 builder.Services.AddSingleton<PricingService>();
 builder.Services.AddScoped<OrderNumberService>();
 
+// ---- Support tickets + refunds (customer + admin) ----
+builder.Services.AddScoped<CoinCreatorsWebsite.Services.Support.TicketService>();
+
 // ---- Internal, receive-only multi-coin (BTC + LTC) payment pools ----
 builder.Services.Configure<PaymentsOptions>(builder.Configuration.GetSection(PaymentsOptions.SectionName));
 builder.Services.AddHttpClient<EsploraClient>(http =>

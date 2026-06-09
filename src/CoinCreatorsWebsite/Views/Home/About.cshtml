@@ -2,8 +2,9 @@
     ViewData["Title"] = "About";
 }
 @*
-    About page — adapted from CoinGenTheme/pos-system-about.html (intro + mission).
-    Header/footer/scripts live in _Layout. Placeholder copy — final wording to follow.
+    About page — adapted from CoinGenTheme/pos-system-about.html (intro + origin story).
+    Header/footer/scripts live in _Layout. Copy from Mark's CoinCreators spec (WS2),
+    including the personal/grid-nut origin story in his voice.
 *@
 
 <!-- =========================
@@ -12,44 +13,69 @@
 <section class="pt-32 pb-14 sm:pt-36 md:pt-42 md:pb-16 lg:pb-[88px] xl:pt-[180px] xl:pb-[100px]">
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Why CoinGen</span>
-            <h1 data-ns-animate data-delay="0.2">A coin foundry, built from scratch</h1>
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">About CoinCreators</span>
+            <h1 data-ns-animate data-delay="0.2">An agnostic, deterministic coin generator</h1>
             <p data-ns-animate data-delay="0.3">
-                CoinGen turns a plain-language spec into a complete, forkable cryptocurrency daemon.
-                We built the foundry so launching a coin no longer means wrestling a reference
-                codebase by hand &mdash; describe what you want, and the build engine does the rest.
+                CoinCreators is an agnostic, deterministic, programmatic, fully automated cryptocurrency
+                coin generator. Pick a base, customise it, and the generator produces a complete,
+                forkable coin &mdash; wallets, source, and a private repo &mdash; the same way every time.
             </p>
         </div>
     </div>
 </section>
 
 <!-- =========================
-     What we do / how it works
+     Origin story (Mark's voice)
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
-        <div class="grid grid-cols-12 gap-6">
-            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">From scratch</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
-                    The foundry generates full, buildable C++ daemon source by forking proven reference
-                    implementations to match the coin family you choose.
+        <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
+            <div class="col-span-12 lg:col-span-6 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Why I built it</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">
+                    Honestly? I'm a grid nut who wanted something else to do
+                </h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/70 dark:text-accent/70">
+                    I spend most of my time on grid and power-systems work, and I wanted a different
+                    problem to chew on. Building this generator turned out to be fascinating &mdash;
+                    forking and reshaping coin daemons, getting the determinism right, making the whole
+                    thing run itself end to end.
+                </p>
+                <p data-ns-animate data-delay="0.4" class="text-secondary/70 dark:text-accent/70">
+                    It also brought back a lot of good memories. So this isn't a hype project &mdash;
+                    it's a properly engineered tool I genuinely enjoyed writing, and it does exactly
+                    what it says: it generates real, working coins.
                 </p>
             </div>
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">Fully automated</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
-                    Confirm a spec and the daily build engine takes over &mdash; your coin is compiled on
-                    the next scheduled run and delivered when it's ready. No tickets, no waiting on a
-                    human.
-                </p>
-            </div>
-            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">Yours to run</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
-                    Paid coins ship with all source included and no self-termination &mdash; fork them,
-                    run them, and operate them however you like.
-                </p>
+            <div class="col-span-12 lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div data-ns-animate data-delay="0.2" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-secondary dark:text-accent">Agnostic</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Pick the base you want; the generator forks proven reference implementations to
+                        match.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.3" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-secondary dark:text-accent">Deterministic</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Programmatic and fully automated &mdash; the same spec produces the same coin,
+                        every time.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.4" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-secondary dark:text-accent">Proven</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        The test suite deployed 62 random coins in 4 hours with zero build or generation
+                        issues.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.5" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-secondary dark:text-accent">Yours to run</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Paid coins ship with all source and a private repo &mdash; fork, run and operate
+                        them however you like.
+                    </p>
+                </div>
             </div>
         </div>
     </div>
@@ -63,12 +89,12 @@
         <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
             <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <span class="badge badge-cyan">How we work</span>
-                <h3 class="text-secondary dark:text-accent">A steady two-week cycle</h3>
+                <h3 class="text-secondary dark:text-accent">Build, push, rebuild</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Development runs on a deliberate two-week cadence: a couple of days of code and fixes,
-                    publish, then time to gather feedback before the next round. The CoinGenerators library
-                    updates on Wednesdays and this website on Fridays, so progress is regular and predictable
-                    rather than rushed.
+                    We build your coin and push it to a private GitHub repo, then keep it current on the
+                    cadence you choose &mdash; daily, weekly or monthly. We pull your original settings and
+                    the updated codebase, rebuild, and if it builds and the on-disk chain is accepted, your
+                    repo updates and you just <code>git pull</code>. Updated clients are always included.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
@@ -96,9 +122,10 @@
                     Make launching a coin as simple as describing one
                 </h2>
                 <p data-ns-animate data-delay="0.3" class="text-secondary/70 dark:text-accent/70">
-                    We want anyone with an idea for a coin to be able to ship it &mdash; without months of
-                    codebase archaeology. The foundry handles the consensus details, genesis mining, and
-                    network plumbing so you can focus on the design.
+                    Anyone with an idea for a coin should be able to ship it &mdash; without months of
+                    codebase archaeology. CoinCreators handles the base, the economics, genesis mining
+                    and network plumbing so you can focus on the design, and the feature list is growing
+                    fast.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
@@ -106,7 +133,7 @@
                 <p class="text-secondary/70 dark:text-accent/70">
                     CoinGen is the public face of the CoinCreators foundry &mdash; a from-scratch engine
                     that emits complete, forkable coin daemons across proof-of-work, proof-of-stake,
-                    masternode and token families.
+                    masternode, token and contract families.
                 </p>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
                     <span>Build a coin</span>

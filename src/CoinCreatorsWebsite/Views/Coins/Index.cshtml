@@ -85,6 +85,20 @@
                                     }
                                     </div>
                                 }
+                                else if (r.Status == CoinRequestStatus.Failed)
+                                {
+                                    <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+                                        @* Free re-queue with the same spec (no new charge — token already refunded / retail not re-charged). *@
+                                        <form asp-action="Retry" asp-route-id="@r.Id" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Try again (free)</span></button>
+                                        </form>
+                                        @* Submit a fresh spec with different settings. *@
+                                        <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Submit"><span>Try again (different settings)</span></a>
+                                        @* The Support controller is built by another agent; this is the contract URL. *@
+                                        <a class="footer-link-v2 font-medium text-secondary dark:text-accent self-center" href="/Support/New?coinRequestId=@r.Id">Raise a ticket</a>
+                                    </div>
+                                }
                                 else
                                 {
                                     <span class="text-secondary/50 dark:text-accent/50">—</span>

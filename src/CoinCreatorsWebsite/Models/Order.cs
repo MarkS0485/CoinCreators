@@ -81,6 +81,54 @@ public class Order
     public string InvoiceNumber { get; set; } = string.Empty;
     public string? ReceiptNumber { get; set; }
 
+    // ---- Refund (crypto-denominated; manual, admin-approved) ----
+
+    /// <summary>Where this order is in the manual refund lifecycle (defaults to <see cref="RefundStatus.None"/>).</summary>
+    public RefundStatus RefundStatus { get; set; } = RefundStatus.None;
+
+    /// <summary>
+    /// The cryptocurrency the refund is owed in (defaults to the order's <see cref="Coin"/>). Refunds
+    /// are paid in the ORIGINAL crypto, not GBP — fiat varies, so GBP is reference only.
+    /// </summary>
+    public PaymentCoin RefundCoin { get; set; } = PaymentCoin.Bitcoin;
+
+    /// <summary>
+    /// The refund amount in the ORIGINAL crypto smallest-units (satoshis / litoshi, both 1e8) — the
+    /// amount the customer actually paid. GBP is reference only. 0 until a refund is recorded.
+    /// </summary>
+    public long RefundAmountSatoshis { get; set; }
+
+    /// <summary>The off-site payout transaction id, recorded by the operator once the refund is paid.</summary>
+    public string? RefundTxId { get; set; }
+
+    /// <summary>When the refund was paid out (off-site), recorded by the operator.</summary>
+    public DateTime? RefundedUtc { get; set; }
+
+    // ---- Custom-build entitlement (for the later custom-coin flow) ----
+
+    /// <summary>True when this is a bespoke custom-coin order (Custom Wallet / Full Suite).</summary>
+    public bool IsCustom { get; set; }
+
+    /// <summary>The custom-build flavour (drives the entitlement recorded on payment).</summary>
+    public CustomFlavour CustomFlavour { get; set; } = CustomFlavour.None;
+
+    /// <summary>Total update sessions the custom order is entitled to (e.g. 3 monthly sessions for a Wallet).</summary>
+    public int UpdateSessionsTotal { get; set; }
+
+    /// <summary>How many of the entitled update sessions have been consumed.</summary>
+    public int UpdateSessionsUsed { get; set; }
+
+    /// <summary>The end of the support / updates window for a custom order (e.g. +90 days from payment).</summary>
+    public DateTime? SupportUntilUtc { get; set; }
+
+    // ---- Delivery / GitHub (a later wave) ----
+
+    /// <summary>The private GitHub repo provisioned for this order, once created (<c>{OrderNumber}-{CoinName}</c>).</summary>
+    public string? RepoUrl { get; set; }
+
+    /// <summary>True once the customer has been granted access to <see cref="RepoUrl"/>.</summary>
+    public bool RepoAccessGranted { get; set; }
+
     /// <summary>
     /// Compact, machine-readable key=value;… string for OTHER SYSTEMS (the "flags at the end of
     /// the data"). Built by <see cref="BuildFlags"/>. Stable, documented format — see that method.
@@ -115,6 +163,21 @@ public class Order
     /// <summary>Store the itemised lines into <see cref="LinesJson"/>.</summary>
     public void SetLines(IEnumerable<OrderLine> lines)
         => LinesJson = JsonSerializer.Serialize(lines.ToList(), LinesJsonOptions);
+
+    /// <summary>
+    /// Records that this order's refund should be the ORIGINAL crypto amount the customer paid,
+    /// taken from the settling <paramref name="paidIntent"/> (its coin + the satoshis actually
+    /// received, falling back to the expected amount). GBP is reference only — the refund is
+    /// denominated in the original crypto. Sets <see cref="RefundCoin"/> and
+    /// <see cref="RefundAmountSatoshis"/> but leaves <see cref="RefundStatus"/> for the admin flow to set.
+    /// </summary>
+    public void SetRefundFromIntent(PaymentIntent paidIntent)
+    {
+        ArgumentNullException.ThrowIfNull(paidIntent);
+        RefundCoin = paidIntent.Coin;
+        var paidSats = paidIntent.ReceivedSatoshis > 0 ? paidIntent.ReceivedSatoshis : paidIntent.ExpectedSatoshis;
+        RefundAmountSatoshis = paidSats > 0 ? paidSats : ExpectedSatoshis;
+    }
 
     /// <summary>
     /// Builds the canonical machine-readable <see cref="Flags"/> string. Format is a stable,

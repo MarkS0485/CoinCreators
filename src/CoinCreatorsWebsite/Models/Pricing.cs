@@ -35,6 +35,39 @@ public static class Pricing
         new ModificationTier(4, 15m, "4 or more modifications"),
     };
 
+    // ---- Custom (bespoke, dev-fulfilled) coin SKUs --------------------------
+
+    /// <summary>
+    /// Custom Wallet: a bespoke coin built to spec with 90 days of updates. Headline £1,000.
+    /// Entitlement = <see cref="CustomWalletUpdateSessions"/> monthly update sessions over
+    /// <see cref="CustomSupportDays"/> days.
+    /// </summary>
+    public const decimal CustomWalletGbp = 1_000m;
+
+    /// <summary>
+    /// Custom Full Suite: a bespoke coin with 90 days of wallet updates PLUS annual software
+    /// updates (web wallet / exchange / masternode / stake etc. on the chosen code packs). Headline £2,000.
+    /// </summary>
+    public const decimal CustomFullSuiteGbp = 2_000m;
+
+    /// <summary>Update sessions bundled with a Custom Wallet (3 monthly sessions across the 90-day window).</summary>
+    public const int CustomWalletUpdateSessions = 3;
+
+    /// <summary>The support / update window for a custom build, in days (90 days = 3 monthly sessions).</summary>
+    public const int CustomSupportDays = 90;
+
+    /// <summary>
+    /// Defines what a single "update session" buys, so the UI/Terms can state it precisely: 8 hours
+    /// of bug-fixing, one day per month, after which the customer receives fresh code and rebuilt
+    /// clients. A Custom Wallet bundles 3 monthly sessions over 90 days; the Full Suite additionally
+    /// includes annual software updates for the chosen code packs.
+    /// </summary>
+    public const string UpdateSessionNote =
+        "An “update session” is 8 hours of bug-fixing, one day per month — after which you " +
+        "receive fresh code and rebuilt clients. Custom Wallet (£1,000) bundles 3 monthly update " +
+        "sessions over 90 days; Custom Full Suite (£2,000) adds annual software updates for your " +
+        "chosen code packs on top of the 90-day wallet sessions.";
+
     // ---- After-sales / maintenance -----------------------------------------
 
     public static readonly IReadOnlyList<MaintenanceTier> MaintenanceTiers = new[]

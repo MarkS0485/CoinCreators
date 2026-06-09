@@ -19,6 +19,12 @@ public sealed class BuyCreditsViewModel
     public IReadOnlyList<TokenTier> Tiers { get; set; } = [];
     public IReadOnlyList<PaymentCoin> AvailableCoins { get; set; } = [];
 
+    /// <summary>Minimum tokens per purchase order (enforced by the form + server).</summary>
+    public int MinTokens { get; set; } = 10;
+
+    /// <summary>Maximum tokens per purchase order (enforced by the form + server).</summary>
+    public int MaxTokens { get; set; } = 120;
+
     public int DiscountPercent { get; set; }
     public decimal UnitPriceGbp { get; set; }
     public decimal SubtotalGbp { get; set; }

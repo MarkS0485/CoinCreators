@@ -95,6 +95,39 @@ public class CoinsController(
         return form;
     }
 
+    // ---- Retry a Failed build for FREE (no new charge) ----
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Retry(int id)
+    {
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        // Only a Failed build that has been flagged free-to-retry may be re-queued without payment.
+        // (The BuildWorker sets RetryAllowedFree and refunds any token when a build fails.)
+        if (request.Status != CoinRequestStatus.Failed || !request.RetryAllowedFree)
+        {
+            TempData["Error"] = "This build can't be retried for free.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Re-queue with the same recipe, no new charge. Clear the free-retry flag and prior error.
+        request.Status = CoinRequestStatus.Queued;
+        request.RetryAllowedFree = false;
+        request.LastBuildError = null;
+        request.BuildStartedUtc = null;
+        request.BuildFinishedUtc = null;
+        await db.SaveChangesAsync();
+
+        await handoff.QueueAsync(request);
+
+        TempData["Message"] = "Your build has been re-queued. We won't charge you again for this attempt.";
+        return RedirectToAction(nameof(Index));
+    }
+
     // ---- Pay: show the BTC deposit page for a paid order ----
     [HttpGet]
     public async Task<IActionResult> Pay(int id)

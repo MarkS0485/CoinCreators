@@ -7,6 +7,7 @@ using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CoinCreatorsWebsite.Controllers.Api;
 
@@ -20,8 +21,11 @@ public sealed class BuildsApiController(
     RecipeAssembler recipeAssembler,
     IRecipeValidationService recipeValidation,
     IBuildHandoff handoff,
+    IOptions<WhiteLabelOptions> whiteLabelOptions,
     ILogger<BuildsApiController> logger) : ApiControllerBase(db)
 {
+    private readonly WhiteLabelOptions _wl = whiteLabelOptions.Value;
+
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -57,6 +61,19 @@ public sealed class BuildsApiController(
                     return Ok(ToDto(existing));
                 }
             }
+        }
+
+        // ---- Rate limit: at most MaxBuildsPerWindow builds per rolling window per reseller. ----
+        // Counted by funded-by-this-reseller builds created inside the window (idempotent replays
+        // returned above, so they never count twice).
+        var windowStart = DateTime.UtcNow.AddHours(-Math.Max(1, _wl.BuildWindowHours));
+        var recentBuilds = await Db.CoinRequests.CountAsync(
+            r => r.FundedByResellerId == reseller.Id && r.CreatedUtc >= windowStart, ct);
+        if (recentBuilds >= Math.Max(1, _wl.MaxBuildsPerWindow))
+        {
+            return Problem(429, "builds.rate-limited",
+                $"Build rate limit reached: at most {_wl.MaxBuildsPerWindow} builds per {_wl.BuildWindowHours}h. " +
+                "Please wait before submitting another build.");
         }
 
         // ---- Validate the recipe against the real engine before committing anything. ----
@@ -102,6 +119,9 @@ public sealed class BuildsApiController(
             CreatedUtc = DateTime.UtcNow,
             Status = CoinRequestStatus.Queued,
             Tier = CoinTier.Paid,
+            // Token-funded API build: refund the token if it fails, and jump the build queue.
+            FundedByResellerId = locked.Id,
+            IsPriority = true,
             Name = form.Identity.Name,
             Ticker = form.Identity.Ticker,
             PszTimestamp = form.Identity.PszTimestamp,

@@ -200,7 +200,13 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("FundedByResellerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("GenesisRewardSatoshis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPriority")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("LastBuildError")
@@ -232,6 +238,16 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<string>("RecipeJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("RepoAccessGranted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RepoUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RetryAllowedFree")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("SpecialRewards")
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
@@ -252,6 +268,8 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("Status", "IsPriority", "CreatedUtc");
 
                     b.ToTable("CoinRequests");
                 });
@@ -279,6 +297,10 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CustomFlavour")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("ExpectedSatoshis")
                         .HasColumnType("INTEGER");
 
@@ -289,6 +311,9 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<string>("InvoiceNumber")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCustom")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("LinesJson")
                         .IsRequired()
@@ -319,6 +344,29 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<string>("ReceiptNumber")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("RefundAmountSatoshis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RefundCoin")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RefundStatus")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RefundTxId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RefundedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RepoAccessGranted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RepoUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ResellerId")
                         .HasColumnType("INTEGER");
 
@@ -329,6 +377,9 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<decimal>("SubtotalGbp")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SupportUntilUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("TokenQuantity")
                         .HasColumnType("INTEGER");
 
@@ -337,6 +388,12 @@ namespace CoinCreatorsWebsite.Data.Migrations
 
                     b.Property<string>("TxId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("UpdateSessionsTotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UpdateSessionsUsed")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -439,6 +496,90 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.HasIndex("CoinRequestId");
 
                     b.ToTable("PaymentRecords");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Support.Ticket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ResolvedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoinRequestId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Tickets");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Support.TicketMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AuthorIsStaff")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AuthorUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("TicketId");
+
+                    b.ToTable("TicketMessages");
                 });
 
             modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.ApiIdempotencyRecord", b =>
@@ -803,6 +944,17 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Navigation("CoinRequest");
                 });
 
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Support.TicketMessage", b =>
+                {
+                    b.HasOne("CoinCreatorsWebsite.Models.Support.Ticket", "Ticket")
+                        .WithMany("Messages")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ticket");
+                });
+
             modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.CreditLedgerEntry", b =>
                 {
                     b.HasOne("CoinCreatorsWebsite.Models.WhiteLabel.Reseller", "Reseller")
@@ -870,6 +1022,11 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Navigation("Artifacts");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Support.Ticket", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.Reseller", b =>

@@ -149,6 +149,8 @@ public sealed class PaymentMonitor(
                 order.PaidUtc = now;
                 order.TxId = txId;
                 order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+                // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
+                order.SetRefundFromIntent(intent);
                 order.Flags = order.BuildFlags();
                 logger.LogInformation(
                     "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
@@ -209,6 +211,8 @@ public sealed class PaymentMonitor(
             order.PaidUtc = now;
             order.TxId = txId;
             order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+            // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
+            order.SetRefundFromIntent(intent);
             order.Flags = order.BuildFlags();
         }
         await db.SaveChangesAsync(ct);

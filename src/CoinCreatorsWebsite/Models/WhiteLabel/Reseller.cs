@@ -33,8 +33,12 @@ public class Reseller
     [Required]
     public string ApiSecretProtected { get; set; } = string.Empty;
 
-    /// <summary>Percentage discount applied at checkout to EVERY order this account places. Default 25%.</summary>
-    public int DiscountPercent { get; set; } = 25;
+    /// <summary>
+    /// Percentage discount applied at checkout to the NON-token products this account buys (tokens
+    /// themselves are sold at the volume-tier price). Seeded from
+    /// <see cref="WhiteLabelOptions.DefaultDiscountPercent"/>. Default 30%.
+    /// </summary>
+    public int DiscountPercent { get; set; } = 30;
 
     /// <summary>Prepaid build-token balance. 1 token = 1 build of any complexity. Decremented per API build.</summary>
     public int TokenBalance { get; set; }

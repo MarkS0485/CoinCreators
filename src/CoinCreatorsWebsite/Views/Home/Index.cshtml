@@ -4,7 +4,8 @@
 @*
     Home page — adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
     Header/footer/scripts live in _Layout. Theme animation hooks (data-ns-animate) preserved.
-    Placeholder copy — final marketing wording to follow.
+    Copy from Mark's CoinCreators spec (WS2): agnostic / deterministic / programmatic / fully
+    automated coin generator. Prices that exist in Models/Pricing.cs are rendered from it.
 *@
 
 <!-- =========================
@@ -14,14 +15,16 @@
     <div class="2xl:max-w-[1440px] xl:max-w-[1240px] lg:max-w-[980px] md:max-w-[700px] max-w-[600px] mx-auto overflow-hidden">
         <div class="md:pt-[150px] pt-[100px] pb-[100px] relative z-10 mt-4 rounded-4xl bg-background-4 dark:bg-background-9 sm:border-[10px] border-white dark:border-background-8 overflow-hidden">
             <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8">
-                <span data-ns-animate data-delay="0.1" class="badge badge-green">Built daily, fully automated</span>
+                <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
                 <div class="space-y-3">
                     <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
                         Generate your own cryptocurrency
                     </h1>
                     <p data-ns-animate data-delay="0.3" class="xl:max-w-[640px] sm:max-w-[500px] max-w-[350px] mx-auto">
-                        Describe your coin and our from-scratch foundry produces a complete, forkable
-                        cryptocurrency daemon — source and all. No tickets, no waiting on a human.
+                        CoinCreators is an agnostic, deterministic, programmatic, fully automated
+                        cryptocurrency coin generator. Pick a base, customise it, pay, and within a day
+                        — usually hours — you get Windows, Linux and macOS wallets plus your own private
+                        GitHub repo. No tickets, no waiting on a human.
                     </p>
                 </div>
             </div>
@@ -36,7 +39,7 @@
                 </a>
             </div>
             <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.5">
-                <span class="badge badge-green">Available now</span>&nbsp; Free demo coins, built daily.
+                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed 62 random coins in 4 hours — zero build or generation issues.
             </p>
         </div>
     </div>
@@ -49,33 +52,34 @@
     <div class="main-container">
         <div class="text-center space-y-4 mb-[70px]">
             <h2 data-ns-animate data-delay="0.1" class="lg:max-w-[648px] max-w-[450px] mx-auto">
-                Everything you need to ship a coin
+                Pick a base, then make it yours
             </h2>
             <p data-ns-animate data-delay="0.2" class="lg:max-w-[658px] max-w-[470px] mx-auto">
-                Tune the economics and consensus to your design, then let the build engine
-                deliver buildable C++ daemon source you can fork and run.
+                Start from a proven base — pick Bitcoin and you get a SHA-256 base clone with the same
+                everything — then customise the economics and consensus. The generator does the rest,
+                the same way every time.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6">
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">Fully automated</h3>
+                <h3 class="text-secondary dark:text-accent">Customise the essentials</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Submit a spec and the daily build engine takes over — your coin is compiled on the
-                    next scheduled run and delivered when it's ready.
+                    Max coinbase, blocks, halvings, seed nodes, dynamic block rewards and lotto blocks —
+                    a vast range of combinations, and the feature list is growing fast.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">Fully configurable</h3>
+                <h3 class="text-secondary dark:text-accent">Wallets for every platform</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Block spacing, rewards, maximum supply, difficulty-adjustment algorithm, scheduled
-                    and random-reward blocks, network ports — design the consensus you want.
+                    After you pay you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt) and a
+                    macOS wallet — usually within hours, and never more than a day.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-secondary dark:text-accent">Multi-algorithm</h3>
+                <h3 class="text-secondary dark:text-accent">Your own private repo</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Choose your proof-of-work hash, including CPU-only options. The foundry emits
-                    buildable C++ daemon source you can fork and run.
+                    We push your coin to a private GitHub repo and send you access. Choose a rebuild
+                    cadence and updated clients are always included — you just <code>git pull</code>.
                 </p>
             </div>
         </div>
@@ -90,12 +94,14 @@
         <div class="grid grid-cols-12 gap-6">
             <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
                 <div class="flex items-center gap-3">
-                    <h3 class="text-secondary dark:text-accent">Demo tier</h3>
+                    <h3 class="text-secondary dark:text-accent">Try it free</h3>
                     <span class="badge badge-green">Available now</span>
                 </div>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    A free, fully-built coin to try the foundry — almost the complete source. Demo coins
-                    self-terminate 90 days after the build, perfect for evaluation and experimentation.
+                    A free, fully-built demo coin to try the generator — almost the complete source.
+                    Demo coins stop launching @Pricing.DemoExpiryDays days after the build, and you get
+                    @Pricing.DemoLimitPerYear a year. Mirror an existing coin's native spec for
+                    @Pricing.Gbp(Pricing.MirrorGbp).
                 </p>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
                     <span>Build a demo coin</span>
@@ -103,12 +109,13 @@
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
                 <div class="flex items-center gap-3">
-                    <h3 class="text-secondary dark:text-accent">Paid tier</h3>
-                    <span class="badge badge-gray">Coming soon</span>
+                    <h3 class="text-secondary dark:text-accent">Go custom</h3>
+                    <span class="badge badge-cyan">From £1,000</span>
                 </div>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    A small fee gets the full coin built exactly to spec, with all source included and no
-                    self-termination. An optional maintenance package keeps the core software up to date.
+                    A custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
+                    clients. Full source, no self-termination — yours to fork and run. White-label build
+                    tokens are available too if you resell.
                 </p>
                 <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
                     <span>See pricing</span>

@@ -91,9 +91,10 @@ public class ResellerController(
         {
             vm.Coin = available[0];
         }
-        if (vm.Quantity < 1)
+        if (vm.Quantity < _wl.MinTokens || vm.Quantity > _wl.MaxTokens)
         {
-            ModelState.AddModelError(nameof(vm.Quantity), "Choose at least one token.");
+            ModelState.AddModelError(nameof(vm.Quantity),
+                $"Choose between {_wl.MinTokens} and {_wl.MaxTokens} tokens per order.");
         }
         if (!ModelState.IsValid || !paymentService.IsCoinConfigured(vm.Coin))
         {
@@ -105,8 +106,10 @@ public class ResellerController(
             return View(vm);
         }
 
-        var unit = _wl.UnitPriceFor(vm.Quantity);
-        var quote = pricing.BuildTokenQuote(vm.Quantity, unit, reseller.DiscountPercent);
+        // Clamp to the Min..Max-per-order range and quote from the volume tiers (tokens are not discounted).
+        var tokenQuote = pricing.QuoteTokenOrder(_wl, vm.Quantity);
+        vm.Quantity = tokenQuote.Quantity;
+        var quote = tokenQuote.Quote;
 
         var order = new Order
         {
@@ -226,10 +229,14 @@ public class ResellerController(
             vm.Coin = vm.AvailableCoins[0];
         }
         vm.DiscountPercent = reseller.DiscountPercent;
-        vm.UnitPriceGbp = _wl.UnitPriceFor(vm.Quantity);
-        var quote = pricing.BuildTokenQuote(vm.Quantity, vm.UnitPriceGbp, reseller.DiscountPercent);
-        vm.SubtotalGbp = quote.SubtotalGbp;
-        vm.TotalGbp = quote.TotalGbp;
+        // Clamp to Min..Max and quote from the tiers (tokens themselves are not discounted).
+        var tokenQuote = pricing.QuoteTokenOrder(_wl, vm.Quantity);
+        vm.Quantity = tokenQuote.Quantity;
+        vm.MinTokens = _wl.MinTokens;
+        vm.MaxTokens = _wl.MaxTokens;
+        vm.UnitPriceGbp = tokenQuote.UnitPriceGbp;
+        vm.SubtotalGbp = tokenQuote.Quote.SubtotalGbp;
+        vm.TotalGbp = tokenQuote.Quote.TotalGbp;
         vm.RateGbpPerCoin = cryptoRate.GbpPer(vm.Coin);
         vm.TotalCoin = cryptoRate.GbpToCoin(vm.Coin, vm.TotalGbp);
     }

@@ -50,6 +50,8 @@ internal static class Program
             new BitcoinPowGenerator(),
             new NamecoinPowGenerator(),
             new GroestlcoinPowGenerator(),
+            new LitecoinPowGenerator(),
+            new MonacoinPowGenerator(),
             new DashMasternodeGenerator(),
             new PivxPosGenerator(),
             new RavencoinTokenGenerator(),

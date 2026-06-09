@@ -7,8 +7,11 @@
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Wallets</h1>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-6">Receive pools (config-managed, read-only)</p>
 
+@{ var poolIndex = 0; }
 @foreach (var p in Model.Pools)
 {
+    var tableId = $"wallets-table-{poolIndex}";
+    poolIndex++;
     <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden mb-6">
         <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 flex flex-wrap justify-between items-center gap-2">
             <span class="text-tagline-1 text-secondary dark:text-accent">
@@ -27,11 +30,16 @@
             </span>
         </div>
         <div class="px-4 py-3">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+            @* dt-admin scopes the theme-fit CSS; w-full + overflow-x-auto is the belt-and-braces containment fallback. *@
+            <div class="dt-admin w-full overflow-x-auto">
+                <table id="@tableId" class="wallets-table w-full text-left text-tagline-2 text-secondary dark:text-accent">
                     <thead class="text-secondary/60 dark:text-accent/60">
                         <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                            <th class="px-3 py-2 font-medium">Address</th><th class="px-3 py-2 font-medium">In use</th><th class="px-3 py-2 font-medium">Lifetime received</th><th class="px-3 py-2 font-medium">Intents</th><th class="px-3 py-2 font-medium">Last used (UTC)</th>
+                            <th class="px-3 py-2 font-medium">Address</th>
+                            <th class="px-3 py-2 font-medium">In use</th>
+                            <th class="px-3 py-2 font-medium">Lifetime received</th>
+                            <th class="px-3 py-2 font-medium">Intents</th>
+                            <th class="px-3 py-2 font-medium">Last used (UTC)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -54,14 +62,95 @@
                             <td class="px-3 py-2 text-tagline-3">@(w.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
                         </tr>
                     }
-                    @if (!p.Wallets.Any())
-                    {
-                        <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No valid addresses loaded for @p.CoinName.</td></tr>
-                    }
                     </tbody>
                 </table>
             </div>
             <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 mb-0">Pool file: <code>@p.AddressesFile</code> (public receive addresses only — no keys).</p>
         </div>
     </div>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.dataTables.min.css" />
+    <link rel="stylesheet" href="~/lib/datatables/css/responsive.dataTables.min.css" />
+    <style>
+        /* Theme-fit: make DataTables' generated controls legible in light AND dark mode.
+           Scoped under .dt-admin so it cannot leak into the rest of the admin theme.
+           DataTables 2.x emits .dt-container wrapping the table + .dt-* control classes. */
+        .dt-admin .dt-container { color: inherit; }
+        .dt-admin .dt-search,
+        .dt-admin .dt-length,
+        .dt-admin .dt-info,
+        .dt-admin .dt-paging { color: inherit; }
+
+        /* Search box + page-length select */
+        .dt-admin .dt-search input,
+        .dt-admin .dt-length select {
+            background-color: transparent;
+            border: 1px solid rgba(128, 128, 128, .35);
+            border-radius: .5rem;
+            padding: .3rem .6rem;
+            color: inherit;
+        }
+        .dt-admin .dt-search input::placeholder { color: rgba(128, 128, 128, .8); }
+        .dt-admin .dt-length select option { color: #111; }
+
+        /* Paging buttons */
+        .dt-admin .dt-paging .dt-paging-button {
+            color: inherit !important;
+            border: 1px solid rgba(128, 128, 128, .25);
+            border-radius: .5rem;
+            margin: 0 .1rem;
+            padding: .25rem .65rem;
+        }
+        .dt-admin .dt-paging .dt-paging-button.current,
+        .dt-admin .dt-paging .dt-paging-button.current:hover {
+            background: var(--color-primary-500, #6366f1) !important;
+            border-color: var(--color-primary-500, #6366f1);
+            color: #fff !important;
+        }
+        .dt-admin .dt-paging .dt-paging-button.disabled,
+        .dt-admin .dt-paging .dt-paging-button.disabled:hover {
+            opacity: .4;
+            background: transparent !important;
+            color: inherit !important;
+        }
+        .dt-admin .dt-paging .dt-paging-button:hover:not(.current):not(.disabled) {
+            background: rgba(128, 128, 128, .15) !important;
+            border-color: rgba(128, 128, 128, .4);
+            color: inherit !important;
+        }
+
+        /* Keep the horizontal scroller contained and unobtrusive */
+        .dt-admin .dt-scroll-body { width: 100% !important; }
+        .dt-admin table.dataTable th,
+        .dt-admin table.dataTable td { white-space: nowrap; }
+        .dt-admin table.dataTable td code { white-space: normal; }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.responsive.min.js"></script>
+    <script>
+        (function () {
+            if (typeof jQuery === 'undefined' || !jQuery.fn.DataTable) { return; }
+            jQuery('table.wallets-table').each(function () {
+                jQuery(this).DataTable({
+                    // scrollX contains a wide table inside its container instead of
+                    // overflowing the page; responsive collapses overflow columns on small screens.
+                    scrollX: true,
+                    responsive: true,
+                    paging: true,
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'All']],
+                    searching: true,
+                    ordering: true,
+                    autoWidth: false,
+                    language: { search: 'Filter:', emptyTable: 'No valid addresses loaded for this coin.' }
+                });
+            });
+        })();
+    </script>
 }

@@ -2,36 +2,44 @@
     ViewData["Title"] = "Pricing";
 }
 @*
-    Pricing page — adapted from CoinGenTheme/pos-system-pricing.html (pricing cards).
-    Header/footer/scripts live in _Layout. Three tiers: Demo (free), Paid, and an
-    optional Maintenance add-on. Placeholder prices — final pricing to follow.
+    Pricing page — rebuilt from CoinGenTheme/pos-system-pricing.html.
+    Header/footer/scripts live in _Layout. ALL prices render from Models/Pricing.cs
+    (the single source of truth). GBP is the headline; approx BTC is secondary;
+    the exact BTC amount is computed at checkout.
 *@
 
+<!-- =========================
+     Hero
+========================== -->
 <section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
     <div class="main-container">
-        <div class="mx-auto max-w-[680px] space-y-4 text-center">
+        <div class="mx-auto max-w-[720px] space-y-4 text-center">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Our pricing</span>
-            <h1 data-ns-animate data-delay="0.2">Pick the plan that suits your coin</h1>
+            <h1 data-ns-animate data-delay="0.2">Simple prices, paid in Bitcoin</h1>
             <p data-ns-animate data-delay="0.3">
-                Try the foundry for free with a demo coin, or commission the full build to spec.
-                Placeholder prices below &mdash; final pricing to follow.
+                Try the foundry for free with a demo coin, mirror an existing coin's native spec,
+                or commission a custom build priced by the changes you need. Prices are quoted in
+                GBP &mdash; the exact BTC amount is shown at checkout.
             </p>
         </div>
     </div>
 </section>
 
+<!-- =========================
+     Core wallet prices
+========================== -->
 <section class="lg:pb-[100px] pb-[50px]">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-6 items-stretch">
 
-            <!-- Demo tier -->
+            <!-- Free demo -->
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Demo</p>
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Free Demo</p>
                         <span class="badge badge-green">Available now</span>
                     </div>
-                    <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">Free</h2>
+                    <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">@Pricing.Gbp(0m)</h2>
                     <p class="text-secondary/70 dark:text-accent/70">
                         A fully-built coin to try the foundry &mdash; almost the complete source.
                         Perfect for evaluation and experimentation.
@@ -39,70 +47,192 @@
                 </div>
                 <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
                     <li>Fully-built, runnable coin daemon</li>
-                    <li>Almost-complete C++ source</li>
-                    <li>Configure consensus and economics</li>
-                    <li>Self-terminates 90 days after the build</li>
+                    <li>Will no longer launch @Pricing.DemoExpiryDays days after the build</li>
+                    <li>Limit @Pricing.DemoLimitPerYear demos per year</li>
+                    <li>Up to @Pricing.DeliveryHours hours for delivery</li>
                 </ul>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full">
                     <span>Build a demo coin</span>
                 </a>
             </div>
 
-            <!-- Paid tier (highlighted) -->
+            <!-- Mirror native spec (highlighted) -->
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 xl:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-accent">Paid</p>
-                        <span class="badge badge-gray">Coming soon</span>
+                        <p class="text-tagline-1 font-medium text-accent">Mirror native spec</p>
+                        <span class="badge badge-green">Available now</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-accent">
-                        Small fee<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
+                        @Pricing.Gbp(Pricing.MirrorGbp)<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
                     </h2>
+                    <p class="text-tagline-2 text-accent/60">@Pricing.ApproxBtc(Pricing.MirrorGbp) &mdash; exact BTC at checkout</p>
                     <p class="text-accent/70">
-                        The full coin built exactly to spec, with all source included and no
-                        self-termination. It's yours to fork, run, and operate.
+                        A faithful clone of an existing coin's native spec. The full coin built to
+                        match, with all source included and no self-termination.
                     </p>
                 </div>
                 <ul class="space-y-3 text-accent/70 grow">
-                    <li>Full coin built to your specification</li>
+                    <li>Faithful clone of a native coin spec</li>
                     <li>All source included</li>
                     <li>No self-termination</li>
                     <li>Yours to fork and operate</li>
                 </ul>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-white hover:btn-primary dark:btn-white-dark btn-md w-full">
-                    <span>Build a full coin</span>
+                    <span>Mirror a coin</span>
                 </a>
             </div>
 
-            <!-- Maintenance add-on -->
+            <!-- Custom build -->
             <div data-ns-animate data-delay="0.3" class="col-span-12 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Maintenance</p>
-                        <span class="badge badge-cyan">Optional add-on</span>
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom</p>
+                        <span class="badge badge-cyan">Priced by changes</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">
-                        Subscription<span class="text-heading-6 text-secondary/60 dark:text-accent/60 font-normal"> / coin</span>
+                        From @Pricing.Gbp(Pricing.ModificationTiers[0].Gbp)
                     </h2>
                     <p class="text-secondary/70 dark:text-accent/70">
-                        Keep your coin current as the underlying chain code evolves. Pairs with a paid
-                        coin.
+                        Priced by the number of modifications from a native spec. The more you change,
+                        the more there is to build &mdash; pricing is transparent below.
                     </p>
                 </div>
                 <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
-                    <li>Core software kept up to date</li>
-                    <li>Private-repo access from our account</li>
-                    <li>Generate patchfiles to stay current</li>
-                    <li>Cancel any time</li>
+                    @foreach (var tier in Pricing.ModificationTiers)
+                    {
+                        <li class="flex items-baseline justify-between gap-3">
+                            <span>@tier.Label</span>
+                            <span class="text-secondary dark:text-accent font-medium whitespace-nowrap">
+                                @tier.GbpDisplay
+                                <span class="text-tagline-3 text-secondary/50 dark:text-accent/50 font-normal">(@tier.ApproxBtc)</span>
+                            </span>
+                        </li>
+                    }
                 </ul>
-                <a asp-controller="Home" asp-action="Contact" class="btn btn-secondary dark:btn-accent btn-md w-full">
-                    <span>Ask about maintenance</span>
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-secondary dark:btn-accent btn-md w-full">
+                    <span>Build a custom coin</span>
                 </a>
             </div>
         </div>
 
-        <p class="mt-10 text-center text-tagline-2 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.4">
-            Prices shown are placeholders. Final pricing to follow.
+        <p class="mt-8 text-center text-tagline-2 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.4">
+            Prices are quoted in GBP. We accept payment in Bitcoin &mdash; the exact BTC amount for
+            your order is shown at checkout.
         </p>
+    </div>
+</section>
+
+<!-- =========================
+     After-sales (maintenance)
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">After-sales</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">Maintenance &mdash; updates via source-tree patching</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[640px] mx-auto">
+                Keep your coin current as the underlying chain code evolves. Choose how often you
+                want a patch set generated from the source.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{
+                var maintenanceDelay = 0.1;
+            }
+            @foreach (var tier in Pricing.MaintenanceTiers)
+            {
+                <div data-ns-animate data-delay="@maintenanceDelay.ToString("0.0")" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">@tier.Name</p>
+                    <h3 class="text-heading-4 font-medium text-secondary dark:text-accent">
+                        @tier.GbpDisplay
+                        @if (!tier.IsIncluded)
+                        {
+                            <span class="text-heading-6 text-secondary/60 dark:text-accent/60 font-normal"> @tier.Suffix</span>
+                        }
+                    </h3>
+                    @if (!tier.IsIncluded)
+                    {
+                        <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@tier.ApproxBtc / year</p>
+                    }
+                    <p class="text-secondary/70 dark:text-accent/70">@tier.Detail</p>
+                </div>
+                maintenanceDelay += 0.1;
+            }
+        </div>
+
+        <!-- Maintenance caveat callout -->
+        <div data-ns-animate data-delay="0.4" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 p-6 lg:p-8">
+            <p class="text-secondary/70 dark:text-accent/70">@Pricing.MaintenanceCaveat</p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Additional software (coming SOON)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-gray">Coming soon</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">Additional software</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[640px] mx-auto">
+                Available SOON. Each system is offered at two price points &mdash; without updates,
+                or with our regular patch-file plan.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{
+                var addonDelay = 0.1;
+            }
+            @foreach (var product in Pricing.AddonProducts)
+            {
+                <div data-ns-animate data-delay="@addonDelay.ToString("0.0")" class="col-span-12 md:col-span-6 xl:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 flex flex-col space-y-4 opacity-90">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">@product.Name</p>
+                        <span class="badge badge-gray">Soon</span>
+                    </div>
+                    <div class="space-y-3 grow">
+                        <div>
+                            <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 uppercase tracking-wide">No updates</p>
+                            <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.NoUpdatesDisplay</p>
+                            <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@product.NoUpdatesApproxBtc</p>
+                        </div>
+                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
+                            <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 uppercase tracking-wide">With updates</p>
+                            <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.WithUpdatesDisplay</p>
+                            <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@product.WithUpdatesApproxBtc</p>
+                        </div>
+                    </div>
+                </div>
+                addonDelay += 0.1;
+            }
+        </div>
+
+        <div data-ns-animate data-delay="0.5" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8">
+            <p class="text-secondary/70 dark:text-accent/70">@Pricing.AddonNote</p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     How source updates work
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-8 items-center">
+            <div class="col-span-12 lg:col-span-5 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How it works</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">How source updates work</h2>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
+                <p class="text-secondary/70 dark:text-accent/70">@Pricing.SourceUpdatesExplainer</p>
+            </div>
+        </div>
+        <div class="mt-10 text-center" data-ns-animate data-delay="0.4">
+            <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
+                <span>Build a coin</span>
+            </a>
+        </div>
     </div>
 </section>

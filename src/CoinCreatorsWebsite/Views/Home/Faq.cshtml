@@ -1,0 +1,144 @@
+@{
+    ViewData["Title"] = "FAQ";
+}
+@*
+    FAQ page — adapted from CoinGenTheme/pos-system-faq.html (accordion).
+    The accordion (.accordion / .accordion-item / .accordion-action / .accordion-content)
+    is wired in assets/main.js — header/footer/scripts live in _Layout. Answers that
+    quote prices/policy reference Models/Pricing.cs (single source of truth).
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[720px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">FAQ</span>
+            <h1 data-ns-animate data-delay="0.2">Frequently asked questions</h1>
+            <p data-ns-animate data-delay="0.3">
+                How the foundry works, how updates and payment work, and what to expect from a demo.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Accordion
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div class="accordion max-w-[850px] mx-auto space-y-4">
+
+            <!-- How source updates work -->
+            <div class="accordion-item active-accordion bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        How do source updates work?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>@Pricing.SourceUpdatesExplainer</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Why the two-week update cadence -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        Why a two-week update cadence?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            Development takes time. Two weeks breaks down to 5 projects, ~2 days a week each:
+                            2 days of code and fixes, publish, then ~10 days awaiting feedback. The
+                            CoinGenerators library updates on Wednesdays; this website on Fridays.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How do I pay -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        How do I pay?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            You pay in Bitcoin. Prices are quoted in GBP and the exact BTC amount is shown at
+                            checkout. We only need the transaction to appear on a block explorer &mdash; we
+                            require just 0 confirmations and hold no wallets ourselves.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demo limit -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        What's the demo limit?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            Demo coins are limited to @Pricing.DemoLimitPerYear per year, and will no longer
+                            launch @Pricing.DemoExpiryDays days after the build. They ship with almost-complete
+                            source so you can fully evaluate the foundry.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery time -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        How long does delivery take?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            Allow up to @Pricing.DeliveryHours hours for delivery. Builds run on a scheduled,
+                            fully-automated cycle and are published back to your account when ready.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "Security";
+}
+@*
+    Security page — adapted from CoinGenTheme/pos-system-security.html.
+    Header/footer/scripts live in _Layout.
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[720px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Security</span>
+            <h1 data-ns-animate data-delay="0.2">Built to be hard to break</h1>
+            <p data-ns-animate data-delay="0.3">
+                Security is a design constraint here, not an afterthought. We hold no coin wallets,
+                compile to the strictest rules, and program defensively by default &mdash; on this
+                website and in the library beneath it.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Payments / Builds / Defensive
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+
+            <!-- Payments -->
+            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Payments</h2>
+                    <span class="badge badge-green">No wallets held</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Payments are processed entirely from block-explorer APIs. We require only
+                    <strong class="text-secondary dark:text-accent">0 confirmations</strong>, but the transaction
+                    must appear on a block explorer. This server holds
+                    <strong class="text-secondary dark:text-accent">no coin wallets at all</strong> &mdash; the
+                    owner holds only private keys, with no wallet.
+                </p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-2">
+                    There are no keys here to steal. Have fun breaking in &mdash; it's just code.
+                </p>
+            </div>
+
+            <!-- Builds -->
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Builds</h2>
+                    <span class="badge badge-cyan">Deterministic</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    We compile everything to the strictest rules &mdash; we even tighten some defaults.
+                    All outputs are <strong class="text-secondary dark:text-accent">fully stripped and cleaned</strong>,
+                    fully automated and <strong class="text-secondary dark:text-accent">deterministic in every respect</strong>.
+                </p>
+            </div>
+
+            <!-- Defensive programming -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-accent">Defensive programming by default</h2>
+                    <span class="badge badge-green">Always on</span>
+                </div>
+                <p class="text-accent/70">
+                    Inputs are validated, failure paths are handled, and we assume the unexpected
+                    &mdash; for this website and for the underlying library it is built on. Hardening
+                    is the default posture across the whole stack, not a feature we bolt on.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>

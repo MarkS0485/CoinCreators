@@ -31,6 +31,16 @@ public class HomeController : Controller
         return View();
     }
 
+    public IActionResult Security()
+    {
+        return View();
+    }
+
+    public IActionResult Faq()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
         return View();

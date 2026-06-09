@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMN 28 lottery",
+    "ticker": "MM28",
+    "pszTimestamp": "MoonMN 28 lottery | CoinCreators variant 'lottery' on Dash v23.1.3",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonmn28",
+    "brandName": "MoonMN 28 lottery"
+  },
+  "base": "Dash",
+  "baseVersion": "v23.1.3",
+  "algorithm": "x11",
+  "genesisRewardSatoshis": 5000000000,
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00001c1",
+      "p2pPort": 20224,
+      "rpcPort": 20225,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 76,
+      "scriptAddressPrefix": 16,
+      "secretKeyPrefix": 204
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00001c2",
+      "p2pPort": 20226,
+      "rpcPort": 20227,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00001c3",
+      "p2pPort": 20228,
+      "rpcPort": 20229,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    }
+  }
+}

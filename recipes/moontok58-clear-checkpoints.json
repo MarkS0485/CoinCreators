@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonTok 58 clear-checkpoints",
+    "ticker": "MT58",
+    "pszTimestamp": "MoonTok 58 clear-checkpoints | CoinCreators variant 'clear-checkpoints' on Ravencoin v4.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moontok58",
+    "brandName": "MoonTok 58 clear-checkpoints"
+  },
+  "base": "Ravencoin",
+  "baseVersion": "v4.6.1",
+  "algorithm": "x16r",
+  "genesisRewardSatoshis": 500000000000,
+  "checkpointing": {
+    "static": []
+  },
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00003a1",
+      "p2pPort": 20464,
+      "rpcPort": 20465,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00003a2",
+      "p2pPort": 20466,
+      "rpcPort": 20467,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00003a3",
+      "p2pPort": 20468,
+      "rpcPort": 20469,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

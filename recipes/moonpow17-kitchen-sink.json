@@ -1,0 +1,73 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoW 17 kitchen-sink",
+    "ticker": "MP17",
+    "pszTimestamp": "MoonPoW 17 kitchen-sink | CoinCreators variant 'kitchen-sink' on Bitcoin v29.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpow17",
+    "brandName": "MoonPoW 17 kitchen-sink"
+  },
+  "base": "Bitcoin",
+  "baseVersion": "v29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000,
+    "maxMoneySatoshis": 2100000000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000111",
+      "p2pPort": 20136,
+      "rpcPort": 20137,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000112",
+      "p2pPort": 20138,
+      "rpcPort": 20139,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000113",
+      "p2pPort": 20140,
+      "rpcPort": 20141,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

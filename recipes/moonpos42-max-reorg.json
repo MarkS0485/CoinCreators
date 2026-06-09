@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoS 42 max-reorg",
+    "ticker": "MS42",
+    "pszTimestamp": "MoonPoS 42 max-reorg | CoinCreators variant 'max-reorg' on Pivx v5.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpos42",
+    "brandName": "MoonPoS 42 max-reorg"
+  },
+  "base": "Pivx",
+  "baseVersion": "v5.6.1",
+  "algorithm": "quark",
+  "genesisRewardSatoshis": 25000000000,
+  "checkpointing": {
+    "maxReorgDepth": 500
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00002a1",
+      "p2pPort": 20336,
+      "rpcPort": 20337,
+      "bech32Hrp": "ms",
+      "pubkeyAddressPrefix": 51,
+      "scriptAddressPrefix": 16,
+      "secretKeyPrefix": 213
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00002a2",
+      "p2pPort": 20338,
+      "rpcPort": 20339,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00002a3",
+      "p2pPort": 20340,
+      "rpcPort": 20341,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    }
+  }
+}

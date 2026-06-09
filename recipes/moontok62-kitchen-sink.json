@@ -1,0 +1,72 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonTok 62 kitchen-sink",
+    "ticker": "MT62",
+    "pszTimestamp": "MoonTok 62 kitchen-sink | CoinCreators variant 'kitchen-sink' on Ravencoin v4.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moontok62",
+    "brandName": "MoonTok 62 kitchen-sink"
+  },
+  "base": "Ravencoin",
+  "baseVersion": "v4.6.1",
+  "algorithm": "x16r",
+  "genesisRewardSatoshis": 500000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  },
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00003e1",
+      "p2pPort": 20496,
+      "rpcPort": 20497,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00003e2",
+      "p2pPort": 20498,
+      "rpcPort": 20499,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00003e3",
+      "p2pPort": 20500,
+      "rpcPort": 20501,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

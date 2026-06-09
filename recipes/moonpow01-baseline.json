@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoW 01 baseline",
+    "ticker": "MP01",
+    "pszTimestamp": "MoonPoW 01 baseline | CoinCreators variant 'baseline' on Bitcoin v29.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpow01",
+    "brandName": "MoonPoW 01 baseline"
+  },
+  "base": "Bitcoin",
+  "baseVersion": "v29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000011",
+      "p2pPort": 20008,
+      "rpcPort": 20009,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000012",
+      "p2pPort": 20010,
+      "rpcPort": 20011,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000013",
+      "p2pPort": 20012,
+      "rpcPort": 20013,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

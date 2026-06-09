@@ -1,0 +1,72 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoS 46 kitchen-sink",
+    "ticker": "MS46",
+    "pszTimestamp": "MoonPoS 46 kitchen-sink | CoinCreators variant 'kitchen-sink' on Pivx v5.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpos46",
+    "brandName": "MoonPoS 46 kitchen-sink"
+  },
+  "base": "Pivx",
+  "baseVersion": "v5.6.1",
+  "algorithm": "quark",
+  "genesisRewardSatoshis": 25000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "initialBlockRewardSatoshis": 6000000000,
+    "maxMoneySatoshis": 2100000000000000
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": [],
+    "maxReorgDepth": 500
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00002e1",
+      "p2pPort": 20368,
+      "rpcPort": 20369,
+      "bech32Hrp": "ms",
+      "pubkeyAddressPrefix": 51,
+      "scriptAddressPrefix": 16,
+      "secretKeyPrefix": 213
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00002e2",
+      "p2pPort": 20370,
+      "rpcPort": 20371,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00002e3",
+      "p2pPort": 20372,
+      "rpcPort": 20373,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonTok 54 low-reward",
+    "ticker": "MT54",
+    "pszTimestamp": "MoonTok 54 low-reward | CoinCreators variant 'low-reward' on Ravencoin v4.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moontok54",
+    "brandName": "MoonTok 54 low-reward"
+  },
+  "base": "Ravencoin",
+  "baseVersion": "v4.6.1",
+  "algorithm": "x16r",
+  "genesisRewardSatoshis": 500000000000,
+  "economics": {
+    "initialBlockRewardSatoshis": 1000000000
+  },
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0000361",
+      "p2pPort": 20432,
+      "rpcPort": 20433,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0000362",
+      "p2pPort": 20434,
+      "rpcPort": 20435,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000363",
+      "p2pPort": 20436,
+      "rpcPort": 20437,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

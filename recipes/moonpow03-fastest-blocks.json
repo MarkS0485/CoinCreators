@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoW 03 fastest-blocks",
+    "ticker": "MP03",
+    "pszTimestamp": "MoonPoW 03 fastest-blocks | CoinCreators variant 'fastest-blocks' on Bitcoin v29.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpow03",
+    "brandName": "MoonPoW 03 fastest-blocks"
+  },
+  "base": "Bitcoin",
+  "baseVersion": "v29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 10
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000031",
+      "p2pPort": 20024,
+      "rpcPort": 20025,
+      "bech32Hrp": "moon",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000032",
+      "p2pPort": 20026,
+      "rpcPort": 20027,
+      "bech32Hrp": "tmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000033",
+      "p2pPort": 20028,
+      "rpcPort": 20029,
+      "bech32Hrp": "rmoon",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

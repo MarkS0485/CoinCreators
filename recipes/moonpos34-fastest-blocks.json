@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPoS 34 fastest-blocks",
+    "ticker": "MS34",
+    "pszTimestamp": "MoonPoS 34 fastest-blocks | CoinCreators variant 'fastest-blocks' on Pivx v5.6.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonpos34",
+    "brandName": "MoonPoS 34 fastest-blocks"
+  },
+  "base": "Pivx",
+  "baseVersion": "v5.6.1",
+  "algorithm": "quark",
+  "genesisRewardSatoshis": 25000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 10
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000221",
+      "p2pPort": 20272,
+      "rpcPort": 20273,
+      "bech32Hrp": "ms",
+      "pubkeyAddressPrefix": 51,
+      "scriptAddressPrefix": 16,
+      "secretKeyPrefix": 213
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000222",
+      "p2pPort": 20274,
+      "rpcPort": 20275,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000223",
+      "p2pPort": 20276,
+      "rpcPort": 20277,
+      "bech32Hrp": "mstestsapling",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 20,
+      "secretKeyPrefix": 239
+    }
+  }
+}

@@ -82,7 +82,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [ ] **dogecoin** — `scrypt` + AuxPoW. Parent of pepecoin.
 - [ ] **ecash** — `sha256d` + Avalanche; **diverged chainparams**, highest-effort PoW.
 - [ ] **bitcoingold** — `equihash` (144,5); container build likely.
-- [ ] **feathercoin** — `neoscrypt` + ACP. Resolve tag on box.
+- [x] **feathercoin** — `neoscrypt` + ACP. DONE: `FeathercoinPowGenerator` (compile-and-mine; grinds the **NeoScrypt** `GetPoWHash(profile)` — Feathercoin DOES PoW-check its genesis — calling it directly with the profile inline to avoid the `libbitcoin_server` link dep). Compiles native (moonfeatherd) + regtest genesis accepted (height=0) on box 2026-06-09.
 - [ ] **verge** — multi-algo + Tor/I2P/Wraith. Resolve tag on box.
 - [ ] **pepecoin** — `scrypt` + AuxPoW; reuse dogecoin generator.
 - [ ] **peercoin** — `sha256d` first-PoS hybrid; model on PIVX. Resolve tag on box.

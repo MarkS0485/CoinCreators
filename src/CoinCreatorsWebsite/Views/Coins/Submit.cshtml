@@ -1,6 +1,17 @@
-@model CoinRequest
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@using CoinCreatorsWebsite.Models.Recipe
+@model CoinRecipeForm
 @{
     ViewData["Title"] = "Submit a coin spec";
+
+    // Renders a section partial with the right HtmlFieldPrefix so its inputs post back to the
+    // matching CoinRecipeForm.<Section> property. Feature agents use bare asp-for inside partials.
+    Func<string, ViewDataDictionary> Section = prefix =>
+    {
+        var vd = new ViewDataDictionary(ViewData);
+        vd.TemplateInfo.HtmlFieldPrefix = prefix;
+        return vd;
+    };
 }
 
 <h1>Submit a coin spec</h1>
@@ -10,17 +21,18 @@
 <form asp-action="Submit" method="post" class="mt-3">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
+    @* ---- Identity (spine-owned) ---- *@
     <h2 class="h5 mt-4">Identity</h2>
     <div class="row g-3">
         <div class="col-md-6">
-            <label asp-for="Name" class="form-label"></label>
-            <input asp-for="Name" class="form-control" placeholder="e.g. Acme Coin" />
-            <span asp-validation-for="Name" class="text-danger"></span>
+            <label asp-for="Identity.Name" class="form-label"></label>
+            <input asp-for="Identity.Name" class="form-control" placeholder="e.g. Acme Coin" />
+            <span asp-validation-for="Identity.Name" class="text-danger"></span>
         </div>
         <div class="col-md-3">
-            <label asp-for="Ticker" class="form-label"></label>
-            <input asp-for="Ticker" class="form-control" placeholder="e.g. ACME" />
-            <span asp-validation-for="Ticker" class="text-danger"></span>
+            <label asp-for="Identity.Ticker" class="form-label"></label>
+            <input asp-for="Identity.Ticker" class="form-control" placeholder="e.g. ACME" />
+            <span asp-validation-for="Identity.Ticker" class="text-danger"></span>
         </div>
         <div class="col-md-3">
             <label asp-for="Tier" class="form-label"></label>
@@ -28,64 +40,57 @@
             <span asp-validation-for="Tier" class="text-danger"></span>
         </div>
         <div class="col-12">
-            <label asp-for="PszTimestamp" class="form-label"></label>
-            <input asp-for="PszTimestamp" class="form-control" placeholder="Genesis block headline / message" />
-            <span asp-validation-for="PszTimestamp" class="text-danger"></span>
+            <label asp-for="Identity.PszTimestamp" class="form-label"></label>
+            <input asp-for="Identity.PszTimestamp" class="form-control" placeholder="Genesis block headline / message" />
+            <span asp-validation-for="Identity.PszTimestamp" class="text-danger"></span>
         </div>
-    </div>
-
-    <h2 class="h5 mt-4">Economics &amp; consensus</h2>
-    <div class="row g-3">
-        <div class="col-md-6">
-            <label asp-for="Algorithm" class="form-label"></label>
-            <input asp-for="Algorithm" class="form-control" placeholder="e.g. SHA-256d, Scrypt, RandomX (CPU-only)" />
-            <span asp-validation-for="Algorithm" class="text-danger"></span>
+        <div class="col-12">
+            <label asp-for="Identity.GenesisPubKeyHex" class="form-label"></label>
+            <input asp-for="Identity.GenesisPubKeyHex" class="form-control font-monospace" />
+            <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-danger"></span>
         </div>
         <div class="col-md-6">
-            <label asp-for="DifficultyAlgo" class="form-label"></label>
-            <input asp-for="DifficultyAlgo" class="form-control" placeholder="e.g. DigiShield, LWMA" />
-            <span asp-validation-for="DifficultyAlgo" class="text-danger"></span>
-        </div>
-        <div class="col-md-4">
             <label asp-for="GenesisRewardSatoshis" class="form-label"></label>
             <input asp-for="GenesisRewardSatoshis" class="form-control" />
             <span asp-validation-for="GenesisRewardSatoshis" class="text-danger"></span>
         </div>
+    </div>
+
+    @* ---- Feature sections (each owned by its feature agent) ----                       *@
+    @* Each partial is rendered with the matching HtmlFieldPrefix so a feature agent can  *@
+    @* write asp-for="Base" inside _CoinType and have it post back as CoinType.Base, etc.  *@
+    @await Html.PartialAsync("Sections/_CoinType", Model.CoinType, Section("CoinType"))
+
+    @* ---- Branding (optional overrides; spine-owned, part of the coin-type feature) ---- *@
+    <h2 class="h5 mt-4">Branding <span class="text-muted small">(optional)</span></h2>
+    <div class="row g-3">
         <div class="col-md-4">
-            <label asp-for="BlockSpacingSeconds" class="form-label"></label>
-            <input asp-for="BlockSpacingSeconds" class="form-control" placeholder="e.g. 600" />
-            <span asp-validation-for="BlockSpacingSeconds" class="text-danger"></span>
+            <label asp-for="Branding.BinaryName" class="form-label"></label>
+            <input asp-for="Branding.BinaryName" class="form-control" />
         </div>
         <div class="col-md-4">
-            <label asp-for="MaxSupply" class="form-label"></label>
-            <input asp-for="MaxSupply" class="form-control" placeholder="e.g. 21000000" />
-            <span asp-validation-for="MaxSupply" class="text-danger"></span>
+            <label asp-for="Branding.BrandName" class="form-label"></label>
+            <input asp-for="Branding.BrandName" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Branding.ConfFileName" class="form-label"></label>
+            <input asp-for="Branding.ConfFileName" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Branding.DataDirUnix" class="form-label"></label>
+            <input asp-for="Branding.DataDirUnix" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Branding.DataDirOther" class="form-label"></label>
+            <input asp-for="Branding.DataDirOther" class="form-control" />
         </div>
     </div>
 
-    <h2 class="h5 mt-4">Advanced</h2>
-    <div class="row g-3">
-        <div class="col-12 form-check ms-2">
-            <input asp-for="RandomBlocks" class="form-check-input" />
-            <label asp-for="RandomBlocks" class="form-check-label"></label>
-        </div>
-        <div class="col-12">
-            <label asp-for="SpecialRewards" class="form-label"></label>
-            <textarea asp-for="SpecialRewards" class="form-control" rows="2"
-                      placeholder="Describe any scheduled or special reward rules"></textarea>
-            <span asp-validation-for="SpecialRewards" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="NetworkPortsJson" class="form-label"></label>
-            <input asp-for="NetworkPortsJson" class="form-control" placeholder='{"p2p":9333,"rpc":9332}' />
-            <span asp-validation-for="NetworkPortsJson" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="ExtraSpecNotes" class="form-label"></label>
-            <textarea asp-for="ExtraSpecNotes" class="form-control" rows="3"></textarea>
-            <span asp-validation-for="ExtraSpecNotes" class="text-danger"></span>
-        </div>
-    </div>
+    @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
+    @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
+    @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
+    @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
+    @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
 
     @* ---------------------------------------------------------------------- *@
     @* GENEROUS SEPARATION between the spec fields and the action area.       *@

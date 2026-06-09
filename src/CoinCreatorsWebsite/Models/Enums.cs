@@ -28,6 +28,25 @@ public enum CoinRequestStatus
     Expired,
 }
 
+/// <summary>
+/// The coin family the customer is generating. Maps to a default base chain / version /
+/// algorithm via <see cref="Recipe.CoinTypeCatalog"/>.
+/// </summary>
+public enum CoinFamily
+{
+    /// <summary>Proof-of-work coin (Bitcoin base).</summary>
+    Pow,
+
+    /// <summary>Masternode coin (Dash base).</summary>
+    Masternode,
+
+    /// <summary>Proof-of-stake coin (PIVX base).</summary>
+    Pos,
+
+    /// <summary>Asset/token-layer coin (Ravencoin base).</summary>
+    Token,
+}
+
 /// <summary>Commercial tier the customer selected for a request.</summary>
 public enum CoinTier
 {

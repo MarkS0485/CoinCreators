@@ -1,0 +1,232 @@
+@model CoinCreatorsWebsite.Models.Recipe.NetworksSection
+
+@*
+   Networks section: per-network main / testnet / regtest parameters.
+
+   The parent renders this partial with HtmlFieldPrefix already set to "Networks",
+   so inside here we write BARE nested names: asp-for="Main.P2pPort", asp-for="Testnet.NBits",
+   asp-for="Regtest.Bech32Hrp", etc. Do NOT re-prefix with "Networks".
+
+   There is no networks mapper: the spine's RecipeAssembler serializes the networks core
+   straight into the recipe JSON. This file is purely the form UI.
+
+   Defaults are pre-filled from the bound model (the spine seeds sensible MoonCoin values),
+   so we just render inputs and let model binding round-trip the values.
+*@
+
+<h2 class="h5 mt-4">Networks</h2>
+<p class="text-muted">Tune each network independently. The defaults below are a working demo
+    configuration &mdash; change only what you need. <strong>Regtest</strong> uses an instant
+    difficulty so genesis mines immediately.</p>
+
+<ul class="nav nav-tabs" id="networksTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="net-main-tab" data-bs-toggle="tab"
+                data-bs-target="#net-main" type="button" role="tab"
+                aria-controls="net-main" aria-selected="true">Mainnet</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="net-testnet-tab" data-bs-toggle="tab"
+                data-bs-target="#net-testnet" type="button" role="tab"
+                aria-controls="net-testnet" aria-selected="false">Testnet</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="net-regtest-tab" data-bs-toggle="tab"
+                data-bs-target="#net-regtest" type="button" role="tab"
+                aria-controls="net-regtest" aria-selected="false">Regtest</button>
+    </li>
+</ul>
+
+<div class="tab-content border border-top-0 rounded-bottom p-3 mb-3" id="networksTabContent">
+
+    @* ------------------------------------------------------------------ Mainnet *@
+    <div class="tab-pane fade show active" id="net-main" role="tabpanel" aria-labelledby="net-main-tab">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Main.NTime" class="form-label">Genesis time (nTime)</label>
+                <input asp-for="Main.NTime" type="number" class="form-control" />
+                <div class="form-text">Genesis block timestamp, Unix seconds. Part of the mined header.</div>
+                <span asp-validation-for="Main.NTime" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Main.NBits" class="form-label">Difficulty (nBits)</label>
+                <input asp-for="Main.NBits" class="form-control font-monospace" />
+                <div class="form-text">
+                    Compact PoW target. <code>0x207fffff</code> = instant (regtest);
+                    <code>0x1e0ffff0</code> = easy demo; <code>0x1d00ffff</code> = Bitcoin mainnet (slow).
+                    Larger target = easier.
+                </div>
+                <span asp-validation-for="Main.NBits" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Main.MagicBytes" class="form-label">Network magic (magicBytes)</label>
+                <input asp-for="Main.MagicBytes" maxlength="8" class="form-control font-monospace" />
+                <div class="form-text">Exactly 8 hex chars (4 bytes), most-significant first. Keeps peers off other networks.</div>
+                <span asp-validation-for="Main.MagicBytes" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Main.Bech32Hrp" class="form-label">Bech32 prefix (HRP)</label>
+                <input asp-for="Main.Bech32Hrp" class="form-control" />
+                <div class="form-text">Lowercase, short, distinct per network (e.g. <code>moon</code> &rArr; <code>moon1q&hellip;</code> addresses).</div>
+                <span asp-validation-for="Main.Bech32Hrp" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Main.P2pPort" class="form-label">P2P port</label>
+                <input asp-for="Main.P2pPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">Peer-to-peer listen port, 1&ndash;65535. Avoid Bitcoin's defaults.</div>
+                <span asp-validation-for="Main.P2pPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Main.RpcPort" class="form-label">RPC port</label>
+                <input asp-for="Main.RpcPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">JSON-RPC port, 1&ndash;65535. Keep distinct from the P2P port.</div>
+                <span asp-validation-for="Main.RpcPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Main.PubkeyAddressPrefix" class="form-label">Pubkey prefix (P2PKH)</label>
+                <input asp-for="Main.PubkeyAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 version byte, 0&ndash;255. Sets the leading address character.</div>
+                <span asp-validation-for="Main.PubkeyAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Main.ScriptAddressPrefix" class="form-label">Script prefix (P2SH)</label>
+                <input asp-for="Main.ScriptAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 P2SH version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Main.ScriptAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Main.SecretKeyPrefix" class="form-label">Secret-key prefix (WIF)</label>
+                <input asp-for="Main.SecretKeyPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 WIF private-key version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Main.SecretKeyPrefix" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    @* ------------------------------------------------------------------ Testnet *@
+    <div class="tab-pane fade" id="net-testnet" role="tabpanel" aria-labelledby="net-testnet-tab">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Testnet.NTime" class="form-label">Genesis time (nTime)</label>
+                <input asp-for="Testnet.NTime" type="number" class="form-control" />
+                <div class="form-text">Genesis block timestamp, Unix seconds. Part of the mined header.</div>
+                <span asp-validation-for="Testnet.NTime" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Testnet.NBits" class="form-label">Difficulty (nBits)</label>
+                <input asp-for="Testnet.NBits" class="form-control font-monospace" />
+                <div class="form-text">
+                    Compact PoW target. <code>0x207fffff</code> = instant (regtest);
+                    <code>0x1e0ffff0</code> = easy demo; <code>0x1d00ffff</code> = Bitcoin mainnet (slow).
+                    Larger target = easier.
+                </div>
+                <span asp-validation-for="Testnet.NBits" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Testnet.MagicBytes" class="form-label">Network magic (magicBytes)</label>
+                <input asp-for="Testnet.MagicBytes" maxlength="8" class="form-control font-monospace" />
+                <div class="form-text">Exactly 8 hex chars (4 bytes), most-significant first. Keeps peers off other networks.</div>
+                <span asp-validation-for="Testnet.MagicBytes" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Testnet.Bech32Hrp" class="form-label">Bech32 prefix (HRP)</label>
+                <input asp-for="Testnet.Bech32Hrp" class="form-control" />
+                <div class="form-text">Lowercase, short, distinct per network (e.g. <code>tmoon</code> &rArr; <code>tmoon1q&hellip;</code> addresses).</div>
+                <span asp-validation-for="Testnet.Bech32Hrp" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Testnet.P2pPort" class="form-label">P2P port</label>
+                <input asp-for="Testnet.P2pPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">Peer-to-peer listen port, 1&ndash;65535. Avoid Bitcoin's defaults.</div>
+                <span asp-validation-for="Testnet.P2pPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Testnet.RpcPort" class="form-label">RPC port</label>
+                <input asp-for="Testnet.RpcPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">JSON-RPC port, 1&ndash;65535. Keep distinct from the P2P port.</div>
+                <span asp-validation-for="Testnet.RpcPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Testnet.PubkeyAddressPrefix" class="form-label">Pubkey prefix (P2PKH)</label>
+                <input asp-for="Testnet.PubkeyAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 version byte, 0&ndash;255. Sets the leading address character.</div>
+                <span asp-validation-for="Testnet.PubkeyAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Testnet.ScriptAddressPrefix" class="form-label">Script prefix (P2SH)</label>
+                <input asp-for="Testnet.ScriptAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 P2SH version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Testnet.ScriptAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Testnet.SecretKeyPrefix" class="form-label">Secret-key prefix (WIF)</label>
+                <input asp-for="Testnet.SecretKeyPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 WIF private-key version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Testnet.SecretKeyPrefix" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    @* ------------------------------------------------------------------ Regtest *@
+    <div class="tab-pane fade" id="net-regtest" role="tabpanel" aria-labelledby="net-regtest-tab">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Regtest.NTime" class="form-label">Genesis time (nTime)</label>
+                <input asp-for="Regtest.NTime" type="number" class="form-control" />
+                <div class="form-text">Genesis block timestamp, Unix seconds. Part of the mined header.</div>
+                <span asp-validation-for="Regtest.NTime" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Regtest.NBits" class="form-label">Difficulty (nBits)</label>
+                <input asp-for="Regtest.NBits" class="form-control font-monospace" />
+                <div class="form-text">
+                    Regtest normally uses <code>0x207fffff</code> so genesis mines in a couple of nonces.
+                    Larger target = easier.
+                </div>
+                <span asp-validation-for="Regtest.NBits" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Regtest.MagicBytes" class="form-label">Network magic (magicBytes)</label>
+                <input asp-for="Regtest.MagicBytes" maxlength="8" class="form-control font-monospace" />
+                <div class="form-text">Exactly 8 hex chars (4 bytes), most-significant first. Keeps peers off other networks.</div>
+                <span asp-validation-for="Regtest.MagicBytes" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Regtest.Bech32Hrp" class="form-label">Bech32 prefix (HRP)</label>
+                <input asp-for="Regtest.Bech32Hrp" class="form-control" />
+                <div class="form-text">Lowercase, short, distinct per network (e.g. <code>rmoon</code> &rArr; <code>rmoon1q&hellip;</code> addresses).</div>
+                <span asp-validation-for="Regtest.Bech32Hrp" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Regtest.P2pPort" class="form-label">P2P port</label>
+                <input asp-for="Regtest.P2pPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">Peer-to-peer listen port, 1&ndash;65535. Avoid Bitcoin's defaults.</div>
+                <span asp-validation-for="Regtest.P2pPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Regtest.RpcPort" class="form-label">RPC port</label>
+                <input asp-for="Regtest.RpcPort" type="number" min="1" max="65535" class="form-control" />
+                <div class="form-text">JSON-RPC port, 1&ndash;65535. Keep distinct from the P2P port.</div>
+                <span asp-validation-for="Regtest.RpcPort" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Regtest.PubkeyAddressPrefix" class="form-label">Pubkey prefix (P2PKH)</label>
+                <input asp-for="Regtest.PubkeyAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 version byte, 0&ndash;255. Sets the leading address character.</div>
+                <span asp-validation-for="Regtest.PubkeyAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Regtest.ScriptAddressPrefix" class="form-label">Script prefix (P2SH)</label>
+                <input asp-for="Regtest.ScriptAddressPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 P2SH version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Regtest.ScriptAddressPrefix" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Regtest.SecretKeyPrefix" class="form-label">Secret-key prefix (WIF)</label>
+                <input asp-for="Regtest.SecretKeyPrefix" type="number" min="0" max="255" class="form-control" />
+                <div class="form-text">Base58 WIF private-key version byte, 0&ndash;255.</div>
+                <span asp-validation-for="Regtest.SecretKeyPrefix" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+</div>

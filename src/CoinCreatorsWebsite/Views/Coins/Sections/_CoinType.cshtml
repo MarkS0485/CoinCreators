@@ -1,0 +1,92 @@
+@using CoinCreatorsWebsite.Models
+@using CoinCreatorsWebsite.Models.Recipe
+@model CoinCreatorsWebsite.Models.Recipe.CoinTypeSection
+@{
+    // HtmlFieldPrefix is already "CoinType" (set by Submit.cshtml), so all asp-for here are bare.
+    var families = CoinTypeCatalog.All;
+
+    string FamilyLabel(CoinFamily f) => f switch
+    {
+        CoinFamily.Pow => "Proof-of-Work (classic mining)",
+        CoinFamily.Masternode => "Masternode",
+        CoinFamily.Pos => "Proof-of-Stake (staking)",
+        CoinFamily.Token => "Token / asset issuance",
+        _ => f.ToString(),
+    };
+
+    string FamilyBlurb(CoinFamily f) => f switch
+    {
+        CoinFamily.Pow => "A classic mined coin. Blocks are won by hashing work — the Bitcoin model.",
+        CoinFamily.Masternode => "Adds a collateral-backed masternode tier on top of mining for incentivised services and governance — the Dash model.",
+        CoinFamily.Pos => "Holders stake coins to mint blocks and earn rewards instead of mining — the PIVX model.",
+        CoinFamily.Token => "Mine the base coin and issue your own named assets/tokens on top of it — the Ravencoin model.",
+        _ => string.Empty,
+    };
+
+    var blurbMap = families.Keys.ToDictionary(f => f.ToString(), FamilyBlurb);
+}
+
+<h2 class="h5 mt-4">Coin type</h2>
+<p class="text-muted">Pick the kind of coin you want. The base chain, version and hash algorithm are
+    chosen for you to match a proven reference implementation.</p>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Family" class="form-label"></label>
+        <select asp-for="Family" id="coinType-family" class="form-select">
+            @foreach (var kvp in families)
+            {
+                var d = kvp.Value;
+                <option value="@kvp.Key"
+                        data-base="@d.Base"
+                        data-base-version="@d.BaseVersion"
+                        data-algorithm="@d.Algorithm">
+                    @FamilyLabel(kvp.Key)
+                </option>
+            }
+        </select>
+        <span asp-validation-for="Family" class="text-danger"></span>
+        <div id="coinType-blurb" class="form-text">@FamilyBlurb(Model.Family)</div>
+    </div>
+
+    <div class="col-md-2">
+        <label asp-for="Base" class="form-label"></label>
+        <input asp-for="Base" id="coinType-base" class="form-control" readonly />
+    </div>
+    <div class="col-md-2">
+        <label asp-for="BaseVersion" class="form-label"></label>
+        <input asp-for="BaseVersion" id="coinType-baseVersion" class="form-control" readonly />
+    </div>
+    <div class="col-md-2">
+        <label asp-for="Algorithm" class="form-label"></label>
+        <input asp-for="Algorithm" id="coinType-algorithm" class="form-control" readonly />
+    </div>
+</div>
+
+@* Family-driven auto-fill of base / version / algorithm. Values come from the catalog (data-*
+   attributes above) so the view never hard-codes them. Blurbs are keyed off the enum value. *@
+<script>
+    (function () {
+        var sel = document.getElementById("coinType-family");
+        if (!sel) { return; }
+
+        var blurbs = @Html.Raw(Json.Serialize(blurbMap));
+
+        var baseEl = document.getElementById("coinType-base");
+        var verEl = document.getElementById("coinType-baseVersion");
+        var algoEl = document.getElementById("coinType-algorithm");
+        var blurbEl = document.getElementById("coinType-blurb");
+
+        function sync() {
+            var opt = sel.options[sel.selectedIndex];
+            if (!opt) { return; }
+            if (baseEl) { baseEl.value = opt.getAttribute("data-base") || ""; }
+            if (verEl) { verEl.value = opt.getAttribute("data-base-version") || ""; }
+            if (algoEl) { algoEl.value = opt.getAttribute("data-algorithm") || ""; }
+            if (blurbEl) { blurbEl.textContent = blurbs[sel.value] || ""; }
+        }
+
+        sel.addEventListener("change", sync);
+        sync();
+    })();
+</script>

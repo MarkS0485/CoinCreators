@@ -1,5 +1,7 @@
 using System.Text.Json;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Recipe;
+using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.Extensions.Options;
 
 // IOptionsMonitor is used to read the named BuildIntake/BuildOutput option sections.
@@ -22,21 +24,24 @@ public sealed class FolderBuildHandoff : IBuildHandoff
 {
     public const string FailureMarkerName = "FAILED";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
-        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
     private readonly string _intakePath;
     private readonly string _outputPath;
+    private readonly RecipeAssembler _assembler;
     private readonly ILogger<FolderBuildHandoff> _logger;
 
     public FolderBuildHandoff(
         IOptionsMonitor<BuildFolderOptions> options,
+        RecipeAssembler assembler,
         ILogger<FolderBuildHandoff> logger)
     {
         _intakePath = options.Get("BuildIntake").Path;
         _outputPath = options.Get("BuildOutput").Path;
+        _assembler = assembler;
         _logger = logger;
     }
 
@@ -44,31 +49,16 @@ public sealed class FolderBuildHandoff : IBuildHandoff
     {
         Directory.CreateDirectory(_intakePath);
 
-        var recipe = new
-        {
-            schema = "coincreators.recipe/v1",
-            coinRequestId = request.Id,
-            submittedUtc = request.CreatedUtc,
-            tier = request.Tier.ToString(),
-            coin = new
-            {
-                name = request.Name,
-                ticker = request.Ticker,
-                pszTimestamp = request.PszTimestamp,
-                algorithm = request.Algorithm,
-                genesisRewardSatoshis = request.GenesisRewardSatoshis,
-                blockSpacingSeconds = request.BlockSpacingSeconds,
-                maxSupply = request.MaxSupply,
-                difficultyAlgo = request.DifficultyAlgo,
-                specialRewards = request.SpecialRewards,
-                randomBlocks = request.RandomBlocks,
-                networkPortsJson = request.NetworkPortsJson,
-                extraSpecNotes = request.ExtraSpecNotes,
-            },
-        };
+        // The full recipe was captured on submit as RecipeJson (a CoinRecipeForm). Re-hydrate it and
+        // emit the canonical coincreators-recipe/v1 the build engine consumes via the assembler.
+        var form = string.IsNullOrWhiteSpace(request.RecipeJson)
+            ? new CoinRecipeForm()
+            : JsonSerializer.Deserialize<CoinRecipeForm>(request.RecipeJson, RecipeFormJson) ?? new CoinRecipeForm();
+
+        var recipeJson = _assembler.BuildJson(form);
 
         var file = Path.Combine(_intakePath, $"request-{request.Id}.json");
-        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(recipe, JsonOptions), ct);
+        await File.WriteAllTextAsync(file, recipeJson, ct);
         _logger.LogInformation("Wrote build recipe for request {RequestId} to {File}", request.Id, file);
     }
 

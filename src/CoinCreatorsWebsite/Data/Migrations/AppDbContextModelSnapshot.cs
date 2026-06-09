@@ -100,6 +100,9 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<bool>("RandomBlocks")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("RecipeJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SpecialRewards")
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");

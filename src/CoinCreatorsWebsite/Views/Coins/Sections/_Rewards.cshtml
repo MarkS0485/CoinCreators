@@ -1,0 +1,46 @@
+@model CoinCreatorsWebsite.Models.Recipe.RewardsSection
+
+@* HtmlFieldPrefix is already "Rewards" (set by Submit.cshtml), so asp-for is BARE nested:
+   Lottery.Enabled / Lottery.OneIn / Lottery.BonusMultiplier. *@
+<h2 class="h5 mt-4">Rewards</h2>
+<p class="text-muted">
+    Optional <strong>lottery blocks</strong> &mdash; turn block mining into a game of chance.
+    This is entirely opt-in: leave it off and your subsidy schedule behaves exactly like the base
+    chain.
+</p>
+
+<div class="form-check mb-3">
+    <input asp-for="Lottery.Enabled" class="form-check-input" type="checkbox" />
+    <label asp-for="Lottery.Enabled" class="form-check-label"></label>
+    <div class="form-text">
+        When enabled, certain blocks pay a bonus subsidy. The lucky blocks are chosen
+        <strong>deterministically</strong> from the previous block hash &mdash; a seed every node
+        already agrees on &mdash; so it is fully <strong>consensus-safe</strong>. It is
+        <em>not</em> truly random: every node independently arrives at the same answer, so there is
+        nothing to dispute and no fork risk.
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Lottery.OneIn" class="form-label">Odds (1 in N)</label>
+        <input asp-for="Lottery.OneIn" class="form-control" type="number" min="2" />
+        <span asp-validation-for="Lottery.OneIn" class="text-danger"></span>
+        <div class="form-text">
+            Roughly <strong>1 in N blocks</strong> pays the bonus. A block wins when
+            <code>prevHash % N == 0</code>. Larger N means rarer, bigger-feeling jackpots;
+            smaller N means frequent, modest bonuses. Default <code>100</code>.
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Lottery.BonusMultiplier" class="form-label">Subsidy &times;</label>
+        <input asp-for="Lottery.BonusMultiplier" class="form-control" type="number" min="1" />
+        <span asp-validation-for="Lottery.BonusMultiplier" class="text-danger"></span>
+        <div class="form-text">
+            On a winning block the normal block subsidy is multiplied by this factor.
+            <code>10</code> means a lucky block pays 10&times; the usual reward. Default
+            <code>10</code>.
+        </div>
+    </div>
+</div>

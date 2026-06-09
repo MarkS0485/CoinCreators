@@ -1,0 +1,49 @@
+@model CoinCreatorsWebsite.Models.Recipe.DifficultySection
+
+@* HtmlFieldPrefix is already "Difficulty" (set by Submit.cshtml), so asp-for is BARE. *@
+<h2 class="h5 mt-4">Difficulty</h2>
+<p class="text-muted">
+    Optional retarget / difficulty knobs. Every field here is optional &mdash;
+    <strong>blank = base chain default</strong>.
+</p>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="PowTargetTimespanSeconds" class="form-label"></label>
+        <input asp-for="PowTargetTimespanSeconds" class="form-control" type="number" min="1"
+               placeholder="base chain default" />
+        <span asp-validation-for="PowTargetTimespanSeconds" class="text-danger"></span>
+        <div class="form-text">
+            The retarget window in seconds &mdash; how often difficulty is recalculated.
+            Bitcoin uses <code>1209600</code> (2 weeks). Leave blank to keep the base chain's value.
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="AllowMinDifficultyBlocks" class="form-label"></label>
+        <select asp-for="AllowMinDifficultyBlocks" class="form-select">
+            <option value="">Base chain default</option>
+            <option value="true">Yes &mdash; allow minimum-difficulty blocks</option>
+            <option value="false">No &mdash; never ease difficulty</option>
+        </select>
+        <span asp-validation-for="AllowMinDifficultyBlocks" class="text-danger"></span>
+        <div class="form-text">
+            Testnet-style easing: if a block takes too long, the next block may be mined at
+            minimum difficulty. Handy for test networks; usually off on a real chain.
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="NoRetargeting" class="form-label"></label>
+        <select asp-for="NoRetargeting" class="form-select">
+            <option value="">Base chain default</option>
+            <option value="true">Yes &mdash; fixed difficulty (no retargeting)</option>
+            <option value="false">No &mdash; retarget normally</option>
+        </select>
+        <span asp-validation-for="NoRetargeting" class="text-danger"></span>
+        <div class="form-text">
+            Pins difficulty so it never changes &mdash; handy for regtest / local development.
+            Leave blank to retarget normally.
+        </div>
+    </div>
+</div>

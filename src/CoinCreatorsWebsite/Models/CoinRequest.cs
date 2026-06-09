@@ -73,6 +73,16 @@ public class CoinRequest
     [StringLength(4000)]
     public string? ExtraSpecNotes { get; set; }
 
+    // ---- Full submitted recipe ----
+
+    /// <summary>
+    /// The complete submitted coin recipe, serialized as one JSON blob (a
+    /// <see cref="Models.Recipe.CoinRecipeForm"/>). This is the single source of truth for the
+    /// rich Submit form: feature sections persist here without touching EF or migrations. The
+    /// scalar summary columns above (Name/Ticker/Tier/Algorithm/…) are still set for the My Coins list.
+    /// </summary>
+    public string? RecipeJson { get; set; }
+
     // ---- Lifecycle ----
 
     public CoinRequestStatus Status { get; set; } = CoinRequestStatus.Submitted;

@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using System.Text.Json;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Recipe;
 using CoinCreatorsWebsite.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +17,12 @@ public class CoinsController(
     IBuildHandoff handoff,
     ILogger<CoinsController> logger) : Controller
 {
+    private static readonly JsonSerializerOptions RecipeFormJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false,
+    };
+
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     // ---- My Coins ----
@@ -31,29 +39,48 @@ public class CoinsController(
 
     // ---- Submit a coin spec ----
     [HttpGet]
-    public IActionResult Submit() => View(new CoinRequest());
+    public IActionResult Submit() => View(BuildDefaultForm());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit(CoinRequest model)
+    public async Task<IActionResult> Submit(CoinRecipeForm form)
     {
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(form);
         }
 
-        model.OwnerUserId = UserId;
-        model.CreatedUtc = DateTime.UtcNow;
-        model.Status = CoinRequestStatus.Submitted;
-        // Cleared so the user cannot pre-set lifecycle/navigation state.
-        model.Id = 0;
-        model.Artifacts = new List<BuildArtifact>();
-        model.Payments = new List<PaymentRecord>();
+        var request = new CoinRequest
+        {
+            OwnerUserId = UserId,
+            CreatedUtc = DateTime.UtcNow,
+            Status = CoinRequestStatus.Submitted,
+            // Summary columns for the My Coins list; the full recipe lives in RecipeJson.
+            Name = form.Identity.Name,
+            Ticker = form.Identity.Ticker,
+            PszTimestamp = form.Identity.PszTimestamp,
+            Tier = form.Tier,
+            Algorithm = form.CoinType.Algorithm,
+            GenesisRewardSatoshis = form.GenesisRewardSatoshis,
+            RecipeJson = JsonSerializer.Serialize(form, RecipeFormJson),
+        };
 
-        db.CoinRequests.Add(model);
+        db.CoinRequests.Add(request);
         await db.SaveChangesAsync();
 
-        return RedirectToAction(nameof(Confirm), new { id = model.Id });
+        return RedirectToAction(nameof(Confirm), new { id = request.Id });
+    }
+
+    /// <summary>A fresh form seeded with catalog defaults for the default coin family.</summary>
+    private static CoinRecipeForm BuildDefaultForm()
+    {
+        var form = new CoinRecipeForm();
+        var defaults = CoinTypeCatalog.For(form.CoinType.Family);
+        form.CoinType.Base = defaults.Base;
+        form.CoinType.BaseVersion = defaults.BaseVersion;
+        form.CoinType.Algorithm = defaults.Algorithm;
+        form.GenesisRewardSatoshis = defaults.DefaultGenesisRewardSatoshis;
+        return form;
     }
 
     // ---- Confirm: run payment seam, queue the build ----

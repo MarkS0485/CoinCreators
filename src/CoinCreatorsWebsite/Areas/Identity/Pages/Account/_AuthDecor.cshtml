@@ -1,0 +1,21 @@
+@*
+    Shared decorative backdrop for the auth section (presentation only).
+    Mirrors the home hero: a soft electric-blue gradient blob plus a faint
+    concentric-circle motif. Positioning/sizing is inline-styled so it does not
+    depend on JIT-generated utilities; only colour classes from the prebuilt
+    stylesheet are used. Non-interactive and behind the card.
+*@
+<div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+    <!-- soft gradient blob (top) -->
+    <div class="absolute rounded-full"
+         style="left: 50%; top: -280px; width: 760px; height: 760px; transform: translateX(-50%); background: radial-gradient(circle at 50% 50%, rgba(37,99,235,0.30) 0%, rgba(56,189,248,0.16) 40%, rgba(56,189,248,0) 70%); filter: blur(36px);"></div>
+    <!-- faint concentric rings (behind the card) -->
+    <div class="absolute flex items-center justify-center rounded-full border border-stroke-1 dark:border-stroke-7"
+         style="left: 50%; top: 50%; width: 760px; height: 760px; transform: translate(-50%, -50%); opacity: 0.5;">
+        <div class="flex items-center justify-center rounded-full border border-stroke-1 dark:border-stroke-7"
+             style="width: 560px; height: 560px;">
+            <div class="rounded-full border border-stroke-1 dark:border-stroke-7"
+                 style="width: 380px; height: 380px;"></div>
+        </div>
+    </div>
+</div>

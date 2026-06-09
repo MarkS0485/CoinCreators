@@ -18,7 +18,7 @@
       "p2pPort": 9333,
       "rpcPort": 9332,
       "bech32Hrp": "moon",
-      "pubkeyAddressPrefix": 50,
+      "pubkeyLeadingChar": "M",
       "scriptAddressPrefix": 5,
       "secretKeyPrefix": 178
     },

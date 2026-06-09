@@ -41,8 +41,8 @@ public static class RecipeLoader
                 n.GetProperty("p2pPort").GetInt32(),
                 n.GetProperty("rpcPort").GetInt32(),
                 n.GetProperty("bech32Hrp").GetString() ?? "",
-                n.GetProperty("pubkeyAddressPrefix").GetInt32(),
-                n.GetProperty("scriptAddressPrefix").GetInt32(),
+                ResolveAddressByte(n, "pubkeyLeadingChar", "pubkeyAddressPrefix"),
+                ResolveAddressByte(n, "scriptLeadingChar", "scriptAddressPrefix"),
                 n.GetProperty("secretKeyPrefix").GetInt32());
         }
 
@@ -64,6 +64,35 @@ public static class RecipeLoader
         => obj.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String
             ? v.GetString()
             : null;
+
+    /// <summary>
+    /// Resolves a base58 version byte for a network. If the ergonomic <paramref name="charKey"/>
+    /// (e.g. <c>pubkeyLeadingChar</c> = <c>"M"</c>) is present, the byte is solved so addresses start
+    /// with that character; otherwise the raw numeric <paramref name="numKey"/> is used. The char form
+    /// fails loud if it is not a chain-achievable base58 leading character.
+    /// </summary>
+    private static int ResolveAddressByte(JsonElement n, string charKey, string numKey)
+    {
+        if (n.TryGetProperty(charKey, out JsonElement c) && c.ValueKind == JsonValueKind.String)
+        {
+            string s = c.GetString() ?? "";
+            if (s.Length != 1)
+            {
+                throw new FormatException($"{charKey} must be a single character");
+            }
+
+            AddressPrefixSolver.Solution sol = AddressPrefixSolver.Solve(s[0]);
+            if (!sol.Found)
+            {
+                throw new FormatException(
+                    $"{charKey} '{s}' is not achievable as a chain-wide base58 address leading character");
+            }
+
+            return sol.VersionByte;
+        }
+
+        return n.GetProperty(numKey).GetInt32();
+    }
 
     /// <summary>Reads and parses a recipe file from disk.</summary>
     public static CoinSpec Load(string path)

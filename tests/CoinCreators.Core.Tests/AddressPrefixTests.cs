@@ -62,4 +62,49 @@ public class AddressPrefixTests
         string addr = Base58Check.Encode(0x00, new byte[20]);
         Assert.StartsWith("1", addr);
     }
+
+    [Fact]
+    public void recipe_resolves_pubkey_leading_char_to_version_byte()
+    {
+        // The ergonomic recipe form: ask for 'M' and the loader resolves the base58 version byte (50),
+        // while the explicit numeric scriptAddressPrefix is passed through unchanged.
+        const string json = """
+        {
+          "schema": "coincreators-recipe/v1",
+          "identity": { "name": "X", "ticker": "X", "pszTimestamp": "x",
+            "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f" },
+          "base": "Bitcoin", "algorithm": "sha256d", "genesisRewardSatoshis": 5000000000,
+          "networks": { "main": {
+            "nTime": 1, "nBits": "0x207fffff", "magicBytes": "00000000", "p2pPort": 1, "rpcPort": 2,
+            "bech32Hrp": "x", "pubkeyLeadingChar": "M", "scriptAddressPrefix": 5, "secretKeyPrefix": 178
+          } }
+        }
+        """;
+
+        CoinSpec spec = RecipeLoader.Parse(json);
+        NetworkSpec main = spec.Networks["main"];
+        Assert.Equal(50, main.PubkeyAddressPrefix);                 // 'M'
+        Assert.Equal('M', AddressPrefixSolver.StableLeadingChar((byte)main.PubkeyAddressPrefix));
+        Assert.Equal(5, main.ScriptAddressPrefix);                  // numeric form passed through
+    }
+
+    [Fact]
+    public void recipe_rejects_an_unachievable_leading_char()
+    {
+        const string json = """
+        {
+          "schema": "coincreators-recipe/v1",
+          "identity": { "name": "X", "ticker": "X", "pszTimestamp": "x",
+            "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f" },
+          "base": "Bitcoin", "algorithm": "sha256d", "genesisRewardSatoshis": 5000000000,
+          "networks": { "main": {
+            "nTime": 1, "nBits": "0x207fffff", "magicBytes": "00000000", "p2pPort": 1, "rpcPort": 2,
+            "bech32Hrp": "x", "pubkeyLeadingChar": "0", "scriptAddressPrefix": 5, "secretKeyPrefix": 178
+          } }
+        }
+        """;
+
+        // '0' is not in the base58 alphabet — no chain can start addresses with it.
+        Assert.Throws<FormatException>(() => RecipeLoader.Parse(json));
+    }
 }

@@ -72,7 +72,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 
 ### Tier B — modern, well-maintained
 - [x] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools. DONE: `DigiBytePowGenerator` (compile-and-mine; genesis PoW is `GetPoWAlgoHash(consensus)` which dispatches to scrypt for `nVersion=1`, so the self-mine grinds that, then pins `hashGenesisBlock = GetHash()`). Compiles native (moondigid) + regtest genesis accepted (height=0) on box 2026-06-09.
-- [ ] **syscoin** — `sha256d` masternode + EVM + PoDA; model on Dash.
+- [x] **syscoin** — `sha256d` masternode + EVM + PoDA; model on Dash. DONE: `SyscoinMasternodeGenerator` (compile-and-mine sha256d via GenesisH0; superblocks at height 1, no masternode-start anchor needed). Compiles native (moonsysd) + regtest genesis accepted (height=0) on box 2026-06-09. EVM/PoDA inherited.
 - [ ] **particl** — `sha256d` PoS + RingCT privacy, Core 26; model on PIVX.
 - [x] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`. DONE: `LitecoinPowGenerator` (compile-and-mine; the self-mine loop grinds the **scrypt `GetPoWHash()`**, not the SHA-256d header hash, then pins `hashGenesisBlock = GetHash()`). Compiles native (needs `libfmt-dev`) + regtest genesis accepted (height=0) on box 2026-06-09. MWEB inherited.
 - [x] **vertcoin** — `verthash`, Core 23. DONE: `VertcoinPowGenerator` (compile-and-mine; genesis is never PoW-checked at startup, so it grinds **SHA-256d** `GetHash()` like Monacoin — neither Verthash nor legacy scrypt-N is touched). Compiles native (moonvertd, needs `libgmp-dev`) + regtest genesis accepted (height=0) on box 2026-06-09. Daemon auto-makes verthash.dat (~1.28GB) at startup but it's not needed for genesis.

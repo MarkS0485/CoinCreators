@@ -109,22 +109,23 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
             origMagic: [0xbf, 0x0c, 0x6b, 0xbd], origPort: 9999,
             origGenesisCall: "genesis = CreateGenesisBlock(1390095618, 28917698, 0x1e0ffff0, 1, 50 * COIN);",
             origMasternodeStart: "100000",
-            origAllowMinDiff: "false", origNoRetargeting: "false",
+            origAllowMinDiff: "false", origNoRetargeting: "false", origFixedSeeds: "chainparams_seed_main",
             economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         c = PatchNetwork(c, "class CTestNetParams", testnet, spec.GenesisRewardSatoshis,
             origMagic: [0xce, 0xe2, 0xca, 0xff], origPort: 19999,
             origGenesisCall: "genesis = CreateGenesisBlock(1390666206UL, 3861367235UL, 0x1e0ffff0, 1, 50 * COIN);",
             origMasternodeStart: "4010",
-            origAllowMinDiff: "true", origNoRetargeting: "false",
+            origAllowMinDiff: "true", origNoRetargeting: "false", origFixedSeeds: "chainparams_seed_test",
             economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
-        // Dash's extra devnet has no recipe entry: reuse the testnet identity values.
+        // Dash's extra devnet has no recipe entry: reuse the testnet identity values. Devnet/regtest
+        // already clear their seeds, so no fixed-seeds anchor is patched there.
         c = PatchNetwork(c, "class CDevNetParams", testnet, spec.GenesisRewardSatoshis,
             origMagic: [0xe2, 0xca, 0xff, 0xce], origPort: 19799,
             origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
             origMasternodeStart: "4010",
-            origAllowMinDiff: "true", origNoRetargeting: "false",
+            origAllowMinDiff: "true", origNoRetargeting: "false", origFixedSeeds: null,
             economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         // Regtest already ships nMasternodePaymentsStartBlock = 240, so do not patch that anchor here.
@@ -132,7 +133,7 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
             origMagic: [0xfc, 0xc1, 0xb7, 0xdc], origPort: 19899,
             origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
             origMasternodeStart: null,
-            origAllowMinDiff: "true", origNoRetargeting: "true",
+            origAllowMinDiff: "true", origNoRetargeting: "true", origFixedSeeds: null,
             economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         // Let the daemon mine its own X11 genesis for every network (every `assert(consensus.
@@ -156,7 +157,7 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
     private static string PatchNetwork(
         string c, string region, NetworkSpec net, long reward,
         byte[] origMagic, int origPort, string origGenesisCall, string? origMasternodeStart,
-        string origAllowMinDiff, string origNoRetargeting,
+        string origAllowMinDiff, string origNoRetargeting, string? origFixedSeeds,
         EconomicsSpec? economics, DifficultySpec? difficulty, CheckpointingSpec? checkpointing)
     {
         // Genesis call: keep the daemon-mined nNonce slot as 0 (the self-mining loop increments it),
@@ -189,6 +190,16 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
             @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
             $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
+
+        // Seed nodes: when this network configures them, drop the base's compiled fixed seeds AND
+        // its DNS seeds, then add the configured ones. Only main/testnet pass a fixed-seeds anchor;
+        // devnet/regtest already clear seeds and are left untouched.
+        if (origFixedSeeds is not null && net.Seeds.Count > 0)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"vFixedSeeds = std::vector<uint8_t>(std::begin({origFixedSeeds}), std::end({origFixedSeeds}));",
+                SeedNodes.ReplacementForFixedSeeds(net.Seeds, twoArg: false));
+        }
 
         // Masternode payments start low so a fresh chain pays masternodes quickly. Regtest already
         // ships 240, so its anchor is null and left untouched.

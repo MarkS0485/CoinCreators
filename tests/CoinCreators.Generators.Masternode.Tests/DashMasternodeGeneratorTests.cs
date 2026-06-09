@@ -56,6 +56,29 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
     }
 
     [Fact]
+    public void seed_nodes_are_injected_into_configured_network_only()
+    {
+        string[] seeds = ["149.36.0.45", "node.example.com"];
+        CoinSpec baseSpec = MoonDashSpec();
+        var nets = new Dictionary<string, NetworkSpec>(baseSpec.Networks, StringComparer.OrdinalIgnoreCase)
+        {
+            ["main"] = baseSpec.Networks["main"] with { SeedNodes = seeds },
+        };
+        CoinSpec spec = baseSpec with { Networks = nets };
+
+        GenerationResult result = new DashMasternodeGenerator().Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+        // Configured main seeds injected and the base main fixed-seeds assignment replaced.
+        Assert.Contains("vSeeds.emplace_back(\"149.36.0.45\");", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.emplace_back(\"node.example.com\");", chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain("std::begin(chainparams_seed_main)", chainparams, StringComparison.Ordinal);
+        // Testnet configured no seeds, so its base fixed-seeds line is untouched.
+        Assert.Contains("std::begin(chainparams_seed_test)", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void patches_identity_masternode_and_injects_genesis_self_mining_for_all_four_networks()
     {
         CoinSpec spec = MoonDashSpec();

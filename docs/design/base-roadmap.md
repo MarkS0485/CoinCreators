@@ -79,7 +79,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [x] **monacoin** — `lyra2rev2`, Core 25 (autotools). DONE: `MonacoinPowGenerator` (compile-and-mine; SHA-256d self-mine loop into `kernel/chainparams.cpp`, autotools branding). Compiles + regtest genesis accepted (height=0) on box 2026-06-09. Genesis path never PoW-checks, so no lyra2rev2 preamble needed.
 
 ### Tier C — older/niche base, distinctive feature
-- [ ] **dogecoin** — `scrypt` + AuxPoW. Parent of pepecoin.
+- [x] **dogecoin** — `scrypt` + AuxPoW. DONE: `DogecoinPowGenerator` (compile-and-mine; scrypt `GetPoWHash` grind, re-pins the 3 difficulty-era consensus copies). Builds in **ubuntu:20.04 container** (1.14 needs boost 1.71) + regtest genesis accepted in-container (height=0) on box 2026-06-09. AuxPoW inherited. Parent of pepecoin.
 - [ ] **ecash** — `sha256d` + Avalanche; **diverged chainparams**, highest-effort PoW.
 - [ ] **bitcoingold** — `equihash` (144,5); container build likely.
 - [x] **feathercoin** — `neoscrypt` + ACP. DONE: `FeathercoinPowGenerator` (compile-and-mine; grinds the **NeoScrypt** `GetPoWHash(profile)` — Feathercoin DOES PoW-check its genesis — calling it directly with the profile inline to avoid the `libbitcoin_server` link dep). Compiles native (moonfeatherd) + regtest genesis accepted (height=0) on box 2026-06-09.

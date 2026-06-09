@@ -117,13 +117,14 @@ For `branding.binaryName: "mooncoin-masternode"`:
 
 | Binary | Name |
 |--------|------|
-| Daemon | `mooncoin-masternodd` |
+| Daemon | `mooncoin-masternoded` |
 | CLI | `mooncoin-masternode-cli` |
 | Tx tool | `mooncoin-masternode-tx` |
 
-Note the `d` suffix on the daemon name: the branding appends `d` to the binary stem, so a
-hyphenated stem like `mooncoin-masternode` produces `mooncoin-masternodd`. Use a stem without a
-trailing `e` if you want a cleaner daemon name (e.g. `moondash` → `moondasd`).
+Note the `d` suffix on the daemon name: the branding appends `d` to the binary stem **verbatim**,
+so `mooncoin-masternode` produces `mooncoin-masternoded` (the daemon), `mooncoin-masternode-cli`,
+and `mooncoin-masternode-tx`. The stem is never altered — a trailing `e` is kept (e.g. `moondash`
+→ `moondashd`).
 
 ### Build system
 

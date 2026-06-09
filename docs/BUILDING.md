@@ -92,7 +92,7 @@ cd out/moondash
 ./autogen.sh
 ./configure --without-gui --disable-wallet --disable-tests --disable-bench --disable-fuzz-binary
 make -j"$(nproc)"
-# -> src/mooncoin-masternodd   (branded daemon, ELF 64-bit)
+# -> src/mooncoin-masternoded   (branded daemon, ELF 64-bit)
 ```
 
 Smoke test (genesis is mined by the daemon on first start):

@@ -59,6 +59,7 @@ internal static class Program
             new FeathercoinPowGenerator(),
             new PepecoinPowGenerator(),
             new VergePowGenerator(),
+            new MyriadcoinPowGenerator(),
             new DashMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),

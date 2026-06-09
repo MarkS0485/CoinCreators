@@ -108,6 +108,13 @@
                                             <div class="relative z-10"><p class="@ddTitle">How updates work</p><p class="@ddDesc">Rebuild cadence and fresh clients</p></div>
                                         </a>
                                     </li>
+                                    <li>
+                                        <a asp-controller="Home" asp-action="Changelog" class="@ddItem">
+                                            <div class="@ddOverlay"></div>
+                                            <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5.833 2.5h8.334a1.667 1.667 0 011.666 1.667v11.666a1.667 1.667 0 01-1.666 1.667H5.833a1.667 1.667 0 01-1.666-1.667V4.167A1.667 1.667 0 015.833 2.5zM7.5 6.667h5M7.5 10h5M7.5 13.333h3.333" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                                            <div class="relative z-10"><p class="@ddTitle">Changelog</p><p class="@ddDesc">Release notes &mdash; RC v0.9.998</p></div>
+                                        </a>
+                                    </li>
                                 </ul>
                                 <ul class="space-y-1">
                                     <li class="@ddHead">How we work</li>
@@ -517,6 +524,7 @@
                             <li><a asp-area="Identity" asp-page="/Account/Register" class="@footLink">Build a coin</a></li>
                         }
                         <li><a asp-controller="Home" asp-action="Updates" class="@footLink">Updates</a></li>
+                        <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
                         <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">Git workflow</a></li>
                         <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
                     </ul>

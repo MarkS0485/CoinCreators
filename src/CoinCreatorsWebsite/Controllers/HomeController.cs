@@ -99,6 +99,12 @@ public class HomeController(
         return View();
     }
 
+    // Public release notes / changelog — versioned entries, current RC = v0.9.998.
+    public IActionResult Changelog()
+    {
+        return View();
+    }
+
     // "How we use Git" — the private-repo build/rebuild workflow, forking, and CI.
     public IActionResult GitWorkflow()
     {

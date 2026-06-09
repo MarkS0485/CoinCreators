@@ -35,14 +35,24 @@ PY
 )
 echo "[$NAME] deepmine: $N regtest blocks -> $ADDR (prefix $PREFIX)"
 rm -rf "$DD"; mkdir -p "$DD"
-"$DAEMON" -regtest -datadir="$DD" -server -daemon >/dev/null 2>&1
+# Run the daemon as a TRACKED background process (NOT -daemon): a fork-and-detach can fail silently
+# under load and leave the script waiting forever. This mirrors the proven regtest_native pattern in
+# box-build-queue.sh — capture the PID, and bail early if the daemon dies instead of waiting the full
+# window. (-server is the default on regtest but set explicitly for clarity.)
+"$DAEMON" -regtest -datadir="$DD" -server -printtoconsole >"$DD/daemon.out" 2>&1 &
+DPID=$!
 cli(){ "$CLI" -regtest -datadir="$DD" "$@"; }
 
 # Some coins mine other-network genesis at startup (e.g. Litecoin grinds main+testnet scrypt) or build
-# a data file (Vertcoin's verthash.dat ~4 min), so allow a generous RPC warm-up window.
+# a data file (Vertcoin's verthash.dat ~4 min), so allow a generous RPC warm-up window. Bail the moment
+# the daemon process exits.
 up=0
-for i in $(seq 1 600); do cli getblockchaininfo >/dev/null 2>&1 && { up=1; break; }; sleep 1; done
-[ "$up" = 1 ] || { echo "[$NAME] DEEPMINE_FAIL rpc-never-came-up"; tail -8 "$DD/regtest/debug.log" 2>/dev/null; rm -rf "$DD"; exit 1; }
+for i in $(seq 1 600); do
+  cli getblockchaininfo >/dev/null 2>&1 && { up=1; break; }
+  kill -0 "$DPID" 2>/dev/null || break
+  sleep 1
+done
+[ "$up" = 1 ] || { echo "[$NAME] DEEPMINE_FAIL rpc-never-came-up (daemon $(kill -0 "$DPID" 2>/dev/null && echo alive || echo exited))"; tail -8 "$DD/daemon.out" "$DD/regtest/debug.log" 2>/dev/null; kill "$DPID" 2>/dev/null; rm -rf "$DD"; exit 1; }
 
 # Mine. generatetoaddress returns the list of block hashes; discard it.
 if ! cli generatetoaddress "$N" "$ADDR" >/dev/null 2>&1; then
@@ -59,7 +69,7 @@ try:
     print(json.load(sys.stdin)["tx"][0]["vout"][0]["value"])
 except Exception:
     print("n/a")' 2>/dev/null || echo "n/a")
-cli stop >/dev/null 2>&1; sleep 2
+cli stop >/dev/null 2>&1; sleep 2; kill "$DPID" 2>/dev/null; wait "$DPID" 2>/dev/null
 
 if [ "$H" = "$N" ]; then
   echo "[$NAME] DEEPMINE_OK height=$H best=$BEST blk1_subsidy=$SUB"

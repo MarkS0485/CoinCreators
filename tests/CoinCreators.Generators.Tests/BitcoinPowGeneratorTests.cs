@@ -181,6 +181,33 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         }
     }
 
+    [Fact]
+    public void seed_nodes_are_injected_and_base_seeds_cleared()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        string[] seeds = ["149.36.0.45", "seed.example.com"];
+        NetworkSpec mainSeeded = baseSpec.Networks["main"] with { SeedNodes = seeds };
+        var nets = new Dictionary<string, NetworkSpec>(baseSpec.Networks, StringComparer.OrdinalIgnoreCase)
+        {
+            ["main"] = mainSeeded,
+        };
+        CoinSpec spec = baseSpec with { Networks = nets };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "kernel", "chainparams.cpp"));
+        // Configured seeds injected, and both the base's fixed AND DNS seeds dropped first.
+        Assert.Contains("vFixedSeeds.clear();", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.clear();", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.emplace_back(\"149.36.0.45\");", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.emplace_back(\"seed.example.com\");", chainparams, StringComparison.Ordinal);
+    }
+
     // ---- Knob tests: economics / difficulty / checkpointing ----
 
     [Fact]

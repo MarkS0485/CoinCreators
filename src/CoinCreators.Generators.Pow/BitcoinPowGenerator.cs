@@ -284,12 +284,29 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceInRegion(c, region,
             $"bech32_hrp = \"{origBech32}\";", $"bech32_hrp = \"{net.Bech32Hrp}\";");
 
-        // Drop compiled-in fixed seed nodes (Bitcoin IPs); regtest already clears them.
+        // Seed nodes. Always drop the base chain's compiled-in fixed seeds (Bitcoin IPs). When the
+        // recipe configures seedNodes for this network, also drop the base's DNS seeds (vSeeds) and
+        // add the configured ones — Bitcoin resolves each vSeeds entry through the system resolver,
+        // so a literal IP (e.g. the build server) resolves to itself and works as a seed. With no
+        // configured seeds the base's DNS seeds are left untouched (unchanged behaviour). regtest
+        // has no fixed-seeds line, so this anchor only fires on main/testnet.
         if (origFixedSeeds is not null)
         {
+            string replacement = "vFixedSeeds.clear();";
+            if (net.Seeds.Count > 0)
+            {
+                var sb = new StringBuilder("vFixedSeeds.clear();\n        vSeeds.clear();");
+                foreach (string seed in net.Seeds)
+                {
+                    sb.Append("\n        vSeeds.emplace_back(\"").Append(seed).Append("\");");
+                }
+
+                replacement = sb.ToString();
+            }
+
             c = PatchSetEngine.ReplaceInRegion(c, region,
                 $"vFixedSeeds = std::vector<uint8_t>(std::begin({origFixedSeeds}), std::end({origFixedSeeds}));",
-                "vFixedSeeds.clear();");
+                replacement);
         }
 
         // ---- Optional recipe knobs (applied only when non-null) ----

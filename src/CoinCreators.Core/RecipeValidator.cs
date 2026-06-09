@@ -239,7 +239,27 @@ public static class RecipeValidator
             {
                 issues.Add(Diagnostic.Error(code, $"seed node '{seed}' has an empty host"));
             }
+            else if (!IsSeedHost(host))
+            {
+                issues.Add(Diagnostic.Error(
+                    code, $"seed node host '{host}' may only contain letters, digits, dots and hyphens (IPv4 or DNS name)"));
+            }
         }
+    }
+
+    /// <summary>A seed host is an IPv4 address or DNS name: letters, digits, dots, hyphens only.
+    /// This also guarantees the value is safe to emit verbatim into the generated C++ seed list.</summary>
+    private static bool IsSeedHost(string host)
+    {
+        foreach (char ch in host)
+        {
+            if (ch is not ((>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '.' or '-'))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void ValidatePort(string code, int port, List<Diagnostic> issues)

@@ -53,6 +53,7 @@ internal static class Program
             new LitecoinPowGenerator(),
             new MonacoinPowGenerator(),
             new DigiBytePowGenerator(),
+            new DogecoinPowGenerator(),
             new DashMasternodeGenerator(),
             new PivxPosGenerator(),
             new RavencoinTokenGenerator(),

@@ -40,25 +40,39 @@
 
 <table class="table table-sm align-middle">
     <thead>
-        <tr><th>#</th><th>Name</th><th>Ticker</th><th>Owner</th><th>Tier</th><th>Status</th><th>Created (UTC)</th><th></th></tr>
+        <tr><th>#</th><th>Order</th><th>Name</th><th>Ticker</th><th>Owner</th><th>Product</th><th>Total (GBP)</th><th>Status</th><th>Created (UTC)</th><th></th></tr>
     </thead>
     <tbody>
     @foreach (var o in Model.Orders)
     {
         <tr>
             <td>@o.Id</td>
+            <td class="small">@(o.OrderNumber ?? "—")</td>
             <td>@o.Name</td>
             <td>@o.Ticker</td>
             <td class="small">@o.OwnerEmail</td>
-            <td>@o.Tier</td>
-            <td><span class="badge bg-secondary">@o.Status</span></td>
+            <td class="small">@(o.ProductCode?.ToString() ?? o.Tier.ToString())</td>
+            <td class="small">@(o.TotalGbp.HasValue ? o.TotalGbp.Value.ToString("£#,##0.00") : "—")</td>
+            <td>
+                <span class="badge bg-secondary">@o.Status</span>
+                @if (o.OrderStatus is { } os)
+                {
+                    <span class="badge bg-info text-dark">@os</span>
+                }
+            </td>
             <td class="small">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-            <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@o.Id">Details</a></td>
+            <td>
+                <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@o.Id">Details</a>
+                @if (o.OrderId is { } oid)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-area="" asp-controller="Orders" asp-action="Invoice" asp-route-id="@oid" target="_blank">Invoice</a>
+                }
+            </td>
         </tr>
     }
     @if (!Model.Orders.Any())
     {
-        <tr><td colspan="8" class="text-muted">No matching orders.</td></tr>
+        <tr><td colspan="10" class="text-muted">No matching orders.</td></tr>
     }
     </tbody>
 </table>

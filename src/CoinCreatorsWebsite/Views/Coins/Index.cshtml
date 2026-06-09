@@ -21,8 +21,12 @@
     <div class="main-container">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
             <h1 class="text-secondary dark:text-accent">My Coins</h1>
-            <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full"
-               asp-controller="Coins" asp-action="Submit"><span>Submit a coin spec</span></a>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full"
+                   asp-controller="Orders" asp-action="Index"><span>My Orders</span></a>
+                <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full"
+                   asp-controller="Coins" asp-action="Submit"><span>Submit a coin spec</span></a>
+            </div>
         </div>
 
         @if (!Model.Any())
@@ -58,7 +62,7 @@
                             <td class="py-4 px-3">
                                 @if (r.Status == CoinRequestStatus.Submitted)
                                 {
-                                    <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Confirm" asp-route-id="@r.Id"><span>Confirm</span></a>
+                                    <a class="btn btn-secondary dark:btn-accent btn-sm" asp-controller="Orders" asp-action="Checkout" asp-route-coinRequestId="@r.Id"><span>Checkout</span></a>
                                 }
                                 else if (r.Status == CoinRequestStatus.AwaitingPayment && r.Tier == CoinTier.Paid)
                                 {

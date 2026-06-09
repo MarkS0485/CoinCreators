@@ -1,0 +1,106 @@
+@model OrderDocumentViewModel
+@{
+    ViewData["Title"] = $"Invoice {Model.Order.InvoiceNumber}";
+    var o = Model.Order;
+    var lines = o.GetLines();
+    var awaiting = o.Status == OrderStatus.AwaitingPayment;
+}
+
+@section Styles {
+    <style>
+        @@media print {
+            header, footer, #theme-toggle, .no-print { display: none !important; }
+            body { background: #fff !important; }
+            .invoice-sheet { box-shadow: none !important; margin: 0 !important; }
+        }
+    </style>
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[760px] mx-auto w-full">
+            <div class="flex items-center justify-between mb-6 no-print">
+                <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-action="Index">&larr; My Orders</a>
+                <button onclick="window.print()" class="btn btn-secondary dark:btn-accent btn-sm"><span>Print</span></button>
+            </div>
+
+            <div class="invoice-sheet bg-background-1 dark:bg-background-6 rounded-[20px] p-8 sm:p-10">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6 mb-8">
+                    <div>
+                        <h1 class="text-secondary dark:text-accent mb-1">Invoice</h1>
+                        <p class="text-secondary/60 dark:text-accent/60 text-tagline-2">@Model.BusinessName — @Model.BusinessTagline</p>
+                        <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.BusinessEmail · @Model.BusinessUrl</p>
+                    </div>
+                    <div class="sm:text-right">
+                        <p class="text-secondary dark:text-accent font-medium">@o.InvoiceNumber</p>
+                        <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Order @o.OrderNumber</p>
+                        <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Date: @o.CreatedUtc.ToString("yyyy-MM-dd")</p>
+                        <p class="mt-1"><span class="badge @(o.Status == OrderStatus.Paid ? "badge-green" : awaiting ? "badge-yellow" : "badge-gray")">@o.Status</span></p>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Billed to</p>
+                    <p class="text-secondary dark:text-accent">@Model.OwnerEmail</p>
+                    @if (o.CoinRequest is { } cr)
+                    {
+                        <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Coin: @cr.Name (@cr.Ticker)</p>
+                    }
+                </div>
+
+                <table class="w-full text-left mb-6">
+                    <thead>
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            <th class="py-2">Description</th>
+                            <th class="py-2 text-center">Qty</th>
+                            <th class="py-2 text-right">Unit</th>
+                            <th class="py-2 text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var l in lines)
+                    {
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                            <td class="py-2 text-secondary dark:text-accent">@l.Description</td>
+                            <td class="py-2 text-center text-secondary dark:text-accent">@l.Qty</td>
+                            <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@Pricing.Gbp(l.UnitGbp)</td>
+                            <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@Pricing.Gbp(l.LineGbp)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+
+                <div class="flex justify-end">
+                    <div class="w-full sm:w-[280px] space-y-2">
+                        <div class="flex justify-between text-secondary/70 dark:text-accent/70">
+                            <span>Subtotal</span><span>@Pricing.Gbp(o.SubtotalGbp)</span>
+                        </div>
+                        <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold border-t border-stroke-1 dark:border-stroke-8 pt-2">
+                            <span>Total (@o.Currency)</span><span>@Pricing.Gbp(o.TotalGbp)</span>
+                        </div>
+                    </div>
+                </div>
+
+                @if (awaiting && o.ExpectedSatoshis > 0)
+                {
+                    <div class="bg-background-3 dark:bg-background-7 rounded-[16px] p-5 mt-8 space-y-2">
+                        <p class="text-secondary dark:text-accent font-medium">Payment due in Bitcoin</p>
+                        <p class="text-secondary/70 dark:text-accent/70 text-tagline-2">
+                            Amount: <code class="font-mono">@Model.BtcDisplay</code> BTC (@o.ExpectedSatoshis.ToString("N0") sat)
+                            at @Pricing.Gbp(o.BtcGbpRateUsed) / BTC
+                        </p>
+                        @if (!string.IsNullOrEmpty(Model.DepositAddress))
+                        {
+                            <p class="text-secondary/70 dark:text-accent/70 text-tagline-2">Send to: <code class="font-mono break-all select-all">@Model.DepositAddress</code></p>
+                        }
+                    </div>
+                }
+                else if (o.Status == OrderStatus.Paid)
+                {
+                    <p class="text-green-600 dark:text-green-400 text-tagline-2 mt-8">Paid on @o.PaidUtc?.ToString("yyyy-MM-dd HH:mm") UTC.
+                        <a class="footer-link-v2 font-medium text-secondary dark:text-accent no-print" asp-action="Receipt" asp-route-id="@o.Id">View receipt.</a></p>
+                }
+            </div>
+        </div>
+    </div>
+</section>

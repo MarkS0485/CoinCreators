@@ -56,3 +56,50 @@ public enum CoinTier
     /// <summary>Paid coin: full coin to spec, all source included.</summary>
     Paid,
 }
+
+/// <summary>
+/// The core product an <see cref="Order"/> is for. Drives the priced core-wallet line.
+/// </summary>
+public enum ProductCode
+{
+    /// <summary>Free demo coin (£0). Limited to <see cref="Pricing.DemoLimitPerYear"/> per user per rolling year.</summary>
+    Demo,
+
+    /// <summary>Faithful clone of an existing coin's native spec. Flat <see cref="Pricing.MirrorGbp"/>.</summary>
+    Mirror,
+
+    /// <summary>Custom build priced by the number of modifications (see <see cref="Pricing.ModificationTiers"/>).</summary>
+    Custom,
+}
+
+/// <summary>The after-sales maintenance plan attached to an <see cref="Order"/>.</summary>
+public enum MaintenancePlan
+{
+    /// <summary>No paid maintenance line.</summary>
+    None,
+
+    /// <summary>Monthly updates — included/£0 with every paid build.</summary>
+    Monthly,
+
+    /// <summary>Weekly updates — £100/year.</summary>
+    Weekly,
+
+    /// <summary>Daily updates — £400/year.</summary>
+    Daily,
+}
+
+/// <summary>Lifecycle of an <see cref="Order"/>.</summary>
+public enum OrderStatus
+{
+    /// <summary>Checkout in progress; lines/totals captured but not finalised.</summary>
+    Draft,
+
+    /// <summary>Finalised paid order waiting for the Bitcoin deposit to clear.</summary>
+    AwaitingPayment,
+
+    /// <summary>Settled — free £0 demo, or a cleared BTC payment.</summary>
+    Paid,
+
+    /// <summary>Abandoned/cancelled before payment.</summary>
+    Cancelled,
+}

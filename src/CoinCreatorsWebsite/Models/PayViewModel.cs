@@ -17,6 +17,9 @@ public class PayViewModel
     /// <summary>True once the order has cleared payment and moved to the build queue.</summary>
     public bool Paid { get; init; }
 
+    /// <summary>The commercial order backing this payment (for the GBP headline + invoice link).</summary>
+    public Order? Order { get; init; }
+
     /// <summary>The expected amount rendered as a BTC decimal string (8 dp, no float math for storage).</summary>
     public string ExpectedBtc => (ExpectedSatoshis / 100_000_000m).ToString("0.########");
 

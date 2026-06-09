@@ -1,0 +1,412 @@
+using System.Security.Claims;
+using System.Text.Json;
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Orders;
+using CoinCreatorsWebsite.Models.Recipe;
+using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Payments;
+using CoinCreatorsWebsite.Services.Pricing;
+using CoinCreatorsWebsite.Services.Recipe;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoinCreatorsWebsite.Controllers;
+
+/// <summary>
+/// The commercial order pipeline: Checkout (pick product/maintenance, see GBP + live BTC) →
+/// Confirm (finalise; free £0 settles instantly, paid snapshots the rate and goes to Pay) →
+/// order history, invoices and receipts.
+/// </summary>
+[Authorize]
+public class OrdersController(
+    AppDbContext db,
+    PricingService pricing,
+    IBtcRateService rate,
+    OrderNumberService orderNumbers,
+    PaymentService paymentService,
+    IBuildHandoff handoff,
+    IRecipeValidationService recipeValidation,
+    RecipeAssembler recipeAssembler,
+    UserManager<IdentityUser> userManager,
+    ILogger<OrdersController> logger) : Controller
+{
+    private static readonly JsonSerializerOptions RecipeFormJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false,
+    };
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    // ---- Order history ----
+    public async Task<IActionResult> Index()
+    {
+        var orders = await db.Orders
+            .Where(o => o.OwnerUserId == UserId)
+            .OrderByDescending(o => o.CreatedUtc)
+            .ToListAsync();
+
+        return View(orders);
+    }
+
+    // ---- Checkout: choose product + maintenance ----
+    [HttpGet]
+    public async Task<IActionResult> Checkout(int coinRequestId)
+    {
+        var request = await GetOwnedRequest(coinRequestId);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        // Seed the product from the spec's tier so the demo/paid choice is sensible by default.
+        var vm = new CheckoutViewModel
+        {
+            CoinRequestId = request.Id,
+            CoinName = request.Name,
+            CoinTicker = request.Ticker,
+            ProductCode = request.Tier == CoinTier.Demo ? ProductCode.Demo : ProductCode.Custom,
+            ModificationCount = 1,
+            MaintenancePlan = MaintenancePlan.Monthly,
+        };
+
+        await PopulateQuoteAsync(vm);
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Checkout(CheckoutViewModel vm)
+    {
+        var request = await GetOwnedRequest(vm.CoinRequestId);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        vm.CoinName = request.Name;
+        vm.CoinTicker = request.Ticker;
+
+        // Modification count only matters for Custom; normalise it otherwise.
+        if (vm.ProductCode != ProductCode.Custom)
+        {
+            vm.ModificationCount = 0;
+            ModelState.Remove(nameof(vm.ModificationCount));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateQuoteAsync(vm);
+            return View(vm);
+        }
+
+        // Demo limit: at most DemoLimitPerYear free demos per user per rolling 365 days.
+        if (vm.ProductCode == ProductCode.Demo)
+        {
+            var demos = await CountDemosThisYearAsync();
+            if (demos >= Models.Pricing.DemoLimitPerYear)
+            {
+                vm.DemoLimitReached = true;
+                vm.DemosThisYear = demos;
+                await PopulateQuoteAsync(vm);
+                ModelState.AddModelError(string.Empty,
+                    $"Free demos are limited to {Models.Pricing.DemoLimitPerYear} per year. You have used {demos}. Choose a paid product instead.");
+                return View(vm);
+            }
+        }
+
+        var quote = pricing.BuildQuote(vm.ProductCode, vm.ModificationCount, vm.MaintenancePlan);
+
+        // Reuse an existing Draft order for this request, else create one.
+        var order = await db.Orders
+            .Where(o => o.CoinRequestId == request.Id && o.OwnerUserId == UserId && o.Status == OrderStatus.Draft)
+            .OrderByDescending(o => o.CreatedUtc)
+            .FirstOrDefaultAsync();
+
+        if (order is null)
+        {
+            order = new Order
+            {
+                OrderNumber = await orderNumbers.NextOrderNumberAsync(),
+                OwnerUserId = UserId,
+                CoinRequestId = request.Id,
+                CreatedUtc = DateTime.UtcNow,
+                Status = OrderStatus.Draft,
+            };
+            order.InvoiceNumber = OrderNumberService.InvoiceNumber(order);
+            db.Orders.Add(order);
+        }
+
+        order.ProductCode = vm.ProductCode;
+        order.ModificationCount = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
+        order.MaintenancePlan = vm.MaintenancePlan;
+        order.SetLines(quote.Lines);
+        order.SubtotalGbp = quote.SubtotalGbp;
+        order.TotalGbp = quote.TotalGbp;
+        // ExpectedSatoshis/rate are snapshotted at Confirm (when the price locks), not here.
+        order.Flags = order.BuildFlags();
+
+        // Mirror the chosen tier back onto the spec (Demo vs Paid).
+        request.Tier = vm.ProductCode == ProductCode.Demo ? CoinTier.Demo : CoinTier.Paid;
+
+        await db.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Confirm), new { id = order.Id });
+    }
+
+    // ---- Live price preview (JSON) for the checkout page ----
+    [HttpGet]
+    public IActionResult Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan)
+    {
+        var count = productCode == ProductCode.Custom ? Math.Max(1, modificationCount) : 0;
+        var quote = pricing.BuildQuote(productCode, count, maintenancePlan);
+        return Json(new
+        {
+            lines = quote.Lines.Select(l => new { l.Description, unitGbp = l.UnitGbp, l.Qty, lineGbp = l.LineGbp }),
+            subtotalGbp = quote.SubtotalGbp,
+            totalGbp = quote.TotalGbp,
+            totalGbpDisplay = Models.Pricing.Gbp(quote.TotalGbp),
+            totalBtc = rate.GbpToBtc(quote.TotalGbp).ToString("0.########"),
+            rateGbpPerBtc = rate.GbpPerBtc,
+        });
+    }
+
+    // ---- Confirm: finalise the order ----
+    [HttpGet]
+    public async Task<IActionResult> Confirm(int id)
+    {
+        var order = await GetOwnedOrderWithRequest(id);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        // Already-finalised orders just show their current state.
+        if (order.Status == OrderStatus.AwaitingPayment && order.CoinRequestId is { } crid)
+        {
+            return RedirectToAction("Pay", "Coins", new { id = crid });
+        }
+        if (order.Status == OrderStatus.Paid)
+        {
+            return RedirectToAction(nameof(Receipt), new { id = order.Id });
+        }
+
+        ViewData["RateGbpPerBtc"] = rate.GbpPerBtc;
+        ViewData["TotalBtc"] = rate.GbpToBtc(order.TotalGbp);
+        return View(order);
+    }
+
+    [HttpPost, ActionName("Confirm")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmPost(int id)
+    {
+        var order = await GetOwnedOrderWithRequest(id);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        if (order.Status != OrderStatus.Draft)
+        {
+            // Idempotent: route to the right place for an already-finalised order.
+            if (order.Status == OrderStatus.AwaitingPayment && order.CoinRequestId is { } awid)
+            {
+                return RedirectToAction("Pay", "Coins", new { id = awid });
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        var request = order.CoinRequest;
+        if (request is null)
+        {
+            TempData["Error"] = "This order is not linked to a coin spec.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Re-validate the spec against the real engine before any commitment / build handoff.
+        if (TryAssembleRecipe(request, out var recipeJson))
+        {
+            var result = recipeValidation.Validate(recipeJson);
+            if (!result.IsValid)
+            {
+                logger.LogWarning("Order {OrderNumber} spec failed engine validation at confirm ({Count} error(s))",
+                    order.OrderNumber, result.Errors.Count());
+                TempData["Error"] = "This coin spec is no longer valid for the build engine: "
+                    + string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"))
+                    + ". Please submit a corrected spec.";
+                return RedirectToAction(nameof(Confirm), new { id });
+            }
+        }
+
+        // ---- Free path: £0 total settles instantly (free demo, no paid maintenance) ----
+        if (order.TotalGbp <= 0m)
+        {
+            order.Status = OrderStatus.Paid;
+            order.PaidUtc = DateTime.UtcNow;
+            order.BtcGbpRateUsed = rate.GbpPerBtc;
+            order.ExpectedSatoshis = 0;
+            order.ReceiptNumber = OrderNumberService.ReceiptNumber(order);
+            order.Flags = order.BuildFlags();
+
+            // Record a zero-amount payment for the ledger, mirroring the old free-demo path.
+            db.PaymentRecords.Add(new PaymentRecord
+            {
+                CoinRequestId = request.Id,
+                Provider = "FreeDemo",
+                Amount = 0m,
+                Status = "Succeeded",
+                CreatedUtc = DateTime.UtcNow,
+            });
+
+            request.Status = CoinRequestStatus.Queued;
+            await db.SaveChangesAsync();
+
+            await handoff.QueueAsync(request);
+            logger.LogInformation("Order {OrderNumber} settled free (£0); request {RequestId} queued",
+                order.OrderNumber, request.Id);
+
+            TempData["Message"] = $"Order {order.OrderNumber} confirmed (free). \"{request.Name}\" is queued for the next build.";
+            return RedirectToAction(nameof(Receipt), new { id = order.Id });
+        }
+
+        // ---- Paid path: lock the BTC amount at the live rate and allocate a deposit address ----
+        order.BtcGbpRateUsed = rate.GbpPerBtc;
+        order.ExpectedSatoshis = rate.GbpToSatoshis(order.TotalGbp);
+        order.Flags = order.BuildFlags();
+        await db.SaveChangesAsync();
+
+        var allocation = await paymentService.AllocateAsync(request, order);
+        switch (allocation.Outcome)
+        {
+            case AllocationOutcome.NotConfigured:
+                TempData["Error"] = "Bitcoin payments are not configured yet. Please try again later.";
+                return RedirectToAction(nameof(Confirm), new { id });
+
+            case AllocationOutcome.NoAddressAvailable:
+                TempData["Error"] = "All payment slots are currently in use. Please try again in a few minutes.";
+                return RedirectToAction(nameof(Confirm), new { id });
+
+            default:
+                order.Status = OrderStatus.AwaitingPayment;
+                order.Flags = order.BuildFlags();
+                request.Status = CoinRequestStatus.AwaitingPayment;
+                await db.SaveChangesAsync();
+                logger.LogInformation(
+                    "Order {OrderNumber} awaiting BTC payment: £{Total} = {Sats} sat @ {Rate} £/BTC (intent {IntentId})",
+                    order.OrderNumber, order.TotalGbp, order.ExpectedSatoshis, order.BtcGbpRateUsed, allocation.Intent!.Id);
+                return RedirectToAction("Pay", "Coins", new { id = request.Id });
+        }
+    }
+
+    // ---- Invoice (owner-only, printable) ----
+    public async Task<IActionResult> Invoice(int id)
+    {
+        var order = await GetOwnedOrderWithRequest(id);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        string? depositAddress = null;
+        if (order.Status == OrderStatus.AwaitingPayment && order.CoinRequestId is { } crid)
+        {
+            var intent = await paymentService.GetActiveIntentAsync(crid);
+            depositAddress = intent?.Address;
+        }
+
+        return View(new OrderDocumentViewModel
+        {
+            Order = order,
+            OwnerEmail = await OwnerEmailAsync(),
+            DepositAddress = depositAddress,
+        });
+    }
+
+    // ---- Receipt (owner-only, paid orders, printable) ----
+    public async Task<IActionResult> Receipt(int id)
+    {
+        var order = await GetOwnedOrderWithRequest(id);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        if (order.Status != OrderStatus.Paid)
+        {
+            TempData["Message"] = "No receipt yet — this order has not been paid.";
+            return RedirectToAction(nameof(Invoice), new { id });
+        }
+
+        return View(new OrderDocumentViewModel
+        {
+            Order = order,
+            OwnerEmail = await OwnerEmailAsync(),
+        });
+    }
+
+    // ---- Helpers ----
+
+    private async Task PopulateQuoteAsync(CheckoutViewModel vm)
+    {
+        var count = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
+        var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan);
+        vm.Lines = quote.Lines;
+        vm.SubtotalGbp = quote.SubtotalGbp;
+        vm.TotalGbp = quote.TotalGbp;
+        vm.RateGbpPerBtc = rate.GbpPerBtc;
+        vm.TotalBtc = rate.GbpToBtc(quote.TotalGbp);
+        vm.DemosThisYear = await CountDemosThisYearAsync();
+        vm.DemoLimitReached = vm.ProductCode == ProductCode.Demo
+            && vm.DemosThisYear >= Models.Pricing.DemoLimitPerYear;
+    }
+
+    /// <summary>Count this user's Demo orders in the last rolling 365 days (Draft excluded).</summary>
+    private async Task<int> CountDemosThisYearAsync()
+    {
+        var since = DateTime.UtcNow.AddDays(-365);
+        return await db.Orders.CountAsync(o =>
+            o.OwnerUserId == UserId
+            && o.ProductCode == ProductCode.Demo
+            && o.Status != OrderStatus.Draft
+            && o.Status != OrderStatus.Cancelled
+            && o.CreatedUtc >= since);
+    }
+
+    private Task<CoinRequest?> GetOwnedRequest(int id)
+        => db.CoinRequests.FirstOrDefaultAsync(r => r.Id == id && r.OwnerUserId == UserId);
+
+    private Task<Order?> GetOwnedOrderWithRequest(int id)
+        => db.Orders.Include(o => o.CoinRequest)
+            .FirstOrDefaultAsync(o => o.Id == id && o.OwnerUserId == UserId);
+
+    private async Task<string> OwnerEmailAsync()
+        => (await userManager.FindByIdAsync(UserId))?.Email ?? "(your account)";
+
+    private bool TryAssembleRecipe(CoinRequest request, out string recipeJson)
+    {
+        recipeJson = string.Empty;
+        if (string.IsNullOrWhiteSpace(request.RecipeJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            var form = JsonSerializer.Deserialize<CoinRecipeForm>(request.RecipeJson, RecipeFormJson);
+            if (form is null)
+            {
+                return false;
+            }
+            recipeJson = recipeAssembler.BuildJson(form);
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Could not re-assemble recipe for request {RequestId}", request.Id);
+            return false;
+        }
+    }
+}

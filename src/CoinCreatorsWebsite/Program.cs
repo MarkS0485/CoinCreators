@@ -3,6 +3,7 @@ using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Build;
 using CoinCreatorsWebsite.Services.Payments;
+using CoinCreatorsWebsite.Services.Pricing;
 using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,20 @@ builder.Services.Configure<BuildEngineOptions>(builder.Configuration.GetSection(
 builder.Services.AddSingleton<BaseTreeProvider>();
 builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
 builder.Services.AddHostedService<BuildWorker>();
+
+// ---- Live BTC/GBP rate + dynamic per-product pricing ----
+builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection(PricingOptions.SectionName));
+builder.Services.AddHttpClient(BtcRateRefresher.HttpClientName, http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(8);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("CoinCreatorsWebsite/1.0 (+https://coincreators; rate-fetch)");
+    http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+builder.Services.AddSingleton<BtcRateService>();
+builder.Services.AddSingleton<IBtcRateService>(sp => sp.GetRequiredService<BtcRateService>());
+builder.Services.AddHostedService<BtcRateRefresher>();
+builder.Services.AddSingleton<PricingService>();
+builder.Services.AddScoped<OrderNumberService>();
 
 // ---- Internal, receive-only Bitcoin payment pool ----
 builder.Services.Configure<PaymentsOptions>(builder.Configuration.GetSection(PaymentsOptions.SectionName));

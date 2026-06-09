@@ -142,6 +142,92 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.ToTable("CoinRequests");
                 });
 
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Order", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("BtcGbpRateUsed")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ExpectedSatoshis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Flags")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LinesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MaintenancePlan")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ModificationCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PaidUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SubtotalGbp")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalGbp")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TxId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoinRequestId");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Orders");
+                });
+
             modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentIntent", b =>
                 {
                     b.Property<int>("Id")
@@ -170,6 +256,9 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<DateTime>("ExpiresUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("OwnerUserId")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -186,6 +275,8 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.HasIndex("Address");
 
                     b.HasIndex("CoinRequestId");
+
+                    b.HasIndex("OrderId");
 
                     b.HasIndex("Status");
 
@@ -429,6 +520,16 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Navigation("CoinRequest");
                 });
 
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.Order", b =>
+                {
+                    b.HasOne("CoinCreatorsWebsite.Models.CoinRequest", "CoinRequest")
+                        .WithMany()
+                        .HasForeignKey("CoinRequestId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CoinRequest");
+                });
+
             modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentIntent", b =>
                 {
                     b.HasOne("CoinCreatorsWebsite.Models.CoinRequest", "CoinRequest")
@@ -437,7 +538,14 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CoinCreatorsWebsite.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("CoinRequest");
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("CoinCreatorsWebsite.Models.PaymentRecord", b =>

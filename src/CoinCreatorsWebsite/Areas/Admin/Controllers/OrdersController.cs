@@ -67,10 +67,26 @@ public class OrdersController(
 
         var emails = await ResolveEmailsAsync(page1.Select(o => o.OwnerUserId));
 
+        // Latest commercial order per coin request on this page, for the GBP/flags columns.
+        var requestIds = page1.Select(o => o.Id).ToList();
+        var orders = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.CoinRequestId != null && requestIds.Contains(o.CoinRequestId!.Value))
+            .OrderByDescending(o => o.CreatedUtc)
+            .ToListAsync();
+        var ordersByRequest = orders
+            .GroupBy(o => o.CoinRequestId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
         var rows = page1
-            .Select(o => new OrderRow(
-                o.Id, o.Name, o.Ticker, o.Tier, o.Status, o.CreatedUtc,
-                emails.GetValueOrDefault(o.OwnerUserId, "(unknown)")))
+            .Select(o =>
+            {
+                ordersByRequest.TryGetValue(o.Id, out var ord);
+                return new OrderRow(
+                    o.Id, o.Name, o.Ticker, o.Tier, o.Status, o.CreatedUtc,
+                    emails.GetValueOrDefault(o.OwnerUserId, "(unknown)"),
+                    ord?.OrderNumber, ord?.TotalGbp, ord?.ProductCode, ord?.Status, ord?.Id);
+            })
             .ToList();
 
         var vm = new OrdersIndexViewModel
@@ -107,6 +123,12 @@ public class OrdersController(
             .OrderByDescending(i => i.CreatedUtc)
             .FirstOrDefaultAsync();
 
+        var order = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.CoinRequestId == id)
+            .OrderByDescending(o => o.CreatedUtc)
+            .FirstOrDefaultAsync();
+
         var vm = new OrderDetailsViewModel
         {
             Request = request,
@@ -114,6 +136,7 @@ public class OrdersController(
             PrettyRecipeJson = PrettyPrint(request.RecipeJson),
             LatestIntent = latestIntent,
             Artifacts = request.Artifacts.OrderByDescending(a => a.CreatedUtc).ToList(),
+            Order = order,
         };
 
         return View(vm);

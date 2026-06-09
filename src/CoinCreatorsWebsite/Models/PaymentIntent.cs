@@ -28,6 +28,10 @@ public class PaymentIntent
     public int CoinRequestId { get; set; }
     public CoinRequest? CoinRequest { get; set; }
 
+    /// <summary>The order this intent settles (nullable for legacy intents created before orders).</summary>
+    public int? OrderId { get; set; }
+    public Order? Order { get; set; }
+
     /// <summary>ASP.NET Identity user id of the owner (denormalised for cheap ownership checks).</summary>
     public string OwnerUserId { get; set; } = string.Empty;
 

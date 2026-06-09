@@ -12,6 +12,19 @@
             <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
                 <h1 class="text-secondary dark:text-accent">Pay with Bitcoin</h1>
                 <p class="text-secondary/70 dark:text-accent/70">Order: <strong class="text-secondary dark:text-accent">@Model.Request.Name</strong> (@Model.Request.Ticker)</p>
+                @if (Model.Order is { } ord)
+                {
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        <strong class="text-secondary dark:text-accent">@ord.OrderNumber</strong> &mdash;
+                        total <strong class="text-secondary dark:text-accent">@Pricing.Gbp(ord.TotalGbp)</strong>
+                        @if (ord.BtcGbpRateUsed > 0m)
+                        {
+                            <span>(locked at @Pricing.Gbp(ord.BtcGbpRateUsed) / BTC)</span>
+                        }
+                        ·
+                        <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-controller="Orders" asp-action="Invoice" asp-route-id="@ord.Id">Invoice</a>
+                    </p>
+                }
             </div>
 
             @if (TempData["Error"] is string err)
@@ -30,6 +43,10 @@
                     <h2 class="text-secondary dark:text-accent">Thank you!</h2>
                     <p class="text-secondary/70 dark:text-accent/70">Your coin is queued for the next daily build.
                         <a asp-action="Index" class="footer-link-v2 font-medium text-secondary dark:text-accent">Go to My Coins.</a></p>
+                    @if (Model.Order is { } paidOrder)
+                    {
+                        <a asp-controller="Orders" asp-action="Receipt" asp-route-id="@paidOrder.Id" class="btn btn-secondary dark:btn-accent btn-sm"><span>View receipt</span></a>
+                    }
                 </div>
             }
             else if (!Model.Configured)

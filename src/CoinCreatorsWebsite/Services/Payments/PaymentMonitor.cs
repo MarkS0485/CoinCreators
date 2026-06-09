@@ -134,6 +134,24 @@ public sealed class PaymentMonitor(
         intent.ConfirmedUtc = now;
         intent.ConfirmedTxId = txId;
 
+        // Settle the order this intent belongs to (idempotent: only the first transition marks it
+        // Paid, stamps the receipt/txid and refreshes the machine-readable flags for other systems).
+        if (intent.OrderId is { } orderId)
+        {
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+            if (order is not null && order.Status != OrderStatus.Paid)
+            {
+                order.Status = OrderStatus.Paid;
+                order.PaidUtc = now;
+                order.TxId = txId;
+                order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+                order.Flags = order.BuildFlags();
+                logger.LogInformation(
+                    "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
+                    order.OrderNumber, intent.Id, txId);
+            }
+        }
+
         // Idempotency: only queue once. Anything past AwaitingPayment is already moving.
         if (request.Status is CoinRequestStatus.Submitted or CoinRequestStatus.AwaitingPayment)
         {
@@ -147,6 +165,8 @@ public sealed class PaymentMonitor(
         }
         else
         {
+            // Still persist the order settlement even when the request is already moving.
+            await db.SaveChangesAsync(ct);
             logger.LogInformation(
                 "Intent {IntentId} paid but request {RequestId} already at {Status}; not re-queued",
                 intent.Id, request.Id, request.Status);

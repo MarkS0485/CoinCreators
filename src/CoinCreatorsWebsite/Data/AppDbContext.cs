@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<BuildArtifact> BuildArtifacts => Set<BuildArtifact>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
+    public DbSet<Order> Orders => Set<Order>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,10 +45,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasIndex(p => p.CoinRequestId);
             e.HasIndex(p => p.Status);
             e.HasIndex(p => p.Address);
+            e.HasIndex(p => p.OrderId);
             e.HasOne(p => p.CoinRequest)
                 .WithMany()
                 .HasForeignKey(p => p.CoinRequestId)
                 .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Order)
+                .WithMany()
+                .HasForeignKey(p => p.OrderId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Order>(e =>
+        {
+            e.Property(o => o.Status).HasConversion<string>();
+            e.Property(o => o.ProductCode).HasConversion<string>();
+            e.Property(o => o.MaintenancePlan).HasConversion<string>();
+            // Money columns: GBP decimals stored as TEXT to avoid any binary float representation.
+            e.Property(o => o.SubtotalGbp).HasColumnType("TEXT");
+            e.Property(o => o.TotalGbp).HasColumnType("TEXT");
+            e.Property(o => o.BtcGbpRateUsed).HasColumnType("TEXT");
+            e.HasIndex(o => o.OwnerUserId);
+            e.HasIndex(o => o.Status);
+            e.HasIndex(o => o.OrderNumber).IsUnique();
+            e.HasIndex(o => o.CoinRequestId);
+            e.HasOne(o => o.CoinRequest)
+                .WithMany()
+                .HasForeignKey(o => o.CoinRequestId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

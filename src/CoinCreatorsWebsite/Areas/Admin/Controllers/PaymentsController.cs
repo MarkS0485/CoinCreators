@@ -3,6 +3,7 @@ using System.Text;
 using CoinCreatorsWebsite.Areas.Admin.Models;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Services.Pricing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,8 @@ namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin")]
 public class PaymentsController(
     AppDbContext db,
-    UserManager<IdentityUser> userManager) : Controller
+    UserManager<IdentityUser> userManager,
+    IBtcRateService rate) : Controller
 {
     public async Task<IActionResult> Index(PaymentStatus? status)
     {
@@ -38,6 +40,9 @@ public class PaymentsController(
             Payments = rows,
             Status = status,
             Accounting = await BuildAccountingAsync(),
+            LiveRateGbpPerBtc = rate.GbpPerBtc,
+            RateIsLive = rate.HasLiveRate,
+            RateUpdatedUtc = rate.LastUpdatedUtc,
         };
 
         return View(vm);
@@ -86,11 +91,14 @@ public class PaymentsController(
                 i.Status,
                 i.ConfirmedUtc,
                 i.ConfirmedTxId,
+                OrderNumber = i.Order != null ? i.Order.OrderNumber : "",
+                OrderTotalGbp = i.Order != null ? (decimal?)i.Order.TotalGbp : null,
+                RateUsed = i.Order != null ? (decimal?)i.Order.BtcGbpRateUsed : null,
             })
             .ToListAsync();
 
         var sb = new StringBuilder();
-        sb.AppendLine("id,createdUtc,order,ticker,address,expectedSats,receivedSats,status,confirmedUtc,txid");
+        sb.AppendLine("id,createdUtc,coinRequest,ticker,orderNumber,totalGbp,rateGbpPerBtc,address,expectedSats,receivedSats,status,confirmedUtc,txid");
 
         foreach (var r in rows)
         {
@@ -98,6 +106,9 @@ public class PaymentsController(
               .Append(Csv(r.CreatedUtc.ToString("o", CultureInfo.InvariantCulture))).Append(',')
               .Append(r.CoinRequestId).Append(',')
               .Append(Csv(r.Ticker)).Append(',')
+              .Append(Csv(r.OrderNumber)).Append(',')
+              .Append(Csv(r.OrderTotalGbp?.ToString("0.00", CultureInfo.InvariantCulture) ?? "")).Append(',')
+              .Append(Csv(r.RateUsed?.ToString("0.00", CultureInfo.InvariantCulture) ?? "")).Append(',')
               .Append(Csv(r.Address)).Append(',')
               .Append(r.ExpectedSatoshis).Append(',')
               .Append(r.ReceivedSatoshis).Append(',')
@@ -140,6 +151,14 @@ public class PaymentsController(
             .Where(i => i.ConfirmedUtc != null && i.ConfirmedUtc >= startOfMonth)
             .SumAsync(i => (long?)i.ReceivedSatoshis) ?? 0L;
 
+        // GBP order ledger (commercial totals, independent of the satoshi receipts).
+        var paidOrders = db.Orders.Where(o => o.Status == OrderStatus.Paid);
+        var paidOrdersTotalGbp = await paidOrders.SumAsync(o => (decimal?)o.TotalGbp) ?? 0m;
+        var paidOrdersCount = await paidOrders.CountAsync();
+        var awaitingOrdersTotalGbp = await db.Orders
+            .Where(o => o.Status == OrderStatus.AwaitingPayment)
+            .SumAsync(o => (decimal?)o.TotalGbp) ?? 0m;
+
         return new AccountingSummary
         {
             ByStatus = byStatus,
@@ -147,6 +166,9 @@ public class PaymentsController(
             PaidCount = paidCount,
             TodayRevenueSatoshis = todayRevenue,
             MonthRevenueSatoshis = monthRevenue,
+            PaidOrdersTotalGbp = paidOrdersTotalGbp,
+            PaidOrdersCount = paidOrdersCount,
+            AwaitingOrdersTotalGbp = awaitingOrdersTotalGbp,
         };
     }
 

@@ -8,6 +8,14 @@ public sealed class PaymentsIndexViewModel
     public IReadOnlyList<PaymentRow> Payments { get; set; } = [];
     public PaymentStatus? Status { get; set; }
     public AccountingSummary Accounting { get; set; } = new();
+
+    /// <summary>The current live GBP/BTC rate the order pipeline is charging at.</summary>
+    public decimal LiveRateGbpPerBtc { get; set; }
+
+    /// <summary>True if a live rate has been fetched (else the static £40,000 fallback is in use).</summary>
+    public bool RateIsLive { get; set; }
+
+    public DateTime? RateUpdatedUtc { get; set; }
 }
 
 public sealed record PaymentRow(
@@ -27,6 +35,17 @@ public sealed class AccountingSummary
 
     public long TodayRevenueSatoshis { get; set; }
     public long MonthRevenueSatoshis { get; set; }
+
+    // ---- GBP order totals (from the commercial Order ledger) ----
+
+    /// <summary>Lifetime GBP total across Paid orders.</summary>
+    public decimal PaidOrdersTotalGbp { get; set; }
+
+    /// <summary>Count of Paid orders.</summary>
+    public int PaidOrdersCount { get; set; }
+
+    /// <summary>GBP total of orders still awaiting payment.</summary>
+    public decimal AwaitingOrdersTotalGbp { get; set; }
 }
 
 public sealed record StatusTotal(PaymentStatus Status, int Count, long ReceivedSatoshis);

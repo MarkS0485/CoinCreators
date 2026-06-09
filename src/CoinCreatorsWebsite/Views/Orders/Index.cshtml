@@ -1,0 +1,84 @@
+@model IEnumerable<Order>
+@{
+    ViewData["Title"] = "My Orders";
+}
+
+@functions {
+    static string BadgeClass(OrderStatus s) => s switch
+    {
+        OrderStatus.Paid => "badge-green",
+        OrderStatus.AwaitingPayment => "badge-yellow",
+        OrderStatus.Cancelled => "badge-gray",
+        _ => "badge-primary",
+    };
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
+            <h1 class="text-secondary dark:text-accent">My Orders</h1>
+            <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-controller="Coins" asp-action="Index"><span>My Coins</span></a>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-10 text-center">
+                <p class="text-secondary/70 dark:text-accent/70">You have no orders yet.
+                    <a asp-controller="Coins" asp-action="Submit" class="footer-link-v2 font-medium text-secondary dark:text-accent">Build a coin.</a></p>
+            </div>
+        }
+        else
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 sm:p-6 overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">
+                            <th class="py-3 px-3">Order</th>
+                            <th class="py-3 px-3">Product</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Total</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Date</th>
+                            <th class="py-3 px-3">Documents</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var o in Model)
+                    {
+                        var summary = o.ProductCode == ProductCode.Custom
+                            ? $"Custom ({o.ModificationCount} mod{(o.ModificationCount == 1 ? "" : "s")})"
+                            : o.ProductCode.ToString();
+                        if (o.MaintenancePlan is MaintenancePlan.Weekly or MaintenancePlan.Daily)
+                        {
+                            summary += $" + {o.MaintenancePlan} maint.";
+                        }
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 last:border-0 align-middle">
+                            <td class="py-4 px-3 text-secondary dark:text-accent font-medium">@o.OrderNumber</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@summary</td>
+                            <td class="py-4 px-3 text-secondary dark:text-accent whitespace-nowrap">@Pricing.Gbp(o.TotalGbp)</td>
+                            <td class="py-4 px-3"><span class="badge @BadgeClass(o.Status)">@o.Status</span></td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@o.CreatedUtc.ToString("yyyy-MM-dd") </td>
+                            <td class="py-4 px-3">
+                                <div class="flex flex-wrap gap-2">
+                                    @if (o.Status == OrderStatus.Draft)
+                                    {
+                                        <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="Confirm" asp-route-id="@o.Id"><span>Confirm</span></a>
+                                    }
+                                    else if (o.Status == OrderStatus.AwaitingPayment && o.CoinRequestId is { } crid)
+                                    {
+                                        <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-controller="Coins" asp-action="Pay" asp-route-id="@crid"><span>Pay</span></a>
+                                    }
+                                    <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Invoice" asp-route-id="@o.Id"><span>Invoice</span></a>
+                                    @if (o.Status == OrderStatus.Paid)
+                                    {
+                                        <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Receipt" asp-route-id="@o.Id"><span>Receipt</span></a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

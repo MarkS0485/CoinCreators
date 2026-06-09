@@ -20,7 +20,9 @@ public sealed class OrdersIndexViewModel
 
 public sealed record OrderRow(
     int Id, string Name, string Ticker, CoinTier Tier, CoinRequestStatus Status,
-    DateTime CreatedUtc, string OwnerEmail);
+    DateTime CreatedUtc, string OwnerEmail,
+    // Commercial order context (null when no Order exists for the request yet).
+    string? OrderNumber, decimal? TotalGbp, ProductCode? ProductCode, OrderStatus? OrderStatus, int? OrderId);
 
 /// <summary>Full detail for a single order, with its owner, payment intent and artifacts.</summary>
 public sealed class OrderDetailsViewModel
@@ -30,4 +32,7 @@ public sealed class OrderDetailsViewModel
     public string PrettyRecipeJson { get; set; } = string.Empty;
     public PaymentIntent? LatestIntent { get; set; }
     public IReadOnlyList<BuildArtifact> Artifacts { get; set; } = [];
+
+    /// <summary>The commercial order tied to this spec, if any.</summary>
+    public Order? Order { get; set; }
 }

@@ -42,12 +42,21 @@ public sealed class PaymentService(
     /// Returns the existing active intent for an order, or allocates a new one. Allocation
     /// picks any plausible pool address not currently held by an active intent.
     /// </summary>
-    public async Task<AllocationResult> AllocateAsync(CoinRequest request, CancellationToken ct = default)
+    /// <param name="order">
+    /// The order this intent settles. When supplied, the intent's expected amount is the order's
+    /// snapshotted <see cref="Order.ExpectedSatoshis"/> (GBP total × live rate) and the intent is
+    /// linked to the order. When null, the legacy flat <see cref="PaymentsOptions.PriceSatoshis"/>
+    /// fallback is used.
+    /// </param>
+    public async Task<AllocationResult> AllocateAsync(CoinRequest request, Order? order = null, CancellationToken ct = default)
     {
         if (!IsConfigured)
         {
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
+
+        // The amount to charge: the order's snapshot if present and positive, else the flat fallback.
+        var expected = order is { ExpectedSatoshis: > 0 } ? order.ExpectedSatoshis : _opts.PriceSatoshis;
 
         // Reuse a still-active intent for this order rather than allocating a second address.
         var now = DateTime.UtcNow;
@@ -58,6 +67,22 @@ public sealed class PaymentService(
 
         if (existing is not null && existing.ExpiresUtc > now)
         {
+            // Keep the existing intent in sync with the order amount/link if it drifted.
+            var changed = false;
+            if (order is not null && existing.OrderId != order.Id)
+            {
+                existing.OrderId = order.Id;
+                changed = true;
+            }
+            if (existing.ExpectedSatoshis != expected)
+            {
+                existing.ExpectedSatoshis = expected;
+                changed = true;
+            }
+            if (changed)
+            {
+                await db.SaveChangesAsync(ct);
+            }
             return new AllocationResult(AllocationOutcome.Allocated, existing);
         }
 
@@ -70,9 +95,10 @@ public sealed class PaymentService(
         var intent = new PaymentIntent
         {
             CoinRequestId = request.Id,
+            OrderId = order?.Id,
             OwnerUserId = request.OwnerUserId,
             Address = address,
-            ExpectedSatoshis = _opts.PriceSatoshis,
+            ExpectedSatoshis = expected,
             ReceivedSatoshis = 0,
             Status = PaymentStatus.AwaitingDeposit,
             CreatedUtc = now,
@@ -91,7 +117,7 @@ public sealed class PaymentService(
     /// <summary>
     /// Cancels the order's active intent (freeing its address) and allocates a fresh one.
     /// </summary>
-    public async Task<AllocationResult> RestartAsync(CoinRequest request, CancellationToken ct = default)
+    public async Task<AllocationResult> RestartAsync(CoinRequest request, Order? order = null, CancellationToken ct = default)
     {
         var actives = await db.PaymentIntents
             .Where(i => i.CoinRequestId == request.Id && i.Status == PaymentStatus.AwaitingDeposit)
@@ -107,7 +133,7 @@ public sealed class PaymentService(
             await db.SaveChangesAsync(ct);
         }
 
-        return await AllocateAsync(request, ct);
+        return await AllocateAsync(request, order, ct);
     }
 
     /// <summary>The active (AwaitingDeposit) intent for an order, if any.</summary>

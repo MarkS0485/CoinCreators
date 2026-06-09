@@ -1,5 +1,6 @@
 # .NET build output
 bin/
+bin-verify/
 obj/
 [Dd]ebug/
 [Rr]elease/

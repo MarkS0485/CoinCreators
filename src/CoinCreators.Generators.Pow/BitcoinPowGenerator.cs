@@ -13,6 +13,7 @@ namespace CoinCreators.Generators.Pow;
 /// each classic network (main / testnet3 / regtest), and rewrites the chain-identity values in
 /// <c>chainparams.cpp</c> and <c>chainparamsbase.cpp</c> so the daemon builds and accepts its own
 /// genesis. testnet4 and signet are left untouched (they still compile; just unused).
+/// Optionally applies economics/difficulty/checkpointing/rewards recipe knobs when non-null.
 /// </summary>
 public sealed partial class BitcoinPowGenerator : ICoinGenerator
 {
@@ -20,6 +21,8 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
     private const string ChainParamsBaseRel = "src/chainparamsbase.cpp";
     private const string CMakeListsRel = "src/CMakeLists.txt";
     private const string ArgsRel = "src/common/args.cpp";
+    private const string ValidationRel = "src/validation.cpp";
+    private const string AmountHRel = "src/consensus/amount.h";
 
     // Shared genesis-helper literals (the 2-arg CreateGenesisBlock; one global edit each).
     private const string OrigPszTimestamp =
@@ -76,6 +79,12 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
 
             DeepRebrand(spec, context.OutputPath, files);
 
+            if (PatchEconomicsKnobs(spec, context.OutputPath))
+            {
+                files.Add(new GeneratedFile(ValidationRel, "GetBlockSubsidy patched"));
+                files.Add(new GeneratedFile(AmountHRel, "MAX_MONEY patched"));
+            }
+
             WriteGenesisJson(genesis, spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis.json", "mined genesis constants"));
 
@@ -110,7 +119,14 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
             origGenesisCall: "genesis = CreateGenesisBlock(1231006505, 2083236893, 0x1d00ffff, 1, 50 * COIN);",
             origHash: "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
             origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
-            origBech32: "bc", origFixedSeeds: "chainparams_seed_main");
+            origBech32: "bc", origFixedSeeds: "chainparams_seed_main",
+            origHalvingInterval: 210000,
+            origTargetTimespan: "14 * 24 * 60 * 60; // two weeks",
+            origTargetSpacing: "10 * 60",
+            origAllowMinDifficulty: "false",
+            origNoRetargeting: "false",
+            origCheckpointData: BuildOrigMainCheckpoint(),
+            spec.Economics, spec.Difficulty, spec.Checkpointing);
 
         c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], genesis["testnet"], reward,
             origPowLimit: "00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
@@ -118,7 +134,14 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
             origGenesisCall: "genesis = CreateGenesisBlock(1296688602, 414098458, 0x1d00ffff, 1, 50 * COIN);",
             origHash: "000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943",
             origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
-            origBech32: "tb", origFixedSeeds: "chainparams_seed_test");
+            origBech32: "tb", origFixedSeeds: "chainparams_seed_test",
+            origHalvingInterval: 210000,
+            origTargetTimespan: "14 * 24 * 60 * 60; // two weeks",
+            origTargetSpacing: "10 * 60",
+            origAllowMinDifficulty: "true",
+            origNoRetargeting: "false",
+            origCheckpointData: BuildOrigTestnetCheckpoint(),
+            spec.Economics, spec.Difficulty, spec.Checkpointing);
 
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], genesis["regtest"], reward,
             origPowLimit: "7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
@@ -126,12 +149,60 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
             origGenesisCall: "genesis = CreateGenesisBlock(1296688602, 2, 0x207fffff, 1, 50 * COIN);",
             origHash: "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
             origMerkle: "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
-            origBech32: "bcrt", origFixedSeeds: null);
+            origBech32: "bcrt", origFixedSeeds: null,
+            origHalvingInterval: 150,
+            origTargetTimespan: "24 * 60 * 60; // one day",
+            origTargetSpacing: "10 * 60",
+            origAllowMinDifficulty: "true",
+            origNoRetargeting: "true",
+            origCheckpointData: BuildOrigRegTestCheckpoint(),
+            spec.Economics, spec.Difficulty, spec.Checkpointing);
 
         c = PatchSignetAsserts(c, spec);
 
         File.WriteAllText(path, c);
     }
+
+    // ---- Checkpoint block strings for each network ----
+
+    private static string BuildOrigMainCheckpoint() =>
+        """
+                checkpointData = {
+                    {
+                        { 11111, uint256{"0000000069e244f73d78e8fd29ba2fd2ed618bd6fa2ee92559f542fdb26e7c1d"}},
+                        { 33333, uint256{"000000002dd5588a74784eaa7ab0507a18ad16a236e7b1ce69f00d7ddfb5d0a6"}},
+                        { 74000, uint256{"0000000000573993a3c9e41ce34471c079dcf5f52a0e824a81e7f953b8661a20"}},
+                        {105000, uint256{"00000000000291ce28027faea320c8d2b054b2e0fe44a773f3eefb151d6bdc97"}},
+                        {134444, uint256{"00000000000005b12ffd4cd315cd34ffd4a594f430ac814c91184a0d42d2b0fe"}},
+                        {168000, uint256{"000000000000099e61ea72015e79632f216fe6cb33d7899acb35b75c8303b763"}},
+                        {193000, uint256{"000000000000059f452a5f7340de6682a977387c17010ff6e6c3bd83ca8b1317"}},
+                        {210000, uint256{"000000000000048b95347e83192f69cf0366076336c639f9b7228e9ba171342e"}},
+                        {216116, uint256{"00000000000001b4f4b433e81ee46494af945cf96014816a4e2370f11b23df4e"}},
+                        {225430, uint256{"00000000000001c108384350f74090433e7fcf79a606b8e797f065b130575932"}},
+                        {250000, uint256{"000000000000003887df1f29024b06fc2200b55f8af8f35453d7be294df2d214"}},
+                        {279000, uint256{"0000000000000001ae8c72a0b0c301f67e3afca10e819efa9041e458e9bd7e40"}},
+                        {295000, uint256{"00000000000000004d9b4ef50f0f9d686fd69db2e03af35a100370c64632a983"}},
+                    }
+                };
+        """;
+
+    private static string BuildOrigTestnetCheckpoint() =>
+        """
+                checkpointData = {
+                    {
+                        {546, uint256{"000000002a936ca763904c3c35fce2f3556c559c0214345d31b1bcebf76acb70"}},
+                    }
+                };
+        """;
+
+    private static string BuildOrigRegTestCheckpoint() =>
+        """
+                checkpointData = {
+                    {
+                        {0, uint256{"0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206"}},
+                    }
+                };
+        """;
 
     /// <summary>
     /// Signet also uses the shared 5-arg <c>CreateGenesisBlock</c>, so the global pszTimestamp/pubkey
@@ -164,7 +235,11 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
         string c, string region, NetworkSpec net, GenesisConstants g, long reward,
         string origPowLimit, byte[] origMagic, int origPort,
         string origGenesisCall, string origHash, string origMerkle,
-        string origBech32, string? origFixedSeeds)
+        string origBech32, string? origFixedSeeds,
+        int origHalvingInterval, string origTargetTimespan, string origTargetSpacing,
+        string origAllowMinDifficulty, string origNoRetargeting,
+        string origCheckpointData,
+        EconomicsSpec? economics, DifficultySpec? difficulty, CheckpointingSpec? checkpointing)
     {
         // powLimit = target(nBits), uniformly.
         c = PatchSetEngine.ReplaceInRegion(c, region,
@@ -217,7 +292,117 @@ public sealed partial class BitcoinPowGenerator : ICoinGenerator
                 "vFixedSeeds.clear();");
         }
 
+        // ---- Optional recipe knobs (applied only when non-null) ----
+
+        // economics.subsidyHalvingIntervalBlocks -> consensus.nSubsidyHalvingInterval
+        if (economics?.SubsidyHalvingIntervalBlocks is { } halvingInterval)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.nSubsidyHalvingInterval = {origHalvingInterval};",
+                $"consensus.nSubsidyHalvingInterval = {halvingInterval};");
+        }
+
+        // economics.blockTargetSpacingSeconds -> consensus.nPowTargetSpacing
+        if (economics?.BlockTargetSpacingSeconds is { } spacing)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.nPowTargetSpacing = {origTargetSpacing};",
+                $"consensus.nPowTargetSpacing = {spacing};");
+        }
+
+        // difficulty.powTargetTimespanSeconds -> consensus.nPowTargetTimespan
+        if (difficulty?.PowTargetTimespanSeconds is { } timespan)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.nPowTargetTimespan = {origTargetTimespan}",
+                $"consensus.nPowTargetTimespan = {timespan};");
+        }
+
+        // difficulty.allowMinDifficultyBlocks -> consensus.fPowAllowMinDifficultyBlocks
+        if (difficulty?.AllowMinDifficultyBlocks is { } allowMin)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowAllowMinDifficultyBlocks = {origAllowMinDifficulty};",
+                $"consensus.fPowAllowMinDifficultyBlocks = {(allowMin ? "true" : "false")};");
+        }
+
+        // difficulty.noRetargeting -> consensus.fPowNoRetargeting
+        if (difficulty?.NoRetargeting is { } noRetarget)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowNoRetargeting = {origNoRetargeting};",
+                $"consensus.fPowNoRetargeting = {(noRetarget ? "true" : "false")};");
+        }
+
+        // checkpointing.static -> replace the checkpointData block
+        if (checkpointing?.Static is { Count: > 0 } staticCheckpoints)
+        {
+            string newCheckpointData = BuildCheckpointDataBlock(staticCheckpoints);
+            c = PatchSetEngine.ReplaceInRegion(c, region, origCheckpointData, newCheckpointData);
+        }
+
         return c;
+    }
+
+    /// <summary>
+    /// Builds a C++ <c>checkpointData = { { ... } };</c> block from a list of static checkpoints.
+    /// </summary>
+    private static string BuildCheckpointDataBlock(IReadOnlyList<CheckpointSpec> checkpoints)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("        checkpointData = {");
+        sb.AppendLine("            {");
+        foreach (CheckpointSpec cp in checkpoints)
+        {
+            sb.Append("                {").Append(cp.Height)
+              .Append(", uint256{\"").Append(cp.Hash).AppendLine("\"}},");
+        }
+
+        sb.AppendLine("            }");
+        sb.Append("        };");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Patches <c>src/validation.cpp</c> (InitialBlockRewardSatoshis) and
+    /// <c>src/consensus/amount.h</c> (MaxMoneySatoshis). Only called when at least one of the
+    /// two fields is set. Returns <c>true</c> if any patch was applied.
+    /// </summary>
+    private static bool PatchEconomicsKnobs(CoinSpec spec, string outRoot)
+    {
+        bool anyPatched = false;
+
+        // InitialBlockRewardSatoshis -> GetBlockSubsidy's CAmount nSubsidy = 50 * COIN;
+        if (spec.Economics?.InitialBlockRewardSatoshis is { } rewardSats)
+        {
+            string validationPath = Path.Combine(outRoot, ValidationRel.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(validationPath))
+            {
+                string vc = File.ReadAllText(validationPath);
+                vc = PatchSetEngine.ReplaceGlobalOnce(vc,
+                    "    CAmount nSubsidy = 50 * COIN;",
+                    $"    CAmount nSubsidy = {rewardSats.ToString(CultureInfo.InvariantCulture)};");
+                File.WriteAllText(validationPath, vc);
+                anyPatched = true;
+            }
+        }
+
+        // MaxMoneySatoshis -> amount.h MAX_MONEY
+        if (spec.Economics?.MaxMoneySatoshis is { } maxMoney)
+        {
+            string amountPath = Path.Combine(outRoot, AmountHRel.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(amountPath))
+            {
+                string ac = File.ReadAllText(amountPath);
+                ac = PatchSetEngine.ReplaceGlobalOnce(ac,
+                    "static constexpr CAmount MAX_MONEY = 21000000 * COIN;",
+                    $"static constexpr CAmount MAX_MONEY = {maxMoney.ToString(CultureInfo.InvariantCulture)};");
+                File.WriteAllText(amountPath, ac);
+                anyPatched = true;
+            }
+        }
+
+        return anyPatched;
     }
 
     private static void PatchChainParamsBase(CoinSpec spec, string outRoot)

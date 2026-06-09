@@ -10,6 +10,10 @@
   "baseVersion": "v29.1",
   "algorithm": "sha256d",
   "genesisRewardSatoshis": 5000000000,
+  "economics": {
+    // 2-minute blocks (120 s); leave halvingInterval, initialReward, and maxMoney at Bitcoin defaults.
+    "blockTargetSpacingSeconds": 120
+  },
   "networks": {
     "main": {
       "nTime": 1733904000,

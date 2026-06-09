@@ -181,6 +181,234 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         }
     }
 
+    // ---- Knob tests: economics / difficulty / checkpointing ----
+
+    [Fact]
+    public void economics_knobs_blockTargetSpacing_and_halvingInterval_patch_chainparams()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        // Inject economics with spacing=120 and halvingInterval=420000.
+        CoinSpec spec = baseSpec with
+        {
+            Economics = new EconomicsSpec(
+                BlockTargetSpacingSeconds: 120,
+                SubsidyHalvingIntervalBlocks: 420000)
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "kernel", "chainparams.cpp"));
+
+        // Spacing patched in main, testnet, and regtest (3 of our 3 networks).
+        // Note: TestNet4 + SigNet are untouched and may still contain 10*60; we don't assert global absence.
+        int spacingCount = CountOccurrences(chainparams, "consensus.nPowTargetSpacing = 120;");
+        Assert.True(spacingCount >= 3, $"expected >=3 spacing=120 occurrences, found {spacingCount}");
+
+        // Halving interval patched in main+testnet (210000→420000) and regtest (150→420000).
+        // Note: TestNet4 + SigNet are untouched (210000 may still appear there).
+        int halvingCount = CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 420000;");
+        Assert.True(halvingCount >= 3, $"expected >=3 halvingInterval=420000 occurrences, found {halvingCount}");
+
+        // Old values in main/testnet/regtest are gone (verify by checking the three patched regions
+        // by extracting each class's section is out of scope; instead validate count dropped).
+        // After patch: 210000 appears only in TestNet4+SigNet (2 occurrences), not in main/testnet.
+        int remaining210k = CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 210000;");
+        Assert.True(remaining210k <= 2, $"expected <=2 old 210000 occurrences (TestNet4+SigNet only), found {remaining210k}");
+    }
+
+    [Fact]
+    public void economics_knobs_initialBlockReward_patches_validation()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        // 25 BTC in satoshis = 2_500_000_000
+        const long rewardSats = 2_500_000_000L;
+        CoinSpec spec = baseSpec with
+        {
+            Economics = new EconomicsSpec(InitialBlockRewardSatoshis: rewardSats)
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string validation = File.ReadAllText(Path.Combine(_outDir, "src", "validation.cpp"));
+
+        // Original 50 * COIN line must be gone.
+        Assert.DoesNotContain("CAmount nSubsidy = 50 * COIN;", validation, StringComparison.Ordinal);
+        // New satoshi literal must be present.
+        Assert.Contains("CAmount nSubsidy = 2500000000;", validation, StringComparison.Ordinal);
+
+        // File was recorded as patched.
+        Assert.Contains(result.Files, f => f.RelativePath == "src/validation.cpp");
+    }
+
+    [Fact]
+    public void economics_knobs_maxMoney_patches_amount_h()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        // 84 million coins in satoshis.
+        const long maxMoneySats = 84_000_000L * 100_000_000L;
+        CoinSpec spec = baseSpec with
+        {
+            Economics = new EconomicsSpec(MaxMoneySatoshis: maxMoneySats)
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string amountH = File.ReadAllText(Path.Combine(_outDir, "src", "consensus", "amount.h"));
+
+        // Original Bitcoin MAX_MONEY must be gone.
+        Assert.DoesNotContain("21000000 * COIN", amountH, StringComparison.Ordinal);
+        // New satoshi literal is present.
+        Assert.Contains($"static constexpr CAmount MAX_MONEY = {maxMoneySats};", amountH, StringComparison.Ordinal);
+
+        // File was recorded as patched.
+        Assert.Contains(result.Files, f => f.RelativePath == "src/consensus/amount.h");
+    }
+
+    [Fact]
+    public void difficulty_knobs_timespan_allowMinDiff_noRetarget_patch_chainparams()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        CoinSpec spec = baseSpec with
+        {
+            Difficulty = new DifficultySpec(
+                PowTargetTimespanSeconds: 3600,      // 1 hour retarget
+                AllowMinDifficultyBlocks: false,      // override testnet/regtest defaults
+                NoRetargeting: false)                 // override regtest default
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "kernel", "chainparams.cpp"));
+
+        // New timespan value appears in all three patched networks (main, testnet, regtest).
+        int timespanCount = CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 3600;");
+        Assert.True(timespanCount >= 3, $"expected >=3 timespan=3600, got {timespanCount}");
+
+        // Original two-weeks timespan now only in TestNet4 and SigNet (2 remaining, not in main/testnet).
+        int remaining14day = CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks");
+        Assert.True(remaining14day <= 2, $"expected <=2 old 14*24*60*60 (TestNet4+SigNet only), found {remaining14day}");
+
+        // Original one-day timespan (regtest) should be gone (0 remaining).
+        int remaining1day = CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 24 * 60 * 60; // one day");
+        Assert.Equal(0, remaining1day);
+
+        // allowMinDifficultyBlocks=false patched in all 3; TestNet4+SigNet still have their own values.
+        // The original "true" values in testnet + regtest must be gone.
+        // After patch: testnet was true→false, regtest was true→false. TestNet4 had true and is NOT patched.
+        // So "true" should still exist in TestNet4 only (1 occurrence).
+        int allowMinTrue = CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = true;");
+        Assert.True(allowMinTrue <= 1, $"expected <=1 fPowAllowMinDifficultyBlocks=true (TestNet4 only), found {allowMinTrue}");
+
+        // noRetargeting=false patched in regtest (was true→false).
+        // Original regtest true value is gone.
+        int noRetargetTrue = CountOccurrences(chainparams, "consensus.fPowNoRetargeting = true;");
+        Assert.Equal(0, noRetargetTrue);
+    }
+
+    [Fact]
+    public void checkpointing_static_replaces_checkpoint_data_in_all_three_networks()
+    {
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        CoinSpec spec = baseSpec with
+        {
+            Checkpointing = new CheckpointingSpec(
+                Static: [
+                    new CheckpointSpec(1000, "000000000000abcd1000000000000000000000000000000000000000000000aa"),
+                    new CheckpointSpec(5000, "000000000000abcd5000000000000000000000000000000000000000000000bb"),
+                ])
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "kernel", "chainparams.cpp"));
+
+        // Our checkpoint entries appear.
+        Assert.Contains("1000, uint256{\"000000000000abcd1000000000000000000000000000000000000000000000aa\"}", chainparams, StringComparison.Ordinal);
+        Assert.Contains("5000, uint256{\"000000000000abcd5000000000000000000000000000000000000000000000bb\"}", chainparams, StringComparison.Ordinal);
+
+        // Original Bitcoin mainnet checkpoint entries are gone.
+        Assert.DoesNotContain("0000000069e244f73d78e8fd29ba2fd2ed618bd6fa2ee92559f542fdb26e7c1d", chainparams, StringComparison.Ordinal);
+        // Original testnet checkpoint is gone.
+        Assert.DoesNotContain("000000002a936ca763904c3c35fce2f3556c559c0214345d31b1bcebf76acb70", chainparams, StringComparison.Ordinal);
+        // Original regtest genesis checkpoint is replaced.
+        Assert.DoesNotContain("{0, uint256{\"0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206\"}}", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void knobs_absent_when_recipe_fields_null_output_is_unchanged()
+    {
+        // Build a spec with all knob groups explicitly null to prove no-op behaviour.
+        string baseTree = Path.Combine(_repoRoot, "templates", "bases", "_reference", "v29.1");
+        CoinSpec baseSpec = RecipeLoader.Load(Path.Combine(_repoRoot, "samples", "mvp-moon.json"));
+
+        // Strip any knobs from the sample so this test is always a clean no-op baseline.
+        CoinSpec spec = baseSpec with
+        {
+            Economics = null,
+            Difficulty = null,
+            Checkpointing = null,
+        };
+
+        var pipeline = new GenerationPipeline([new BitcoinPowGenerator()], new AlgorithmCatalogue());
+        GenerationResult result = pipeline.Run(spec, baseTree, _outDir);
+
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "kernel", "chainparams.cpp"));
+
+        // Original Bitcoin spacing/timespan values must still be present in main + testnet.
+        Assert.Contains("consensus.nPowTargetSpacing = 10 * 60;", chainparams, StringComparison.Ordinal);
+        Assert.Contains("consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks", chainparams, StringComparison.Ordinal);
+        // Regtest: 1-day timespan.
+        Assert.Contains("consensus.nPowTargetTimespan = 24 * 60 * 60; // one day", chainparams, StringComparison.Ordinal);
+
+        // validation.cpp: original subsidy literal retained.
+        string validation = File.ReadAllText(Path.Combine(_outDir, "src", "validation.cpp"));
+        Assert.Contains("CAmount nSubsidy = 50 * COIN;", validation, StringComparison.Ordinal);
+
+        // amount.h: original MAX_MONEY retained.
+        string amountH = File.ReadAllText(Path.Combine(_outDir, "src", "consensus", "amount.h"));
+        Assert.Contains("static constexpr CAmount MAX_MONEY = 21000000 * COIN;", amountH, StringComparison.Ordinal);
+    }
+
+    private static int CountOccurrences(string haystack, string needle)
+    {
+        int count = 0;
+        int i = 0;
+        while ((i = haystack.IndexOf(needle, i, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            i += needle.Length;
+        }
+
+        return count;
+    }
+
     private static void CopyDirectory(string source, string dest)
     {
         Directory.CreateDirectory(dest);

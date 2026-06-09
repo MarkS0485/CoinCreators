@@ -6,6 +6,7 @@ using CoinCreatorsWebsite.Models.Business;
 using CoinCreatorsWebsite.Models.Orders;
 using CoinCreatorsWebsite.Models.Recipe;
 using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Api;
 using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Pricing;
 using CoinCreatorsWebsite.Services.Recipe;
@@ -34,6 +35,7 @@ public class OrdersController(
     IRecipeValidationService recipeValidation,
     RecipeAssembler recipeAssembler,
     UserManager<IdentityUser> userManager,
+    ResellerService resellers,
     IOptions<BusinessOptions> businessOptions,
     ILogger<OrdersController> logger) : Controller
 {
@@ -133,7 +135,9 @@ public class OrdersController(
             }
         }
 
-        var quote = pricing.BuildQuote(vm.ProductCode, vm.ModificationCount, vm.MaintenancePlan);
+        var reseller = await resellers.GetByUserAsync(UserId);
+        var discount = reseller?.DiscountPercent ?? 0;
+        var quote = pricing.BuildQuote(vm.ProductCode, vm.ModificationCount, vm.MaintenancePlan, discount);
 
         // Reuse an existing Draft order for this request, else create one.
         var order = await db.Orders
@@ -159,6 +163,7 @@ public class OrdersController(
         order.ModificationCount = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
         order.MaintenancePlan = vm.MaintenancePlan;
         order.Coin = vm.Coin;
+        order.ResellerId = reseller?.Id;
         order.SetLines(quote.Lines);
         order.SubtotalGbp = quote.SubtotalGbp;
         order.TotalGbp = quote.TotalGbp;
@@ -175,10 +180,11 @@ public class OrdersController(
 
     // ---- Live price preview (JSON) for the checkout page ----
     [HttpGet]
-    public IActionResult Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin)
+    public async Task<IActionResult> Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin)
     {
         var count = productCode == ProductCode.Custom ? Math.Max(1, modificationCount) : 0;
-        var quote = pricing.BuildQuote(productCode, count, maintenancePlan);
+        var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
+        var quote = pricing.BuildQuote(productCode, count, maintenancePlan, discount);
         return Json(new
         {
             lines = quote.Lines.Select(l => new { l.Description, unitGbp = l.UnitGbp, l.Qty, lineGbp = l.LineGbp }),
@@ -379,7 +385,8 @@ public class OrdersController(
     private async Task PopulateQuoteAsync(CheckoutViewModel vm)
     {
         var count = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
-        var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan);
+        var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
+        var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan, discount);
         vm.Lines = quote.Lines;
         vm.SubtotalGbp = quote.SubtotalGbp;
         vm.TotalGbp = quote.TotalGbp;

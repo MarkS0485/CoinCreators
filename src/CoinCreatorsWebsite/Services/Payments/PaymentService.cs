@@ -126,6 +126,79 @@ public sealed class PaymentService(
     }
 
     /// <summary>
+    /// Allocates a payment intent for a CREDIT-PACK <see cref="Order"/> (a white-label token
+    /// purchase). Unlike <see cref="AllocateAsync"/> there is no <see cref="CoinRequest"/>: the
+    /// intent is keyed by <see cref="Order.Id"/> only. Reuses any still-active intent for the order.
+    /// </summary>
+    public async Task<AllocationResult> AllocateForOrderAsync(
+        Order order, PaymentCoin coin, CancellationToken ct = default)
+    {
+        if (!pools.IsConfigured(coin))
+        {
+            return new AllocationResult(AllocationOutcome.NotConfigured, null);
+        }
+
+        var expected = order.ExpectedSatoshis;
+        if (expected <= 0L)
+        {
+            return new AllocationResult(AllocationOutcome.NotConfigured, null);
+        }
+
+        var now = DateTime.UtcNow;
+        var existing = await db.PaymentIntents
+            .Where(i => i.OrderId == order.Id
+                        && i.Status == PaymentStatus.AwaitingDeposit
+                        && i.Coin == coin)
+            .OrderByDescending(i => i.CreatedUtc)
+            .FirstOrDefaultAsync(ct);
+
+        if (existing is not null && existing.ExpiresUtc > now)
+        {
+            if (existing.ExpectedSatoshis != expected)
+            {
+                existing.ExpectedSatoshis = expected;
+                await db.SaveChangesAsync(ct);
+            }
+            return new AllocationResult(AllocationOutcome.Allocated, existing);
+        }
+
+        var address = await PickFreeAddressAsync(coin, now, ct);
+        if (address is null)
+        {
+            return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
+        }
+
+        var intent = new PaymentIntent
+        {
+            CoinRequestId = null,
+            OrderId = order.Id,
+            OwnerUserId = order.OwnerUserId,
+            Coin = coin,
+            Address = address,
+            ExpectedSatoshis = expected,
+            ReceivedSatoshis = 0,
+            Status = PaymentStatus.AwaitingDeposit,
+            CreatedUtc = now,
+            ExpiresUtc = now.AddMinutes(_opts.PaymentWindowMinutes),
+        };
+
+        db.PaymentIntents.Add(intent);
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Allocated {Coin} address {Address} to credit-pack order {OrderId} (intent {IntentId})",
+            coin, address, order.Id, intent.Id);
+
+        return new AllocationResult(AllocationOutcome.Allocated, intent);
+    }
+
+    /// <summary>The active (AwaitingDeposit) intent for an order id, if any.</summary>
+    public Task<PaymentIntent?> GetActiveIntentForOrderAsync(int orderId, CancellationToken ct = default)
+        => db.PaymentIntents
+            .Where(i => i.OrderId == orderId && i.Status == PaymentStatus.AwaitingDeposit)
+            .OrderByDescending(i => i.CreatedUtc)
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>
     /// Cancels the order's active intents (freeing their addresses) and allocates a fresh one for
     /// the chosen coin.
     /// </summary>

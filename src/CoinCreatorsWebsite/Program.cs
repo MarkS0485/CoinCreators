@@ -2,7 +2,12 @@ using System.Threading.RateLimiting;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Models.Business;
+using CoinCreatorsWebsite.Models.WhiteLabel;
 using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Api;
+using CoinCreatorsWebsite.Services.Api.Hmac;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using CoinCreatorsWebsite.Services.Build;
 using CoinCreatorsWebsite.Services.Catalog;
 using CoinCreatorsWebsite.Services.Email;
@@ -98,6 +103,24 @@ builder.Services.AddHostedService<StartupValidator>();
 // ---- Product-catalogue seeder: publish Pricing.cs products + the 62 coin variants to the DB ----
 // Idempotent; runs at boot after db.Database.Migrate() has applied the AddProductCatalog tables.
 builder.Services.AddHostedService<CatalogSeeder>();
+
+// ---- White-label reseller API: options, HMAC stack, key resolver, secret protection, ApiHmac scheme. ----
+builder.Services.Configure<WhiteLabelOptions>(builder.Configuration.GetSection(WhiteLabelOptions.SectionName));
+builder.Services.Configure<HmacOptions>(builder.Configuration.GetSection(HmacOptions.SectionName));
+builder.Services.AddMemoryCache();
+// Stable application name so the DataProtection key ring is consistent across instances/restarts
+// (reseller API secrets are protected with it; a drifting name would make stored secrets unverifiable).
+builder.Services.AddDataProtection().SetApplicationName("CoinCreatorsWebsite");
+builder.Services.AddSingleton<INonceCache, MemoryNonceCache>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ResellerSecretProtector>();
+builder.Services.AddScoped<IHmacKeyResolver, ResellerHmacKeyResolver>();
+builder.Services.AddScoped<HmacRequestValidator>();
+builder.Services.AddScoped<ResellerService>();
+builder.Services.AddHostedService<WhitelabelRoleSeeder>();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiHmacAuthenticationHandler>(
+        ApiHmacAuthenticationHandler.SchemeName, _ => { });
 
 // ---- Build-handoff folders (resolved against the content root so they live under the app) ----
 builder.Services.Configure<BuildFolderOptions>("BuildIntake", o =>

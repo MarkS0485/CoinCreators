@@ -46,6 +46,7 @@ public sealed class PaymentMonitor(
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var sp = scope.ServiceProvider;
 
         var now = DateTime.UtcNow;
 
@@ -109,7 +110,7 @@ public sealed class PaymentMonitor(
 
             if (received >= intent.ExpectedSatoshis)
             {
-                await CreditAndQueueAsync(db, intent, lastTxId, now, ct);
+                await CreditAndQueueAsync(db, sp, intent, lastTxId, now, ct);
             }
         }
 
@@ -117,8 +118,15 @@ public sealed class PaymentMonitor(
     }
 
     private async Task CreditAndQueueAsync(
-        AppDbContext db, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
+        AppDbContext db, IServiceProvider sp, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
     {
+        // ---- Credit-pack order (white-label token purchase): no CoinRequest; grant tokens. ----
+        if (intent.CoinRequestId is null)
+        {
+            await SettleCreditPackAsync(db, sp, intent, txId, now, ct);
+            return;
+        }
+
         var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == intent.CoinRequestId, ct);
         if (request is null)
         {
@@ -167,5 +175,48 @@ public sealed class PaymentMonitor(
                 "Intent {IntentId} paid but request {RequestId} already at {Status}; not re-queued",
                 intent.Id, request.Id, request.Status);
         }
+    }
+
+    /// <summary>
+    /// Settles a paid CREDIT-PACK order: marks the intent + order Paid and grants the order's
+    /// <see cref="Order.TokenQuantity"/> build tokens to the reseller (idempotently — a second
+    /// settlement for the same order is a no-op via the ledger's per-order Purchase guard).
+    /// </summary>
+    private async Task SettleCreditPackAsync(
+        AppDbContext db, IServiceProvider sp, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
+    {
+        intent.Status = PaymentStatus.Paid;
+        intent.ConfirmedUtc = now;
+        intent.ConfirmedTxId = txId;
+
+        if (intent.OrderId is not { } orderId)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+        if (order is null || order.ProductCode != ProductCode.CreditPack
+            || order.ResellerId is not { } resellerId || order.TokenQuantity is not { } qty)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        if (order.Status != OrderStatus.Paid)
+        {
+            order.Status = OrderStatus.Paid;
+            order.PaidUtc = now;
+            order.TxId = txId;
+            order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+            order.Flags = order.BuildFlags();
+        }
+        await db.SaveChangesAsync(ct);
+
+        var resellers = sp.GetRequiredService<Api.ResellerService>();
+        var granted = await resellers.GrantTokensForOrderAsync(resellerId, qty, order.Id, order.OrderNumber, ct);
+        logger.LogInformation(
+            "Credit-pack order {OrderNumber} paid via intent {IntentId}; {Qty} tokens {Result} (tx {TxId})",
+            order.OrderNumber, intent.Id, qty, granted ? "granted" : "already granted", txId);
     }
 }

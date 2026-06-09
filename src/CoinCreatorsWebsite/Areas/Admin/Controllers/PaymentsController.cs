@@ -29,7 +29,7 @@ public class PaymentsController(
         var rows = await query
             .OrderByDescending(i => i.CreatedUtc)
             .Select(i => new PaymentRow(
-                i.Id, i.CoinRequestId,
+                i.Id, i.CoinRequestId ?? 0,
                 i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
                 i.Coin,
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status,

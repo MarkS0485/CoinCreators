@@ -1,0 +1,31 @@
+@model Reseller
+@{
+    ViewData["Title"] = "API key";
+}
+<section class="px-4 pt-32 pb-20">
+    <div class="container mx-auto max-w-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+            <h1 class="text-heading-3 font-semibold text-secondary dark:text-accent">API key</h1>
+            <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; Dashboard</span></a>
+        </div>
+
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Your public key id (sent as <code>X-CC-Key</code>)</p>
+            <p class="text-tagline-1 font-medium text-secondary dark:text-accent break-all mb-4 select-all"><code>@Model.ApiKeyId</code></p>
+            <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">
+                Your secret is only ever shown once, when it is issued or rotated (by you here, or by an
+                admin). It is stored encrypted and used to sign your API requests. If you've lost it,
+                rotate to get a new one — the old secret stops working immediately.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 mb-8">
+            <a asp-action="SigningGuide" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>HMAC signing guide</span></a>
+        </div>
+
+        <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">
+            To rotate your secret programmatically call <code>POST /api/v1/account/rotate-key</code>
+            (signed). The new secret is returned once in that response. An admin can also rotate it for you.
+        </p>
+    </div>
+</section>

@@ -1,0 +1,95 @@
+@model ResellerDetailViewModel
+@{
+    ViewData["Title"] = "Reseller — " + Model.Reseller.BusinessName;
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">@Model.Reseller.BusinessName</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All resellers</span></a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.NewSecret))
+{
+    <div class="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-4 text-secondary dark:text-accent">
+        <p class="font-semibold mb-2">New API credentials — copy the secret now, it will not be shown again.</p>
+        <p class="text-tagline-2">Key id: <code class="select-all">@Model.NewKeyId</code></p>
+        <p class="text-tagline-2">Secret: <code class="select-all break-all">@Model.NewSecret</code></p>
+    </div>
+}
+
+<div class="grid gap-6 lg:grid-cols-2 mb-8">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5">
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Account</h2>
+        <dl class="text-tagline-2 text-secondary dark:text-accent space-y-1">
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Email</dt><dd>@Model.Email</dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd>@(Model.Reseller.Active ? "Active" : "Disabled")</dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">API key id</dt><dd><code>@Model.Reseller.ApiKeyId</code></dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Token balance</dt><dd class="font-semibold">@Model.Reseller.TokenBalance</dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Discount</dt><dd>@Model.Reseller.DiscountPercent%</dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Builds</dt><dd>@Model.BuildCount</dd></div>
+            <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Last seen</dt><dd>@(Model.Reseller.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</dd></div>
+        </dl>
+        <form asp-action="RotateKey" asp-route-id="@Model.Reseller.Id" method="post" class="mt-4" onsubmit="return confirm('Rotate the API key? The current secret stops working immediately.');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-white dark:btn-accent"><span>Rotate API key</span></button>
+        </form>
+    </div>
+
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 space-y-5">
+        <div>
+            <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Discount</h2>
+            <form asp-action="SetDiscount" asp-route-id="@Model.Reseller.Id" method="post" class="flex items-end gap-3">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Percent</label>
+                    <input name="discountPercent" type="number" min="0" max="100" value="@Model.Reseller.DiscountPercent" class="w-28 bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Save</span></button>
+            </form>
+        </div>
+        <div>
+            <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Adjust tokens</h2>
+            <form asp-action="AdjustTokens" asp-route-id="@Model.Reseller.Id" method="post" class="flex flex-wrap items-end gap-3">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Delta (+/-)</label>
+                    <input name="delta" type="number" value="0" class="w-28 bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                </div>
+                <div class="flex-1 min-w-[160px]">
+                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Note (optional)</label>
+                    <input name="notes" class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" placeholder="Goodwill credit" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Apply</span></button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Credit ledger</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">When</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Delta</th><th class="px-3 py-2 font-medium">Balance</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Build</th><th class="px-3 py-2 font-medium">Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var l in Model.Ledger)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2 text-tagline-3">@l.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@l.Kind</span></td>
+                <td class="px-3 py-2 @(l.Delta < 0 ? "text-red-500" : "text-green-500")">@l.Delta.ToString("+#;-#;0")</td>
+                <td class="px-3 py-2">@l.BalanceAfter</td>
+                <td class="px-3 py-2 text-tagline-3">@(l.RelatedOrderId?.ToString() ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(l.RelatedCoinRequestId?.ToString() ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@l.Notes</td>
+            </tr>
+        }
+        @if (!Model.Ledger.Any())
+        {
+            <tr><td colspan="7" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No ledger entries yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

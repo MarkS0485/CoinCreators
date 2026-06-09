@@ -319,12 +319,18 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<string>("ReceiptNumber")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ResellerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("SubtotalGbp")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("TokenQuantity")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("TotalGbp")
                         .HasColumnType("TEXT");
@@ -360,7 +366,7 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CoinRequestId")
+                    b.Property<int?>("CoinRequestId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ConfirmedTxId")
@@ -433,6 +439,123 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.HasIndex("CoinRequestId");
 
                     b.ToTable("PaymentRecords");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.ApiIdempotencyRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResellerId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResellerId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.ToTable("ApiIdempotencyRecords");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.CreditLedgerEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Delta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("RelatedCoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RelatedOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ResellerId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("ResellerId");
+
+                    b.ToTable("CreditLedgerEntries");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.Reseller", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApiKeyId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApiSecretProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastSeenUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TokenBalance")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApiKeyId")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerUserId")
+                        .IsUnique();
+
+                    b.ToTable("Resellers");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -657,8 +780,7 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.HasOne("CoinCreatorsWebsite.Models.CoinRequest", "CoinRequest")
                         .WithMany()
                         .HasForeignKey("CoinRequestId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("CoinCreatorsWebsite.Models.Order", "Order")
                         .WithMany()
@@ -679,6 +801,17 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("CoinRequest");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.CreditLedgerEntry", b =>
+                {
+                    b.HasOne("CoinCreatorsWebsite.Models.WhiteLabel.Reseller", "Reseller")
+                        .WithMany("Ledger")
+                        .HasForeignKey("ResellerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reseller");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -737,6 +870,11 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Navigation("Artifacts");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("CoinCreatorsWebsite.Models.WhiteLabel.Reseller", b =>
+                {
+                    b.Navigation("Ledger");
                 });
 #pragma warning restore 612, 618
         }

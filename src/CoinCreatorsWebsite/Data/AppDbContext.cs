@@ -1,5 +1,6 @@
 using CoinCreatorsWebsite.Models;
 using CoinCreatorsWebsite.Models.Catalog;
+using CoinCreatorsWebsite.Models.WhiteLabel;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +20,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<CoinVariant> CoinVariants => Set<CoinVariant>();
+    public DbSet<Reseller> Resellers => Set<Reseller>();
+    public DbSet<CreditLedgerEntry> CreditLedgerEntries => Set<CreditLedgerEntry>();
+    public DbSet<ApiIdempotencyRecord> ApiIdempotencyRecords => Set<ApiIdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -93,6 +97,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             e.Property(v => v.Family).HasConversion<string>();
             e.HasIndex(v => v.VariantNo).IsUnique();
+        });
+
+        builder.Entity<Reseller>(e =>
+        {
+            e.HasIndex(r => r.ApiKeyId).IsUnique();
+            e.HasIndex(r => r.OwnerUserId).IsUnique();
+            e.HasMany(r => r.Ledger)
+                .WithOne(l => l.Reseller!)
+                .HasForeignKey(l => l.ResellerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CreditLedgerEntry>(e =>
+        {
+            e.Property(l => l.Kind).HasConversion<string>();
+            e.HasIndex(l => l.ResellerId);
+            e.HasIndex(l => l.CreatedUtc);
+        });
+
+        builder.Entity<ApiIdempotencyRecord>(e =>
+        {
+            e.HasIndex(r => new { r.ResellerId, r.IdempotencyKey }).IsUnique();
         });
     }
 }

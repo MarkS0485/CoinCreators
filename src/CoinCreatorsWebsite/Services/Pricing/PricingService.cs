@@ -50,9 +50,11 @@ public sealed class PricingService
 
     /// <summary>
     /// Builds the itemised lines + totals for an order. The core line is always present (even at
-    /// £0 for a demo); a maintenance line is added only when it carries a charge.
+    /// £0 for a demo); a maintenance line is added only when it carries a charge. When
+    /// <paramref name="discountPercent"/> &gt; 0 (a white-label account) a negative discount line is
+    /// appended so the total reflects the discount at checkout for EVERY order they place.
     /// </summary>
-    public Quote BuildQuote(ProductCode product, int modificationCount, MaintenancePlan plan)
+    public Quote BuildQuote(ProductCode product, int modificationCount, MaintenancePlan plan, int discountPercent = 0)
     {
         var lines = new List<OrderLine>();
 
@@ -85,8 +87,55 @@ public sealed class PricingService
         }
 
         var subtotal = lines.Sum(l => l.LineGbp);
-        // No discounts/tax modelled yet; total == subtotal. Kept distinct for future use.
-        var total = subtotal;
+        var total = ApplyDiscount(lines, subtotal, discountPercent);
         return new Quote(lines, subtotal, total);
+    }
+
+    /// <summary>
+    /// Builds the itemised lines + totals for a white-label CREDIT-PACK order: a single line for
+    /// <paramref name="tokenQuantity"/> build tokens priced at the tier's unit price, with the same
+    /// optional reseller discount applied as any other order ("25% off ALL orders").
+    /// </summary>
+    public Quote BuildTokenQuote(int tokenQuantity, decimal unitPriceGbp, int discountPercent = 0)
+    {
+        var qty = Math.Max(1, tokenQuantity);
+        var lineTotal = decimal.Round(unitPriceGbp * qty, 2, MidpointRounding.AwayFromZero);
+        var lines = new List<OrderLine>
+        {
+            new()
+            {
+                Description = $"Build-token pack — {qty} build token{(qty == 1 ? "" : "s")} (1 token = 1 build)",
+                UnitGbp = unitPriceGbp,
+                Qty = qty,
+                LineGbp = lineTotal,
+            },
+        };
+
+        var subtotal = lines.Sum(l => l.LineGbp);
+        var total = ApplyDiscount(lines, subtotal, discountPercent);
+        return new Quote(lines, subtotal, total);
+    }
+
+    /// <summary>
+    /// Appends a negative "Whitelabel discount" line for a positive <paramref name="discountPercent"/>
+    /// and returns the discounted total. With no discount, returns the subtotal unchanged.
+    /// </summary>
+    private static decimal ApplyDiscount(List<OrderLine> lines, decimal subtotal, int discountPercent)
+    {
+        if (discountPercent <= 0 || subtotal <= 0m)
+        {
+            return subtotal;
+        }
+
+        var pct = Math.Min(100, discountPercent);
+        var discount = decimal.Round(subtotal * pct / 100m, 2, MidpointRounding.AwayFromZero);
+        lines.Add(new OrderLine
+        {
+            Description = $"Whitelabel discount ({pct}% off)",
+            UnitGbp = -discount,
+            Qty = 1,
+            LineGbp = -discount,
+        });
+        return subtotal - discount;
     }
 }

@@ -33,6 +33,16 @@ public class Order
     /// <summary>Number of modifications when <see cref="ProductCode"/> is <see cref="ProductCode.Custom"/>.</summary>
     public int ModificationCount { get; set; }
 
+    /// <summary>
+    /// Number of build tokens purchased when <see cref="ProductCode"/> is
+    /// <see cref="ProductCode.CreditPack"/> (a white-label credit-pack order). Null for coin orders.
+    /// On payment the <see cref="Services.Payments.PaymentMonitor"/> grants this many tokens.
+    /// </summary>
+    public int? TokenQuantity { get; set; }
+
+    /// <summary>The reseller this order belongs to, when it is a Whitelabel order (for token grants/discount audit).</summary>
+    public int? ResellerId { get; set; }
+
     public MaintenancePlan MaintenancePlan { get; set; } = MaintenancePlan.None;
 
     /// <summary>
@@ -128,6 +138,10 @@ public class Order
         Add("order", OrderNumber);
         Add("product", ProductCode.ToString().ToLowerInvariant());
         Add("mods", ModificationCount.ToString(CultureInfo.InvariantCulture));
+        if (TokenQuantity is { } tq)
+        {
+            Add("tokens", tq.ToString(CultureInfo.InvariantCulture));
+        }
         Add("maintenance", MaintenancePlan.ToString().ToLowerInvariant());
         Add("currency", Currency.ToLowerInvariant());
         Add("subtotal_gbp", SubtotalGbp.ToString("0.00", CultureInfo.InvariantCulture));

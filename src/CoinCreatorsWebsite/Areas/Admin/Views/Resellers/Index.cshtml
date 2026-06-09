@@ -1,0 +1,88 @@
+@model ResellersIndexViewModel
+@{
+    ViewData["Title"] = "Resellers";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">White-label resellers</h1>
+
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-4">
+    Mark an existing account as Whitelabel to issue an API key (secret shown once), apply the
+    whitelabel discount, and enable the reseller API + portal. Onboarding is admin-only.
+</p>
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto mb-8">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Business</th><th class="px-3 py-2 font-medium">Email</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Key id</th><th class="px-3 py-2 font-medium">Discount</th><th class="px-3 py-2 font-medium">Tokens</th><th class="px-3 py-2 font-medium">Last seen</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Resellers)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">@r.BusinessName</td>
+                <td class="px-3 py-2">@r.Email</td>
+                <td class="px-3 py-2">
+                    @if (r.IsWhitelabel)
+                    {
+                        <span class="badge badge-green">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-gray">Disabled</span>
+                    }
+                </td>
+                <td class="px-3 py-2 text-tagline-3"><code>@r.ApiKeyId</code></td>
+                <td class="px-3 py-2">@r.DiscountPercent%</td>
+                <td class="px-3 py-2">@r.TokenBalance</td>
+                <td class="px-3 py-2 text-tagline-3">@(r.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td class="px-3 py-2">
+                    <div class="flex items-center gap-2">
+                        <a asp-action="Detail" asp-route-id="@r.ResellerId" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Manage</span></a>
+                        @if (r.IsWhitelabel)
+                        {
+                            <form asp-action="Unmark" asp-route-id="@r.ResellerId" method="post" onsubmit="return confirm('Disable Whitelabel for @r.Email? Their API key will stop working.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-white dark:btn-accent"><span class="text-red-500">Unmark</span></button>
+                            </form>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (!Model.Resellers.Any())
+        {
+            <tr><td colspan="8" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No reseller accounts yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Mark a user as Whitelabel</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 max-w-2xl">
+    @if (!Model.Candidates.Any())
+    {
+        <p class="text-secondary/60 dark:text-accent/60">All registered users are already flagged.</p>
+    }
+    else
+    {
+        <form asp-action="Mark" method="post" class="flex flex-wrap items-end gap-3">
+            @Html.AntiForgeryToken()
+            <div class="flex-1 min-w-[220px]">
+                <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">User</label>
+                <select name="userId" required class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+                    @foreach (var c in Model.Candidates)
+                    {
+                        <option value="@c.UserId">@c.Email</option>
+                    }
+                </select>
+            </div>
+            <div class="flex-1 min-w-[220px]">
+                <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Business name (optional)</label>
+                <input name="businessName" class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" placeholder="Acme Coins Ltd" />
+            </div>
+            <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Mark Whitelabel</span></button>
+        </form>
+    }
+</div>

@@ -72,6 +72,13 @@
                     <a asp-controller="Coins" asp-action="Index"
                        class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">My Coins</a>
                 </li>
+                @if (User.IsInRole("Whitelabel"))
+                {
+                    <li class="nav-item">
+                        <a asp-controller="Reseller" asp-action="Index"
+                           class="text-tagline-1 font-medium text-secondary hover:text-primary-500 dark:text-accent rounded-full px-4 py-2 transition-all duration-200">Reseller</a>
+                    </li>
+                }
                 @if (User.IsInRole("Admin"))
                 {
                     <li class="nav-item">
@@ -133,6 +140,10 @@
                 <li><a asp-controller="Home" asp-action="Pricing" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Pricing</a></li>
                 <li><a asp-controller="Coins" asp-action="Submit" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Build a Coin</a></li>
                 <li><a asp-controller="Coins" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">My Coins</a></li>
+                @if (User.IsInRole("Whitelabel"))
+                {
+                    <li><a asp-controller="Reseller" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-medium">Reseller</a></li>
+                }
                 @if (User.IsInRole("Admin"))
                 {
                     <li><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-medium">Admin</a></li>

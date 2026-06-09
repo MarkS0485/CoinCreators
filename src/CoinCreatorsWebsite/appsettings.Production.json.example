@@ -50,6 +50,18 @@
     }
   },
 
+  "_WhiteLabelNote": "White-label reseller programme. Override the token price tiers / default discount / HMAC window here if they differ from appsettings.json. Reseller API SECRETS are NOT config — they are issued once in the admin UI and stored DataProtection-encrypted in the DB. IMPORTANT: for those encrypted secrets (and auth cookies) to survive restarts/scale-out, the ASP.NET DataProtection key ring must be PERSISTED (e.g. PersistKeysToFileSystem on a backed-up, restricted directory, or a shared key store). With the default ephemeral key ring, issued reseller secrets become unverifiable after a key-ring reset and must be rotated.",
+  "WhiteLabel": {
+    "DefaultDiscountPercent": 25,
+    "TokenTiers": [
+      { "MinQty": 1, "UnitPriceGbp": 15 },
+      { "MinQty": 10, "UnitPriceGbp": 13 },
+      { "MinQty": 50, "UnitPriceGbp": 11 },
+      { "MinQty": 100, "UnitPriceGbp": 9 }
+    ],
+    "Hmac": { "SkewSeconds": 90, "NonceTtlSeconds": 180 }
+  },
+
   "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
   "Serilog": {
     "LogDir": "/var/log/coincreators"

@@ -25,7 +25,11 @@ public class PaymentIntent
 {
     public int Id { get; set; }
 
-    public int CoinRequestId { get; set; }
+    /// <summary>
+    /// The coin spec this intent settles. NULL for a white-label CREDIT-PACK order (a token
+    /// purchase has no coin request). For coin orders this is the owning <see cref="CoinRequest"/>.
+    /// </summary>
+    public int? CoinRequestId { get; set; }
     public CoinRequest? CoinRequest { get; set; }
 
     /// <summary>The order this intent settles (nullable for legacy intents created before orders).</summary>

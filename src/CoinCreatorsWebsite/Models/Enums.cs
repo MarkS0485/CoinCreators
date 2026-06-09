@@ -70,6 +70,12 @@ public enum ProductCode
 
     /// <summary>Custom build priced by the number of modifications (see <see cref="Pricing.ModificationTiers"/>).</summary>
     Custom,
+
+    /// <summary>
+    /// A prepaid build-token pack bought by a white-label reseller (priced from
+    /// <c>WhiteLabel:TokenTiers</c>, quantity in <see cref="Order.TokenQuantity"/>). Not a coin build.
+    /// </summary>
+    CreditPack,
 }
 
 /// <summary>The after-sales maintenance plan attached to an <see cref="Order"/>.</summary>

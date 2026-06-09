@@ -69,7 +69,7 @@ public class DashboardController(
             .OrderByDescending(i => i.CreatedUtc)
             .Take(10)
             .Select(i => new RecentPaymentRow(
-                i.Id, i.CoinRequestId,
+                i.Id, i.CoinRequestId ?? 0,
                 i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status, i.CreatedUtc))
             .ToListAsync();

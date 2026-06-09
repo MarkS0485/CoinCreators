@@ -102,10 +102,31 @@ shape. Internally the keys map to each base's canonical network names (Bitcoin:
 | `secretKeyPrefix` | integer | yes | `0..255` | Base58 WIF private-key version byte (`base58Prefixes[SECRET_KEY]`). |
 | `pubkeyLeadingChar` | string (1 char) | no | single stable base58 character | Ergonomic shorthand: resolved to `pubkeyAddressPrefix` by `AddressPrefixSolver`. See [Address leading characters](#address-leading-characters). |
 | `scriptLeadingChar` | string (1 char) | no | single stable base58 character | Same, for `scriptAddressPrefix`. |
+| `seedNodes` | array of strings | no | each is `host` or `host:port`; host is IPv4/DNS chars only | Seed nodes for this network. See [Seed nodes](#seed-nodes). |
 
 `pubkeyLeadingChar` and `pubkeyAddressPrefix` are mutually exclusive for the same field: supply
 one or the other. `pubkeyLeadingChar` takes precedence when present; if the character is not
 chain-achievable, loading fails loudly.
+
+### Seed nodes
+
+`networks.<net>.seedNodes` is an optional array of seed hosts (each an IPv4 address or DNS name,
+optionally with `:port`). It lets a freshly-forked chain bootstrap from known peers — for example
+a build/test box that runs wallets.
+
+- **When set** (on `main` and/or `testnet`), the generator drops the base chain's compiled-in
+  *fixed* seeds **and** its *DNS* seeds, then emits `vSeeds.emplace_back("<host>")` for each
+  configured seed (Bitcoin/Dash use the single-argument form; PIVX/Ravencoin the two-argument
+  `("host", false)` form). Bitcoin-family daemons resolve each `vSeeds` entry through the system
+  resolver, so a literal IP resolves to itself and works as a seed.
+- **When omitted**, the base chain's seeds are left as the generator already handled them
+  (Bitcoin clears the fixed seeds; the others leave the base seeds in place).
+- **Scope:** seeds apply to `main` and `testnet` only. `regtest` (and Dash's `devnet`) are
+  isolated networks that already clear their seeds, so any `seedNodes` set there are ignored.
+- Each host is restricted to letters, digits, dots and hyphens (so the value is safe to emit into
+  the generated C++); a `:port` must be in `1..65535`.
+
+See `samples/seeded-moon.json` for a worked example using `149.36.0.45`.
 
 ### Address leading characters
 

@@ -28,6 +28,7 @@ builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
 // ---- Service seams (default implementations; swap via DI when real providers land) ----
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();
+builder.Services.AddSingleton<IRecipeValidationService, RecipeValidationService>();
 builder.Services.AddSingleton<IBuildHandoff, FolderBuildHandoff>();
 builder.Services.AddHostedService<BuildStatusPoller>();
 

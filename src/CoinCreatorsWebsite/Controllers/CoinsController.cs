@@ -5,6 +5,7 @@ using CoinCreatorsWebsite.Models;
 using CoinCreatorsWebsite.Models.Recipe;
 using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Payments;
+using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ public class CoinsController(
     IPaymentProvider payments,
     PaymentService paymentService,
     IBuildHandoff handoff,
+    RecipeAssembler recipeAssembler,
+    IRecipeValidationService recipeValidation,
     ILogger<CoinsController> logger) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
@@ -48,6 +51,14 @@ public class CoinsController(
     public async Task<IActionResult> Submit(CoinRecipeForm form)
     {
         if (!ModelState.IsValid)
+        {
+            return View(form);
+        }
+
+        // Run the real build engine's recipe validator over the assembled recipe so we never
+        // save/queue a spec the foundry would reject. (No-op when the engine library is absent.)
+        var recipeJson = recipeAssembler.BuildJson(form);
+        if (!ApplyEngineValidation(recipeJson))
         {
             return View(form);
         }
@@ -116,6 +127,23 @@ public class CoinsController(
                 return RedirectToAction(nameof(Pay), new { id });
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        // Re-validate against the real engine before any build handoff: re-assemble the recipe
+        // from the stored form and run the foundry validator. If it no longer passes (e.g. engine
+        // rules tightened since submission), block the build and send the user back to fix it.
+        if (TryAssembleRecipe(request, out var confirmRecipeJson))
+        {
+            var confirmResult = recipeValidation.Validate(confirmRecipeJson);
+            if (!confirmResult.IsValid)
+            {
+                logger.LogWarning("Request {RequestId} failed engine validation at confirm; {ErrorCount} error(s)",
+                    request.Id, confirmResult.Errors.Count());
+                TempData["Error"] = "This coin spec is no longer valid for the build engine: "
+                    + string.Join("; ", confirmResult.Errors.Select(e => $"{e.Code}: {e.Message}"))
+                    + ". Please submit a corrected spec.";
+                return RedirectToAction(nameof(Confirm), new { id });
+            }
         }
 
         // Paid coins go through the Bitcoin flow; demo coins stay free and instant.
@@ -298,4 +326,109 @@ public class CoinsController(
 
     private Task<CoinRequest?> GetOwnedRequest(int id)
         => db.CoinRequests.FirstOrDefaultAsync(r => r.Id == id && r.OwnerUserId == UserId);
+
+    /// <summary>
+    /// Runs the real engine validator over an assembled recipe and projects any Error-severity
+    /// diagnostics onto <see cref="Controller.ModelState"/>. Each engine <c>Code</c> (a field path
+    /// like <c>identity.name</c>) is mapped to the matching form property path so the error lands on
+    /// the right input; unmappable codes become a model-level (summary) error.
+    /// </summary>
+    /// <returns><c>true</c> if the recipe is valid (no errors); <c>false</c> if it was rejected.</returns>
+    private bool ApplyEngineValidation(string recipeJson)
+    {
+        var result = recipeValidation.Validate(recipeJson);
+        if (result.IsValid)
+        {
+            return true;
+        }
+
+        foreach (var issue in result.Errors)
+        {
+            ModelState.AddModelError(MapCodeToFormField(issue.Code), issue.Message);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Maps an engine diagnostic <c>Code</c> (dotted recipe field path) to a <see cref="CoinRecipeForm"/>
+    /// model-binding key so the message attaches to the right input. Recognised top-level recipe
+    /// fields are remapped to their form section; everything else becomes a summary (model-level)
+    /// error via <see cref="string.Empty"/>.
+    /// </summary>
+    private static string MapCodeToFormField(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return string.Empty;
+        }
+
+        // Recipe root fields that live directly on the form root.
+        if (code.Equals("genesisRewardSatoshis", StringComparison.OrdinalIgnoreCase))
+        {
+            return nameof(CoinRecipeForm.GenesisRewardSatoshis);
+        }
+
+        // Dotted paths: <section>.<field...>. The section name matches the form property (PascalCase).
+        var segments = code.Split('.');
+        var section = segments[0] switch
+        {
+            "identity" => nameof(CoinRecipeForm.Identity),
+            "branding" => nameof(CoinRecipeForm.Branding),
+            "economics" => nameof(CoinRecipeForm.Economics),
+            "difficulty" => nameof(CoinRecipeForm.Difficulty),
+            "checkpointing" => nameof(CoinRecipeForm.Checkpointing),
+            "rewards" => nameof(CoinRecipeForm.Rewards),
+            "networks" => nameof(CoinRecipeForm.Networks),
+            // base/baseVersion/algorithm all live under the CoinType form section.
+            "base" or "baseVersion" or "algorithm" => nameof(CoinRecipeForm.CoinType),
+            _ => null,
+        };
+
+        if (section is null)
+        {
+            // Unknown / engine-only field path: surface as a summary error.
+            return string.Empty;
+        }
+
+        // Re-point a known field onto its form property where the names line up, e.g.
+        // identity.name -> Identity.Name. Otherwise attach to the section itself.
+        if (segments.Length > 1)
+        {
+            var field = char.ToUpperInvariant(segments[1][0]) + segments[1][1..];
+            return $"{section}.{field}";
+        }
+
+        return section;
+    }
+
+    /// <summary>
+    /// Re-builds the canonical recipe JSON from a stored request's form payload so it can be
+    /// re-validated at confirm time. Returns <c>false</c> if the stored form cannot be read.
+    /// </summary>
+    private bool TryAssembleRecipe(CoinRequest request, out string recipeJson)
+    {
+        recipeJson = string.Empty;
+        if (string.IsNullOrWhiteSpace(request.RecipeJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            var form = JsonSerializer.Deserialize<CoinRecipeForm>(request.RecipeJson, RecipeFormJson);
+            if (form is null)
+            {
+                return false;
+            }
+
+            recipeJson = recipeAssembler.BuildJson(form);
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Could not re-assemble recipe for request {RequestId}", request.Id);
+            return false;
+        }
+    }
 }

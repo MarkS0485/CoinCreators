@@ -11,6 +11,45 @@
     <None Update="app.db" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
+  <!-- ===================================================================== -->
+  <!-- CoinCreators.Core dev-switch (NuGet-eventually pattern)                -->
+  <!--                                                                       -->
+  <!-- The real foundry library is referenced FROM DISK while it is not yet  -->
+  <!-- published. The reference is OPT-IN: it engages only when the sibling   -->
+  <!-- repo is present on this machine, so the site still compiles when the  -->
+  <!-- library is absent (the COINCREATORS_LIB constant is simply undefined  -->
+  <!-- and all direct library calls are #if-compiled out).                   -->
+  <!-- ===================================================================== -->
+  <PropertyGroup>
+    <CoinCreatorsCorePath>$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\CoinCreators.Core\CoinCreators.Core.csproj</CoinCreatorsCorePath>
+    <CoinCreatorsCoreOnDisk Condition="Exists('$(CoinCreatorsCorePath)')">true</CoinCreatorsCoreOnDisk>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(CoinCreatorsCoreOnDisk)' == 'true'">
+    <ProjectReference Include="$(CoinCreatorsCorePath)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(CoinCreatorsCoreOnDisk)' == 'true'">
+    <DefineConstants>$(DefineConstants);COINCREATORS_LIB</DefineConstants>
+  </PropertyGroup>
+
+  <!--
+    TO FLIP TO NUGET LATER (one line): once CoinCreators.Core is published to
+    nuget.org, delete the on-disk <ProjectReference>/<PropertyGroup> blocks above
+    and enable the package reference below (keeps COINCREATORS_LIB defined via the
+    package's presence — set <DefineConstants> in that ItemGroup's PropertyGroup
+    or keep the constant unconditional). Replace the Version with the published one.
+  -->
+  <!--
+  <ItemGroup>
+    <PackageReference Include="CoinCreators.Core" Version="0.1.0" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);COINCREATORS_LIB</DefineConstants>
+  </PropertyGroup>
+  -->
+
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.7" />

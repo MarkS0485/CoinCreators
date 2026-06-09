@@ -84,7 +84,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [ ] **bitcoingold** — `equihash` (144,5); container build likely.
 - [x] **feathercoin** — `neoscrypt` + ACP. DONE: `FeathercoinPowGenerator` (compile-and-mine; grinds the **NeoScrypt** `GetPoWHash(profile)` — Feathercoin DOES PoW-check its genesis — calling it directly with the profile inline to avoid the `libbitcoin_server` link dep). Compiles native (moonfeatherd) + regtest genesis accepted (height=0) on box 2026-06-09.
 - [ ] **verge** — multi-algo + Tor/I2P/Wraith. Resolve tag on box.
-- [ ] **pepecoin** — `scrypt` + AuxPoW; reuse dogecoin generator.
+- [x] **pepecoin** — `scrypt` + AuxPoW. DONE: `PepecoinPowGenerator` (Dogecoin/Luckycoin-derived; scrypt `GetPoWHash` grind, multi-era consensus, removes the height-0 checkpoint). Builds in **ubuntu:20.04 container** + regtest genesis accepted in-container (height=0) on box 2026-06-09. AuxPoW (ChainID 63) inherited.
 - [ ] **peercoin** — `sha256d` first-PoS hybrid; model on PIVX. Resolve tag on box.
 - [x] **florincoin** — `scrypt` + floData. DONE: `FlorincoinPowGenerator` (Litecoin-derived; scrypt `GetPoWHash` grind; `flod` binaries; 100·COIN reward; quoted includes; no bech32). Builds in **ubuntu:20.04 container** (2018-era code won't build on gcc-13) + regtest genesis accepted (height=0) on box 2026-06-09. floData inherited.
 - [ ] **komodo** — `equihash` + dPoW + assetchains; **Zcash-derived**, GPL, container. Highest-effort exotic. Resolve tag on box.

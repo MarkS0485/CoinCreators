@@ -155,6 +155,30 @@ builder.Services.AddSingleton<BaseTreeProvider>();
 builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
 builder.Services.AddHostedService<BuildWorker>();
 
+// Post-build support services (WS6): GitHub repo automation + wallet compilation. CLI-tool based
+// (gh/git/ssh/scp/cmake via ProcessRunner) — no NuGet client libs. Both features are DISABLED by
+// default and degrade gracefully (clear-logged no-op) until an operator configures them:
+//   GitHub  → set GitHub:Enabled + GitHub:Org + the GH_TOKEN env var.
+//   Compile → set Compile:Enabled + Compile:Mode and (for ssh) Compile:Ssh:{Host,User,KeyPath}.
+// The IPostBuildStep implementations (GitHubProvisionStep / CompileStep) auto-register via the scan
+// below; these are the services they consume.
+builder.Services.Configure<CoinCreatorsWebsite.Services.Github.GitHubOptions>(
+    builder.Configuration.GetSection(CoinCreatorsWebsite.Services.Github.GitHubOptions.SectionName));
+builder.Services.Configure<CoinCreatorsWebsite.Services.Build.Compile.CompileOptions>(
+    builder.Configuration.GetSection(CoinCreatorsWebsite.Services.Build.Compile.CompileOptions.SectionName));
+builder.Services.AddSingleton<CoinCreatorsWebsite.Services.Build.Compile.ProcessRunner>();
+builder.Services.AddSingleton<CoinCreatorsWebsite.Services.Github.GitHubProvisioner>();
+builder.Services.AddSingleton<CoinCreatorsWebsite.Services.Build.Compile.WalletCompiler>();
+
+// Post-build steps (GitHub repo provisioning, wallet compilation, …) — auto-discovered so new
+// steps register by simply implementing IPostBuildStep. Scoped (run inside the build's job scope).
+foreach (var stepType in typeof(Program).Assembly.GetTypes()
+    .Where(t => typeof(CoinCreatorsWebsite.Services.Build.IPostBuildStep).IsAssignableFrom(t)
+        && t is { IsAbstract: false, IsInterface: false }))
+{
+    builder.Services.AddScoped(typeof(CoinCreatorsWebsite.Services.Build.IPostBuildStep), stepType);
+}
+
 // ---- Live GBP/crypto rates (BTC + LTC) + dynamic per-product pricing ----
 builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection(PricingOptions.SectionName));
 builder.Services.AddHttpClient(CryptoRateRefresher.HttpClientName, http =>

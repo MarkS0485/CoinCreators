@@ -337,6 +337,33 @@ public sealed class BuildWorker(
             request.BuildLog = Truncate(log.ToString());
             await db.SaveChangesAsync(ct);
 
+            // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
+            //     generated source tree is still on disk. Each is resilient and idempotent; a step
+            //     failure must not undo the Ready status. Resolved from this job's scope.
+            var postSteps = scope.ServiceProvider.GetServices<IPostBuildStep>().ToList();
+            if (postSteps.Count > 0)
+            {
+                var ctx = new PostBuildContext(request, form, outcome.OutputDirectory, outputRoot, artifactDir, binaryName, log);
+                foreach (var step in postSteps)
+                {
+                    try
+                    {
+                        await step.RunAsync(ctx, ct);
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Post-build step {Step} threw for request {RequestId}", step.GetType().Name, request.Id);
+                        log.AppendLine($"POST-BUILD STEP {step.GetType().Name} failed: {ex.Message}");
+                    }
+                }
+                request.BuildLog = Truncate(log.ToString());
+                await db.SaveChangesAsync(ct);
+            }
+
             // 7) Delete the unzipped work tree (keep only the zip) to save disk.
             TryDelete(workTree);
 

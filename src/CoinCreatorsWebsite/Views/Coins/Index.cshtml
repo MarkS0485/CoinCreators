@@ -15,6 +15,19 @@
         CoinRequestStatus.AwaitingPayment => "badge-yellow",
         _ => "badge-gray",
     };
+
+    // The source zip is named "<binary>-src.zip"; compiled wallets are "<binary>-<platform>-x64.<ext>".
+    static bool IsSourceZip(string fileName) => fileName.EndsWith("-src.zip", StringComparison.OrdinalIgnoreCase);
+
+    // Friendly label for a compiled wallet artifact, derived from its platform tag.
+    static string WalletLabel(string fileName)
+    {
+        var f = fileName.ToLowerInvariant();
+        if (f.Contains("-windows-")) return "Windows wallet";
+        if (f.Contains("-macos-")) return "macOS wallet";
+        if (f.Contains("-linux-")) return "Linux wallet";
+        return fileName;
+    }
 }
 
 <section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
@@ -68,21 +81,67 @@
                                 {
                                     <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="Pay" asp-route-id="@r.Id"><span>Pay with Bitcoin</span></a>
                                 }
-                                else if (r.Status == CoinRequestStatus.Ready && r.Artifacts.Any())
+                                else if (r.Status == CoinRequestStatus.Ready && (r.Artifacts.Any() || !string.IsNullOrEmpty(r.RepoUrl)))
                                 {
-                                    <div class="flex flex-wrap gap-2">
-                                    @foreach (var a in r.Artifacts)
-                                    {
-                                        var expired = a.ExpiresUtc is { } e && e < DateTime.UtcNow;
-                                        if (expired)
+                                    var live = r.Artifacts.Where(a => !(a.ExpiresUtc is { } e && e < DateTime.UtcNow)).ToList();
+                                    var anyExpired = r.Artifacts.Any(a => a.ExpiresUtc is { } e && e < DateTime.UtcNow);
+                                    var sourceArtifacts = live.Where(a => IsSourceZip(a.FileName)).ToList();
+                                    var walletArtifacts = live.Where(a => !IsSourceZip(a.FileName))
+                                        .OrderBy(a => a.FileName, StringComparer.OrdinalIgnoreCase).ToList();
+
+                                    <div class="flex flex-col gap-3">
+                                        @* Compiled per-platform wallet downloads (recorded by the post-build compile step). *@
+                                        @if (walletArtifacts.Any())
                                         {
-                                            <span class="text-secondary/50 dark:text-accent/50 text-tagline-2">Expired</span>
+                                            <div>
+                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Wallets</div>
+                                                <div class="flex flex-wrap gap-2">
+                                                @foreach (var a in walletArtifacts)
+                                                {
+                                                    <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"
+                                                       asp-action="Download" asp-route-id="@a.Id"><span>@WalletLabel(a.FileName)</span></a>
+                                                }
+                                                </div>
+                                            </div>
                                         }
-                                        else
+
+                                        @* Source zip (always delivered). *@
+                                        @if (sourceArtifacts.Any())
                                         {
-                                            <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="Download" asp-route-id="@a.Id"><span>@a.FileName</span></a>
+                                            <div>
+                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Source</div>
+                                                <div class="flex flex-wrap gap-2">
+                                                @foreach (var a in sourceArtifacts)
+                                                {
+                                                    <a class="btn btn-secondary dark:btn-accent btn-sm"
+                                                       asp-action="Download" asp-route-id="@a.Id"><span>@a.FileName</span></a>
+                                                }
+                                                </div>
+                                            </div>
                                         }
-                                    }
+
+                                        @if (anyExpired && !live.Any())
+                                        {
+                                            <span class="text-secondary/50 dark:text-accent/50 text-tagline-2">Downloads expired (90-day demo window)</span>
+                                        }
+
+                                        @* GitHub private-repo access (recorded by the post-build provisioning step). *@
+                                        @if (!string.IsNullOrEmpty(r.RepoUrl))
+                                        {
+                                            <div class="border-t border-stroke-1 dark:border-stroke-8 pt-2">
+                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Private GitHub repo</div>
+                                                <a class="footer-link-v2 font-medium text-secondary dark:text-accent break-all"
+                                                   href="@r.RepoUrl" target="_blank" rel="noopener noreferrer">@r.RepoUrl</a>
+                                                @if (r.RepoAccessGranted)
+                                                {
+                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access — clone or pull the original-coinbase and changelog branches.</p>
+                                                }
+                                                else
+                                                {
+                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Send us your GitHub username and we'll grant you access.</p>
+                                                }
+                                            </div>
+                                        }
                                     </div>
                                 }
                                 else if (r.Status == CoinRequestStatus.Failed)

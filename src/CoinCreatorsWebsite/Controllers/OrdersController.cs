@@ -380,6 +380,251 @@ public class OrdersController(
         });
     }
 
+    // ---- Custom-coin confirm (bespoke £1,000 / £2,000 orders; manual fulfilment) ----
+
+    /// <summary>
+    /// Confirm a bespoke custom order (created by <see cref="CustomController"/>). White-label accounts
+    /// see the token-billing breakdown (WS5); retail accounts see the crypto reference. The order has no
+    /// <see cref="Order.CoinRequestId"/> so payment never enqueues an automated build.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> CustomConfirm(int id)
+    {
+        var order = await GetOwnedOrderAsync(id);
+        if (order is null || !order.IsCustom)
+        {
+            return NotFound();
+        }
+
+        if (order.Status == OrderStatus.Paid)
+        {
+            return RedirectToAction(nameof(Receipt), new { id = order.Id });
+        }
+        if (order.Status == OrderStatus.AwaitingPayment)
+        {
+            return RedirectToAction(nameof(CustomPay), new { id = order.Id });
+        }
+
+        return View(await BuildCustomConfirmVmAsync(order));
+    }
+
+    [HttpPost, ActionName("CustomConfirm")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustomConfirmPost(int id)
+    {
+        var order = await GetOwnedOrderAsync(id);
+        if (order is null || !order.IsCustom)
+        {
+            return NotFound();
+        }
+        if (order.Status != OrderStatus.Draft)
+        {
+            // Idempotent: route an already-finalised order to the right place.
+            return order.Status == OrderStatus.Paid
+                ? RedirectToAction(nameof(Receipt), new { id = order.Id })
+                : RedirectToAction(nameof(CustomPay), new { id = order.Id });
+        }
+
+        var reseller = await resellers.GetByUserAsync(UserId);
+
+        // ---- White-label: bill in WHOLE BUILD TOKENS (WS5), no crypto. ----
+        if (reseller is not null)
+        {
+            var cost = pricing.ToWholeTokens(order.SubtotalGbp, reseller.DiscountPercent);
+            if (reseller.TokenBalance < cost.Tokens)
+            {
+                TempData["Error"] =
+                    $"This order costs {cost.Tokens} build tokens but your balance is {reseller.TokenBalance}. Buy more credits and try again.";
+                return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
+            }
+
+            // Deduct the whole-token cost (a Spend ledger entry); guard against double-spend on retry.
+            try
+            {
+                await resellers.AdjustTokensAsync(
+                    reseller, -cost.Tokens, Models.WhiteLabel.CreditLedgerKind.Spend,
+                    $"Custom order {order.OrderNumber} ({cost.Tokens} tokens; £{cost.DiscountedGbp:0.00} @ {reseller.DiscountPercent}% off)");
+            }
+            catch (InvalidOperationException)
+            {
+                TempData["Error"] = "Your token balance changed; please review and confirm again.";
+                return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
+            }
+
+            var now = DateTime.UtcNow;
+            order.Status = OrderStatus.Paid;
+            order.PaidUtc = now;
+            order.Currency = "TOKENS";
+            order.TokenQuantity = cost.Tokens;
+            order.SupportUntilUtc = now.AddDays(Models.Pricing.CustomSupportDays);
+            order.ReceiptNumber = OrderNumberService.ReceiptNumber(order);
+            order.ExpectedSatoshis = 0;
+            order.BtcGbpRateUsed = 0;
+            order.Flags = order.BuildFlags();
+            await db.SaveChangesAsync();
+
+            logger.LogInformation(
+                "Custom order {OrderNumber} settled in {Tokens} tokens for reseller {ResellerId} (manual fulfilment)",
+                order.OrderNumber, cost.Tokens, reseller.Id);
+
+            TempData["Message"] =
+                $"Order {order.OrderNumber} confirmed — {cost.Tokens} build tokens deducted. Our team will be in touch to start your custom build.";
+            return RedirectToAction(nameof(Receipt), new { id = order.Id });
+        }
+
+        // ---- Retail: settle in crypto via the credit-pack-style allocation (no CoinRequest). ----
+        order.BtcGbpRateUsed = cryptoRate.GbpPer(order.Coin);
+        order.ExpectedSatoshis = cryptoRate.ToSmallestUnit(order.Coin, order.TotalGbp);
+        order.Flags = order.BuildFlags();
+        await db.SaveChangesAsync();
+
+        var allocation = await paymentService.AllocateForOrderAsync(order, order.Coin);
+        switch (allocation.Outcome)
+        {
+            case AllocationOutcome.NotConfigured:
+                TempData["Error"] = $"{Services.Payments.CoinMeta.Name(order.Coin)} payments are not configured yet. Please try again later.";
+                return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
+            case AllocationOutcome.NoAddressAvailable:
+                TempData["Error"] = "All payment slots are currently in use. Please try again in a few minutes.";
+                return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
+            default:
+                order.Status = OrderStatus.AwaitingPayment;
+                order.Flags = order.BuildFlags();
+                await db.SaveChangesAsync();
+                return RedirectToAction(nameof(CustomPay), new { id = order.Id });
+        }
+    }
+
+    // ---- Custom-coin Pay (retail crypto deposit for a CoinRequest-less custom order) ----
+    [HttpGet]
+    public async Task<IActionResult> CustomPay(int id)
+    {
+        var order = await GetOwnedOrderAsync(id);
+        if (order is null || !order.IsCustom)
+        {
+            return NotFound();
+        }
+        if (order.Status == OrderStatus.Draft)
+        {
+            return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
+        }
+
+        // Reconcile: the PaymentMonitor marks the deposit's intent Paid but does not finalise a
+        // non-credit-pack, CoinRequest-less order — so settle it here (idempotent) before rendering.
+        await TryFinaliseCustomCryptoAsync(order);
+
+        if (order.Status == OrderStatus.Paid)
+        {
+            return RedirectToAction(nameof(Receipt), new { id = order.Id });
+        }
+
+        var intent = await paymentService.GetActiveIntentForOrderAsync(order.Id);
+        ViewData["Intent"] = intent;
+        ViewData["CoinName"] = Services.Payments.CoinMeta.Name(order.Coin);
+        ViewData["CoinTicker"] = Services.Payments.CoinMeta.Ticker(order.Coin);
+        return View(order);
+    }
+
+    /// <summary>JSON status poll for the custom Pay page (mirrors the credit-pack poll).</summary>
+    [HttpGet]
+    public async Task<IActionResult> CustomPayStatus(int id)
+    {
+        var order = await GetOwnedOrderAsync(id);
+        if (order is null || !order.IsCustom)
+        {
+            return NotFound();
+        }
+
+        await TryFinaliseCustomCryptoAsync(order);
+
+        var intent = await paymentService.GetActiveIntentForOrderAsync(order.Id);
+        return Json(new
+        {
+            orderStatus = order.Status.ToString(),
+            paid = order.Status == OrderStatus.Paid,
+            received = intent?.ReceivedSatoshis ?? 0,
+            expected = intent?.ExpectedSatoshis ?? order.ExpectedSatoshis,
+        });
+    }
+
+    /// <summary>
+    /// Settles a retail (crypto) custom order once its deposit has cleared, IDEMPOTENTLY. The
+    /// background <see cref="Services.Payments.PaymentMonitor"/> marks the deposit's
+    /// <see cref="PaymentIntent"/> Paid, but it does not finalise a CoinRequest-less, non-credit-pack
+    /// order — so this owned-side reconciliation flips the order to Paid, stamps the receipt + refund
+    /// basis, and re-anchors the entitlement window from the payment date. Custom builds are
+    /// manual-fulfilment, so nothing is enqueued. No-op for already-Paid or white-label (token) orders.
+    /// </summary>
+    private async Task TryFinaliseCustomCryptoAsync(Order order)
+    {
+        if (order.Status == OrderStatus.Paid || order.Currency == "TOKENS")
+        {
+            return;
+        }
+
+        var paidIntent = await db.PaymentIntents
+            .Where(i => i.OrderId == order.Id && i.Status == PaymentStatus.Paid)
+            .OrderByDescending(i => i.ConfirmedUtc)
+            .FirstOrDefaultAsync();
+        if (paidIntent is null)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        order.Status = OrderStatus.Paid;
+        order.PaidUtc = paidIntent.ConfirmedUtc ?? now;
+        order.TxId = paidIntent.ConfirmedTxId;
+        order.ReceiptNumber ??= OrderNumberService.ReceiptNumber(order);
+        order.SetRefundFromIntent(paidIntent);
+        order.SupportUntilUtc = (paidIntent.ConfirmedUtc ?? now).AddDays(Models.Pricing.CustomSupportDays);
+        order.Flags = order.BuildFlags();
+        await db.SaveChangesAsync();
+
+        logger.LogInformation(
+            "Custom order {OrderNumber} finalised Paid from intent {IntentId} (manual fulfilment; no build enqueued)",
+            order.OrderNumber, paidIntent.Id);
+    }
+
+    private async Task<CustomConfirmViewModel> BuildCustomConfirmVmAsync(Order order)
+    {
+        var reseller = await resellers.GetByUserAsync(UserId);
+        // The custom order is deliberately not FK-linked to its spec (so it never auto-queues). For
+        // display only, find the Submitted spec by this user created closest to the order (within a
+        // short window) — never used for any commitment, just to show the coin name/ticker.
+        var lo = order.CreatedUtc.AddSeconds(-30);
+        var hi = order.CreatedUtc.AddSeconds(30);
+        var spec = await db.CoinRequests
+            .Where(r => r.OwnerUserId == UserId
+                        && r.Status == CoinRequestStatus.Submitted
+                        && r.CreatedUtc >= lo && r.CreatedUtc <= hi)
+            .OrderByDescending(r => r.CreatedUtc)
+            .FirstOrDefaultAsync();
+
+        var vm = new CustomConfirmViewModel
+        {
+            Order = order,
+            CoinName = spec?.Name ?? string.Empty,
+            CoinTicker = spec?.Ticker ?? string.Empty,
+            IsWhitelabel = reseller is not null,
+            DiscountPercent = reseller?.DiscountPercent ?? 0,
+            TokenBalance = reseller?.TokenBalance ?? 0,
+            ListGbp = order.SubtotalGbp,
+            RateGbpPerCoin = cryptoRate.GbpPer(order.Coin),
+            TotalCoin = cryptoRate.GbpToCoin(order.Coin, order.TotalGbp),
+        };
+
+        if (reseller is not null)
+        {
+            var cost = pricing.ToWholeTokens(order.SubtotalGbp, reseller.DiscountPercent);
+            vm = vm with { DiscountedGbp = cost.DiscountedGbp, TokenCost = cost.Tokens, RawTokens = cost.RawTokens };
+        }
+        return vm;
+    }
+
+    private Task<Order?> GetOwnedOrderAsync(int id)
+        => db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.OwnerUserId == UserId);
+
     // ---- Helpers ----
 
     private async Task PopulateQuoteAsync(CheckoutViewModel vm)

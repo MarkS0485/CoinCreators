@@ -62,6 +62,33 @@
     "Hmac": { "SkewSeconds": 90, "NonceTtlSeconds": 180 }
   },
 
+  "_GitHubNote": "Post-build GitHub repo automation (WS6a). Turn on by setting Enabled=true and Org to your real org; export the PAT as the GH_TOKEN environment variable (NEVER put the token in this file) and ensure the 'gh' CLI + 'git' are installed on PATH. On each successful paid build a PRIVATE repo {OrderNumber}-{CoinName} is created, the source is pushed on 'original-coinbase' + 'changelog', and the customer is added as a collaborator (Visibility permission) when their GitHub username is known.",
+  "GitHub": {
+    "Enabled": false,
+    "Org": "REPLACE_WITH_ORG",
+    "Private": true,
+    "TokenEnvVar": "GH_TOKEN",
+    "Visibility": "pull",
+    "IncludeDemo": false
+  },
+
+  "_CompileNote": "Post-build wallet compilation (WS6b). Turn on by setting Enabled=true and Mode. 'ssh' is the primary route for full multi-platform wallets: fill in Ssh.Host/User/KeyPath/RemoteWorkDir, ensure ssh+scp are on PATH, and (for Windows/macOS) point Ssh.RemoteBuildCommand at your box-build script which builds $SRC for $TARGET into $OUT/$PKG honouring $JOBS (e.g. the CoinCreators _scripts/box-build-*.sh recipe). 'local' runs cmake/make on this box for the host platform only. Jobs is the parallelism (e.g. 128 on a big box). It degrades gracefully and never fails a build.",
+  "Compile": {
+    "Enabled": false,
+    "Mode": "ssh",
+    "Jobs": 128,
+    "Targets": [ "linux", "windows", "macos" ],
+    "CommandTimeoutSeconds": 7200,
+    "Ssh": {
+      "Host": "buildbox.example.co.uk",
+      "User": "ubuntu",
+      "Port": 22,
+      "KeyPath": "/var/lib/coincreators/.ssh/buildbox_ed25519",
+      "RemoteWorkDir": "/home/ubuntu/cc-web",
+      "RemoteBuildCommand": null
+    }
+  },
+
   "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
   "Serilog": {
     "LogDir": "/var/log/coincreators"

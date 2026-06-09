@@ -1,8 +1,27 @@
+@using System.Text.Json
 @using Microsoft.AspNetCore.Mvc.ViewFeatures
+@using CoinCreatorsWebsite.Models
 @using CoinCreatorsWebsite.Models.Recipe
 @model CoinRecipeForm
 @{
     ViewData["Title"] = "Submit a coin spec";
+
+    // ---- Authoritative pricing constants emitted for the LIVE client-side estimate ----
+    // Built straight from Models.Pricing so the figures the browser computes are the SAME numbers
+    // the server (PricingService) uses — no drift, no JS-hardcoded prices. The live figure is a
+    // display-only estimate; the server stays authoritative at checkout.
+    var pricingData = new
+    {
+        // The build itself is £0; cost is driven entirely by the modification tier.
+        basePriceGbp = 0m,
+        // The value the Tier <select> posts for the free/demo tier.
+        demoTierValue = nameof(CoinTier.Demo),
+        // The real tier table (count -> GBP), camelCased to match the JS.
+        modificationTiers = Pricing.ModificationTiers
+            .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
+            .ToArray(),
+    };
+    var pricingJson = JsonSerializer.Serialize(pricingData);
 
     // Renders a section partial with the right HtmlFieldPrefix so its inputs post back to the
     // matching CoinRecipeForm.<Section> property. Feature agents use bare asp-for inside partials.
@@ -15,6 +34,10 @@
 
     // Shared label class so every field label in this view stays visually identical.
     const string LblCls = "text-tagline-2 font-medium text-secondary dark:text-accent";
+
+    // Shared label+tip row layout. Pure Tailwind utilities (no dependency on a custom CSS class)
+    // so the label and its info icon sit on one aligned row everywhere this is used.
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
 }
 
 @* Field tooltips reuse the Sections/_FieldTip partial via the <partial> tag helper inline next
@@ -29,57 +52,55 @@
                     everything else is optional, and sensible defaults are applied for anything you leave blank.</p>
             </div>
 
-            <form asp-action="Submit" method="post">
+            <form id="submit-form" asp-action="Submit" method="post">
                 <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4" role="alert"></div>
 
                 @* ---- Identity (spine-owned) ---- *@
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
                     <h2 class="text-secondary dark:text-accent mb-6">Identity</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                        <fieldset class="space-y-2">
-                            <div class="field-label-row">
+                    <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                        <fieldset class="col-span-12 sm:col-span-6 space-y-2">
+                            <div class="@LblRow">
                                 <label asp-for="Identity.Name" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("The full, human-readable name of your coin (e.g. \"Acme Coin\"). Required. Up to 64 characters. Most other names are derived from this if you leave Branding blank.")" />
                             </div>
                             <input asp-for="Identity.Name" class="auth-form-input" placeholder="e.g. Acme Coin" />
                             <span asp-validation-for="Identity.Name" class="text-red-500 text-tagline-3"></span>
                         </fieldset>
-                        <div class="grid grid-cols-2 gap-x-6 gap-y-5">
-                            <fieldset class="space-y-2">
-                                <div class="field-label-row">
-                                    <label asp-for="Identity.Ticker" class="@LblCls"></label>
-                                    <partial name="Sections/_FieldTip" model="@("Short trading symbol for the coin (e.g. \"ACME\"). Required. Up to 12 characters; uppercase letters are conventional.")" />
-                                </div>
-                                <input asp-for="Identity.Ticker" class="auth-form-input" placeholder="e.g. ACME" />
-                                <span asp-validation-for="Identity.Ticker" class="text-red-500 text-tagline-3"></span>
-                            </fieldset>
-                            <fieldset class="space-y-2">
-                                <div class="field-label-row">
-                                    <label asp-for="Tier" class="@LblCls"></label>
-                                    <partial name="Sections/_FieldTip" model="@("Commercial tier for the build. \"Demo\" is the free, no-payment option built on the next daily run; paid tiers unlock more features and a faster build.")" />
-                                </div>
-                                <select asp-for="Tier" asp-items="Html.GetEnumSelectList<CoinTier>()" class="auth-form-input"></select>
-                                <span asp-validation-for="Tier" class="text-red-500 text-tagline-3"></span>
-                            </fieldset>
-                        </div>
-                        <fieldset class="md:col-span-2 space-y-2">
-                            <div class="field-label-row">
+                        <fieldset class="col-span-6 sm:col-span-3 space-y-2">
+                            <div class="@LblRow">
+                                <label asp-for="Identity.Ticker" class="@LblCls"></label>
+                                <partial name="Sections/_FieldTip" model="@("Short trading symbol for the coin (e.g. \"ACME\"). Required. Up to 12 characters; uppercase letters are conventional.")" />
+                            </div>
+                            <input asp-for="Identity.Ticker" class="auth-form-input" placeholder="e.g. ACME" />
+                            <span asp-validation-for="Identity.Ticker" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-6 sm:col-span-3 space-y-2">
+                            <div class="@LblRow">
+                                <label asp-for="Tier" class="@LblCls"></label>
+                                <partial name="Sections/_FieldTip" model="@("Commercial tier for the build. \"Demo\" is the free, no-payment option built on the next daily run; paid tiers unlock more features and a faster build.")" />
+                            </div>
+                            <select asp-for="Tier" asp-items="Html.GetEnumSelectList<CoinTier>()" class="auth-form-input"></select>
+                            <span asp-validation-for="Tier" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 space-y-2">
+                            <div class="@LblRow">
                                 <label asp-for="Identity.PszTimestamp" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("A short message baked permanently into the genesis (first) block — traditionally a news headline that proves the chain was not pre-mined before that date. Up to 256 characters. Optional.")" />
                             </div>
                             <input asp-for="Identity.PszTimestamp" class="auth-form-input" placeholder="Genesis block headline / message" />
                             <span asp-validation-for="Identity.PszTimestamp" class="text-red-500 text-tagline-3"></span>
                         </fieldset>
-                        <fieldset class="md:col-span-2 space-y-2">
-                            <div class="field-label-row">
+                        <fieldset class="col-span-12 md:col-span-8 space-y-2">
+                            <div class="@LblRow">
                                 <label asp-for="Identity.GenesisPubKeyHex" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("The uncompressed public key that receives the genesis block's coinbase output. 130 hex characters, prefixed with \"04\". A safe default is provided — only change it if you control the matching private key.")" />
                             </div>
                             <input asp-for="Identity.GenesisPubKeyHex" class="auth-form-input font-mono" />
                             <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-red-500 text-tagline-3"></span>
                         </fieldset>
-                        <fieldset class="md:col-span-2 space-y-2">
-                            <div class="field-label-row">
+                        <fieldset class="col-span-12 md:col-span-4 space-y-2">
+                            <div class="@LblRow">
                                 <label asp-for="GenesisRewardSatoshis" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("Coinbase reward paid in the genesis block, in satoshis (100,000,000 satoshis = 1 coin). On most chains this genesis output is unspendable; the default 5,000,000,000 = 50 coins.")" />
                             </div>
@@ -103,21 +124,21 @@
                         derived automatically from the coin name above.</p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
                         <fieldset class="space-y-2">
-                            <div class="field-label-row">
+                            <div class="@LblRow">
                                 <label asp-for="Branding.BinaryName" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("Filename of the compiled daemon/CLI executables (e.g. \"acmecoind\" / \"acmecoin-cli\"). Up to 64 characters. Blank = derived from the coin name.")" />
                             </div>
                             <input asp-for="Branding.BinaryName" class="auth-form-input" />
                         </fieldset>
                         <fieldset class="space-y-2">
-                            <div class="field-label-row">
+                            <div class="@LblRow">
                                 <label asp-for="Branding.BrandName" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("Display/brand name used in user-facing strings and the GUI title. Up to 64 characters. Blank = the coin name.")" />
                             </div>
                             <input asp-for="Branding.BrandName" class="auth-form-input" />
                         </fieldset>
                         <fieldset class="space-y-2">
-                            <div class="field-label-row">
+                            <div class="@LblRow">
                                 <label asp-for="Branding.ConfFileName" class="@LblCls"></label>
                                 <partial name="Sections/_FieldTip" model="@("Name of the daemon's config file (e.g. \"acmecoin.conf\"). Up to 64 characters. Blank = derived from the coin name.")" />
                             </div>
@@ -125,14 +146,14 @@
                         </fieldset>
                         <fieldset class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 p-0 m-0 border-0">
                             <div class="space-y-2">
-                                <div class="field-label-row">
+                                <div class="@LblRow">
                                     <label asp-for="Branding.DataDirUnix" class="@LblCls"></label>
                                     <partial name="Sections/_FieldTip" model="@("Default data-directory name on Linux/macOS (under ~/.<name>). Up to 64 characters. Blank = derived from the coin name.")" />
                                 </div>
                                 <input asp-for="Branding.DataDirUnix" class="auth-form-input" />
                             </div>
                             <div class="space-y-2">
-                                <div class="field-label-row">
+                                <div class="@LblRow">
                                     <label asp-for="Branding.DataDirOther" class="@LblCls"></label>
                                     <partial name="Sections/_FieldTip" model="@("Default data-directory name on Windows (Application Data). Up to 64 characters. Blank = derived from the coin name.")" />
                                 </div>
@@ -159,15 +180,49 @@
                 </div>
 
                 @* ---------------------------------------------------------------------- *@
-                @* GENEROUS SEPARATION between the spec fields and the action area.       *@
-                @* The payment step will drop into this reserved block without relayout.  *@
+                @* LIVE price estimate. Updates client-side as options change — the cost  *@
+                @* of a coin can climb quickly with many changes, so the running total is  *@
+                @* always in view. Server stays authoritative at checkout; this is an      *@
+                @* estimate. Figures marked data-strike get struck through on the free tier. *@
+                @* The constants come from #pricing-data (emitted from Models.Pricing).     *@
                 @* ---------------------------------------------------------------------- *@
+                <script type="application/json" id="pricing-data">@Html.Raw(pricingJson)</script>
+
                 <div class="my-12">
-                    <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-10 text-center max-w-[36rem] mx-auto space-y-2">
-                        <span class="badge badge-green">Payment</span>
-                        <p class="text-secondary dark:text-accent font-medium"><strong>Free demo &mdash; no payment required yet.</strong></p>
-                        <p class="text-secondary/60 dark:text-accent/60">A payment step will appear here for paid coins.
-                            Your demo coin will be built on the next daily run at no charge.</p>
+                    <div id="submit-pricing"
+                         class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 max-w-[36rem] mx-auto space-y-4 lg:sticky lg:bottom-6 shadow-sm">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <span class="badge badge-primary">Live estimate</span>
+                                <span id="pricing-free-badge" class="badge badge-green hidden">Free demo</span>
+                            </div>
+                            <span class="text-tagline-3 text-secondary/60 dark:text-accent/60" id="pricing-mod-count">0 changes</span>
+                        </div>
+
+                        <dl class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <dt class="text-secondary/70 dark:text-accent/70">Base build</dt>
+                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-base">@Pricing.Gbp(0)</dd>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <dt class="text-secondary/70 dark:text-accent/70">Modifications</dt>
+                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-mods">@Pricing.Gbp(0)</dd>
+                            </div>
+                            <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3 flex items-center justify-between text-heading-6">
+                                <dt class="text-secondary dark:text-accent font-semibold">Total</dt>
+                                <dd class="text-secondary dark:text-accent font-semibold">
+                                    <span data-strike id="pricing-total">@Pricing.Gbp(0)</span>
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60" id="pricing-tier-note">
+                            No changes yet &mdash; defaults are free to apply.
+                        </p>
+                        <p class="text-tagline-3 text-secondary/50 dark:text-accent/60">
+                            Live estimate of what your build would cost &mdash; on the <strong>Demo</strong> tier it&rsquo;s
+                            <strong>free</strong> (struck-through above). The exact price is confirmed at checkout.
+                        </p>
                     </div>
                 </div>
 
@@ -189,14 +244,6 @@
        and is allowed to escape its rounded card so the bubble is never clipped. Works on
        hover AND keyboard focus (the trigger is a real <button> in the tab order). *@
     <style>
-        /* Keep the label and its info icon on one baseline-aligned row. */
-        .field-label-row {
-            display: flex;
-            align-items: center;
-            gap: 0.375rem;
-            min-height: 1.25rem;
-        }
-
         .field-tip {
             position: relative;
             display: inline-flex;
@@ -302,4 +349,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @* LIVE price estimate: reads #pricing-data (emitted from Models.Pricing), watches the priced
+       recipe fields + the Tier select, and renders the running cost. Display-only. *@
+    <script src="~/assets/submit-pricing.js" defer></script>
 }

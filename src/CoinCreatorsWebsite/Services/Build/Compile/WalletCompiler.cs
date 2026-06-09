@@ -25,8 +25,7 @@ public readonly record struct CompiledArtifact(string Platform, string FileName,
 /// </summary>
 public sealed class WalletCompiler(
     ProcessRunner runner,
-    IOptionsMonitor<CompileOptions> options,
-    ILogger<WalletCompiler> logger)
+    IOptionsMonitor<CompileOptions> options)
 {
     /// <summary>
     /// Compile <paramref name="sourceDir"/> into per-platform packages written under

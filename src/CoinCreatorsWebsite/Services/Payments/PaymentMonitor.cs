@@ -120,10 +120,11 @@ public sealed class PaymentMonitor(
     private async Task CreditAndQueueAsync(
         AppDbContext db, IServiceProvider sp, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
     {
-        // ---- Credit-pack order (white-label token purchase): no CoinRequest; grant tokens. ----
+        // ---- No-CoinRequest order (white-label credit pack OR bespoke custom order): settle the
+        //      order server-side, independent of any browser. The customer may pay and close the tab. ----
         if (intent.CoinRequestId is null)
         {
-            await SettleCreditPackAsync(db, sp, intent, txId, now, ct);
+            await SettleNonBuildOrderAsync(db, sp, intent, txId, now, ct);
             return;
         }
 
@@ -180,11 +181,17 @@ public sealed class PaymentMonitor(
     }
 
     /// <summary>
-    /// Settles a paid CREDIT-PACK order: marks the intent + order Paid and grants the order's
-    /// <see cref="Order.TokenQuantity"/> build tokens to the reseller (idempotently — a second
-    /// settlement for the same order is a no-op via the ledger's per-order Purchase guard).
+    /// Settles a paid order that carries no buildable <see cref="CoinRequest"/> — a white-label
+    /// CREDIT-PACK token purchase or a bespoke CUSTOM order (Wallet / Full Suite). Always runs
+    /// server-side from the background monitor, so settlement never depends on the customer sitting on
+    /// the Pay page. Marks the intent + order Paid, stamps the receipt + refund basis, and then:
+    ///  • CREDIT-PACK: grants the order's <see cref="Order.TokenQuantity"/> tokens (idempotent via the
+    ///    ledger's per-order Purchase guard);
+    ///  • CUSTOM (crypto): re-anchors the support/updates window from the payment date — manual
+    ///    fulfilment, so nothing is enqueued.
+    /// Idempotent: a second settlement for an already-Paid order is a no-op.
     /// </summary>
-    private async Task SettleCreditPackAsync(
+    private async Task SettleNonBuildOrderAsync(
         AppDbContext db, IServiceProvider sp, PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
     {
         intent.Status = PaymentStatus.Paid;
@@ -198,13 +205,13 @@ public sealed class PaymentMonitor(
         }
 
         var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
-        if (order is null || order.ProductCode != ProductCode.CreditPack
-            || order.ResellerId is not { } resellerId || order.TokenQuantity is not { } qty)
+        if (order is null)
         {
             await db.SaveChangesAsync(ct);
             return;
         }
 
+        // Common Paid transition (idempotent: only the first transition stamps receipt/refund basis).
         if (order.Status != OrderStatus.Paid)
         {
             order.Status = OrderStatus.Paid;
@@ -213,14 +220,27 @@ public sealed class PaymentMonitor(
             order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
             // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
             order.SetRefundFromIntent(intent);
+            // Custom orders: re-anchor the support / updates window from the payment date.
+            if (order.IsCustom)
+            {
+                order.SupportUntilUtc = now.AddDays(Models.Pricing.CustomSupportDays);
+            }
             order.Flags = order.BuildFlags();
+            logger.LogInformation(
+                "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
+                order.OrderNumber, intent.Id, txId);
         }
         await db.SaveChangesAsync(ct);
 
-        var resellers = sp.GetRequiredService<Api.ResellerService>();
-        var granted = await resellers.GrantTokensForOrderAsync(resellerId, qty, order.Id, order.OrderNumber, ct);
-        logger.LogInformation(
-            "Credit-pack order {OrderNumber} paid via intent {IntentId}; {Qty} tokens {Result} (tx {TxId})",
-            order.OrderNumber, intent.Id, qty, granted ? "granted" : "already granted", txId);
+        // Credit-pack only: grant the purchased tokens (idempotent).
+        if (order.ProductCode == ProductCode.CreditPack
+            && order.ResellerId is { } resellerId && order.TokenQuantity is { } qty)
+        {
+            var resellers = sp.GetRequiredService<Api.ResellerService>();
+            var granted = await resellers.GrantTokensForOrderAsync(resellerId, qty, order.Id, order.OrderNumber, ct);
+            logger.LogInformation(
+                "Credit-pack order {OrderNumber} paid via intent {IntentId}; {Qty} tokens {Result} (tx {TxId})",
+                order.OrderNumber, intent.Id, qty, granted ? "granted" : "already granted", txId);
+        }
     }
 }

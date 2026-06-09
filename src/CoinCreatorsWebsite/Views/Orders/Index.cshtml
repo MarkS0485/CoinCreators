@@ -81,7 +81,7 @@
                                 @if (o.IsCustom)
                                 {
                                     <span class="block text-tagline-3 text-secondary/50 dark:text-accent/70">
-                                        @o.UpdateSessionsUsed/@o.UpdateSessionsTotal update sessions used@if (o.SupportUntilUtc.HasValue){<text> · updates to @o.SupportUntilUtc.Value.ToString("yyyy-MM-dd")</text>}
+                                        @o.UpdateSessionsUsed/@o.UpdateSessionsTotal update sessions used@(o.SupportUntilUtc is { } supportUntil ? $" · updates to {supportUntil:yyyy-MM-dd}" : "")
                                     </span>
                                     <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Manual fulfilment — built by our team.</span>
                                 }

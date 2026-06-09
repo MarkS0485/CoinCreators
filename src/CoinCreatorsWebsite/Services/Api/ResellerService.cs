@@ -140,6 +140,68 @@ public sealed class ResellerService(
         return newBalance;
     }
 
+    /// <summary>The outcome of an idempotent per-order token spend.</summary>
+    public enum SpendOutcome
+    {
+        /// <summary>Tokens were deducted by this call.</summary>
+        Spent,
+
+        /// <summary>A spend for this order already exists; this call was a no-op (idempotent replay).</summary>
+        AlreadySpent,
+
+        /// <summary>The balance was insufficient; nothing was deducted.</summary>
+        InsufficientBalance,
+    }
+
+    /// <summary>
+    /// Deducts <paramref name="quantity"/> build tokens to pay for a NON-credit-pack order (e.g. a
+    /// white-label CUSTOM build), IDEMPOTENTLY: a second call for the same <paramref name="orderId"/>
+    /// is a no-op (guarded by an existing Spend ledger entry carrying that order id). This closes the
+    /// double-deduct window where a confirm is retried after the tokens were taken but before the order
+    /// was marked Paid. Records the Spend with <see cref="CreditLedgerEntry.RelatedOrderId"/> set so the
+    /// guard is durable. Re-reads the authoritative balance under the same context before deducting.
+    /// </summary>
+    public async Task<SpendOutcome> SpendTokensForOrderAsync(
+        int resellerId, int quantity, int orderId, string orderNumber, string? notes, CancellationToken ct = default)
+    {
+        if (quantity <= 0)
+        {
+            return SpendOutcome.Spent; // nothing to deduct
+        }
+
+        var already = await db.CreditLedgerEntries
+            .AnyAsync(l => l.ResellerId == resellerId
+                           && l.Kind == CreditLedgerKind.Spend
+                           && l.RelatedOrderId == orderId, ct);
+        if (already)
+        {
+            return SpendOutcome.AlreadySpent;
+        }
+
+        var reseller = await db.Resellers.FirstOrDefaultAsync(r => r.Id == resellerId, ct);
+        if (reseller is null || reseller.TokenBalance < quantity)
+        {
+            return SpendOutcome.InsufficientBalance;
+        }
+
+        reseller.TokenBalance -= quantity;
+        db.CreditLedgerEntries.Add(new CreditLedgerEntry
+        {
+            ResellerId = resellerId,
+            Delta = -quantity,
+            Kind = CreditLedgerKind.Spend,
+            BalanceAfter = reseller.TokenBalance,
+            RelatedOrderId = orderId,
+            Notes = notes ?? $"Order {orderNumber} ({quantity} tokens)",
+            CreatedUtc = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Spent {Qty} tokens for reseller {ResellerId} on order {OrderNumber} (balance {Balance})",
+            quantity, resellerId, orderNumber, reseller.TokenBalance);
+        return SpendOutcome.Spent;
+    }
+
     /// <summary>
     /// Grants <paramref name="quantity"/> tokens for a paid credit-pack order, IDEMPOTENTLY: a
     /// second call for the same order is a no-op (guarded by an existing Purchase ledger entry for

@@ -99,8 +99,22 @@ public class HomeController(
         return View();
     }
 
+    // "How we use Git" — the private-repo build/rebuild workflow, forking, and CI.
+    public IActionResult GitWorkflow()
+    {
+        return View();
+    }
+
+    // Additional software (web wallet / stake-pool & masternode / exchange / prediction market).
+    public IActionResult OtherSoftware()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
+        // The data controller's contact address is the configured Business email (single source of truth).
+        ViewData["BusinessEmail"] = _business.Email;
         return View();
     }
 

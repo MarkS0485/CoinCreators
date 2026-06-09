@@ -438,14 +438,13 @@ public class OrdersController(
                 return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });
             }
 
-            // Deduct the whole-token cost (a Spend ledger entry); guard against double-spend on retry.
-            try
-            {
-                await resellers.AdjustTokensAsync(
-                    reseller, -cost.Tokens, Models.WhiteLabel.CreditLedgerKind.Spend,
-                    $"Custom order {order.OrderNumber} ({cost.Tokens} tokens; £{cost.DiscountedGbp:0.00} @ {reseller.DiscountPercent}% off)");
-            }
-            catch (InvalidOperationException)
+            // Deduct the whole-token cost as a Spend ledger entry carrying this order id, IDEMPOTENTLY:
+            // a retry after the tokens were taken but before the order was marked Paid is a no-op (the
+            // existing Spend for this order is detected), closing any double-deduct window.
+            var spend = await resellers.SpendTokensForOrderAsync(
+                reseller.Id, cost.Tokens, order.Id, order.OrderNumber,
+                $"Custom order {order.OrderNumber} ({cost.Tokens} tokens; £{cost.DiscountedGbp:0.00} @ {reseller.DiscountPercent}% off)");
+            if (spend == ResellerService.SpendOutcome.InsufficientBalance)
             {
                 TempData["Error"] = "Your token balance changed; please review and confirm again.";
                 return RedirectToAction(nameof(CustomConfirm), new { id = order.Id });

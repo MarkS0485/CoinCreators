@@ -48,6 +48,8 @@ internal static class Program
         ICoinGenerator[] generators =
         [
             new BitcoinPowGenerator(),
+            new NamecoinPowGenerator(),
+            new GroestlcoinPowGenerator(),
             new DashMasternodeGenerator(),
             new PivxPosGenerator(),
             new RavencoinTokenGenerator(),

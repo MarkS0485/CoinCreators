@@ -1,0 +1,51 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonName",
+    "ticker": "MNM",
+    "pszTimestamp": "MoonName 09/Jun/2026 a from-scratch name-registration demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Namecoin",
+  "baseVersion": "nc29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "economics": {
+    "blockTargetSpacingSeconds": 120
+  },
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d4e414d",
+      "p2pPort": 9444,
+      "rpcPort": 9445,
+      "bech32Hrp": "mnm",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 13,
+      "secretKeyPrefix": 180
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d4e4154",
+      "p2pPort": 19444,
+      "rpcPort": 19445,
+      "bech32Hrp": "tmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d4e4152",
+      "p2pPort": 19544,
+      "rpcPort": 19545,
+      "bech32Hrp": "rmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

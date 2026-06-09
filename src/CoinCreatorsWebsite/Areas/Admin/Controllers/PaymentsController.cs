@@ -3,6 +3,7 @@ using System.Text;
 using CoinCreatorsWebsite.Areas.Admin.Models;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Pricing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +17,9 @@ namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 public class PaymentsController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
-    ICryptoRateService rate) : Controller
+    ICryptoRateService rate,
+    PaymentSettlementService settlement,
+    ILogger<PaymentsController> logger) : Controller
 {
     public async Task<IActionResult> Index(PaymentStatus? status)
     {
@@ -76,6 +79,38 @@ public class PaymentsController(
         };
 
         return View(vm);
+    }
+
+    /// <summary>
+    /// Manually approve an awaiting-deposit intent as if the expected amount had been received on
+    /// chain. Credits the full expected amount, marks the intent Paid, and drives the same
+    /// <see cref="PaymentSettlementService"/> path the on-chain monitor uses — settling the order and
+    /// queueing the build. This is the mechanism that moves payments forward while the monitor is inert
+    /// in Development; it is also a legitimate operator tool for out-of-band settlements.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id, CancellationToken ct)
+    {
+        var intent = await db.PaymentIntents.FirstOrDefaultAsync(i => i.Id == id, ct);
+        if (intent is null)
+        {
+            return NotFound();
+        }
+
+        if (intent.Status != PaymentStatus.AwaitingDeposit)
+        {
+            TempData["Error"] = $"Intent #{id} is {intent.Status}; only awaiting-deposit intents can be approved.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Credit the full expected amount so the accounting ledger reflects a complete receipt.
+        intent.ReceivedSatoshis = intent.ExpectedSatoshis;
+        await settlement.SettleAsync(intent, txId: "MANUAL-APPROVAL", now: DateTime.UtcNow, ct);
+
+        logger.LogWarning("Admin {Admin} manually approved payment intent {IntentId}", User.Identity?.Name, id);
+        TempData["Message"] = $"Payment intent #{id} manually approved.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     public async Task<IActionResult> ExportCsv()

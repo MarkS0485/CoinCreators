@@ -152,7 +152,17 @@ builder.Services.PostConfigure<BuildEngineOptions>(opts =>
     }
 });
 builder.Services.AddSingleton<BaseTreeProvider>();
-builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
+// In Development the real foundry pipeline is disabled: the StubGenerationRunner returns a successful
+// no-op so the build workflow (queue → build → zip → Ready → download) stays intact while debugging.
+// The core foundry is proven separately; any faults under test here are website-side implementation.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<IGenerationRunner, StubGenerationRunner>();
+}
+else
+{
+    builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
+}
 builder.Services.AddHostedService<BuildWorker>();
 
 // Post-build support services (WS6): GitHub repo automation + wallet compilation. CLI-tool based
@@ -207,6 +217,8 @@ builder.Services.AddHttpClient<EsploraClient>(http =>
 builder.Services.AddSingleton<PaymentPoolProvider>();
 builder.Services.AddSingleton<IExplorerClientFactory, ExplorerClientFactory>();
 builder.Services.AddScoped<PaymentService>();
+// Single settlement path, shared by the on-chain PaymentMonitor and the admin "approve payment" action.
+builder.Services.AddScoped<PaymentSettlementService>();
 builder.Services.AddHostedService<PaymentMonitor>();
 
 // ---- Health checks: liveness + DbContext probe, mapped at /health. ----

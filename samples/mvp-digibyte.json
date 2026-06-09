@@ -13,7 +13,7 @@
   "networks": {
     "main": {
       "nTime": 1733904000,
-      "nBits": "0x1e0ffff0",
+      "nBits": "0x207fffff",
       "magicBytes": "4d444731",
       "p2pPort": 9248,
       "rpcPort": 9249,
@@ -24,7 +24,7 @@
     },
     "testnet": {
       "nTime": 1733904000,
-      "nBits": "0x1e0ffff0",
+      "nBits": "0x207fffff",
       "magicBytes": "4d444754",
       "p2pPort": 19248,
       "rpcPort": 19249,

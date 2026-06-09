@@ -71,7 +71,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [x] **namecoin** — `sha256d` + merged-mining + `.bit` names, `nc29.1`. DONE: `NamecoinPowGenerator` (managed-mine; standardises Namecoin's non-canonical main coinbase). Compiles + regtest genesis accepted (height=0) on box 2026-06-09. Name layer + AuxPoW inherited for free.
 
 ### Tier B — modern, well-maintained
-- [ ] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools.
+- [x] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools. DONE: `DigiBytePowGenerator` (compile-and-mine; genesis PoW is `GetPoWAlgoHash(consensus)` which dispatches to scrypt for `nVersion=1`, so the self-mine grinds that, then pins `hashGenesisBlock = GetHash()`). Compiles native (moondigid) + regtest genesis accepted (height=0) on box 2026-06-09.
 - [ ] **syscoin** — `sha256d` masternode + EVM + PoDA; model on Dash.
 - [ ] **particl** — `sha256d` PoS + RingCT privacy, Core 26; model on PIVX.
 - [x] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`. DONE: `LitecoinPowGenerator` (compile-and-mine; the self-mine loop grinds the **scrypt `GetPoWHash()`**, not the SHA-256d header hash, then pins `hashGenesisBlock = GetHash()`). Compiles native (needs `libfmt-dev`) + regtest genesis accepted (height=0) on box 2026-06-09. MWEB inherited.

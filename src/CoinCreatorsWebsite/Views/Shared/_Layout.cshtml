@@ -12,8 +12,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoinGen</title>
-    <meta name="description" content="CoinGen — describe your coin and our automated foundry builds you a complete, forkable cryptocurrency daemon." />
+    <title>@ViewData["Title"] - CoinGenerators</title>
+    <meta name="description" content="CoinGenerators — describe your coin and our automated foundry builds you a complete, forkable cryptocurrency daemon." />
 
     <!-- Theme color / mobile web app -->
     <meta name="theme-color" content="#000000" />
@@ -33,6 +33,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/assets/main.css" />
+    <link rel="stylesheet" href="~/assets/theme-extras.css" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="bg-background-4 dark:bg-background-9">
@@ -44,13 +45,17 @@
         class="header-five lp:!max-w-[1290px] fixed top-6 left-1/2 z-50 mx-auto flex w-full max-w-[350px] -translate-x-1/2 items-center justify-between rounded-full px-4 py-2.5 min-[425px]:max-w-[360px] min-[500px]:max-w-[450px] sm:max-w-[540px] md:max-w-[720px] lg:max-w-[960px] xl:max-w-[1180px] xl:py-2">
         <div class="flex items-center gap-2">
             <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2">
-                <span class="sr-only">CoinGen home</span>
-                <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinGen</span>
+                <span class="sr-only">CoinGenerators home</span>
+                <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinGenerators</span>
             </a>
         </div>
 
         @{
             var isSignedIn = SignInManager.IsSignedIn(User);
+            // Nav account label: usernames are emails, so show only the local-part (before '@')
+            // to keep the menu from overflowing on long addresses.
+            var accountName = User.Identity?.Name;
+            var accountLabel = string.IsNullOrEmpty(accountName) ? accountName : accountName.Split('@')[0];
             var navLink = "text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent hover:border-stroke-2 dark:hover:border-stroke-7 flex items-center gap-1 rounded-full border border-transparent px-4 py-2 font-normal transition-all duration-200";
             // Rich mega-menu item: hover-bg overlay + bordered icon tile + title/desc (mirrors theme pos-system header)
             var ddItem = "group relative flex items-start gap-3 rounded-[10px] p-3 transition-all duration-300";
@@ -253,8 +258,8 @@
                 </a>
                 <!-- Account dropdown (theme dropdown pattern) -->
                 <div class="nav-item relative hidden cursor-pointer xl:block" data-menu="account-menu">
-                    <button type="button" class="bg-background-3 dark:bg-background-7 text-tagline-1 text-secondary dark:text-accent flex items-center gap-2 rounded-full py-2 pr-3 pl-4 font-medium transition-all duration-200">
-                        <span class="max-w-[140px] truncate">@User.Identity?.Name</span>
+                    <button type="button" class="bg-background-3 dark:bg-background-7 text-tagline-1 text-secondary dark:text-accent flex items-center gap-2 rounded-full py-2 px-4 font-medium transition-all duration-200">
+                        <span class="max-w-[140px] truncate">@accountLabel</span>
                         <span class="nav-arrow block origin-center transition-all duration-300">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
@@ -398,7 +403,7 @@
                     {
                         <li class="space-y-1">
                             <button type="button" class="@mToggle" data-menu="m-account">
-                                <span class="text-tagline-1 text-secondary dark:text-accent font-medium">@User.Identity?.Name</span>
+                                <span class="text-tagline-1 text-secondary dark:text-accent font-medium max-w-[180px] truncate">@accountLabel</span>
                                 <span class="@mArrow">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12L14 8L10 4" class="stroke-secondary/60 dark:stroke-accent/60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                                 </span>
@@ -473,6 +478,30 @@
     </main>
 
     <!-- =========================
+         Crypto ticker — infinite marquee (theme main.js auto-inits .logos-marquee-container)
+    ========================== -->
+    @{
+        var tickerCoins = new (string Sym, string Name)[]
+        {
+            ("BTC", "Bitcoin"),   ("ETH", "Ethereum"),   ("LTC", "Litecoin"),   ("XMR", "Monero"),
+            ("DASH", "Dash"),     ("DOGE", "Dogecoin"),  ("BCH", "Bitcoin Cash"),("ZEC", "Zcash"),
+            ("RVN", "Ravencoin"), ("PIVX", "PIVX"),      ("DCR", "Decred"),      ("DGB", "DigiByte"),
+            ("VTC", "Vertcoin"),  ("GRS", "Groestlcoin"),("PPC", "Peercoin"),    ("NMC", "Namecoin")
+        };
+    }
+    <section class="border-t border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 overflow-hidden py-5">
+        <div class="logos-marquee-container flex items-center">
+            @foreach (var c in tickerCoins)
+            {
+                <div class="inline-flex items-center gap-2 whitespace-nowrap">
+                    <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@c.Sym</span>
+                    <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">@c.Name</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- =========================
          Footer (theme: footer-three)
     ========================== -->
     <footer class="footer footer-three dark:bg-background-8 relative overflow-hidden bg-white">
@@ -483,7 +512,7 @@
             }
             <div class="grid grid-cols-12 gap-x-8 gap-y-12 pt-16 pb-16 xl:pt-[100px]">
                 <div class="col-span-12 lg:col-span-4">
-                    <span class="text-heading-4 font-semibold text-secondary dark:text-accent">CoinGen</span>
+                    <span class="text-heading-4 font-semibold text-secondary dark:text-accent">CoinGenerators</span>
                     <p class="text-secondary dark:text-accent mt-4 mb-6 max-w-[306px]">
                         Describe your coin; our automated foundry produces a complete, forkable
                         cryptocurrency daemon — source and all.
@@ -526,6 +555,7 @@
                         <li><a asp-controller="Home" asp-action="Updates" class="@footLink">Updates</a></li>
                         <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
                         <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">Git workflow</a></li>
+                        <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
                         <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
                     </ul>
                 </div>

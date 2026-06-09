@@ -39,9 +39,20 @@ DLL="$CC_ROOT/src/CoinCreators.Cli/bin/Release/net10.0/coincreators.dll"
 binname_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['branding']['binaryName'])" "$1"; }
 base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'])" "$1"; }
 
-regtest_native(){ local D="$1" L="$2"; rm -rf "/tmp/rt_$L"; mkdir -p "/tmp/rt_$L"
-  timeout 300 "$D" -regtest -datadir="/tmp/rt_$L" -printtoconsole >"/tmp/o_$L" 2>&1 || true
-  grep -qE "UpdateTip: new best=.* height=0" "/tmp/o_$L" || grep -qiE "init message: Done [Ll]oading" "/tmp/o_$L"; }
+# Start the daemon on regtest and return 0 once it accepts its genesis (best block height 0).
+# Polls debug.log (line-flushed) AND stdout for the marker and exits early — the daemon would
+# otherwise idle for the full window since it never exits on its own. Up to 300s for slow
+# startup genesis mining. The post-kill grep is the authoritative check (stdout flushes on exit).
+regtest_native(){ local D="$1" L="$2" DD="/tmp/rt_$L"; rm -rf "$DD"; mkdir -p "$DD"
+  "$D" -regtest -datadir="$DD" -printtoconsole >"/tmp/o_$L" 2>&1 &
+  local dp=$! dl="$DD/regtest/debug.log" i
+  for i in $(seq 1 300); do
+    grep -qE "UpdateTip: new best=.* height=0|init message: Done [Ll]oading" "/tmp/o_$L" "$dl" 2>/dev/null && break
+    kill -0 "$dp" 2>/dev/null || break
+    sleep 1
+  done
+  kill "$dp" 2>/dev/null; wait "$dp" 2>/dev/null
+  grep -qE "UpdateTip: new best=.* height=0|init message: Done [Ll]oading" "/tmp/o_$L" "$dl" 2>/dev/null; }
 
 collect(){ local SRC="$1" BN="$2"; shift 2; local DST="$HOME/Build/Linux/$BN"; rm -rf "$DST"; mkdir -p "$DST"
   for b in "$@"; do [ -e "$SRC/$b" ] && { sudo cp "$SRC/$b" "$DST/" 2>/dev/null || cp "$SRC/$b" "$DST/"; }; done
@@ -74,8 +85,15 @@ container_build(){ # name daemon rust(0/1) extra_configure  -> writes $HOME/out/
     for b in '"$DAEMON"' '"${DAEMON%d}"'-cli '"${DAEMON%d}"'-tx; do [ -x "src/$b" ] && strip "src/$b" || true; done
     if [ -d params ] && ls params/*.params >/dev/null 2>&1; then mkdir -p /root/.pivx-params; cp params/*.params /root/.pivx-params/ 2>/dev/null || true; fi
     rm -rf /tmp/rt && mkdir -p /tmp/rt
-    timeout 300 "src/'"$DAEMON"'" -regtest -datadir=/tmp/rt -printtoconsole >/tmp/o 2>&1 || true
-    if grep -qE "UpdateTip: new best=.* height=0" /tmp/o || grep -qiE "init message: Done [Ll]oading" /tmp/o; then echo "## GENESIS_OK"; else echo "## GENESIS_FAIL"; grep -iE "error|assert" /tmp/o | head -3; fi
+    "src/'"$DAEMON"'" -regtest -datadir=/tmp/rt -printtoconsole >/tmp/o 2>&1 &
+    DP=$!
+    for i in $(seq 1 300); do
+      grep -qE "UpdateTip: new best=.* height=0|init message: Done [Ll]oading" /tmp/o /tmp/rt/regtest/debug.log 2>/dev/null && break
+      kill -0 $DP 2>/dev/null || break
+      sleep 1
+    done
+    kill $DP 2>/dev/null; wait $DP 2>/dev/null
+    if grep -qE "UpdateTip: new best=.* height=0|init message: Done [Ll]oading" /tmp/o /tmp/rt/regtest/debug.log 2>/dev/null; then echo "## GENESIS_OK"; else echo "## GENESIS_FAIL"; grep -iE "error|assert" /tmp/o | head -3; fi
   ' >"$CLOG" 2>&1
   cat "$CLOG" >>"$LOG"
 }

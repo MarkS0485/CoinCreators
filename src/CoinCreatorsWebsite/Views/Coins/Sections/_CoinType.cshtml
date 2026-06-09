@@ -32,9 +32,12 @@
         chosen for you to match a proven reference implementation.</p>
 </div>
 
-<div class="grid grid-cols-12 gap-6">
-    <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="Family" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+    <fieldset class="space-y-2">
+        <div class="field-label-row">
+            <label asp-for="Family" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+            <partial name="Sections/_FieldTip" model="@("The kind of coin to generate. This choice fixes the proven base chain, version and hash algorithm shown to the right — each family forks a different reference implementation (Bitcoin, Dash, PIVX or Ravencoin).")" />
+        </div>
         <select asp-for="Family" id="coinType-family" class="auth-form-input">
             @foreach (var kvp in families)
             {
@@ -51,18 +54,31 @@
         <div id="coinType-blurb" class="text-tagline-3 text-secondary/60 dark:text-accent/60">@FamilyBlurb(Model.Family)</div>
     </fieldset>
 
-    <fieldset class="col-span-12 md:col-span-2 space-y-2">
-        <label asp-for="Base" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-        <input asp-for="Base" id="coinType-base" class="auth-form-input" readonly />
-    </fieldset>
-    <fieldset class="col-span-12 md:col-span-2 space-y-2">
-        <label asp-for="BaseVersion" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-        <input asp-for="BaseVersion" id="coinType-baseVersion" class="auth-form-input" readonly />
-    </fieldset>
-    <fieldset class="col-span-12 md:col-span-2 space-y-2">
-        <label asp-for="Algorithm" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-        <input asp-for="Algorithm" id="coinType-algorithm" class="auth-form-input" readonly />
-    </fieldset>
+    @* The three derived fields are read-only and short — group them so they share one row
+       and never collapse into squashed, label-overflowing cells. *@
+    <div class="grid grid-cols-3 gap-x-6 gap-y-5 self-start">
+        <fieldset class="space-y-2">
+            <div class="field-label-row">
+                <label asp-for="Base" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                <partial name="Sections/_FieldTip" model="@("The reference chain this coin forks from (e.g. Bitcoin). Set automatically by the coin family — read-only.")" />
+            </div>
+            <input asp-for="Base" id="coinType-base" class="auth-form-input" readonly />
+        </fieldset>
+        <fieldset class="space-y-2">
+            <div class="field-label-row">
+                <label asp-for="BaseVersion" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                <partial name="Sections/_FieldTip" model="@("The pinned upstream version of the base chain that the daemon source is generated from. Set automatically by the coin family — read-only.")" />
+            </div>
+            <input asp-for="BaseVersion" id="coinType-baseVersion" class="auth-form-input" readonly />
+        </fieldset>
+        <fieldset class="space-y-2">
+            <div class="field-label-row">
+                <label asp-for="Algorithm" class="text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                <partial name="Sections/_FieldTip" model="@("Proof-of-work hash algorithm (e.g. sha256d, x11, quark, x16r). Set automatically by the coin family — read-only.")" />
+            </div>
+            <input asp-for="Algorithm" id="coinType-algorithm" class="auth-form-input" readonly />
+        </fieldset>
+    </div>
 </div>
 
 @* Family-driven auto-fill of base / version / algorithm. Values come from the catalog (data-*

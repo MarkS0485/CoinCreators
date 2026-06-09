@@ -18,14 +18,30 @@ namespace CoinCreators.Generators.Token;
 /// fresh chain almost immediately.
 /// </summary>
 /// <remarks>
-/// Ravencoin is an autotools project: chain parameters live in <c>src/chainparams.cpp</c> (not
+/// <para>Ravencoin is an autotools project: chain parameters live in <c>src/chainparams.cpp</c> (not
 /// <c>src/kernel/</c>), it has no bech32 HRP, and binaries are named <c>ravend</c>/<c>raven-cli</c>/
 /// <c>raven-tx</c> in <c>src/Makefile.am</c>. The defining feature it adds over Bitcoin is the asset
-/// layer, gated by <c>nAssetActivationHeight</c>.
+/// layer, gated by <c>nAssetActivationHeight</c>.</para>
+/// <para>Optional recipe knobs — applied only when the corresponding recipe field is non-null:
+/// <list type="bullet">
+/// <item><c>economics.blockTargetSpacingSeconds</c> → <c>consensus.nPowTargetSpacing</c> per network.</item>
+/// <item><c>economics.subsidyHalvingIntervalBlocks</c> → <c>consensus.nSubsidyHalvingInterval</c> per network.</item>
+/// <item><c>economics.initialBlockRewardSatoshis</c> → <c>CAmount nSubsidy</c> base literal in <c>src/validation.cpp</c>.</item>
+/// <item><c>difficulty.powTargetTimespanSeconds</c> → <c>consensus.nPowTargetTimespan</c> per network.</item>
+/// <item><c>difficulty.allowMinDifficultyBlocks</c> → <c>consensus.fPowAllowMinDifficultyBlocks</c> per network.</item>
+/// <item><c>difficulty.noRetargeting</c> → <c>consensus.fPowNoRetargeting</c> per network.</item>
+/// <item><c>checkpointing.static</c> → replaces the <c>checkpointData</c> map per network.</item>
+/// </list>
+/// Skipped: <c>economics.maxMoneySatoshis</c> (Ravencoin v4.6.1 derives MAX_MONEY from a constant
+/// in <c>amount.h</c>, not a consensus field); <c>checkpointing.maxReorgDepth</c> (Ravencoin exposes
+/// <c>nMaxReorganizationDepth</c> on the chain-params object, not in the consensus struct, and it is
+/// only present in mainnet/testnet — not patched here to keep the change self-contained).
+/// </para>
 /// </remarks>
 public sealed class RavencoinTokenGenerator : ICoinGenerator
 {
     private const string ChainParamsRel = "src/chainparams.cpp";
+    private const string ValidationRel = "src/validation.cpp";
     private const string MakefileRel = "src/Makefile.am";
 
     // The shared 2-arg CreateGenesisBlock helper (one global edit each).
@@ -58,6 +74,8 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
 
             PatchChainParams(spec, context.OutputPath);
             files.Add(new GeneratedFile(ChainParamsRel, "chain identity + asset activation + daemon-mined genesis"));
+
+            PatchValidation(spec, context.OutputPath, files);
 
             PatchBinaryNames(spec, context.OutputPath, files);
 
@@ -101,21 +119,27 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         //    Asset-activation height is lowered so assets are usable on a fresh chain.
         // Magic-byte literals are passed as the EXACT source hex strings (Ravencoin mixes upper/lower
         // case across networks), since the patch engine matches the literal text, not a byte value.
-        c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], reward,
+        c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], reward, spec,
             origMagic: ["52", "41", "56", "4e"],
             origPort: 8767,
-            origAssetActivationHeight: 435456);
+            origAssetActivationHeight: 435456,
+            origAllowMinDifficultyBlocks: false,
+            origNoRetargeting: false);
 
-        c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], reward,
+        c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], reward, spec,
             origMagic: ["52", "56", "4E", "54"],
             origPort: 18770,
-            origAssetActivationHeight: 6048);
+            origAssetActivationHeight: 6048,
+            origAllowMinDifficultyBlocks: true,
+            origNoRetargeting: false);
 
         // Regtest already activates assets at height 0, so there is nothing to lower there.
-        c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward,
+        c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward, spec,
             origMagic: ["43", "52", "4F", "57"],
             origPort: 18444,
-            origAssetActivationHeight: null);
+            origAssetActivationHeight: null,
+            origAllowMinDifficultyBlocks: true,
+            origNoRetargeting: true);
 
         // 3. Genesis: let the daemon mine its own X16R genesis for every network.
         //    GenesisH0 expects the canonical `uint256S("0x<hash>")` assert form; Ravencoin's source
@@ -133,10 +157,43 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         File.WriteAllText(path, c);
     }
 
+    /// <summary>
+    /// Patches <c>src/validation.cpp</c> when <c>economics.initialBlockRewardSatoshis</c> is set.
+    /// Replaces the <c>CAmount nSubsidy = 5000 * COIN;</c> base literal with the recipe value so
+    /// <c>GetBlockSubsidy</c> returns the correct initial reward for all heights. No-op when the
+    /// file is absent (e.g. a test base tree that carries only chainparams.cpp).
+    /// </summary>
+    private static void PatchValidation(CoinSpec spec, string outRoot, List<GeneratedFile> files)
+    {
+        if (spec.Economics?.InitialBlockRewardSatoshis is not long initialReward)
+        {
+            return;
+        }
+
+        string path = Path.Combine(outRoot, ValidationRel.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        string v = File.ReadAllText(path);
+
+        // Anchor: the exact literal in GetBlockSubsidy (Ravencoin v4.6.1, line 1329).
+        // Using a regex so the replacement survives minor whitespace variation.
+        v = PatchSetEngine.ReplaceInRegionRegex(v, "GetBlockSubsidy",
+            @"CAmount nSubsidy = 5000 \* COIN;",
+            $"CAmount nSubsidy = {initialReward.ToString(CultureInfo.InvariantCulture)}; // initial subsidy (satoshis, set by CoinCreators recipe)");
+
+        File.WriteAllText(path, v);
+        files.Add(new GeneratedFile(ValidationRel, "GetBlockSubsidy base reward replaced"));
+    }
+
     private static string PatchNetwork(
-        string c, string region, NetworkSpec net, long reward,
+        string c, string region, NetworkSpec net, long reward, CoinSpec spec,
         string[] origMagic, int origPort,
-        int? origAssetActivationHeight)
+        int? origAssetActivationHeight,
+        bool origAllowMinDifficultyBlocks,
+        bool origNoRetargeting)
     {
         // Magic bytes. origMagic carries the source's exact hex text (its case varies per network).
         byte[] magic = net.ParseMagicBytes();
@@ -180,6 +237,116 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
                 $"nAssetActivationHeight = {origHeight.ToString(CultureInfo.InvariantCulture)}; // Asset activated block height",
                 "nAssetActivationHeight = 10; // Asset activated block height (lowered by CoinCreators for a fresh chain)");
         }
+
+        // --- Optional recipe knobs (only applied when non-null) ---
+
+        // economics.subsidyHalvingIntervalBlocks -> consensus.nSubsidyHalvingInterval
+        if (spec.Economics?.SubsidyHalvingIntervalBlocks is int halvingInterval)
+        {
+            // Regex tolerates the optional trailing comment in the real Ravencoin source
+            // ("//~ 4 yrs at 1 min block time") which is absent from simplified fixtures.
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                @"consensus\.nSubsidyHalvingInterval = \d+;[^\n]*",
+                $"consensus.nSubsidyHalvingInterval = {halvingInterval.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // difficulty.powTargetTimespanSeconds -> consensus.nPowTargetTimespan
+        if (spec.Difficulty?.PowTargetTimespanSeconds is int timespan)
+        {
+            // Regex tolerates the "// 1.4 days" inline comment and the compound expression (2016 * 60).
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                @"consensus\.nPowTargetTimespan = [^\n]+;[^\n]*",
+                $"consensus.nPowTargetTimespan = {timespan.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // economics.blockTargetSpacingSeconds -> consensus.nPowTargetSpacing
+        if (spec.Economics?.BlockTargetSpacingSeconds is int spacing)
+        {
+            // Ravencoin's source uses `1 * 60` rather than just `60`; the regex matches both forms.
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                @"consensus\.nPowTargetSpacing = [^\n]+;[^\n]*",
+                $"consensus.nPowTargetSpacing = {spacing.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // difficulty.allowMinDifficultyBlocks -> consensus.fPowAllowMinDifficultyBlocks
+        // NOTE: mainnet in Ravencoin v4.6.1 uses a TAB indent on this line while surrounding lines
+        // use spaces — the regex uses [\t ]* to handle both cases without disturbing the indent.
+        if (spec.Difficulty?.AllowMinDifficultyBlocks is bool allowMin)
+        {
+            string origVal = origAllowMinDifficultyBlocks ? "true" : "false";
+            string newVal = allowMin ? "true" : "false";
+            if (origVal != newVal)
+            {
+                c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                    $@"([\t ]*)consensus\.fPowAllowMinDifficultyBlocks = {origVal};[^\n]*",
+                    $"${{1}}consensus.fPowAllowMinDifficultyBlocks = {newVal};");
+            }
+        }
+
+        // difficulty.noRetargeting -> consensus.fPowNoRetargeting
+        if (spec.Difficulty?.NoRetargeting is bool noRetarget)
+        {
+            string origVal = origNoRetargeting ? "true" : "false";
+            string newVal = noRetarget ? "true" : "false";
+            if (origVal != newVal)
+            {
+                c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                    $@"consensus\.fPowNoRetargeting = {origVal};[^\n]*",
+                    $"consensus.fPowNoRetargeting = {newVal};");
+            }
+        }
+
+        // checkpointing.static -> checkpointData map for this network.
+        // Regtest always gets an empty checkpoint block — static entries do not apply there.
+        if (spec.Checkpointing?.Static is { Count: > 0 } checkpoints
+            && !string.Equals(region, "class CRegTestParams", StringComparison.Ordinal))
+        {
+            c = PatchCheckpointData(c, region, checkpoints);
+        }
+
+        return c;
+    }
+
+    /// <summary>
+    /// Replaces the <c>checkpointData = (CCheckpointData) { { ... } };</c> block in the given
+    /// region with the recipe-supplied static checkpoint list.
+    /// </summary>
+    private static string PatchCheckpointData(
+        string c, string region, IReadOnlyList<CheckpointSpec> checkpoints)
+    {
+        var rows = new StringBuilder();
+        foreach (CheckpointSpec cp in checkpoints)
+        {
+            // Strip a leading "0x"/"0X" prefix if the recipe supplied one; keep all other digits
+            // (including leading zeros — these are significant in block hash strings).
+            string hash = cp.Hash.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? cp.Hash[2..]
+                : cp.Hash;
+            rows.Append("                { ")
+                .Append(cp.Height.ToString(CultureInfo.InvariantCulture))
+                .Append(", uint256S(\"0x")
+                .Append(hash)
+                .Append("\")},\n");
+        }
+
+        // Strip the trailing newline from the last row so the closing brace aligns cleanly.
+        if (rows.Length > 0 && rows[^1] == '\n')
+        {
+            rows.Length--;
+        }
+
+        string replacement =
+            "checkpointData = (CCheckpointData) {\n" +
+            "            {\n" +
+            rows +
+            "\n            }\n" +
+            "        }";
+
+        // The regex matches the full block including its trailing semicolon.
+        // [\s\S]*? is non-greedy to avoid crossing into a second block.
+        c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+            @"checkpointData = \(CCheckpointData\) \{[\s\S]*?\};",
+            replacement + ";");
 
         return c;
     }

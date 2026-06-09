@@ -2,7 +2,8 @@
 // RavencoinTokenGenerator patches for mainnet / testnet / regtest. Not compilable on its own —
 // it is a patch-anchor fixture only. Sourced verbatim (where shown) from RavenProject/Ravencoin
 // at tag v4.6.1, including the source's own inconsistencies (mainnet omits the 0x assert prefix;
-// regtest has a stray trailing space inside the genesis-hash literal; testnet uses nGenesisTime).
+// regtest has a stray trailing space inside the genesis-hash literal; testnet uses nGenesisTime;
+// mainnet fPowAllowMinDifficultyBlocks has a tab indent while surrounding lines use spaces).
 #include "chainparams.h"
 #include "consensus/merkle.h"
 #include "tinyformat.h"
@@ -32,6 +33,11 @@ public:
     CMainParams() {
         consensus.nSubsidyHalvingInterval = 2100000;
 
+        consensus.nPowTargetTimespan = 2016 * 60; // 1.4 days
+        consensus.nPowTargetSpacing = 1 * 60;
+		consensus.fPowAllowMinDifficultyBlocks = false;
+        consensus.fPowNoRetargeting = false;
+
         pchMessageStart[0] = 0x52; // R
         pchMessageStart[1] = 0x41; // A
         pchMessageStart[2] = 0x56; // V
@@ -54,6 +60,13 @@ public:
 
         nMaxReorganizationDepth = 60;
 
+        checkpointData = (CCheckpointData) {
+            {
+                { 535721, uint256S("0x000000000001217f58a594ca742c8635ecaaaf695d1a63f6ab06979f1c159e04")},
+                { 697376, uint256S("0x000000000000499bf4ebbe61541b02e4692b33defc7109d8f12d2825d4d2dfa0")}
+            }
+        };
+
         nAssetActivationHeight = 435456; // Asset activated block height
         nMessagingActivationBlock = 1092672; // Messaging activated block height
         nRestrictedActivationBlock = 1092672; // Restricted activated block height
@@ -64,6 +77,11 @@ class CTestNetParams : public CChainParams {
 public:
     CTestNetParams() {
         consensus.nSubsidyHalvingInterval = 2100000;
+
+        consensus.nPowTargetTimespan = 2016 * 60; // 1.4 days
+        consensus.nPowTargetSpacing = 1 * 60;
+        consensus.fPowAllowMinDifficultyBlocks = true;
+        consensus.fPowNoRetargeting = false;
 
         pchMessageStart[0] = 0x52; // R
         pchMessageStart[1] = 0x56; // V
@@ -95,6 +113,12 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
+        checkpointData = (CCheckpointData) {
+            {
+                { 225, uint256S("0x000003465e3e0167322eb8269ce91246bbc211e293bc5fbf6f0a0d12c1ccb363")}
+            }
+        };
+
         nAssetActivationHeight = 6048; // Asset activated block height
         nMessagingActivationBlock = 10080; // Messaging activated block height
     }
@@ -104,6 +128,11 @@ class CRegTestParams : public CChainParams {
 public:
     CRegTestParams() {
         consensus.nSubsidyHalvingInterval = 150;
+
+        consensus.nPowTargetTimespan = 2016 * 60; // 1.4 days
+        consensus.nPowTargetSpacing = 1 * 60;
+        consensus.fPowAllowMinDifficultyBlocks = true;
+        consensus.fPowNoRetargeting = true;
 
         pchMessageStart[0] = 0x43; // C
         pchMessageStart[1] = 0x52; // R
@@ -129,6 +158,11 @@ public:
         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+
+        checkpointData = (CCheckpointData) {
+            {
+            }
+        };
 
         nAssetActivationHeight = 0; // Asset activated block height
     }

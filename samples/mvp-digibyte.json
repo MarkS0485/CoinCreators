@@ -1,0 +1,48 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonDigi",
+    "ticker": "MDG",
+    "pszTimestamp": "MoonDigi 09/Jun/2026 a from-scratch multi-algo demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "DigiByte",
+  "baseVersion": "v8.26.2",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d444731",
+      "p2pPort": 9248,
+      "rpcPort": 9249,
+      "bech32Hrp": "mdg",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 63,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d444754",
+      "p2pPort": 19248,
+      "rpcPort": 19249,
+      "bech32Hrp": "tmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d444752",
+      "p2pPort": 19348,
+      "rpcPort": 19349,
+      "bech32Hrp": "rmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

@@ -76,7 +76,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [ ] **particl** — `sha256d` PoS + RingCT privacy, Core 26; model on PIVX.
 - [ ] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`.
 - [ ] **vertcoin** — `verthash` (needs data file), Core 23.
-- [ ] **monacoin** — `lyra2rev2`, Core 25.
+- [x] **monacoin** — `lyra2rev2`, Core 25 (autotools). DONE: `MonacoinPowGenerator` (compile-and-mine; SHA-256d self-mine loop into `kernel/chainparams.cpp`, autotools branding). Compiles + regtest genesis accepted (height=0) on box 2026-06-09. Genesis path never PoW-checks, so no lyra2rev2 preamble needed.
 
 ### Tier C — older/niche base, distinctive feature
 - [ ] **dogecoin** — `scrypt` + AuxPoW. Parent of pepecoin.

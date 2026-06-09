@@ -67,8 +67,8 @@ Most candidates are close cousins of an existing generator — start by copying 
 ## Per-tier status
 
 ### Tier A — near-free (Core ≥29 cmake, the Bitcoin generator path)
-- [ ] **groestlcoin** — `groestl`. Pinned `v29.0` for max anchor parity with `BitcoinPowGenerator`. Lowest-effort first cut.
-- [ ] **namecoin** — `sha256d` + merged-mining + `.bit` names. `nc29.1` == Bitcoin Core 29.1, so anchors are nearly identical; sha256d genesis may even be managed-mineable.
+- [x] **groestlcoin** — `groestl`, `v29.0`. DONE: `GroestlcoinPowGenerator` (compile-and-mine; injects a Groestl self-mining loop into the v29 cmake `chainparams.cpp`). Compiles + daemon self-mined genesis, regtest accepted (height=0) on box 2026-06-09.
+- [x] **namecoin** — `sha256d` + merged-mining + `.bit` names, `nc29.1`. DONE: `NamecoinPowGenerator` (managed-mine; standardises Namecoin's non-canonical main coinbase). Compiles + regtest genesis accepted (height=0) on box 2026-06-09. Name layer + AuxPoW inherited for free.
 
 ### Tier B — modern, well-maintained
 - [ ] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools.

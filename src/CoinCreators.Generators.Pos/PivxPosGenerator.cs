@@ -22,6 +22,8 @@ public sealed class PivxPosGenerator : ICoinGenerator
 {
     private const string ChainParamsRel = "src/chainparams.cpp";
     private const string MakefileAmRel = "src/Makefile.am";
+    private const string ValidationRel = "src/validation.cpp";
+    private const string ConsensusHRel = "src/consensus/consensus.h";
 
     // Shared genesis-helper literals (single CreateGenesisBlock helper; one global edit each).
     private const string OrigPszTimestamp =
@@ -30,6 +32,55 @@ public sealed class PivxPosGenerator : ICoinGenerator
     private const string OrigGenesisOutputHex =
         "04c10e83b2703ccf322f7dbd62dd5855ac7c10bd055814ce121ba32607d573b8810c02c0582aed05b4deb9c4b77b26d92428c61256cd42774babea0a073b2ed0c9";
 
+    // GetBlockValue: the complete function body anchor and its simplified replacement template.
+    // Applied only when economics.initialBlockRewardSatoshis is set.
+    private const string OrigGetBlockValueBody =
+        """
+        CAmount GetBlockValue(int nHeight)
+        {
+            // Set V5.5 upgrade block for regtest as well as testnet and mainnet
+            const int nLast = Params().GetConsensus().vUpgrades[Consensus::UPGRADE_V5_5].nActivationHeight;
+
+            // Regtest block reward reduction schedule
+            if (Params().IsRegTestNet()) {
+                // Reduce regtest block value after V5.5 upgrade
+                if (nHeight > nLast) return 10 * COIN;
+                return 250 * COIN;
+            }
+            // Testnet high-inflation blocks [2, 200] with value 250k PIV
+            const bool isTestnet = Params().IsTestnet();
+            if (isTestnet && nHeight < 201 && nHeight > 1) {
+                return 250000 * COIN;
+            }
+            // Mainnet/Testnet block reward reduction schedule
+            const int nZerocoinV2 = Params().GetConsensus().vUpgrades[Consensus::UPGRADE_ZC_V2].nActivationHeight;
+            if (nHeight > nLast) return 10 * COIN;
+            if (nHeight > nZerocoinV2) return 5 * COIN;
+            if (nHeight > 648000) return 4.5 * COIN;
+            if (nHeight > 604800) return 9 * COIN;
+            if (nHeight > 561600) return 13.5 * COIN;
+            if (nHeight > 518400) return 18 * COIN;
+            if (nHeight > 475200) return 22.5 * COIN;
+            if (nHeight > 432000) return 27 * COIN;
+            if (nHeight > 388800) return 31.5 * COIN;
+            if (nHeight > 345600) return 36 * COIN;
+            if (nHeight > 302400) return 40.5 * COIN;
+            if (nHeight > 151200) return 45 * COIN;
+            if (nHeight > 86400) return 225 * COIN;
+            if (nHeight != 1) return 250 * COIN;
+            // Premine for 6 masternodes at block 1
+            return 60001 * COIN;
+        }
+        """;
+
+    // mapCheckpoints main-net anchor: the original PIVX mainnet checkpoint block plus the
+    // surrounding CCheckpointData struct. Applied only when checkpointing.static is set.
+    // The anchor covers only the mapCheckpoints variable and data struct (before any class region).
+    private const string OrigMapCheckpointsAnchorStart = "static MapCheckpoints mapCheckpoints = {";
+
+    // DEFAULT_MAX_REORG_DEPTH anchor in src/consensus/consensus.h.
+    private const string OrigMaxReorgDepth = "static const int DEFAULT_MAX_REORG_DEPTH = 100;";
+
     // The PIVX program names (autotools). Source/.rc filenames are intentionally left unchanged.
     private static readonly (string Region, string PivxName)[] NetworkClasses =
     [
@@ -37,6 +88,15 @@ public sealed class PivxPosGenerator : ICoinGenerator
         ("class CTestNetParams", "testnet"),
         ("class CRegTestParams", "regtest"),
     ];
+
+    // Per-network originals for fields that differ across networks in the PIVX base.
+    private static readonly Dictionary<string, (bool OrigAllowMinDiff, bool OrigNoRetarget, string OrigMaxMoney)>
+        PerNetworkDiffDefaults = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["class CMainParams"]    = (false, false, "21000000 * COIN"),
+        ["class CTestNetParams"] = (true,  false, "21000000 * COIN"),
+        ["class CRegTestParams"] = (true,  true,  "43199500 * COIN"),
+    };
 
     public CoinFamily Family => CoinFamily.Pos;
 
@@ -65,6 +125,18 @@ public sealed class PivxPosGenerator : ICoinGenerator
             PatchBinaryNames(spec, context.OutputPath);
             files.Add(new GeneratedFile(MakefileAmRel, "daemon/cli/tx program names rebranded (autotools)"));
 
+            if (spec.Economics?.InitialBlockRewardSatoshis is not null)
+            {
+                PatchGetBlockValue(spec.Economics.InitialBlockRewardSatoshis.Value, context.OutputPath);
+                files.Add(new GeneratedFile(ValidationRel, "GetBlockValue simplified to configured base reward"));
+            }
+
+            if (spec.Checkpointing?.MaxReorgDepth is not null)
+            {
+                PatchMaxReorgDepth(spec.Checkpointing.MaxReorgDepth.Value, context.OutputPath);
+                files.Add(new GeneratedFile(ConsensusHRel, "DEFAULT_MAX_REORG_DEPTH patched to recipe value"));
+            }
+
             WriteGenesisMiningJson(spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis-mining.json", "per-network genesis mining inputs (mined by the daemon on the box)"));
 
@@ -92,20 +164,29 @@ public sealed class PivxPosGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
         c = PatchSetEngine.ReplaceGlobalOnce(c, OrigGenesisOutputHex, spec.Identity.GenesisPubKeyHex);
 
+        // Optional: static checkpoints for mainnet (before any class region).
+        if (spec.Checkpointing?.Static is { Count: > 0 } staticCps)
+        {
+            c = PatchMainCheckpoints(c, staticCps);
+        }
+
         c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], spec.GenesisRewardSatoshis,
             origMagic: [0x90, 0xc4, 0xfd, 0xe9], origPort: 51472,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 2402015, 0x1e0ffff0, 1, 250 * COIN);",
-            origBech32: "ps", origPosActivationHeight: "259201", patchPos: true);
+            origBech32: "ps", origPosActivationHeight: "259201", patchPos: true,
+            economics: spec.Economics, difficulty: spec.Difficulty);
 
         c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], spec.GenesisRewardSatoshis,
             origMagic: [0xf5, 0xe6, 0xd5, 0xca], origPort: 51474,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 2402015, 0x1e0ffff0, 1, 250 * COIN);",
-            origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false);
+            origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false,
+            economics: spec.Economics, difficulty: spec.Difficulty);
 
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], spec.GenesisRewardSatoshis,
             origMagic: [0xa1, 0xcf, 0x7e, 0xac], origPort: 51476,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 1, 0x207fffff, 1, 250 * COIN);",
-            origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false);
+            origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false,
+            economics: spec.Economics, difficulty: spec.Difficulty);
 
         // Let the daemon mine its own Quark genesis (every `assert(consensus.hashGenesisBlock ==
         // uint256S("0x..."))` becomes a self-mining loop; merkle asserts are dropped).
@@ -128,7 +209,8 @@ public sealed class PivxPosGenerator : ICoinGenerator
     private static string PatchNetwork(
         string c, string region, NetworkSpec net, long reward,
         byte[] origMagic, int origPort, string origGenesisCall,
-        string origBech32, string? origPosActivationHeight, bool patchPos)
+        string origBech32, string? origPosActivationHeight, bool patchPos,
+        EconomicsSpec? economics, DifficultySpec? difficulty)
     {
         // Genesis call: keep the daemon-mined nNonce slot as 0 (the self-mining loop increments it),
         // apply the recipe nTime/nBits/reward. The merkle/hash asserts are rewritten by GenesisH0.
@@ -175,7 +257,158 @@ public sealed class PivxPosGenerator : ICoinGenerator
                 "consensus.vUpgrades[Consensus::UPGRADE_POS].nActivationHeight           = 201;");
         }
 
+        // Optional economics knobs.
+        if (economics?.BlockTargetSpacingSeconds is { } spacing)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                "consensus.nTargetSpacing = 1 * 60;",
+                $"consensus.nTargetSpacing = {spacing.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        if (economics?.MaxMoneySatoshis is { } maxMoney)
+        {
+            (bool _, bool _, string origMaxMoney) = PerNetworkDiffDefaults[region];
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.nMaxMoneyOut = {origMaxMoney};",
+                $"consensus.nMaxMoneyOut = {maxMoney.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // Optional difficulty knobs.
+        if (difficulty?.AllowMinDifficultyBlocks is { } allowMin)
+        {
+            (bool origAllowMin, bool _, string _) = PerNetworkDiffDefaults[region];
+            string origStr = origAllowMin ? "true" : "false";
+            string newStr = allowMin ? "true" : "false";
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowAllowMinDifficultyBlocks = {origStr};",
+                $"consensus.fPowAllowMinDifficultyBlocks = {newStr};");
+        }
+
+        if (difficulty?.NoRetargeting is { } noRetarget)
+        {
+            (bool _, bool origNoRetarget, string _) = PerNetworkDiffDefaults[region];
+            string origStr = origNoRetarget ? "true" : "false";
+            string newStr = noRetarget ? "true" : "false";
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowNoRetargeting = {origStr};",
+                $"consensus.fPowNoRetargeting = {newStr};");
+        }
+
         return c;
+    }
+
+    /// <summary>
+    /// Replaces the mainnet <c>mapCheckpoints</c> block with the recipe's static checkpoints.
+    /// The anchor is the start of the static variable declaration; we locate the closing brace
+    /// of the <c>CCheckpointData data</c> struct that follows it and replace the whole span.
+    /// </summary>
+    private static string PatchMainCheckpoints(string c, IReadOnlyList<CheckpointSpec> checkpoints)
+    {
+        // Anchor: the full original mapCheckpoints + CCheckpointData block.
+        // We replace from "static MapCheckpoints mapCheckpoints = {" up to and including the
+        // closing "static const CCheckpointData data = { ... };" block that consumes it.
+        // Strategy: locate the anchor start, find the second closing "};" after it (the
+        // mapCheckpoints closing and the data struct closing), and replace that whole span.
+        int anchorStart = c.IndexOf(OrigMapCheckpointsAnchorStart, StringComparison.Ordinal);
+        if (anchorStart < 0)
+        {
+            throw new PatchAnchorException(
+                $"expected to find mapCheckpoints anchor [{OrigMapCheckpointsAnchorStart}]");
+        }
+
+        // Find the end of the CCheckpointData data struct that immediately follows.
+        // Pattern: locate "static const CCheckpointData data = {" and its closing "};".
+        const string dataStructAnchor = "\nstatic const CCheckpointData data = {";
+        int dataStart = c.IndexOf(dataStructAnchor, anchorStart, StringComparison.Ordinal);
+        if (dataStart < 0)
+        {
+            throw new PatchAnchorException("expected CCheckpointData data struct after mapCheckpoints");
+        }
+
+        int closePos = c.IndexOf("};", dataStart + dataStructAnchor.Length, StringComparison.Ordinal);
+        if (closePos < 0)
+        {
+            throw new PatchAnchorException("expected closing }; of CCheckpointData data struct");
+        }
+
+        int anchorEnd = closePos + "};".Length;
+
+        // Build replacement.
+        var sb = new StringBuilder();
+        sb.AppendLine("static MapCheckpoints mapCheckpoints = {");
+        foreach (CheckpointSpec cp in checkpoints)
+        {
+            sb.Append("    {").Append(cp.Height.ToString(CultureInfo.InvariantCulture))
+              .Append(", uint256S(\"").Append(cp.Hash).AppendLine("\")},");
+        }
+        sb.Append("};");
+
+        // Append the unchanged CCheckpointData data struct (we keep it as a fixed stub).
+        sb.Append("""
+
+
+static const CCheckpointData data = {
+    &mapCheckpoints,
+    1454124731,
+    0,
+    3000};
+""");
+
+        return string.Concat(c.AsSpan(0, anchorStart), sb.ToString(), c.AsSpan(anchorEnd));
+    }
+
+    /// <summary>
+    /// Replaces the entire body of <c>GetBlockValue</c> in <c>src/validation.cpp</c> with a
+    /// simplified single-reward function using the recipe's <c>initialBlockRewardSatoshis</c>.
+    /// The premine at height 1 (60001 * COIN in the PIVX base) is preserved unchanged so the
+    /// masternode bootstrapping mechanism is not broken by the substitution.
+    /// </summary>
+    private static void PatchGetBlockValue(long rewardSatoshis, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ValidationRel.Replace('/', Path.DirectorySeparatorChar));
+        string v = File.ReadAllText(path);
+
+        // Normalise line endings for matching then restore original endings after.
+        bool hasCrLf = v.Contains("\r\n", StringComparison.Ordinal);
+        string normalised = hasCrLf ? v.Replace("\r\n", "\n", StringComparison.Ordinal) : v;
+
+        string target = OrigGetBlockValueBody;
+        if (!normalised.Contains(target, StringComparison.Ordinal))
+        {
+            throw new PatchAnchorException(
+                "GetBlockValue function body not found in src/validation.cpp — base tree may have drifted");
+        }
+
+        string simplifiedBody =
+            "CAmount GetBlockValue(int nHeight)\n" +
+            "{\n" +
+            "    if (nHeight == 1) return 60001 * COIN;  // premine\n" +
+            $"    return {rewardSatoshis.ToString(CultureInfo.InvariantCulture)};  // base reward (satoshis)\n" +
+            "}";
+
+        string patched = normalised.Replace(target, simplifiedBody, StringComparison.Ordinal);
+        if (hasCrLf)
+        {
+            patched = patched.Replace("\n", "\r\n", StringComparison.Ordinal);
+        }
+
+        File.WriteAllText(path, patched);
+    }
+
+    /// <summary>
+    /// Patches <c>DEFAULT_MAX_REORG_DEPTH</c> in <c>src/consensus/consensus.h</c> to the recipe
+    /// value. This is the runtime default used by the PIVX <c>-maxreorg</c> CLI argument; there is
+    /// no <c>consensus.nMaxReorganizationDepth</c> chainparams field in PIVX v5.6.1.
+    /// </summary>
+    private static void PatchMaxReorgDepth(int depth, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ConsensusHRel.Replace('/', Path.DirectorySeparatorChar));
+        string h = File.ReadAllText(path);
+
+        h = PatchSetEngine.ReplaceGlobalOnce(h, OrigMaxReorgDepth,
+            $"static const int DEFAULT_MAX_REORG_DEPTH = {depth.ToString(CultureInfo.InvariantCulture)};");
+
+        File.WriteAllText(path, h);
     }
 
     /// <summary>
@@ -253,6 +486,48 @@ public sealed class PivxPosGenerator : ICoinGenerator
                 .Append(", p2p port: ").Append(net.P2pPort.ToString(CultureInfo.InvariantCulture))
                 .Append(", rpc port: ").Append(net.RpcPort.ToString(CultureInfo.InvariantCulture)).AppendLine();
             sb.Append("- sapling bech32 HRP: ").AppendLine(net.Bech32Hrp);
+            sb.AppendLine();
+        }
+
+        if (spec.Economics is not null)
+        {
+            sb.AppendLine("## Economics");
+            if (spec.Economics.BlockTargetSpacingSeconds is { } spacing)
+            {
+                sb.Append("- block spacing: ").Append(spacing.ToString(CultureInfo.InvariantCulture)).AppendLine(" seconds");
+            }
+
+            if (spec.Economics.InitialBlockRewardSatoshis is { } reward)
+            {
+                sb.Append("- base block reward: ").Append(reward.ToString(CultureInfo.InvariantCulture)).AppendLine(" satoshis");
+            }
+
+            if (spec.Economics.MaxMoneySatoshis is { } maxMoney)
+            {
+                sb.Append("- max money: ").Append(maxMoney.ToString(CultureInfo.InvariantCulture)).AppendLine(" satoshis");
+            }
+
+            sb.AppendLine();
+        }
+
+        if (spec.Checkpointing is not null)
+        {
+            sb.AppendLine("## Checkpointing");
+            if (spec.Checkpointing.MaxReorgDepth is { } depth)
+            {
+                sb.Append("- max reorg depth: ").Append(depth.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            }
+
+            if (spec.Checkpointing.Static is { Count: > 0 } staticCps)
+            {
+                sb.AppendLine("- static checkpoints:");
+                foreach (CheckpointSpec cp in staticCps)
+                {
+                    sb.Append("  - height ").Append(cp.Height.ToString(CultureInfo.InvariantCulture))
+                      .Append(": ").AppendLine(cp.Hash);
+                }
+            }
+
             sb.AppendLine();
         }
 

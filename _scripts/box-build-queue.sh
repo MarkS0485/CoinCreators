@@ -43,7 +43,7 @@ base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'
 # Polls debug.log (line-flushed) AND stdout for the marker and exits early — the daemon would
 # otherwise idle for the full window since it never exits on its own. Up to 300s for slow
 # startup genesis mining. The post-kill grep is the authoritative check (stdout flushes on exit).
-regtest_native(){ local D="$1" L="$2" DD="/tmp/rt_$L"; rm -rf "$DD"; mkdir -p "$DD"
+regtest_native(){ local D="$1" L="$2"; local DD="/tmp/rt_$L"; rm -rf "$DD"; mkdir -p "$DD"
   "$D" -regtest -datadir="$DD" -printtoconsole >"/tmp/o_$L" 2>&1 &
   local dp=$! dl="$DD/regtest/debug.log" i
   for i in $(seq 1 300); do

@@ -11,7 +11,11 @@ public sealed record CoinSpec(
     string Algorithm,
     long GenesisRewardSatoshis,
     IReadOnlyDictionary<string, NetworkSpec> Networks,
-    BrandingSpec? Branding = null)
+    BrandingSpec? Branding = null,
+    EconomicsSpec? Economics = null,
+    DifficultySpec? Difficulty = null,
+    CheckpointingSpec? Checkpointing = null,
+    RewardsSpec? Rewards = null)
 {
     /// <summary>The three networks the MVP generates, in canonical order.</summary>
     public static readonly IReadOnlyList<string> NetworkOrder = ["main", "testnet", "regtest"];
@@ -19,6 +23,49 @@ public sealed record CoinSpec(
     /// <summary>The effective branding: explicit recipe overrides layered onto values derived from <see cref="Identity"/>.</summary>
     public ResolvedBranding ResolveBranding() => ResolvedBranding.From(Identity, Branding);
 }
+
+/// <summary>
+/// Optional money/timing knobs (recipe <c>economics</c> block). Anything left null keeps the base's
+/// value. Each generator maps these neutral names onto its base's identifiers (e.g. block spacing is
+/// <c>consensus.nPowTargetSpacing</c> on Bitcoin/Dash/Ravencoin, <c>consensus.nTargetSpacing</c> on PIVX)
+/// and patches the per-network chainparams region (and <c>GetBlockSubsidy</c>/<c>GetBlockValue</c> for reward).
+/// </summary>
+public sealed record EconomicsSpec(
+    int? BlockTargetSpacingSeconds = null,
+    int? SubsidyHalvingIntervalBlocks = null,
+    long? InitialBlockRewardSatoshis = null,
+    long? MaxMoneySatoshis = null);
+
+/// <summary>Optional retarget/difficulty knobs (recipe <c>difficulty</c> block).</summary>
+public sealed record DifficultySpec(
+    int? PowTargetTimespanSeconds = null,
+    bool? AllowMinDifficultyBlocks = null,
+    bool? NoRetargeting = null);
+
+/// <summary>One hardcoded checkpoint: a height pinned to a known block hash.</summary>
+public sealed record CheckpointSpec(int Height, string Hash);
+
+/// <summary>
+/// Optional checkpointing (recipe <c>checkpointing</c> block): a list of static checkpoints and/or a
+/// maximum reorganisation depth beyond which blocks are treated as final (Dash/PIVX expose
+/// <c>nMaxReorganizationDepth</c>). Auto/sync-checkpoints are a separate Tier-2 item.
+/// </summary>
+public sealed record CheckpointingSpec(
+    IReadOnlyList<CheckpointSpec> Static,
+    int? MaxReorgDepth = null);
+
+/// <summary>
+/// Tier-2 "lottery"/"bingo" blocks (recipe <c>rewards.lottery</c>): a deterministic bonus applied when
+/// the previous block hash (a consensus-safe seed every node agrees on) selects a lucky block — i.e.
+/// <c>prevHash % OneIn == 0</c> multiplies the subsidy by <see cref="BonusMultiplier"/>.
+/// </summary>
+public sealed record LotterySpec(
+    bool Enabled = false,
+    int OneIn = 100,
+    int BonusMultiplier = 10);
+
+/// <summary>Optional reward modifiers (recipe <c>rewards</c> block).</summary>
+public sealed record RewardsSpec(LotterySpec? Lottery = null);
 
 /// <summary>Branding and the genesis coinbase inputs that are shared across all networks.</summary>
 public sealed record CoinIdentity(

@@ -57,12 +57,80 @@ public static class RecipeLoader
                 GetOptionalString(b, "dataDirOther"));
         }
 
-        return new CoinSpec(identity, baseChain, baseVersion, algorithm, reward, networks, branding);
+        EconomicsSpec? economics = null;
+        if (root.TryGetProperty("economics", out JsonElement e) && e.ValueKind == JsonValueKind.Object)
+        {
+            economics = new EconomicsSpec(
+                GetOptionalInt(e, "blockTargetSpacingSeconds"),
+                GetOptionalInt(e, "subsidyHalvingIntervalBlocks"),
+                GetOptionalLong(e, "initialBlockRewardSatoshis"),
+                GetOptionalLong(e, "maxMoneySatoshis"));
+        }
+
+        DifficultySpec? difficulty = null;
+        if (root.TryGetProperty("difficulty", out JsonElement d) && d.ValueKind == JsonValueKind.Object)
+        {
+            difficulty = new DifficultySpec(
+                GetOptionalInt(d, "powTargetTimespanSeconds"),
+                GetOptionalBool(d, "allowMinDifficultyBlocks"),
+                GetOptionalBool(d, "noRetargeting"));
+        }
+
+        CheckpointingSpec? checkpointing = null;
+        if (root.TryGetProperty("checkpointing", out JsonElement cp) && cp.ValueKind == JsonValueKind.Object)
+        {
+            var statics = new List<CheckpointSpec>();
+            if (cp.TryGetProperty("static", out JsonElement st) && st.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement item in st.EnumerateArray())
+                {
+                    statics.Add(new CheckpointSpec(
+                        item.GetProperty("height").GetInt32(),
+                        item.GetProperty("hash").GetString() ?? ""));
+                }
+            }
+
+            checkpointing = new CheckpointingSpec(statics, GetOptionalInt(cp, "maxReorgDepth"));
+        }
+
+        RewardsSpec? rewards = null;
+        if (root.TryGetProperty("rewards", out JsonElement rw) && rw.ValueKind == JsonValueKind.Object)
+        {
+            LotterySpec? lottery = null;
+            if (rw.TryGetProperty("lottery", out JsonElement lt) && lt.ValueKind == JsonValueKind.Object)
+            {
+                lottery = new LotterySpec(
+                    GetOptionalBool(lt, "enabled") ?? false,
+                    GetOptionalInt(lt, "oneIn") ?? 100,
+                    GetOptionalInt(lt, "bonusMultiplier") ?? 10);
+            }
+
+            rewards = new RewardsSpec(lottery);
+        }
+
+        return new CoinSpec(
+            identity, baseChain, baseVersion, algorithm, reward, networks,
+            branding, economics, difficulty, checkpointing, rewards);
     }
 
     private static string? GetOptionalString(JsonElement obj, string name)
         => obj.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String
             ? v.GetString()
+            : null;
+
+    private static int? GetOptionalInt(JsonElement obj, string name)
+        => obj.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number
+            ? v.GetInt32()
+            : null;
+
+    private static long? GetOptionalLong(JsonElement obj, string name)
+        => obj.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number
+            ? v.GetInt64()
+            : null;
+
+    private static bool? GetOptionalBool(JsonElement obj, string name)
+        => obj.TryGetProperty(name, out JsonElement v) && (v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False)
+            ? v.GetBoolean()
             : null;
 
     /// <summary>

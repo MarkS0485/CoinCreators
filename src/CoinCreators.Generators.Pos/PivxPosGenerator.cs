@@ -174,18 +174,21 @@ public sealed class PivxPosGenerator : ICoinGenerator
             origMagic: [0x90, 0xc4, 0xfd, 0xe9], origPort: 51472,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 2402015, 0x1e0ffff0, 1, 250 * COIN);",
             origBech32: "ps", origPosActivationHeight: "259201", patchPos: true,
+            origFixedSeeds: "chainparams_seed_main",
             economics: spec.Economics, difficulty: spec.Difficulty);
 
         c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"], spec.GenesisRewardSatoshis,
             origMagic: [0xf5, 0xe6, 0xd5, 0xca], origPort: 51474,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 2402015, 0x1e0ffff0, 1, 250 * COIN);",
             origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false,
+            origFixedSeeds: "chainparams_seed_test",
             economics: spec.Economics, difficulty: spec.Difficulty);
 
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], spec.GenesisRewardSatoshis,
             origMagic: [0xa1, 0xcf, 0x7e, 0xac], origPort: 51476,
             origGenesisCall: "genesis = CreateGenesisBlock(1454124731, 1, 0x207fffff, 1, 250 * COIN);",
             origBech32: "ptestsapling", origPosActivationHeight: null, patchPos: false,
+            origFixedSeeds: null,
             economics: spec.Economics, difficulty: spec.Difficulty);
 
         // Let the daemon mine its own Quark genesis (every `assert(consensus.hashGenesisBlock ==
@@ -209,7 +212,7 @@ public sealed class PivxPosGenerator : ICoinGenerator
     private static string PatchNetwork(
         string c, string region, NetworkSpec net, long reward,
         byte[] origMagic, int origPort, string origGenesisCall,
-        string origBech32, string? origPosActivationHeight, bool patchPos,
+        string origBech32, string? origPosActivationHeight, bool patchPos, string? origFixedSeeds,
         EconomicsSpec? economics, DifficultySpec? difficulty)
     {
         // Genesis call: keep the daemon-mined nNonce slot as 0 (the self-mining loop increments it),
@@ -247,6 +250,16 @@ public sealed class PivxPosGenerator : ICoinGenerator
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
             $"bech32HRPs\\[SAPLING_PAYMENT_ADDRESS\\]\\s*=\\s*\"{System.Text.RegularExpressions.Regex.Escape(origBech32)}\";",
             $"bech32HRPs[SAPLING_PAYMENT_ADDRESS] = \"{net.Bech32Hrp}\";");
+
+        // Seed nodes: when this network configures them, drop the base's compiled fixed seeds AND
+        // its DNS seeds, then add the configured ones (PIVX uses the two-arg emplace_back form).
+        // Only main/testnet pass a fixed-seeds anchor; regtest has none and is left untouched.
+        if (origFixedSeeds is not null && net.Seeds.Count > 0)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"vFixedSeeds = std::vector<uint8_t>(std::begin({origFixedSeeds}), std::end({origFixedSeeds}));",
+                SeedNodes.ReplacementForFixedSeeds(net.Seeds, twoArg: true));
+        }
 
         // PoS: pull UPGRADE_POS activation to a low height so a fresh mainnet chain stakes quickly.
         // testnet/regtest already activate PoS at height ~201/251, so they are left at PIVX defaults.

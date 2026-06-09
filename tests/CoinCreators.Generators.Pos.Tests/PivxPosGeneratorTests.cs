@@ -63,6 +63,29 @@ public sealed class PivxPosGeneratorTests : IDisposable
     }
 
     [Fact]
+    public void seed_nodes_are_injected_with_pivx_two_arg_form()
+    {
+        string[] seeds = ["149.36.0.45", "node.example.com"];
+        CoinSpec baseSpec = MoonStakeSpec();
+        var nets = new Dictionary<string, NetworkSpec>(baseSpec.Networks, StringComparer.OrdinalIgnoreCase)
+        {
+            ["main"] = baseSpec.Networks["main"] with { SeedNodes = seeds },
+        };
+        CoinSpec spec = baseSpec with { Networks = nets };
+
+        GenerationResult result = new PivxPosGenerator().Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+        // PIVX emplace_back takes (host, supportsServiceBitsFiltering) — emitted with false.
+        Assert.Contains("vSeeds.emplace_back(\"149.36.0.45\", false);", chainparams, StringComparison.Ordinal);
+        Assert.Contains("vSeeds.emplace_back(\"node.example.com\", false);", chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain("std::begin(chainparams_seed_main)", chainparams, StringComparison.Ordinal);
+        // Testnet configured no seeds, so its base fixed-seeds line is untouched.
+        Assert.Contains("std::begin(chainparams_seed_test)", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void patches_identity_pos_and_injects_genesis_self_mining()
     {
         CoinSpec spec = MoonStakeSpec();

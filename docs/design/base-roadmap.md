@@ -74,7 +74,7 @@ Most candidates are close cousins of an existing generator — start by copying 
 - [ ] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools.
 - [ ] **syscoin** — `sha256d` masternode + EVM + PoDA; model on Dash.
 - [ ] **particl** — `sha256d` PoS + RingCT privacy, Core 26; model on PIVX.
-- [ ] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`.
+- [x] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`. DONE: `LitecoinPowGenerator` (compile-and-mine; the self-mine loop grinds the **scrypt `GetPoWHash()`**, not the SHA-256d header hash, then pins `hashGenesisBlock = GetHash()`). Compiles native (needs `libfmt-dev`) + regtest genesis accepted (height=0) on box 2026-06-09. MWEB inherited.
 - [ ] **vertcoin** — `verthash` (needs data file), Core 23.
 - [x] **monacoin** — `lyra2rev2`, Core 25 (autotools). DONE: `MonacoinPowGenerator` (compile-and-mine; SHA-256d self-mine loop into `kernel/chainparams.cpp`, autotools branding). Compiles + regtest genesis accepted (height=0) on box 2026-06-09. Genesis path never PoW-checks, so no lyra2rev2 preamble needed.
 

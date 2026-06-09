@@ -1,4 +1,9 @@
 @model CoinCreatorsWebsite.Models.Recipe.DifficultySection
+@{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "block text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+}
 
 @* HtmlFieldPrefix is already "Difficulty" (set by Submit.cshtml), so asp-for is BARE. *@
 <div class="space-y-2 mb-6">
@@ -9,43 +14,40 @@
     </p>
 </div>
 
-<div class="grid grid-cols-12 gap-6">
+<div class="grid grid-cols-12 gap-x-6 gap-y-5">
     <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="PowTargetTimespanSeconds" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <div class="@LblRow">
+            <label asp-for="PowTargetTimespanSeconds" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("The retarget window in seconds — how often difficulty is recalculated. Bitcoin uses 1209600 (two weeks). Blank keeps the base chain's value.")" />
+        </div>
         <input asp-for="PowTargetTimespanSeconds" class="auth-form-input" type="number" min="1"
                placeholder="base chain default" />
         <span asp-validation-for="PowTargetTimespanSeconds" class="text-red-500 text-tagline-3"></span>
-        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-            The retarget window in seconds &mdash; how often difficulty is recalculated.
-            Bitcoin uses <code>1209600</code> (2 weeks). Leave blank to keep the base chain's value.
-        </div>
     </fieldset>
 
     <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="AllowMinDifficultyBlocks" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <div class="@LblRow">
+            <label asp-for="AllowMinDifficultyBlocks" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("Testnet-style easing: if a block takes too long, the next may be mined at minimum difficulty. Handy for test networks; usually off on a real chain. Blank = base chain default.")" />
+        </div>
         <select asp-for="AllowMinDifficultyBlocks" class="auth-form-input">
             <option value="">Base chain default</option>
             <option value="true">Yes &mdash; allow minimum-difficulty blocks</option>
             <option value="false">No &mdash; never ease difficulty</option>
         </select>
         <span asp-validation-for="AllowMinDifficultyBlocks" class="text-red-500 text-tagline-3"></span>
-        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-            Testnet-style easing: if a block takes too long, the next block may be mined at
-            minimum difficulty. Handy for test networks; usually off on a real chain.
-        </div>
     </fieldset>
 
     <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="NoRetargeting" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <div class="@LblRow">
+            <label asp-for="NoRetargeting" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("Pins difficulty so it never changes — handy for regtest / local development. Blank retargets normally.")" />
+        </div>
         <select asp-for="NoRetargeting" class="auth-form-input">
             <option value="">Base chain default</option>
             <option value="true">Yes &mdash; fixed difficulty (no retargeting)</option>
             <option value="false">No &mdash; retarget normally</option>
         </select>
         <span asp-validation-for="NoRetargeting" class="text-red-500 text-tagline-3"></span>
-        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-            Pins difficulty so it never changes &mdash; handy for regtest / local development.
-            Leave blank to retarget normally.
-        </div>
     </fieldset>
 </div>

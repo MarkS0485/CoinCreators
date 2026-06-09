@@ -1,4 +1,9 @@
 @model CoinCreatorsWebsite.Models.Recipe.RewardsSection
+@{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "block text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+}
 
 @* HtmlFieldPrefix is already "Rewards" (set by Submit.cshtml), so asp-for is BARE nested:
    Lottery.Enabled / Lottery.OneIn / Lottery.BonusMultiplier. *@
@@ -28,26 +33,22 @@
     </label>
 </div>
 
-<div class="grid grid-cols-12 gap-6">
+<div class="grid grid-cols-12 gap-x-6 gap-y-5">
     <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="Lottery.OneIn" class="block text-tagline-2 font-medium text-secondary dark:text-accent">Odds (1 in N)</label>
+        <div class="@LblRow">
+            <label asp-for="Lottery.OneIn" class="@LblCls">Odds (1 in N)</label>
+            <partial name="Sections/_FieldTip" model="@("Roughly 1 in N blocks pays the bonus — a block wins when prevHash % N == 0. Larger N = rarer, bigger-feeling jackpots; smaller N = frequent, modest bonuses. Default 100.")" />
+        </div>
         <input asp-for="Lottery.OneIn" class="auth-form-input" type="number" min="2" />
         <span asp-validation-for="Lottery.OneIn" class="text-red-500 text-tagline-3"></span>
-        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-            Roughly <strong>1 in N blocks</strong> pays the bonus. A block wins when
-            <code>prevHash % N == 0</code>. Larger N means rarer, bigger-feeling jackpots;
-            smaller N means frequent, modest bonuses. Default <code>100</code>.
-        </div>
     </fieldset>
 
     <fieldset class="col-span-12 md:col-span-6 space-y-2">
-        <label asp-for="Lottery.BonusMultiplier" class="block text-tagline-2 font-medium text-secondary dark:text-accent">Subsidy &times;</label>
+        <div class="@LblRow">
+            <label asp-for="Lottery.BonusMultiplier" class="@LblCls">Subsidy &times;</label>
+            <partial name="Sections/_FieldTip" model="@("On a winning block the normal block subsidy is multiplied by this factor. 10 means a lucky block pays 10x the usual reward. Default 10.")" />
+        </div>
         <input asp-for="Lottery.BonusMultiplier" class="auth-form-input" type="number" min="1" />
         <span asp-validation-for="Lottery.BonusMultiplier" class="text-red-500 text-tagline-3"></span>
-        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-            On a winning block the normal block subsidy is multiplied by this factor.
-            <code>10</code> means a lucky block pays 10&times; the usual reward. Default
-            <code>10</code>.
-        </div>
     </fieldset>
 </div>

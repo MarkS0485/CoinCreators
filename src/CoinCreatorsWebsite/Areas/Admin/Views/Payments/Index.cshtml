@@ -5,74 +5,74 @@
     var acc = Model.Accounting;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Payments</h1>
-    <a asp-action="ExportCsv" class="btn btn-sm btn-outline-secondary">Export CSV</a>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Payments</h1>
+    <a asp-action="ExportCsv" class="btn btn-sm btn-white dark:btn-accent"><span>Export CSV</span></a>
 </div>
 
-<div class="alert alert-info d-flex justify-content-between align-items-center py-2">
-    <span>
+<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-5 py-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-tagline-2 text-secondary dark:text-accent">
         <strong>Live BTC rate:</strong> @Model.LiveRateGbpPerBtc.ToString("£#,##0.00") / BTC
-        <span class="badge @(Model.RateIsLive ? "bg-success" : "bg-warning text-dark")">@(Model.RateIsLive ? "live" : "fallback")</span>
+        <span class="badge @(Model.RateIsLive ? "badge-green" : "badge-yellow") ml-2">@(Model.RateIsLive ? "live" : "fallback")</span>
     </span>
-    <span class="small text-muted">@(Model.RateUpdatedUtc.HasValue ? "updated " + Model.RateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
+    <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(Model.RateUpdatedUtc.HasValue ? "updated " + Model.RateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
 </div>
-<div class="alert alert-info d-flex justify-content-between align-items-center py-2">
-    <span>
+<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-5 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-tagline-2 text-secondary dark:text-accent">
         <strong>Live LTC rate:</strong> @Model.LiveRateGbpPerLtc.ToString("£#,##0.00") / LTC
-        <span class="badge @(Model.LtcRateIsLive ? "bg-success" : "bg-warning text-dark")">@(Model.LtcRateIsLive ? "live" : "fallback")</span>
+        <span class="badge @(Model.LtcRateIsLive ? "badge-green" : "badge-yellow") ml-2">@(Model.LtcRateIsLive ? "live" : "fallback")</span>
     </span>
-    <span class="small text-muted">@(Model.LtcRateUpdatedUtc.HasValue ? "updated " + Model.LtcRateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
+    <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(Model.LtcRateUpdatedUtc.HasValue ? "updated " + Model.LtcRateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
 </div>
 
-<h2 class="h5">Accounting</h2>
-<div class="row g-3 mb-3">
-    <div class="col-6 col-md-3">
-        <div class="card text-bg-light h-100"><div class="card-body">
-            <div class="text-muted small">GBP orders (Paid)</div>
-            <div class="fs-5 fw-bold">@acc.PaidOrdersTotalGbp.ToString("£#,##0.00")</div>
-            <div class="text-muted small">@acc.PaidOrdersCount order(s) · awaiting @acc.AwaitingOrdersTotalGbp.ToString("£#,##0.00")</div>
-        </div></div>
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Accounting</h2>
+<div class="grid grid-cols-12 gap-4 mb-5">
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">GBP orders (Paid)</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@acc.PaidOrdersTotalGbp.ToString("£#,##0.00")</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@acc.PaidOrdersCount order(s) · awaiting @acc.AwaitingOrdersTotalGbp.ToString("£#,##0.00")</div>
+        </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card text-bg-light h-100"><div class="card-body">
-            <div class="text-muted small">Total revenue (Paid)</div>
-            <div class="fs-5 fw-bold">@Sats.ToBtc(acc.TotalRevenueSatoshis) BTC</div>
-            <div class="text-muted small">@Sats.Format(acc.TotalRevenueSatoshis) sats · @acc.PaidCount paid</div>
-        </div></div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total revenue (Paid)</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.TotalRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TotalRevenueSatoshis) sats · @acc.PaidCount paid</div>
+        </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card text-bg-light h-100"><div class="card-body">
-            <div class="text-muted small">Today</div>
-            <div class="fs-5 fw-bold">@Sats.ToBtc(acc.TodayRevenueSatoshis) BTC</div>
-            <div class="text-muted small">@Sats.Format(acc.TodayRevenueSatoshis) sats</div>
-        </div></div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Today</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.TodayRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TodayRevenueSatoshis) sats</div>
+        </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card text-bg-light h-100"><div class="card-body">
-            <div class="text-muted small">This month</div>
-            <div class="fs-5 fw-bold">@Sats.ToBtc(acc.MonthRevenueSatoshis) BTC</div>
-            <div class="text-muted small">@Sats.Format(acc.MonthRevenueSatoshis) sats</div>
-        </div></div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">This month</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.MonthRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.MonthRevenueSatoshis) sats</div>
+        </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card text-bg-light h-100"><div class="card-body">
-            <div class="text-muted small">By status (count / received)</div>
+    <div class="col-span-12 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-2">By status (count / received)</div>
             @foreach (var st in acc.ByStatus)
             {
-                <div class="small d-flex justify-content-between">
+                <div class="text-tagline-3 flex justify-between text-secondary dark:text-accent">
                     <span>@st.Status</span>
                     <span>@st.Count · @Sats.ToBtc(st.ReceivedSatoshis)</span>
                 </div>
             }
-        </div></div>
+        </div>
     </div>
 </div>
 
-<form method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-auto">
-        <label class="form-label small mb-0">Status</label>
-        <select name="status" class="form-select form-select-sm">
+<form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Status</label>
+        <select name="status" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
             <option value="">All</option>
             @foreach (var s in Enum.GetValues<PaymentStatus>())
             {
@@ -80,37 +80,41 @@
             }
         </select>
     </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+    <div class="flex items-center gap-2">
+        <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Filter</span></button>
+        <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Reset</span></a>
     </div>
 </form>
 
-<table class="table table-sm align-middle">
-    <thead>
-        <tr><th>#</th><th>Order</th><th>Coin</th><th>Address</th><th>Expected</th><th>Received</th><th>Status</th><th>Created</th><th>Expires</th><th>Confirmed</th><th>Tx</th><th></th></tr>
-    </thead>
-    <tbody>
-    @foreach (var p in Model.Payments)
-    {
-        <tr>
-            <td>@p.Id</td>
-            <td>#@p.CoinRequestId <span class="text-muted">@p.Ticker</span></td>
-            <td><span class="badge bg-dark">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</span></td>
-            <td class="small"><code>@p.Address</code></td>
-            <td class="small">@Sats.ToBtc(p.ExpectedSatoshis) @CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
-            <td class="small">@Sats.ToBtc(p.ReceivedSatoshis) @CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
-            <td><span class="badge bg-secondary">@p.Status</span></td>
-            <td class="small">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-            <td class="small">@p.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
-            <td class="small">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-            <td class="small">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? "—" : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "…")</td>
-            <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@p.Id">Details</a></td>
-        </tr>
-    }
-    @if (!Model.Payments.Any())
-    {
-        <tr><td colspan="12" class="text-muted">No payment intents.</td></tr>
-    }
-    </tbody>
-</table>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Address</th><th class="px-3 py-2 font-medium">Expected</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th><th class="px-3 py-2 font-medium">Expires</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium">Tx</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model.Payments)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">@p.Id</td>
+                <td class="px-3 py-2">#@p.CoinRequestId <span class="text-secondary/60 dark:text-accent/60">@p.Ticker</span></td>
+                <td class="px-3 py-2"><span class="badge badge-primary">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</span></td>
+                <td class="px-3 py-2 text-tagline-3"><code class="break-all">@p.Address</code></td>
+                <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ExpectedSatoshis) @CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
+                <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ReceivedSatoshis) @CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@p.Status</span></td>
+                <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 text-tagline-3">@p.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 text-tagline-3">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? "—" : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "…")</td>
+                <td class="px-3 py-2"><a class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" asp-action="Details" asp-route-id="@p.Id"><span>Details</span></a></td>
+            </tr>
+        }
+        @if (!Model.Payments.Any())
+        {
+            <tr><td colspan="12" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No payment intents.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

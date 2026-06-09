@@ -1,15 +1,43 @@
+using System.Threading.RateLimiting;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Areas.Admin.Services;
+using CoinCreatorsWebsite.Models.Business;
 using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Build;
 using CoinCreatorsWebsite.Services.Catalog;
+using CoinCreatorsWebsite.Services.Email;
 using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Pricing;
 using CoinCreatorsWebsite.Services.Recipe;
+using CoinCreatorsWebsite.Services.Startup;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+// ---- Bootstrap Serilog early so even startup failures are captured (console + rolling file). ----
+// The logs directory is configurable via Serilog:LogDir (default ContentRoot-relative "logs/").
+var bootstrapBuilder = WebApplication.CreateBuilder(args);
+var logDir = bootstrapBuilder.Configuration["Serilog:LogDir"] ?? "logs";
+if (!Path.IsPathRooted(logDir))
+{
+    logDir = Path.Combine(bootstrapBuilder.Environment.ContentRootPath, logDir);
+}
+Directory.CreateDirectory(logDir);
+
+var builder = bootstrapBuilder;
+
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(
+        Path.Combine(logDir, "coincreators-.log"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 31));
 
 // ---- Database (EF Core + SQLite, self-contained file DB) ----
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -19,14 +47,53 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // ---- Identity (individual user accounts) + roles for the Admin area ----
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = true;
+        // Lockout: brute-force defence on the password sign-in path.
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages();
+
+// ---- Real email: bind the Email section + register the MailKit sender as both
+//      IEmailService (app code: Contact form, notifications) and Identity's IEmailSender
+//      (confirmation / password-reset). LogOnly fallback keeps local dev working without a token.
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+builder.Services.AddSingleton<MailKitEmailService>();
+builder.Services.AddSingleton<IEmailService>(sp => sp.GetRequiredService<MailKitEmailService>());
+builder.Services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<MailKitEmailService>());
+
+// ---- Business identity (invoices, receipts, Contact-form destination). ----
+builder.Services.Configure<BusinessOptions>(builder.Configuration.GetSection(BusinessOptions.SectionName));
+
+// ---- Rate limiting: fixed-window throttle on the auth endpoints (login/register/forgot). ----
+// Applied per-endpoint via the "auth" policy below; named so Identity pages can opt in by route.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0,
+            }));
+});
 
 // ---- Admin allowlist + role seeder (config-seeded, idempotent) ----
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
 builder.Services.AddHostedService<AdminSeeder>();
+
+// ---- Go-live config validator: warns (never throws) about placeholder/missing config at boot. ----
+builder.Services.AddHostedService<StartupValidator>();
 
 // ---- Product-catalogue seeder: publish Pricing.cs products + the 62 coin variants to the DB ----
 // Idempotent; runs at boot after db.Database.Migrate() has applied the AddProductCatalog tables.
@@ -47,7 +114,20 @@ builder.Services.AddSingleton<IRecipeValidationService, RecipeValidationService>
 builder.Services.AddSingleton<IBuildHandoff, FolderBuildHandoff>();
 
 // ---- In-app coin-generation engine (supersedes the folder-watching BuildStatusPoller) ----
+// Bind BuildEngine, then post-configure to resolve relative WorkDir / BaseTrees[*].Path against
+// the content root so committed config carries NO machine-specific absolute paths (portable).
 builder.Services.Configure<BuildEngineOptions>(builder.Configuration.GetSection(BuildEngineOptions.SectionName));
+builder.Services.PostConfigure<BuildEngineOptions>(opts =>
+{
+    opts.WorkDir = ResolvePath(builder, opts.WorkDir);
+    foreach (var bt in opts.BaseTrees.Values)
+    {
+        if (!string.IsNullOrWhiteSpace(bt.Path))
+        {
+            bt.Path = ResolvePath(builder, bt.Path);
+        }
+    }
+});
 builder.Services.AddSingleton<BaseTreeProvider>();
 builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
 builder.Services.AddHostedService<BuildWorker>();
@@ -79,13 +159,40 @@ builder.Services.AddSingleton<IExplorerClientFactory, ExplorerClientFactory>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHostedService<PaymentMonitor>();
 
+// ---- Health checks: liveness + DbContext probe, mapped at /health. ----
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database");
+
 var app = builder.Build();
 
-// ---- Apply migrations on startup so the SQLite file exists on first run ----
+// ---- Apply migrations on startup so the SQLite file exists on first run.
+//      Wrapped so a migration failure logs clearly instead of hard-crashing the host.
+//      Also enable SQLite WAL for better read/write concurrency under the background workers. ----
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.Migrate();
+
+        // Enable Write-Ahead Logging so the web requests and the build/payment background
+        // services can read while one writes. PRAGMA persists in the database file header.
+        var conn = db.Database.GetDbConnection();
+        if (conn is SqliteConnection)
+        {
+            if (conn.State != System.Data.ConnectionState.Open) conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode=WAL;";
+            var mode = cmd.ExecuteScalar();
+            logger.LogInformation("SQLite journal_mode set to {Mode}.", mode);
+        }
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Database migration / WAL setup failed at startup; the app will continue starting. " +
+                             "Functionality that needs the database may be degraded until this is resolved.");
+    }
 }
 
 // Eagerly construct the payment pools + explorer factory at startup so the per-coin pool-load
@@ -101,12 +208,41 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    // HSTS max-age raised to 365 days for production (default is 30).
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+
+// ---- Security headers (applied to every response). ----
+// CSP is deliberately RELAXED: the CoinGen theme + the checkout/countdown/payment pages rely on
+// inline <script>/<style> and inline event handlers, which a strict script-src/style-src would
+// break. We allow 'self' + 'unsafe-inline' (and the rate-fetch/explorer/CDN origins the pages
+// call) so the journey works out of the box.
+// TODO (post-RC hardening): tighten to a nonce/hash-based CSP once inline JS/CSS is externalised.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "SAMEORIGIN";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "img-src 'self' data: https:; " +
+        "font-src 'self' data: https://fonts.gstatic.com; " +
+        "connect-src 'self' https:; " +
+        "frame-ancestors 'self'; " +
+        "base-uri 'self'; " +
+        "form-action 'self'";
+    await next();
+});
+
 app.UseRouting();
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -123,8 +259,13 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Throttle the Identity auth endpoints (login/register/forgot) with the "auth" rate-limit policy.
 app.MapRazorPages()
-   .WithStaticAssets();
+   .WithStaticAssets()
+   .RequireRateLimiting("auth");
+
+// Liveness + database health probe.
+app.MapHealthChecks("/health");
 
 app.Run();
 

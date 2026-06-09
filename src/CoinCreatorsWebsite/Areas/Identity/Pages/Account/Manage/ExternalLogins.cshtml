@@ -1,0 +1,56 @@
+@page
+@model ExternalLoginsModel
+@{
+    ViewData["Title"] = "Manage your external logins";
+    ViewData["ActivePage"] = ManageNavPages.ExternalLogins;
+}
+@*
+    Themed Manage/ExternalLogins — content inside the themed manage layout card. The
+    linked-login table (RemoveLogin post) and provider buttons (LinkLogin post) are exactly
+    what the Identity ExternalLoginsModel expects.
+*@
+
+<h3 class="text-secondary dark:text-accent mb-6">Manage your external logins</h3>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<div class="max-w-[640px] space-y-6">
+    @if (Model.CurrentLogins?.Count > 0)
+    {
+        <div>
+            <h4 class="text-secondary dark:text-accent mb-3">Registered Logins</h4>
+            <div class="space-y-2">
+                @foreach (var login in Model.CurrentLogins)
+                {
+                    <div class="flex items-center justify-between rounded-xl border border-stroke-1 dark:border-stroke-8 px-4 py-3">
+                        <span id="@($"login-provider-{login.LoginProvider}")" class="text-secondary dark:text-accent">@login.ProviderDisplayName</span>
+                        @if (Model.ShowRemoveButton)
+                        {
+                            <form id="@($"remove-login-{login.LoginProvider}")" asp-page-handler="RemoveLogin" method="post">
+                                <input asp-for="@login.LoginProvider" name="loginProvider" type="hidden" />
+                                <input asp-for="@login.ProviderKey" name="providerKey" type="hidden" />
+                                <button type="submit" class="btn btn-secondary dark:btn-accent btn-sm" title="Remove this @login.ProviderDisplayName login from your account">Remove</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.OtherLogins?.Count > 0)
+    {
+        <div>
+            <h4 class="text-secondary dark:text-accent mb-3">Add another service to log in.</h4>
+            <form id="link-login-form" asp-page-handler="LinkLogin" method="post">
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var provider in Model.OtherLogins)
+                    {
+                        <button id="@($"link-login-button-{provider.Name}")" type="submit"
+                                class="btn btn-secondary dark:btn-accent btn-sm" name="provider" value="@provider.Name"
+                                title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
+                    }
+                </div>
+            </form>
+        </div>
+    }
+</div>

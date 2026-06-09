@@ -7,29 +7,27 @@
     var unit = CoinCreatorsWebsite.Services.Payments.CoinMeta.SmallestUnitName(i.Coin);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Payment intent #@i.Id</h1>
-    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">&larr; Ledger</a>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Payment intent #@i.Id</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; Ledger</span></a>
 </div>
 
-<div class="card" style="max-width: 720px;">
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-4">Order</dt>
-            <dd class="col-sm-8">
-                <a asp-controller="Orders" asp-action="Details" asp-route-id="@i.CoinRequestId">#@i.CoinRequestId</a>
-                @if (Model.Request is { } req) { <span class="text-muted">@req.Name (@req.Ticker)</span> }
-            </dd>
-            <dt class="col-sm-4">Owner</dt><dd class="col-sm-8">@Model.OwnerEmail</dd>
-            <dt class="col-sm-4">Coin</dt><dd class="col-sm-8"><span class="badge bg-dark">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Name(i.Coin) (@ticker)</span></dd>
-            <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge bg-secondary">@i.Status</span></dd>
-            <dt class="col-sm-4">Address</dt><dd class="col-sm-8"><code>@i.Address</code></dd>
-            <dt class="col-sm-4">Expected</dt><dd class="col-sm-8">@Sats.ToBtc(i.ExpectedSatoshis) @ticker (@Sats.Format(i.ExpectedSatoshis) @unit)</dd>
-            <dt class="col-sm-4">Received</dt><dd class="col-sm-8">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
-            <dt class="col-sm-4">Created</dt><dd class="col-sm-8">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
-            <dt class="col-sm-4">Expires</dt><dd class="col-sm-8">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
-            <dt class="col-sm-4">Confirmed</dt><dd class="col-sm-8">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>
-            <dt class="col-sm-4">Tx id</dt><dd class="col-sm-8">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? "—" : i.ConfirmedTxId)</dd>
-        </dl>
-    </div>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 max-w-[720px]">
+    <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+        <dt class="text-secondary/60 dark:text-accent/60">Order</dt>
+        <dd class="col-span-2">
+            <a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@i.CoinRequestId">#@i.CoinRequestId</a>
+            @if (Model.Request is { } req) { <span class="text-secondary/60 dark:text-accent/60">@req.Name (@req.Ticker)</span> }
+        </dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Coin</dt><dd class="col-span-2"><span class="badge badge-primary">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Name(i.Coin) (@ticker)</span></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="badge badge-gray">@i.Status</span></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Address</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@i.Address</code></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ExpectedSatoshis) @ticker (@Sats.Format(i.ExpectedSatoshis) @unit)</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Expires</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Confirmed</dt><dd class="col-span-2 text-secondary dark:text-accent">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? "—" : i.ConfirmedTxId)</code></dd>
+    </dl>
 </div>

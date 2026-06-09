@@ -1,0 +1,22 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Access denied";
+}
+@*
+    Themed Access Denied — CoinGen auth-card pattern. Static informational page.
+*@
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[440px] mx-auto w-full">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] py-12 px-8 text-center space-y-4">
+                <h2 class="text-secondary dark:text-accent">Access denied</h2>
+                <p class="text-secondary/70 dark:text-accent/70">You do not have permission to access this resource.</p>
+                <div class="pt-2">
+                    <a href="~/" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary"><span>Back to home</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

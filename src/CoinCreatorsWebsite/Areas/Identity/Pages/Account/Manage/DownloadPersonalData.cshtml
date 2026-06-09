@@ -1,0 +1,10 @@
+@page
+@model DownloadPersonalDataModel
+@{
+    ViewData["Title"] = "Download personal data";
+    ViewData["ActivePage"] = ManageNavPages.PersonalData;
+}
+@*
+    No UI: this page exists only to register the POST route. The download is triggered from
+    Manage/PersonalData via asp-page="DownloadPersonalData"; the handler returns the JSON file.
+*@

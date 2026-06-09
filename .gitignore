@@ -30,4 +30,8 @@ _build-work/
 Thumbs.db
 .DS_Store
 
+# Production config carries real secrets (SMTP token, etc.) — NEVER commit it.
+# Commit appsettings.Production.json.example as the template instead.
+appsettings.Production.json
+
 # User secrets are stored outside the repo by the SDK; nothing to ignore here.

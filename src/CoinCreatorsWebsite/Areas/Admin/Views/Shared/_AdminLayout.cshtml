@@ -1,67 +1,161 @@
 @{
     var controller = (ViewContext.RouteData.Values["controller"] as string) ?? "Dashboard";
-    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    bool IsActive(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase);
+    string NavClass(string c) => IsActive(c)
+        ? "bg-primary-500 text-white"
+        : "text-secondary/70 hover:text-secondary hover:bg-background-3 dark:text-accent/70 dark:hover:text-accent dark:hover:bg-background-7";
 }
+@*
+    CoinGen themed Admin layout — mirrors the public Views/Shared/_Layout.cshtml theme
+    (Inter Tight, bg-background-* with dark: pairs, theme assets, floating dark-mode
+    toggle, mobile menu hooks) but lays out a left sidebar for the admin console.
+    See THEME-CONVENTIONS.md. Visual only — every action link / role gate is unchanged.
+*@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoinCreators Admin</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/CoinCreatorsWebsite.styles.css" asp-append-version="true" />
-</head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <nav class="col-12 col-md-3 col-lg-2 bg-dark text-white p-3 min-vh-100">
-                <a class="navbar-brand text-white fw-bold d-block mb-3" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                    CoinCreators Admin
-                </a>
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index">Orders</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Payments")" asp-area="Admin" asp-controller="Payments" asp-action="Index">Payments</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Wallets")" asp-area="Admin" asp-controller="Wallets" asp-action="Index">Wallets</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Builds")" asp-area="Admin" asp-controller="Builds" asp-action="Index">Builds</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Catalog")" asp-area="Admin" asp-controller="Catalog" asp-action="Products">Catalog</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-white @Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
-                    </li>
-                </ul>
-                <hr class="text-secondary" />
-                <a class="nav-link text-white-50" asp-area="" asp-controller="Home" asp-action="Index">&larr; Back to site</a>
-            </nav>
+    <title>@ViewData["Title"] - CoinGen Admin</title>
+    <meta name="description" content="CoinGen administration console." />
 
-            <main role="main" class="col-12 col-md-9 col-lg-10 p-4">
-                @if (TempData["Message"] is string okMsg)
-                {
-                    <div class="alert alert-success" role="alert">@okMsg</div>
-                }
-                @if (TempData["Error"] is string errMsg)
-                {
-                    <div class="alert alert-danger" role="alert">@errMsg</div>
-                }
-                @RenderBody()
-            </main>
-        </div>
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link rel="icon" type="image/png" href="~/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="shortcut icon" href="~/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="~/apple-touch-icon.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com/" />
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/assets/main.css" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="bg-background-4 dark:bg-background-9">
+
+    @* ============ Sidebar nav (theme-skinned) ============ *@
+    @{
+        var navItems = new (string Controller, string Action, string Label)[]
+        {
+            ("Dashboard", "Index",    "Dashboard"),
+            ("Orders",    "Index",    "Orders"),
+            ("Payments",  "Index",    "Payments"),
+            ("Wallets",   "Index",    "Wallets"),
+            ("Builds",    "Index",    "Builds"),
+            ("Catalog",   "Products", "Catalog"),
+            ("Users",     "Index",    "Users"),
+        };
+    }
+
+    @* Mobile top bar (visible below lg) *@
+    <div class="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-background-1 dark:bg-background-6 border-b border-stroke-1 dark:border-stroke-8 px-4 py-3">
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinGen <span class="text-primary-500">Admin</span></a>
+        <button type="button" aria-label="Open menu"
+                class="admin-nav-toggle bg-background-4 dark:bg-background-7 flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full">
+            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+        </button>
     </div>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="flex min-h-screen">
+        @* Sidebar — off-canvas on mobile, fixed on lg+ *@
+        <aside id="admin-sidebar"
+               class="admin-sidebar fixed inset-y-0 left-0 z-50 w-72 -translate-x-full transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto bg-background-1 dark:bg-background-6 border-r border-stroke-1 dark:border-stroke-8 flex flex-col">
+            <div class="flex items-center justify-between px-6 py-6">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">
+                    CoinGen <span class="text-primary-500">Admin</span>
+                </a>
+                <button type="button" aria-label="Close menu"
+                        class="admin-nav-close lg:hidden bg-background-4 dark:bg-background-9 relative flex size-9 cursor-pointer items-center justify-center rounded-full">
+                    <span class="bg-secondary dark:bg-accent absolute block h-0.5 w-4 rotate-45 rounded-full"></span>
+                    <span class="bg-secondary dark:bg-accent absolute block h-0.5 w-4 -rotate-45 rounded-full"></span>
+                </button>
+            </div>
+
+            <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+                @foreach (var item in navItems)
+                {
+                    <a asp-area="Admin" asp-controller="@item.Controller" asp-action="@item.Action"
+                       class="text-tagline-1 block rounded-xl px-4 py-2.5 font-medium transition-all duration-200 @NavClass(item.Controller)">
+                        @item.Label
+                    </a>
+                }
+            </nav>
+
+            <div class="border-t border-stroke-1 dark:border-stroke-8 px-4 py-4">
+                <a asp-area="" asp-controller="Home" asp-action="Index"
+                   class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent block rounded-xl px-4 py-2.5 font-normal transition-all duration-200">
+                    &larr; Back to site
+                </a>
+            </div>
+        </aside>
+
+        @* Backdrop for mobile sidebar *@
+        <div class="admin-nav-backdrop fixed inset-0 z-40 hidden bg-black/40 lg:hidden"></div>
+
+        @* ============ Main content ============ *@
+        <main role="main" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 pt-20 lg:pt-10 pb-16">
+            @if (TempData["Message"] is string okMsg)
+            {
+                <div class="mb-6 rounded-2xl border border-green-500/30 bg-green-500/10 px-5 py-4 text-secondary dark:text-accent" role="alert">@okMsg</div>
+            }
+            @if (TempData["Error"] is string errMsg)
+            {
+                <div class="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-secondary dark:text-accent" role="alert">@errMsg</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    @* ============ Floating dark/light toggle (theme JS hook: #theme-toggle) ============ *@
+    <button id="theme-toggle" aria-label="Theme toggle button"
+            class="size-12 bg-background-8 !z-[9999] dark:bg-white rounded-l-2xl cursor-pointer flex items-center justify-center fixed right-0 bottom-5">
+        <span id="dark-theme-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 stroke-black">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+        </span>
+        <span id="light-theme-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" class="size-6 stroke-white">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+        </span>
+    </button>
+
+    @* ============ Theme vendor scripts + main.js (order matters — keep as-is) ============ *@
+    <script src="~/vendor/swiper.min.js"></script>
+    <script src="~/vendor/leaflet.min.js"></script>
+    <script src="~/vendor/vanilla-infinite-marquee.min.js"></script>
+    <script src="~/vendor/split-text.min.js"></script>
+    <script src="~/vendor/gsap.min.js"></script>
+    <script src="~/vendor/scroll-trigger.min.js"></script>
+    <script src="~/vendor/draw-svg.min.js"></script>
+    <script src="~/vendor/motionpathplugin.min.js"></script>
+    <script src="~/vendor/lenis.min.js"></script>
+    <script src="~/vendor/springer.min.js"></script>
+    <script src="~/vendor/number-counter.js"></script>
+    <script src="~/vendor/stack-card.min.js"></script>
+    <script src="~/assets/main.js"></script>
+
+    @* Sidebar open/close (admin-specific; theme main.js owns #theme-toggle) *@
+    <script>
+        (function () {
+            var sidebar = document.getElementById('admin-sidebar');
+            var backdrop = document.querySelector('.admin-nav-backdrop');
+            function open() { if (sidebar) sidebar.classList.remove('-translate-x-full'); if (backdrop) backdrop.classList.remove('hidden'); }
+            function close() { if (sidebar) sidebar.classList.add('-translate-x-full'); if (backdrop) backdrop.classList.add('hidden'); }
+            document.querySelectorAll('.admin-nav-toggle').forEach(function (b) { b.addEventListener('click', open); });
+            document.querySelectorAll('.admin-nav-close').forEach(function (b) { b.addEventListener('click', close); });
+            if (backdrop) backdrop.addEventListener('click', close);
+        })();
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

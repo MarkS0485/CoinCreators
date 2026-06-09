@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Business;
 using CoinCreatorsWebsite.Models.Orders;
 using CoinCreatorsWebsite.Models.Recipe;
 using CoinCreatorsWebsite.Services;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CoinCreatorsWebsite.Controllers;
 
@@ -32,8 +34,11 @@ public class OrdersController(
     IRecipeValidationService recipeValidation,
     RecipeAssembler recipeAssembler,
     UserManager<IdentityUser> userManager,
+    IOptions<BusinessOptions> businessOptions,
     ILogger<OrdersController> logger) : Controller
 {
+    private readonly BusinessOptions _business = businessOptions.Value;
+
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -342,6 +347,7 @@ public class OrdersController(
             Order = order,
             OwnerEmail = await OwnerEmailAsync(),
             DepositAddress = depositAddress,
+            Business = _business,
         });
     }
 
@@ -364,6 +370,7 @@ public class OrdersController(
         {
             Order = order,
             OwnerEmail = await OwnerEmailAsync(),
+            Business = _business,
         });
     }
 

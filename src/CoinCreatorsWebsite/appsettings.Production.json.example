@@ -1,0 +1,57 @@
+{
+  "_README": "COPY this file to appsettings.Production.json (which is gitignored) and fill in the real values, OR supply the same keys via environment variables / dotnet user-secrets. Anything set here overrides appsettings.json in the Production environment. NEVER commit appsettings.Production.json — it holds the SMTP token.",
+
+  "_AllowedHostsNote": "The real public hostname(s) for this deployment (semicolon-separated). Do NOT use '*' in production.",
+  "AllowedHosts": "coingen.example.co.uk",
+
+  "ConnectionStrings": {
+    "_note": "SQLite file path. Point this at a persistent, writable data directory on the server (NOT the deploy folder, which a re-deploy may wipe).",
+    "DefaultConnection": "Data Source=/var/lib/coincreators/coincreators.db;Cache=Shared"
+  },
+
+  "_AdminNote": "Register the operator account first, then list its email here so it is granted the Admin role on the next restart.",
+  "Admin": {
+    "Emails": [
+      "you@yourdomain.co.uk"
+    ]
+  },
+
+  "_EmailNote": "Real ProtonMail SMTP. Password is an SMTP TOKEN generated in Proton settings (NOT your login password). Set LogOnly:false to actually send. This is the secret that must never be committed.",
+  "Email": {
+    "Host": "smtp.protonmail.ch",
+    "Port": 587,
+    "UseStartTls": true,
+    "FromAddress": "noreply@twinscrollgridbalancer.co.uk",
+    "FromName": "CoinGen",
+    "Username": "noreply@twinscrollgridbalancer.co.uk",
+    "Password": "REPLACE_WITH_PROTON_SMTP_TOKEN",
+    "LogOnly": false
+  },
+
+  "_BusinessNote": "Business identity printed on invoices/receipts and the Contact-form destination.",
+  "Business": {
+    "Name": "CoinGen",
+    "Email": "mark@twinscrollgridbalancer.co.uk",
+    "Url": "https://coingen.twinscrollgridbalancer.co.uk",
+    "Tagline": "Bespoke cryptocurrency builds"
+  },
+
+  "_BuildEngineNote": "Absolute paths to a persistent scratch dir and the base source trees. AutoClone shallow-clones a missing Bitcoin tree into BaseTrees.Bitcoin.Path on first build (needs git on PATH). Use a fast, persistent volume.",
+  "BuildEngine": {
+    "AutoClone": true,
+    "WorkDir": "/var/lib/coincreators/_work",
+    "BaseTrees": {
+      "Bitcoin": {
+        "Path": "/var/lib/coincreators/_bases/bitcoin-v29.1",
+        "Repo": "https://github.com/bitcoin/bitcoin.git",
+        "Tag": "v29.1",
+        "Commit": "fd784f277427aea7b25a8cdcd328b18a9fa64c0d"
+      }
+    }
+  },
+
+  "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
+  "Serilog": {
+    "LogDir": "/var/log/coincreators"
+  }
+}

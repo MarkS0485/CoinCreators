@@ -13,6 +13,9 @@
     <None Update="payment-pools\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Committed coin-variant catalogue snapshot. Copied to the content root so the seeder can load it. -->
     <None Update="Data\Catalog\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Production config template (the real appsettings.Production.json is gitignored). Shipped
+         alongside the app so an operator can copy + fill it in on the server. -->
+    <None Update="appsettings.Production.json.example" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- ===================================================================== -->
@@ -81,6 +84,13 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.7" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7" />
+
+    <!-- Real email: MailKit-backed SMTP sender (matches TSGBWebsite's proven version). -->
+    <PackageReference Include="MailKit" Version="4.17.0" />
+
+    <!-- Observability: structured logging (console + rolling file) and health checks. -->
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.7" />
   </ItemGroup>
 
 </Project>

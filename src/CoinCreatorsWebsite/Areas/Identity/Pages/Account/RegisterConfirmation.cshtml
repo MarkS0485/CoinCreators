@@ -1,0 +1,37 @@
+@page
+@model RegisterConfirmationModel
+@{
+    ViewData["Title"] = "Register confirmation";
+}
+@*
+    Themed Register Confirmation — CoinGen auth-card pattern. The DisplayConfirmAccountLink
+    branch mirrors the default Identity dev-only confirm link; only the markup is restyled.
+*@
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[440px] mx-auto w-full">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] py-12 px-8 text-center space-y-4">
+                <h2 class="text-secondary dark:text-accent">Confirm your email</h2>
+                @if (@Model.DisplayConfirmAccountLink)
+                {
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        This app does not currently have a real email sender registered, see
+                        <a href="https://aka.ms/aspaccountconf" class="footer-link-v2">these docs</a> for how to configure a real email sender.
+                        Normally this would be emailed:
+                        <a id="confirm-link" href="@Model.EmailConfirmationUrl" class="footer-link-v2">Click here to confirm your account</a>
+                    </p>
+                }
+                else
+                {
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Please check your email to confirm your account before signing in.
+                    </p>
+                    <div class="pt-2">
+                        <a asp-page="./Login" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary"><span>Go to sign in</span></a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

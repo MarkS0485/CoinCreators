@@ -1,0 +1,28 @@
+@inject SignInManager<IdentityUser> SignInManager
+@{
+    var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+
+    // Theme utility classes for the nav links; "active" pages get a filled surface.
+    const string baseLink = "block rounded-xl px-4 py-2.5 text-tagline-1 font-normal transition-all duration-200";
+    const string idle = "text-secondary/70 hover:text-secondary hover:bg-background-3 dark:text-accent/70 dark:hover:text-accent dark:hover:bg-background-7";
+    const string active = "bg-primary-500 text-white font-medium";
+
+    string Cls(string navClass) =>
+        $"{baseLink} {(navClass == "active" ? active : idle)}";
+}
+@*
+    Themed manage-section nav — mirrors the default Identity ManageNavPages link set
+    (Profile, Email, Password, Two-factor, Personal data, plus External logins when any
+    external auth scheme is configured). Active state via ManageNavPages.*NavClass.
+*@
+<nav class="space-y-1">
+    <a class="@Cls(ManageNavPages.IndexNavClass(ViewContext))" id="profile" asp-page="./Index">Profile</a>
+    <a class="@Cls(ManageNavPages.EmailNavClass(ViewContext))" id="email" asp-page="./Email">Email</a>
+    <a class="@Cls(ManageNavPages.ChangePasswordNavClass(ViewContext))" id="change-password" asp-page="./ChangePassword">Password</a>
+    @if (hasExternalLogins)
+    {
+        <a class="@Cls(ManageNavPages.ExternalLoginsNavClass(ViewContext))" id="external-login" asp-page="./ExternalLogins">External logins</a>
+    }
+    <a class="@Cls(ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext))" id="two-factor" asp-page="./TwoFactorAuthentication">Two-factor authentication</a>
+    <a class="@Cls(ManageNavPages.PersonalDataNavClass(ViewContext))" id="personal-data" asp-page="./PersonalData">Personal data</a>
+</nav>

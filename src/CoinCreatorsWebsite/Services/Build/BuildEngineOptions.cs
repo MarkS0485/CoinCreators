@@ -18,8 +18,13 @@ public sealed class BuildEngineOptions
     /// <summary>When a base tree is missing on disk, clone it from its configured repo/tag. The user authorised cloning bitcoin.</summary>
     public bool AutoClone { get; set; } = true;
 
-    /// <summary>Scratch directory for unpacking/patching trees during a build (lives OUTSIDE the repo).</summary>
-    public string WorkDir { get; set; } = @"D:\Claude\_build-work";
+    /// <summary>
+    /// Scratch directory for unpacking/patching trees during a build. Defaults to a
+    /// ContentRoot-relative path (<c>App_Data/_work</c>) so the app is portable; a relative
+    /// value here is resolved against the content root in <c>Program.cs</c>. Override with an
+    /// absolute path (e.g. a fast scratch volume) via config/env on a real deployment.
+    /// </summary>
+    public string WorkDir { get; set; } = "App_Data/_work";
 
     /// <summary>How many builds may run concurrently. Default 1 — genesis mining is CPU-heavy.</summary>
     public int MaxConcurrent { get; set; } = 1;
@@ -40,7 +45,11 @@ public sealed class BuildEngineOptions
 /// <summary>Upstream source-tree config for a single base chain.</summary>
 public sealed class BaseTreeOptions
 {
-    /// <summary>Absolute path to the local source tree. If it exists, it is used as-is.</summary>
+    /// <summary>
+    /// Path to the local source tree. May be absolute, or relative to the content root
+    /// (resolved in <c>Program.cs</c>, e.g. <c>App_Data/_bases/bitcoin-v29.1</c>). If it
+    /// exists, it is used as-is; otherwise it becomes the clone target when AutoClone is on.
+    /// </summary>
     public string? Path { get; set; }
 
     /// <summary>Git repository to clone from when <see cref="Path"/> is absent and AutoClone is on.</summary>

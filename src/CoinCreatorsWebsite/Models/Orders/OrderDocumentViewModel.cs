@@ -1,3 +1,5 @@
+using CoinCreatorsWebsite.Models.Business;
+
 namespace CoinCreatorsWebsite.Models.Orders;
 
 /// <summary>
@@ -22,9 +24,13 @@ public sealed class OrderDocumentViewModel
     public string? TxExplorerUrl =>
         string.IsNullOrEmpty(Order.TxId) ? null : $"https://mempool.space/tx/{Order.TxId}";
 
-    // ---- Business identity (placeholders — operator to finalise) ----
-    public string BusinessName => "CoinCreators";
-    public string BusinessTagline => "Bespoke cryptocurrency builds";
-    public string BusinessEmail => "billing@coincreators.example";
-    public string BusinessUrl => "https://coincreators.example";
+    // ---- Business identity (config-driven via IOptions<BusinessOptions>) ----
+    // The controller passes the bound options in; the default carries the real go-live
+    // values so invoices/receipts never show *.example placeholders even if unset.
+    public BusinessOptions Business { get; init; } = new();
+
+    public string BusinessName => Business.Name;
+    public string BusinessTagline => Business.Tagline;
+    public string BusinessEmail => Business.Email;
+    public string BusinessUrl => Business.Url;
 }

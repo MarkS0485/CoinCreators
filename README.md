@@ -110,8 +110,54 @@ the work copy. Base trees and the work dir live **outside the repo** by default.
 - `BuildOutput:Path` — artifact folder (default `App_Data/output`, under the content root)
 - `BuildEngine` — the in-app engine:
   - `AutoClone` (default `true`) — shallow-clone a missing base tree from its `Repo`+`Tag`.
-  - `WorkDir` (default `D:\Claude\_build-work`) — scratch dir (outside the repo).
+  - `WorkDir` (default `App_Data/_work`) — scratch dir. **Portable:** a relative value is
+    resolved against the content root at startup; set an absolute path for production.
   - `MaxConcurrent` (default `1`), `PollIntervalSeconds` (`15`),
     `RetryStuckBuildsAfterMinutes` (`30`), `MaxAttempts` (`3`), `DailySweep` (`true`).
   - `BaseTrees` — per-base `{ Path, Repo, Tag, Commit }`; seeded with `Bitcoin` →
-    `D:\Claude\_bases\bitcoin-v29.1` from the manifest.
+    `App_Data/_bases/bitcoin-v29.1` (relative, resolved against the content root).
+- `Email` — ProtonMail SMTP via MailKit (`Host/Port/UseStartTls/From*/Username/Password/LogOnly`).
+  Committed config ships `Password` empty + `LogOnly:true` (dev logs instead of sending); the real
+  SMTP token goes only in the gitignored `appsettings.Production.json` / user-secrets / env.
+- `Business` — identity on invoices/receipts + the Contact-form destination
+  (`Name/Email/Url/Tagline`, default email `mark@twinscrollgridbalancer.co.uk`).
+- `Serilog:LogDir` — daily rolling-file log directory (relative → content root; default `logs/`).
+- `AllowedHosts` — real hostname(s) in production; `*` only in Development.
+
+### Portability
+
+The committed `appsettings.json` carries **no machine-specific absolute paths**. `WorkDir`,
+`BuildEngine:BaseTrees[*].Path`, `BuildIntake/Output:Path`, and `Serilog:LogDir` default to
+ContentRoot-relative paths and are resolved against `IWebHostEnvironment.ContentRootPath` at
+startup (same pattern as `PaymentPoolProvider`). The dev box's absolute paths live in
+`appsettings.Development.json`; production paths go in `appsettings.Production.json` (gitignored).
+
+## Go-live checklist
+
+The app is functionally complete; to deploy a release candidate:
+
+1. **Config** — copy `src/CoinCreatorsWebsite/appsettings.Production.json.example` to
+   `appsettings.Production.json` (gitignored) on the server, or supply the same keys via env vars
+   / `dotnet user-secrets`. Fill in:
+   - `AllowedHosts` — the real public hostname(s) (never `*`).
+   - `Email` — the real Proton **SMTP token** in `Password` and set `LogOnly:false` (this is the
+     one secret that must never be committed). Fixes the confirmation-email registration + reset
+     flows and powers the Contact form.
+   - `Admin:Emails` — the operator account email(s) (register the account first, then restart).
+   - `Business` — trading name / email / URL / tagline shown on invoices, receipts, and as the
+     Contact-form destination.
+   - `ConnectionStrings:DefaultConnection`, `BuildEngine:WorkDir`, `BuildEngine:BaseTrees[*].Path`,
+     `Serilog:LogDir` — absolute paths on **persistent, writable** volumes (a re-deploy may wipe
+     the app folder). Ensure `git` is on `PATH` if relying on `AutoClone`.
+2. **Reverse proxy / HTTPS** — run Kestrel behind nginx/Apache/IIS terminating TLS. HTTPS
+   redirection + HSTS (365-day max-age) and the security headers (CSP, `X-Frame-Options`, etc.)
+   are already applied by the app.
+3. **Boot check** — on startup the `StartupValidator` logs `GO-LIVE:` warnings for any
+   placeholder/missing config (admin emails, email sender, payment pools, base trees). Resolve
+   them, then confirm `/health` returns `Healthy` and Serilog is writing console + file.
+4. **Smoke test** — register → confirm email → log in; submit a coin spec → checkout (BTC/LTC) →
+   pay → download; invoice/receipt show the real `Business` identity; the Contact form sends.
+
+> **Security note:** the CSP is intentionally **relaxed** (`'unsafe-inline'`/`'unsafe-eval'`)
+> because the CoinGen theme and the checkout/countdown/payment pages use inline JS/CSS. A
+> `TODO` in `Program.cs` marks tightening it to a nonce/hash-based policy as a post-RC follow-up.

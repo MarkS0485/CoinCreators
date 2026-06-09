@@ -1,0 +1,34 @@
+@{
+    // Nest the shared themed site layout so header/footer/scripts/theme-toggle are inherited.
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+@*
+    Themed manage-section layout — a two-column shell (themed sidebar nav + content card)
+    rendered inside the shared CoinGen _Layout. Mirrors the default Identity Manage/_Layout
+    structure; only the markup/styling is themed.
+*@
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="mb-8">
+            <h2 class="text-secondary dark:text-accent">Manage your account</h2>
+            <p class="text-secondary/60 dark:text-accent/60 mt-2">Update your profile, security and privacy settings.</p>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6">
+            <aside class="col-span-12 md:col-span-4 lg:col-span-3">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4">
+                    <partial name="_ManageNav" />
+                </div>
+            </aside>
+            <div class="col-span-12 md:col-span-8 lg:col-span-9">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8">
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

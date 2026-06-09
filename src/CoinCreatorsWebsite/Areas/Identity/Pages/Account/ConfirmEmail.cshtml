@@ -1,0 +1,22 @@
+@page
+@model ConfirmEmailModel
+@{
+    ViewData["Title"] = "Confirm email";
+}
+@*
+    Themed Confirm Email — CoinGen auth-card pattern. Shows the page-model StatusMessage.
+*@
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[440px] mx-auto w-full">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] py-12 px-8 text-center space-y-4">
+                <h2 class="text-secondary dark:text-accent">Email confirmation</h2>
+                <p class="text-secondary/70 dark:text-accent/70">@Model.StatusMessage</p>
+                <div class="pt-2">
+                    <a asp-page="./Login" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary"><span>Continue to sign in</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

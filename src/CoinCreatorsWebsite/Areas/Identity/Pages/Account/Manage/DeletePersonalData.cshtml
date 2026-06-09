@@ -1,0 +1,30 @@
+@page
+@model DeletePersonalDataModel
+@{
+    ViewData["Title"] = "Delete personal data";
+    ViewData["ActivePage"] = ManageNavPages.PersonalData;
+}
+@*
+    Themed Manage/DeletePersonalData — content inside the themed manage layout card. The
+    password confirmation (when RequirePassword) and post target are exactly what the Identity
+    DeletePersonalDataModel expects.
+*@
+
+<h3 class="text-secondary dark:text-accent mb-4">Delete personal data</h3>
+
+<div class="rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-secondary dark:text-accent mb-6 max-w-[480px]">
+    <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
+</div>
+
+<form id="delete-user" method="post" class="max-w-[480px]">
+    <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4" role="alert"></div>
+    @if (Model.RequirePassword)
+    {
+        <fieldset class="space-y-2 mb-4">
+            <label asp-for="Input.Password" class="block text-tagline-2 font-medium text-secondary dark:text-accent select-none">Password</label>
+            <input asp-for="Input.Password" class="auth-form-input" autocomplete="current-password" aria-required="true" />
+            <span asp-validation-for="Input.Password" class="text-red-500 text-tagline-3"></span>
+        </fieldset>
+    }
+    <button class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary" type="submit">Delete data and close my account</button>
+</form>

@@ -1,10 +1,11 @@
+@model CoinCreatorsWebsite.Controllers.ContactFormModel
 @{
     ViewData["Title"] = "Contact";
 }
 @*
     Contact page — adapted from CoinGenTheme/pos-system-contact.html (info cards + form).
-    No backend yet: the form posts via mailto so it works statically. Placeholder
-    contact details — replace with real ones later.
+    Posts server-side to HomeController.Contact [HttpPost] (antiforgery + validation),
+    which emails the configured Business address via the MailKit sender.
 *@
 
 <section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]" aria-label="Contact Information and Form">
@@ -26,7 +27,7 @@
                     <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
                         <p class="text-heading-6 text-accent">Email us</p>
                         <p class="text-accent/60">
-                            <a href="mailto:hello@coingen.example">hello@coingen.example</a>
+                            Use the form — your message reaches us directly.
                         </p>
                     </div>
                     <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
@@ -43,32 +44,45 @@
                     </div>
                 </div>
 
-                <!-- contact form (mailto — no backend yet) -->
+                <!-- contact form (server-side; posts to HomeController.Contact) -->
                 <div data-ns-animate data-delay="0.3" class="dark:bg-background-6 mx-auto w-full max-w-[847px] rounded-4xl bg-white p-6 md:p-8 lg:p-11">
-                    <form action="mailto:hello@coingen.example" method="post" enctype="text/plain" class="space-y-8">
+                    @if (TempData["ContactSuccess"] is string okMsg)
+                    {
+                        <div class="mb-8 rounded-2xl border border-green-500/40 bg-green-500/10 px-5 py-4 text-tagline-2 text-green-700 dark:text-green-300" role="status">
+                            @okMsg
+                        </div>
+                    }
+
+                    <form asp-controller="Home" asp-action="Contact" method="post" class="space-y-8">
+                        <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2" role="alert"></div>
+
                         <div class="flex flex-col items-center justify-between gap-8 md:flex-row">
                             <div class="w-full space-y-2">
-                                <label for="fullname" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Your name</label>
-                                <input type="text" id="fullname" name="fullname" placeholder="Enter your name" required autocomplete="name"
+                                <label asp-for="FullName" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                                <input asp-for="FullName" placeholder="Enter your name" autocomplete="name"
                                        class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                                <span asp-validation-for="FullName" class="text-red-500 text-tagline-3"></span>
                             </div>
                             <div class="w-full space-y-2">
-                                <label for="email" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Email address</label>
-                                <input type="email" id="email" name="email" placeholder="Enter your email" required autocomplete="email"
+                                <label asp-for="Email" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                                <input asp-for="Email" type="email" placeholder="Enter your email" autocomplete="email"
                                        class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                                <span asp-validation-for="Email" class="text-red-500 text-tagline-3"></span>
                             </div>
                         </div>
 
                         <div class="space-y-2">
-                            <label for="subject" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Subject</label>
-                            <input type="text" id="subject" name="subject" placeholder="Enter your subject" required
+                            <label asp-for="Subject" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                            <input asp-for="Subject" placeholder="Enter your subject"
                                    class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                            <span asp-validation-for="Subject" class="text-red-500 text-tagline-3"></span>
                         </div>
 
                         <div class="space-y-2">
-                            <label for="message" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Write message</label>
-                            <textarea id="message" name="message" rows="7" placeholder="Enter your message" required
+                            <label asp-for="Message" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Write message</label>
+                            <textarea asp-for="Message" rows="7" placeholder="Enter your message"
                                       class="dark:bg-background-6 dark:border-stroke-7 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent w-full rounded-xl border px-[18px] py-3 font-normal focus:outline-none"></textarea>
+                            <span asp-validation-for="Message" class="text-red-500 text-tagline-3"></span>
                         </div>
 
                         <button type="submit" class="btn btn-md btn-secondary hover:btn-primary dark:btn-accent w-full before:content-none first-letter:uppercase">

@@ -25,17 +25,17 @@ exhaustive recipe field reference, see [`RECIPE-REFERENCE.md`](RECIPE-REFERENCE.
 
 ## 1. Overview
 
-CoinCreators reads a JSON **recipe** and produces a complete, compilable coin daemon
-source tree. It copies a base chain (Bitcoin v29.1), **mines a fresh genesis block** for
-each of the three classic networks (main / testnet3 / regtest), and rewrites the chain
-identity — magic bytes, ports, address prefixes, bech32 HRP, the `powLimit`, and the
-genesis constants — so the daemon builds and accepts *its own* genesis on first startup.
+CoinCreators reads a JSON **recipe** and produces a complete, compilable coin daemon source
+tree for one of four coin types: Proof-of-Work (Bitcoin v29.1), Masternode (Dash v23.1.3),
+Proof-of-Stake (PIVX v5.6.1), or Token/Asset (Ravencoin v4.6.1). For each type it copies the
+base chain, rewrites the chain identity (magic bytes, ports, address prefixes, bech32 HRP, the
+genesis coinbase message), and either mines a fresh genesis block in managed C# (Bitcoin/sha256d
+only) or injects a self-mining loop so the daemon mines its own genesis on the build box
+(Dash/X11, PIVX/Quark, Ravencoin/X16R).
 
-It is fully standalone: it has no dependency on any external crypto library, and the
-genesis it mines is byte-for-byte what the generated C++ daemon recomputes and asserts at
-startup. The foundry runs on Windows (or anywhere .NET 10 runs); compiling the *generated*
-C++ coin is a separate Linux/Docker job — see [step 5](#5-end-to-end-workflow) and
-[`CI.md`](CI.md).
+The foundry is fully standalone — no dependency on any external crypto library. It runs on
+Windows or any .NET 10 host. Compiling the generated C++ daemon is a separate Linux/Docker job
+— see [step 5](#5-end-to-end-workflow) and [`CI.md`](CI.md).
 
 ---
 
@@ -106,6 +106,7 @@ Usage:
   coincreators new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
   coincreators validate --recipe <recipe.json>
   coincreators algos
+  coincreators address-prefix <char>   (e.g. M — solves the base58 version byte)
 ```
 
 Options are passed as `--name value` pairs (space-separated; `--name=value` is not
@@ -219,11 +220,54 @@ coincreators algos
 ```text
 Algorithms:
   sha256d    ClassicGpu    SHA-256d (double SHA-256)
+  x11        ClassicGpu    X11 (Dash)
+  quark      ClassicGpu    Quark (PIVX)
+  x16r       AsicResistant X16R (Ravencoin)
 ```
 
-The columns are the recipe `algorithm` id, the algorithm's design class, and its display
-name. For the MVP the only registered (and only generatable) algorithm is `sha256d`. See
-[the roadmap](#8-roadmap--not-yet-implemented) for the planned multi-algorithm set.
+The columns are the recipe `algorithm` id, the algorithm's design class, and its display name.
+`sha256d` is the only algorithm mined in managed code. `x11`, `quark`, and `x16r` are registered
+so recipes validate correctly; their genesis is mined by the daemon at build time.
+
+### `address-prefix` — solve a base58 version byte
+
+Solve the base58 version byte that makes every P2PKH / P2SH address on the chain start with a
+desired leading character.
+
+**Synopsis**
+
+```bash
+coincreators address-prefix <char>
+```
+
+**Example — character found**
+
+```bash
+coincreators address-prefix M
+```
+
+```text
+Leading 'M'  ->  base58 version byte 50 (0x32)
+  set as pubkeyAddressPrefix / scriptAddressPrefix in the recipe network(s).
+  example address (zero hash): M...
+```
+
+Copy the byte into the recipe (`pubkeyAddressPrefix: 50`), or use the shorthand directly
+(`pubkeyLeadingChar: "M"`).
+
+**Example — character not found** (exits `1`):
+
+```text
+No chain-wide address can start with '0'.
+Only the FIRST character is a chain parameter (set by the base58 version byte);
+'0', 'O', 'I', 'l' are not in the base58 alphabet, and some characters only occur
+as unstable boundary cases. A multi-character prefix like "M00n" is a per-address
+wallet vanity grind, not a chain setting.
+```
+
+Only the **first** character of a base58 address is a chain-wide parameter (identical for every
+address on the chain). The following characters depend on the per-address hash and cannot be set
+at the chain level.
 
 ### Exit codes
 
@@ -256,9 +300,9 @@ For the complete field-by-field reference and all constraints, see
     "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
                                                 // 130-hex uncompressed pubkey, '04'-prefixed
   },
-  "base": "Bitcoin",                            // only base supported in the MVP
+  "base": "Bitcoin",                            // Bitcoin/Dash/Pivx/Ravencoin
   "baseVersion": "v29.1",                       // pinned base version (must match --base tree)
-  "algorithm": "sha256d",                       // only generatable algorithm in the MVP
+  "algorithm": "sha256d",                       // sha256d/x11/quark/x16r — must match base
   "genesisRewardSatoshis": 5000000000,          // genesis coinbase reward (must be > 0)
   "networks": {
     "main": {                                   // all three networks are required
@@ -299,8 +343,8 @@ For the complete field-by-field reference and all constraints, see
 ```
 
 > The loader skips comments and tolerates trailing commas, so the annotated `jsonc` above
-> parses as-is. Keep `base` `"Bitcoin"`, `baseVersion` `"v29.1"` and `algorithm`
-> `"sha256d"` for the MVP — those are the only values that generate.
+> parses as-is. For other coin types use `base: "Dash"` / `"Pivx"` / `"Ravencoin"` with the
+> matching algorithm and `--base` tree. See [`coin-types.md`](coin-types.md).
 
 ---
 
@@ -495,14 +539,19 @@ identifies the cause.
 
 ## 8. Roadmap / not yet implemented
 
-The MVP is a single vertical slice: **Bitcoin v29.1 base, SHA-256d, Proof of Work.** The
-items below are **planned, not yet implemented** — do not rely on them. See
-[`../PLAN.md`](../PLAN.md) for the full design.
+The foundry currently generates four coin types (Bitcoin/PoW, Dash/Masternode, PIVX/PoS,
+Ravencoin/Token) and all are proven end-to-end in CI. Items below are **planned, not yet
+implemented** — do not rely on them.
 
-- **Multi-algorithm PoW**, including CPU-only algorithms (RandomX, Yespower, Ghostrider,
-  CryptoNight) and others (Scrypt, X11, X16R, Quark, NeoScrypt, Argon2d). Only `sha256d`
-  generates today; `algos` lists only what is registered.
-- **Other coin families:** PoS (PIVX base), Masternode (Dash base), and token/asset coins
-  (Ravencoin / Elements base).
+- **Multi-algorithm PoW for Bitcoin base:** only `sha256d` is managed-mined today. The
+  catalogue registers `x11`, `quark`, and `x16r` as compile-mined stubs (validated, not
+  generated via the Bitcoin generator). Planned: Scrypt, RandomX, Yespower, Ghostrider,
+  CryptoNight, X11, NeoScrypt, Argon2d.
+- **Qt GUI for Dash, PIVX, Ravencoin:** autotools builds disable the GUI (`--without-gui`).
+  GUI builds for these bases are not tested.
+- **Windows and macOS for Dash, PIVX, Ravencoin:** the Windows cross-compile and macOS
+  native build are proven only for the Bitcoin/CMake base.
+- **Lottery/bingo blocks** (`rewards.lottery`): parsed by the model, not implemented in any
+  generator. See [`docs/design/configurable-knobs.md`](design/configurable-knobs.md).
 - **Contract generators** ("Stage Z"): EVM/Solidity studio, service/legal-doc contracts,
   native-asset issuance, and Bitcoin-script (multisig/timelock/escrow/PSBT) modules.

@@ -48,5 +48,15 @@
       "scriptAddressPrefix": 19,
       "secretKeyPrefix": 239
     }
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 120
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": false,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
   }
 }

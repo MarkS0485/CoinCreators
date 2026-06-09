@@ -42,6 +42,11 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
     // already uses 240; main/testnet ship with 100000/4010).
     private const int MasternodePaymentsStartBlock = 240;
 
+    // Exact anchor strings from Dash v23.1.3 src/chainparams.cpp (per-network, verified by inspection).
+    // These appear in every network class (CMainParams/CTestNetParams/CDevNetParams/CRegTestParams).
+    private const string OrigPowTargetTimespan = "consensus.nPowTargetTimespan = 24 * 60 * 60; // Dash: 1 day";
+    private const string OrigPowTargetSpacing = "consensus.nPowTargetSpacing = 2.5 * 60; // Dash: 2.5 minutes";
+
     public CoinFamily Family => CoinFamily.Masternode;
 
     public BaseChain Base => BaseChain.Dash;
@@ -103,24 +108,32 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
         c = PatchNetwork(c, "class CMainParams", main, spec.GenesisRewardSatoshis,
             origMagic: [0xbf, 0x0c, 0x6b, 0xbd], origPort: 9999,
             origGenesisCall: "genesis = CreateGenesisBlock(1390095618, 28917698, 0x1e0ffff0, 1, 50 * COIN);",
-            origMasternodeStart: "100000");
+            origMasternodeStart: "100000",
+            origAllowMinDiff: "false", origNoRetargeting: "false",
+            economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         c = PatchNetwork(c, "class CTestNetParams", testnet, spec.GenesisRewardSatoshis,
             origMagic: [0xce, 0xe2, 0xca, 0xff], origPort: 19999,
             origGenesisCall: "genesis = CreateGenesisBlock(1390666206UL, 3861367235UL, 0x1e0ffff0, 1, 50 * COIN);",
-            origMasternodeStart: "4010");
+            origMasternodeStart: "4010",
+            origAllowMinDiff: "true", origNoRetargeting: "false",
+            economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         // Dash's extra devnet has no recipe entry: reuse the testnet identity values.
         c = PatchNetwork(c, "class CDevNetParams", testnet, spec.GenesisRewardSatoshis,
             origMagic: [0xe2, 0xca, 0xff, 0xce], origPort: 19799,
             origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
-            origMasternodeStart: "4010");
+            origMasternodeStart: "4010",
+            origAllowMinDiff: "true", origNoRetargeting: "false",
+            economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         // Regtest already ships nMasternodePaymentsStartBlock = 240, so do not patch that anchor here.
         c = PatchNetwork(c, "class CRegTestParams", regtest, spec.GenesisRewardSatoshis,
             origMagic: [0xfc, 0xc1, 0xb7, 0xdc], origPort: 19899,
             origGenesisCall: "genesis = CreateGenesisBlock(1417713337, 1096447, 0x207fffff, 1, 50 * COIN);",
-            origMasternodeStart: null);
+            origMasternodeStart: null,
+            origAllowMinDiff: "true", origNoRetargeting: "true",
+            economics: spec.Economics, difficulty: spec.Difficulty, checkpointing: spec.Checkpointing);
 
         // Let the daemon mine its own X11 genesis for every network (every `assert(consensus.
         // hashGenesisBlock == uint256S("0x..."))` becomes a self-mining loop; merkle asserts are
@@ -142,7 +155,9 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
 
     private static string PatchNetwork(
         string c, string region, NetworkSpec net, long reward,
-        byte[] origMagic, int origPort, string origGenesisCall, string? origMasternodeStart)
+        byte[] origMagic, int origPort, string origGenesisCall, string? origMasternodeStart,
+        string origAllowMinDiff, string origNoRetargeting,
+        EconomicsSpec? economics, DifficultySpec? difficulty, CheckpointingSpec? checkpointing)
     {
         // Genesis call: keep the daemon-mined nNonce slot as 0 (the self-mining loop increments it),
         // apply the recipe nTime/nBits/reward. The merkle/hash asserts are rewritten by GenesisH0.
@@ -182,6 +197,80 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
             c = PatchSetEngine.ReplaceInRegionRegex(c, region,
                 $@"consensus\.nMasternodePaymentsStartBlock\s*=\s*{origMasternodeStart};",
                 $"consensus.nMasternodePaymentsStartBlock = {MasternodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // --- Optional economics knobs (applied only when recipe field is non-null) ---
+
+        // blockTargetSpacingSeconds -> consensus.nPowTargetSpacing
+        if (economics?.BlockTargetSpacingSeconds is int spacing)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                OrigPowTargetSpacing,
+                $"consensus.nPowTargetSpacing = {spacing.ToString(CultureInfo.InvariantCulture)}; // recipe override");
+        }
+
+        // subsidyHalvingIntervalBlocks -> consensus.nSubsidyHalvingInterval
+        // Note: Dash uses a smooth difficulty-based subsidy decay (not a hard halving), but the
+        // nSubsidyHalvingInterval field controls the cadence of the ~7.1%/year reduction loop.
+        if (economics?.SubsidyHalvingIntervalBlocks is int halvingInterval)
+        {
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                @"consensus\.nSubsidyHalvingInterval\s*=\s*\d+;[^\n]*",
+                $"consensus.nSubsidyHalvingInterval = {halvingInterval.ToString(CultureInfo.InvariantCulture)};");
+        }
+
+        // --- Optional difficulty knobs (applied only when recipe field is non-null) ---
+
+        // powTargetTimespanSeconds -> consensus.nPowTargetTimespan
+        if (difficulty?.PowTargetTimespanSeconds is int timespan)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                OrigPowTargetTimespan,
+                $"consensus.nPowTargetTimespan = {timespan.ToString(CultureInfo.InvariantCulture)}; // recipe override");
+        }
+
+        // allowMinDifficultyBlocks -> consensus.fPowAllowMinDifficultyBlocks
+        if (difficulty?.AllowMinDifficultyBlocks is bool allowMin)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowAllowMinDifficultyBlocks = {origAllowMinDiff};",
+                $"consensus.fPowAllowMinDifficultyBlocks = {(allowMin ? "true" : "false")};");
+        }
+
+        // noRetargeting -> consensus.fPowNoRetargeting
+        if (difficulty?.NoRetargeting is bool noRetarget)
+        {
+            c = PatchSetEngine.ReplaceInRegion(c, region,
+                $"consensus.fPowNoRetargeting = {origNoRetargeting};",
+                $"consensus.fPowNoRetargeting = {(noRetarget ? "true" : "false")};");
+        }
+
+        // --- Optional checkpointing knobs ---
+
+        // static checkpoints -> replace the checkpointData inner map.
+        // Dash v23.1.3 uses two syntaxes: main/testnet/regtest use `checkpointData = { { ... } };`
+        // and devnet uses `checkpointData = (CCheckpointData) { { ... } };`. The regex matches both.
+        // The block is terminated by `};` on a line that ends the struct initializer.  We match from
+        // `checkpointData =` through the outer closing `}` followed immediately by the terminating `;`
+        // using a two-close-brace sentinel, which is unique to the checkpointData block structure.
+        if (checkpointing?.Static is { Count: > 0 } staticCheckpoints)
+        {
+            var sb = new StringBuilder();
+            foreach (CheckpointSpec cp in staticCheckpoints)
+            {
+                sb.Append("                {").Append(cp.Height.ToString(CultureInfo.InvariantCulture))
+                  .Append(", uint256S(\"0x").Append(cp.Hash).AppendLine("\")},");
+            }
+
+            // Strip the trailing newline so the closing braces align correctly.
+            string entries = sb.ToString().TrimEnd('\n', '\r');
+
+            // Pattern: from `checkpointData =` (optional CCheckpointData cast) through the two
+            // nested closing braces `} }` (inner map close + outer struct-init close). Singleline
+            // mode (already active in ReplaceInRegionRegex) lets [\s\S] match newlines.
+            c = PatchSetEngine.ReplaceInRegionRegex(c, region,
+                @"checkpointData\s*=\s*(?:\(CCheckpointData\)\s*)?\{[\s\S]*?\}\s*\}",
+                $"checkpointData = {{\n            {{\n{entries}\n            }}}}");
         }
 
         return c;
@@ -258,6 +347,49 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
         sb.AppendLine("Masternode collateral is left at the Dash default (1000 COIN), enforced via DIP3/ProTx — not a chainparams constant.");
         sb.AppendLine();
         sb.AppendLine("Dash has FOUR networks (main/testnet/devnet/regtest); devnet reuses the testnet identity. Dash has no SegWit bech32 HRP.");
+
+        if (spec.Economics is not null || spec.Difficulty is not null || spec.Checkpointing is not null)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Recipe overrides");
+
+            if (spec.Economics?.BlockTargetSpacingSeconds is int spacing)
+            {
+                sb.Append("- Block spacing: ").Append(spacing.ToString(CultureInfo.InvariantCulture)).AppendLine(" s (all networks)");
+            }
+
+            if (spec.Economics?.SubsidyHalvingIntervalBlocks is int halvingInterval)
+            {
+                sb.Append("- Subsidy halving interval: ").Append(halvingInterval.ToString(CultureInfo.InvariantCulture)).AppendLine(" blocks (all networks)");
+            }
+
+            if (spec.Difficulty?.PowTargetTimespanSeconds is int timespan)
+            {
+                sb.Append("- PoW target timespan: ").Append(timespan.ToString(CultureInfo.InvariantCulture)).AppendLine(" s (all networks)");
+            }
+
+            if (spec.Difficulty?.AllowMinDifficultyBlocks is bool allowMin)
+            {
+                sb.Append("- fPowAllowMinDifficultyBlocks: ").AppendLine(allowMin ? "true" : "false");
+            }
+
+            if (spec.Difficulty?.NoRetargeting is bool noRetarget)
+            {
+                sb.Append("- fPowNoRetargeting: ").AppendLine(noRetarget ? "true" : "false");
+            }
+
+            if (spec.Checkpointing?.Static is { Count: > 0 } cps)
+            {
+                sb.Append("- Static checkpoints: ").Append(cps.Count.ToString(CultureInfo.InvariantCulture)).AppendLine(" (all networks)");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("### Skipped knobs (not applicable to Dash v23.1.3)");
+            sb.AppendLine("- `economics.initialBlockRewardSatoshis`: Dash uses a difficulty-based smooth-decay subsidy (no single initial-reward literal in GetBlockSubsidy). Skipped.");
+            sb.AppendLine("- `economics.maxMoneySatoshis`: Dash derives MAX_MONEY from a compile-time constant unrelated to chainparams. Skipped.");
+            sb.AppendLine("- `checkpointing.maxReorgDepth`: `nMaxReorganizationDepth` does not exist in Dash v23.1.3 consensus params. Skipped.");
+        }
+
         sb.AppendLine();
         foreach (string network in CoinSpec.NetworkOrder)
         {

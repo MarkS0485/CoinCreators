@@ -187,6 +187,324 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         Assert.Contains("dash_wallet_SOURCES = bitcoin-wallet.cpp", makefile, StringComparison.Ordinal);
     }
 
+    // -----------------------------------------------------------------------
+    // Economics knob tests
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void economics_block_spacing_set__patches_all_four_networks()
+    {
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Economics = new EconomicsSpec(BlockTargetSpacingSeconds: 60),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Four networks patched.
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetSpacing = 60; // recipe override"));
+
+        // Original literal gone.
+        Assert.DoesNotContain("consensus.nPowTargetSpacing = 2.5 * 60;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void economics_block_spacing_unset__leaves_original_intact()
+    {
+        CoinSpec spec = MoonDashSpec(); // no Economics knob
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // All four networks keep the Dash default spacing literal unchanged.
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetSpacing = 2.5 * 60; // Dash: 2.5 minutes"));
+        Assert.DoesNotContain("recipe override", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void economics_subsidy_halving_interval_set__patches_all_four_networks()
+    {
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Economics = new EconomicsSpec(SubsidyHalvingIntervalBlocks: 420480),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Four networks (main/testnet use 210240; devnet also 210240; regtest uses 150) all patched.
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 420480;"));
+
+        // Original values gone.
+        Assert.DoesNotContain("consensus.nSubsidyHalvingInterval = 210240;", chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain("consensus.nSubsidyHalvingInterval = 150;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void economics_subsidy_halving_interval_unset__leaves_original_intact()
+    {
+        CoinSpec spec = MoonDashSpec();
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Three main/testnet/devnet networks keep 210240; regtest keeps 150.
+        Assert.Equal(3, CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 210240;"));
+        Assert.Equal(1, CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 150;"));
+    }
+
+    // -----------------------------------------------------------------------
+    // Difficulty knob tests
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void difficulty_pow_target_timespan_set__patches_all_four_networks()
+    {
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Difficulty = new DifficultySpec(PowTargetTimespanSeconds: 3600),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 3600; // recipe override"));
+        Assert.DoesNotContain("consensus.nPowTargetTimespan = 24 * 60 * 60;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void difficulty_pow_target_timespan_unset__leaves_original_intact()
+    {
+        CoinSpec spec = MoonDashSpec();
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 24 * 60 * 60; // Dash: 1 day"));
+    }
+
+    [Fact]
+    public void difficulty_allow_min_difficulty_set_false__patches_testnet_devnet_regtest()
+    {
+        // The base fixture has fPowAllowMinDifficultyBlocks = true on testnet/devnet/regtest
+        // and false on mainnet. Setting it to false via the recipe should change all four.
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Difficulty = new DifficultySpec(AllowMinDifficultyBlocks: false),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // All four networks now have false.
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = false;"));
+        Assert.DoesNotContain("consensus.fPowAllowMinDifficultyBlocks = true;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void difficulty_allow_min_difficulty_set_true__patches_mainnet()
+    {
+        // mainnet base has false; setting recipe to true should flip it on all networks.
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Difficulty = new DifficultySpec(AllowMinDifficultyBlocks: true),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = true;"));
+        Assert.DoesNotContain("consensus.fPowAllowMinDifficultyBlocks = false;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void difficulty_allow_min_difficulty_unset__leaves_original_intact()
+    {
+        CoinSpec spec = MoonDashSpec();
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Base: mainnet = false; testnet/devnet/regtest = true.
+        Assert.Equal(1, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = false;"));
+        Assert.Equal(3, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = true;"));
+    }
+
+    [Fact]
+    public void difficulty_no_retargeting_set_false__patches_regtest()
+    {
+        // Base: regtest = true, others = false. Setting recipe false should change all four.
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Difficulty = new DifficultySpec(NoRetargeting: false),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowNoRetargeting = false;"));
+        Assert.DoesNotContain("consensus.fPowNoRetargeting = true;", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void difficulty_no_retargeting_unset__leaves_original_intact()
+    {
+        CoinSpec spec = MoonDashSpec();
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Base: regtest = true; main/testnet/devnet = false.
+        Assert.Equal(3, CountOccurrences(chainparams, "consensus.fPowNoRetargeting = false;"));
+        Assert.Equal(1, CountOccurrences(chainparams, "consensus.fPowNoRetargeting = true;"));
+    }
+
+    // -----------------------------------------------------------------------
+    // Checkpointing knob tests
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void checkpointing_static_set__replaces_checkpoint_map_in_all_networks()
+    {
+        var checkpoints = new List<CheckpointSpec>
+        {
+            new(1000, "000000aabbcc00000000000000000000000000000000000000000000000000aa"),
+            new(2000, "000000aabbcc00000000000000000000000000000000000000000000000000bb"),
+        };
+
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Checkpointing = new CheckpointingSpec(checkpoints),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Both recipe checkpoint entries appear in the output (four networks = 4 occurrences each).
+        Assert.Equal(4, CountOccurrences(chainparams, "1000, uint256S(\"0x000000aabbcc00000000000000000000000000000000000000000000000000aa\")"));
+        Assert.Equal(4, CountOccurrences(chainparams, "2000, uint256S(\"0x000000aabbcc00000000000000000000000000000000000000000000000000bb\")"));
+
+        // Original Dash mainnet checkpoints gone.
+        Assert.DoesNotContain("0x000000aaf0300f59f49bc3e970bad15c11f961fe2347accffff19d96ec9778e3", chainparams, StringComparison.Ordinal);
+        Assert.DoesNotContain("0x000000003b01809551952460744d5dbb8fcbd6cbae3c220267bf7fa43f837367", chainparams, StringComparison.Ordinal);
+
+        // Original Dash testnet checkpoints gone.
+        Assert.DoesNotContain("0x0000080b600e06f4c07880673f027210f9314575f5f875fafe51971e268b886a", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void checkpointing_static_unset__leaves_original_checkpoints_intact()
+    {
+        CoinSpec spec = MoonDashSpec(); // no Checkpointing knob
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Original Dash mainnet checkpoints still present.
+        Assert.Contains("0x000000aaf0300f59f49bc3e970bad15c11f961fe2347accffff19d96ec9778e3", chainparams, StringComparison.Ordinal);
+        Assert.Contains("0x000000003b01809551952460744d5dbb8fcbd6cbae3c220267bf7fa43f837367", chainparams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void checkpointing_empty_static_list__leaves_original_checkpoints_intact()
+    {
+        // Static: empty list is treated as "unset" — no-op.
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Checkpointing = new CheckpointingSpec([]),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Contains("0x000000aaf0300f59f49bc3e970bad15c11f961fe2347accffff19d96ec9778e3", chainparams, StringComparison.Ordinal);
+    }
+
+    // -----------------------------------------------------------------------
+    // Combined knobs smoke test
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void all_implemented_knobs_set__all_patches_applied()
+    {
+        var checkpoints = new List<CheckpointSpec>
+        {
+            new(500, "0000000000000000000000000000000000000000000000000000000000000abc"),
+        };
+
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Economics = new EconomicsSpec(
+                BlockTargetSpacingSeconds: 120,
+                SubsidyHalvingIntervalBlocks: 300000),
+            Difficulty = new DifficultySpec(
+                PowTargetTimespanSeconds: 7200,
+                AllowMinDifficultyBlocks: false,
+                NoRetargeting: false),
+            Checkpointing = new CheckpointingSpec(checkpoints),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetSpacing = 120; // recipe override"));
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 300000;"));
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.nPowTargetTimespan = 7200; // recipe override"));
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = false;"));
+        Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowNoRetargeting = false;"));
+        Assert.Equal(4, CountOccurrences(chainparams, "500, uint256S(\"0x0000000000000000000000000000000000000000000000000000000000000abc\")"));
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+
     /// <summary>True if any line begins (after CR/LF trimming) with <paramref name="prefix"/> - a
     /// surviving line-leading automake variable with that program prefix.</summary>
     private static bool HasLineLeadingPrefix(string makefile, string prefix)

@@ -1,0 +1,105 @@
+# Base roadmap — toward 10+ offered bases
+
+Status of every base the foundry knows about, and the exact steps to take each **candidate**
+from "scaffolded" to "buildable". The source of truth for clone coordinates is
+[`templates/bases/manifest.json`](../../templates/bases/manifest.json); this doc carries the
+per-base *plan* and the box procedure.
+
+## What "wiring a base" actually means
+
+A working base needs all of:
+
+1. **`BaseChain` enum value** — `src/CoinCreators.Core/Enums.cs`. ✅ done for all candidates.
+2. **Algorithm registered** — `src/CoinCreators.Core/AlgorithmCatalogue.cs` as a `CompileMinedAlgorithm`
+   stub (daemon self-mines genesis). ✅ done for all candidate algorithms.
+3. **Clone entry** — `templates/bases/manifest.json` (repo, tag, build system). ✅ done.
+4. **A generator** implementing `ICoinGenerator` with that `Base` — **the box-gated part.** Each
+   generator patches that coin's *specific* `chainparams.cpp` by exact string match (magic bytes,
+   genesis call, original genesis/merkle hashes, checkpoint block, base58 prefixes, bech32 HRP,
+   binary names). Those anchors differ per coin and must be read out of the real source tree.
+5. **Registration in `src/CoinCreators.Cli/Program.cs`** — add the generator to the `generators[]` array.
+6. **A `case` arm in `_scripts/box-build-queue.sh`** — map the base to its `~/base-<name>` tree and
+   build method (cmake-native / autotools-native / container-ubuntu2004).
+7. **A sample recipe** in `samples/` and (optionally) variant recipes via `_scripts/gen-variant-recipes.py`.
+8. **Compile + regtest** — the daemon must build and accept its freshly self-mined genesis on regtest.
+
+Steps 1–3 are source-independent and are **done now**. Steps 4–8 need the coin's source tree and a
+C++ toolchain, so they run on the 58 GB build box.
+
+## The box procedure (per candidate)
+
+```bash
+# 0. one-off: clone every candidate base tree at its pinned tag
+bash _scripts/box-clone-bases.sh                 # writes ~/base-<name> for each
+
+# 1. pin the commit + confirm the tag actually exists (manifest has tagVerify:true where unsure)
+git ls-remote --tags <repo>                       # resolve the real tag if tagVerify
+git -C ~/base-<name> rev-parse HEAD               # -> paste into manifest "commit"
+
+# 2. extract the anchors the generator must match
+sed -n '/class CMainParams/,/CreateGenesisBlock/p' ~/base-<name>/src/kernel/chainparams.cpp
+#   (older forks: src/chainparams.cpp). Note: magic bytes, nDefaultPort, genesis call literal,
+#   hashGenesisBlock assert, hashMerkleRoot assert, base58 prefixes, bech32_hrp, checkpointData.
+
+# 3. write src/CoinCreators.Generators.<Family>/<Coin><Family>Generator.cs from those anchors
+#    (copy the closest existing generator — see "generator reuse" below)
+
+# 4. register it in Program.cs and add the box-build-queue.sh case arm
+
+# 5. generate + compile + regtest one sample recipe
+dotnet run --project src/CoinCreators.Cli -- new --recipe samples/<coin>.json \
+  --base ~/base-<name> --out ~/out/<coin>
+#    then cmake/autotools build per buildMethod, run -regtest, confirm "new best=... height=0"
+```
+
+## Generator reuse map
+
+Most candidates are close cousins of an existing generator — start by copying it, then swap anchors:
+
+| Existing generator | Reuse for |
+|---|---|
+| `BitcoinPowGenerator` (cmake, src/kernel/chainparams.cpp, managed-mine sha256d) | **Groestlcoin**, **Namecoin** (both Core 29+ cmake) |
+| `BitcoinPowGenerator` pattern but autotools + src/chainparams.cpp | **Litecoin**, **Dogecoin**, **Pepecoin** (←Doge), **Florincoin** (←LTC), **DigiByte**, **Vertcoin**, **Monacoin**, **Feathercoin**, **Verge**, **Myriadcoin**, **Bitcoin Gold** |
+| `DashMasternodeGenerator` | **Syscoin** |
+| `PivxPosGenerator` | **Particl**, **Peercoin** |
+| new, diverged | **eCash** (ABC layout), **Komodo** (Zcash layout) |
+
+## Per-tier status
+
+### Tier A — near-free (Core ≥29 cmake, the Bitcoin generator path)
+- [ ] **groestlcoin** — `groestl`. Pinned `v29.0` for max anchor parity with `BitcoinPowGenerator`. Lowest-effort first cut.
+- [ ] **namecoin** — `sha256d` + merged-mining + `.bit` names. `nc29.1` == Bitcoin Core 29.1, so anchors are nearly identical; sha256d genesis may even be managed-mineable.
+
+### Tier B — modern, well-maintained
+- [ ] **digibyte** — `scrypt` (multi-algo flagship), Core 26 autotools.
+- [ ] **syscoin** — `sha256d` masternode + EVM + PoDA; model on Dash.
+- [ ] **particl** — `sha256d` PoS + RingCT privacy, Core 26; model on PIVX.
+- [ ] **litecoin** — `scrypt` + MWEB; Core 0.21 autotools, `src/chainparams.cpp`.
+- [ ] **vertcoin** — `verthash` (needs data file), Core 23.
+- [ ] **monacoin** — `lyra2rev2`, Core 25.
+
+### Tier C — older/niche base, distinctive feature
+- [ ] **dogecoin** — `scrypt` + AuxPoW. Parent of pepecoin.
+- [ ] **ecash** — `sha256d` + Avalanche; **diverged chainparams**, highest-effort PoW.
+- [ ] **bitcoingold** — `equihash` (144,5); container build likely.
+- [ ] **feathercoin** — `neoscrypt` + ACP. Resolve tag on box.
+- [ ] **verge** — multi-algo + Tor/I2P/Wraith. Resolve tag on box.
+- [ ] **pepecoin** — `scrypt` + AuxPoW; reuse dogecoin generator.
+- [ ] **peercoin** — `sha256d` first-PoS hybrid; model on PIVX. Resolve tag on box.
+- [ ] **florincoin** — `scrypt` + floData; reuse litecoin generator. Resolve tag on box.
+- [ ] **komodo** — `equihash` + dPoW + assetchains; **Zcash-derived**, GPL, container. Highest-effort exotic. Resolve tag on box.
+- [ ] **myriadcoin** — five-algo multi-algo; Core 0.14, oldest, container.
+
+## Notes & caveats
+
+- **Effort cliff at Bitcoin Core 29:** ≥29 = CMake (Bitcoin path); ≤28 = autotools (Dash/PIVX/Raven
+  path). Both pipelines are already proven in `box-build-queue.sh`.
+- **Genesis:** every candidate is `compile-and-mine` (daemon self-mines) except possibly Namecoin
+  (sha256d → may be managed-mineable like Bitcoin; confirm on box).
+- **Multi-algo coins** (DigiByte, Verge, Myriadcoin) launch with one genesis algorithm; the recipe's
+  `algorithm` field picks it. The other algorithms activate by chainparams height and don't affect
+  genesis generation.
+- **Licensing:** all MIT except **Komodo** (GPL-3.0) — fine to generate from, but flag it in
+  generated `COIN.md`.
+- **`tagVerify: true`** in the manifest means the tag string is best-known, not yet confirmed against
+  the remote — run `git ls-remote --tags` first on the box.

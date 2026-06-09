@@ -15,7 +15,11 @@ public interface IAlgorithmCatalogue
     IReadOnlyList<AlgoDescriptor> Descriptors { get; }
 }
 
-/// <summary>The built-in catalogue. For the MVP it knows only SHA-256d.</summary>
+/// <summary>
+/// The built-in catalogue. SHA-256d is managed-mined; every other algorithm is a compile-mined
+/// stub (the generated daemon mines its own genesis via GenesisH0). Algorithms are registered here
+/// so recipes validate and the pipeline resolves them even before a base's generator is wired.
+/// </summary>
 public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
 {
     private readonly Dictionary<string, IHashAlgorithm> _algorithms;
@@ -36,6 +40,56 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
             ["x16r"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "x16r", "X16R (Ravencoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
                 "crypto/x16r", "X16R PoW; genesis mined by the daemon.")),
+
+            // Candidate-base algorithms (compile-mined stubs, same as above). Registered so recipes
+            // for the candidate bases validate and the pipeline resolves them; the per-coin generator
+            // that actually emits the C++ PoW wiring is pending on the build box
+            // (see docs/design/base-roadmap.md).
+            ["scrypt"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "scrypt", "Scrypt (Litecoin/Dogecoin)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/scrypt", "Scrypt PoW; genesis mined by the daemon.")),
+            ["groestl"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "groestl", "Groestl (Groestlcoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/groestl", "Grostl PoW, ASIC-free; genesis mined by the daemon.")),
+            ["neoscrypt"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "neoscrypt", "NeoScrypt (Feathercoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/neoscrypt", "NeoScrypt PoW; genesis mined by the daemon.")),
+            ["lyra2rev2"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "lyra2rev2", "Lyra2REv2 (Monacoin/Verge)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/lyra2rev2", "Lyra2REv2 PoW; genesis mined by the daemon.")),
+            ["verthash"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "verthash", "Verthash (Vertcoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/verthash", "Verthash PoW (needs the verthash data file); genesis mined by the daemon.")),
+            ["equihash"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "equihash", "Equihash (Bitcoin Gold/Komodo)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/equihash", "Equihash PoW (memory-hard); genesis mined by the daemon.")),
+            ["skein"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "skein", "Skein (DigiByte multi-algo)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/skein", "Skein PoW; genesis mined by the daemon.")),
+            ["qubit"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "qubit", "Qubit (DigiByte multi-algo)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/qubit", "Qubit PoW; genesis mined by the daemon.")),
+            ["odocrypt"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "odocrypt", "Odocrypt (DigiByte)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/odocrypt", "Odocrypt PoW (FPGA-resistant, mutates periodically); genesis mined by the daemon.")),
+            ["myr-groestl"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "myr-groestl", "Myriad-Groestl (Myriadcoin/Verge)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/myr-groestl", "Myriad-Groestl PoW; genesis mined by the daemon.")),
+            ["argon2d"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "argon2d", "Argon2d (Myriadcoin multi-algo)", AlgoClass.CpuFriendly, HardwareTarget.Cpu,
+                "crypto/argon2d", "Argon2d PoW (memory-hard, CPU-friendly); genesis mined by the daemon.")),
+            ["yescrypt"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "yescrypt", "Yescrypt (Myriadcoin multi-algo)", AlgoClass.CpuOnly, HardwareTarget.Cpu,
+                "crypto/yescrypt", "Yescrypt PoW (CPU-only); genesis mined by the daemon.")),
+            ["yespower"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "yespower", "Yespower (CPU-only)", AlgoClass.CpuOnly, HardwareTarget.Cpu,
+                "crypto/yespower", "Yespower PoW (CPU-only); genesis mined by the daemon.")),
+            ["blake2s"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "blake2s", "Blake2s (Verge multi-algo)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/blake2s", "Blake2s PoW; genesis mined by the daemon.")),
+            ["x17"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "x17", "X17 (Verge multi-algo)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/x17", "X17 chained-hash PoW; genesis mined by the daemon.")),
         };
     }
 

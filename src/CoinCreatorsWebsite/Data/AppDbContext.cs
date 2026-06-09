@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ApiIdempotencyRecord> ApiIdempotencyRecords => Set<ApiIdempotencyRecord>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
+    public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -147,6 +148,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             e.HasIndex(m => m.TicketId);
             e.HasIndex(m => m.CreatedUtc);
+        });
+
+        builder.Entity<NewsletterSubscriber>(e =>
+        {
+            // Email is stored normalised to lower-case; the unique index stops double-subscribes.
+            e.HasIndex(s => s.Email).IsUnique();
         });
     }
 }

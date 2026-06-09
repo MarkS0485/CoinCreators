@@ -74,7 +74,7 @@
                 <li class="nav-item relative cursor-pointer py-2.5" data-menu="coins-menu">
                     <a href="#" class="@navLink" onclick="return false;">
                         <span>Coins</span>
-                        <span class="nav-arrow block origin-center translate-y-px transition-all duration-300">
+                        <span class="nav-arrow flex items-center origin-center transition-all duration-300">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
@@ -161,7 +161,7 @@
                 <li class="nav-item relative cursor-pointer py-2.5" data-menu="company-menu">
                     <a href="#" class="@navLink" onclick="return false;">
                         <span>Company</span>
-                        <span class="nav-arrow block origin-center translate-y-px transition-all duration-300">
+                        <span class="nav-arrow flex items-center origin-center transition-all duration-300">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
@@ -489,6 +489,19 @@
                         </span>
                         <span class="text-tagline-2 text-secondary dark:text-accent font-medium">Release Candidate 2 — public demos in ~3 months.</span>
                     </div>
+
+                    <!-- Newsletter sign-up (posts to NewsletterController.Subscribe) -->
+                    <div class="mt-8 max-w-[306px]">
+                        <p class="text-tagline-1 mb-3 font-medium text-secondary dark:text-accent">Stay in the loop</p>
+                        <form asp-controller="Newsletter" asp-action="Subscribe" method="post"
+                              asp-route-returnUrl="@Context.Request.Path" class="flex flex-col gap-3 sm:flex-row">
+                            <input type="email" name="email" required placeholder="Enter your email" autocomplete="email" aria-label="Email address"
+                                   class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                            <button type="submit" class="btn btn-primary btn-md before:content-none first-letter:uppercase">
+                                <span>Subscribe</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
                     <p class="@footHead">Product</p>
@@ -543,7 +556,7 @@
                 </div>
             </div>
             <div class="border-stroke-1 dark:border-stroke-8 flex flex-col items-center justify-between gap-3 border-t py-6 sm:flex-row">
-                <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">&copy; @DateTime.UtcNow.Year CoinGen. All rights reserved.</p>
+                <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">&copy; @DateTime.UtcNow.Year CoinGenerators Foundry. All rights reserved.</p>
                 <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">Built by the CoinCreators foundry.</p>
             </div>
         </div>
@@ -582,6 +595,8 @@
     <script src="~/vendor/number-counter.js"></script>
     <script src="~/vendor/stack-card.min.js"></script>
     <script src="~/assets/main.js"></script>
+    <!-- Top-level mobile menu open/close (the theme bundle doesn't wire this) -->
+    <script src="~/assets/nav-toggle.js" defer></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

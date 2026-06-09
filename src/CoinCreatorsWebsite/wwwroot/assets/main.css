@@ -73,13 +73,13 @@
 
 :root, :host {
   --font-inter-tight: "Inter Tight", sans-serif;
-  --color-primary-50: #f4f2fe;
-  --color-primary-100: #ece8ff;
-  --color-primary-200: #dcd4ff;
-  --color-primary-300: #c3b1ff;
-  --color-primary-400: #a585ff;
-  --color-primary-500: #864ffe;
-  --color-primary-600: #7c31f6;
+  --color-primary-50: #ECF3FF;
+  --color-primary-100: #D6E6FF;
+  --color-primary-200: #B0CCFF;
+  --color-primary-300: #7FAAFF;
+  --color-primary-400: #4D85FF;
+  --color-primary-500: #1366FF;
+  --color-primary-600: #0A4FE0;
   --color-secondary: #1a1a1c;
   --color-accent: #fcfcfc;
   --color-background-1: #fcfcfd;
@@ -10822,7 +10822,7 @@ body {
   }
 
   .fill-\[\#864FFE\] {
-    fill: #864ffe;
+    fill: #1366ff;
   }
 
   .fill-\[\#09121F\] {
@@ -12948,7 +12948,7 @@ body {
     }
 
     .group-hover\:bg-primary-500\/10:is(:where(.group):hover *) {
-      background-color: #864ffe1a;
+      background-color: #1366ff1a;
     }
 
     @supports (color: color-mix(in lab, red, red)) {
@@ -14325,7 +14325,7 @@ body {
     }
 
     .hover\:shadow-primary-500\/20:hover {
-      --tw-shadow-color: #864ffe33;
+      --tw-shadow-color: #1366ff33;
     }
 
     @supports (color: color-mix(in lab, red, red)) {
@@ -14407,7 +14407,7 @@ body {
   }
 
   .focus\:ring-primary-500\/20:focus {
-    --tw-ring-color: #864ffe33;
+    --tw-ring-color: #1366ff33;
   }
 
   @supports (color: color-mix(in lab, red, red)) {

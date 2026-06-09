@@ -36,7 +36,7 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">Payments</h2>
                     <span class="badge badge-green">No wallets held</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Payments are processed entirely from block-explorer APIs. We require only
                     <strong class="text-secondary dark:text-accent">0 confirmations</strong>, but the transaction
                     must appear on a block explorer. This server holds
@@ -54,7 +54,7 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">Builds</h2>
                     <span class="badge badge-cyan">Deterministic</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     We compile everything to the strictest rules &mdash; we even tighten some defaults.
                     All outputs are <strong class="text-secondary dark:text-accent">fully stripped and cleaned</strong>,
                     fully automated and <strong class="text-secondary dark:text-accent">deterministic in every respect</strong>.
@@ -67,12 +67,188 @@
                     <h2 class="text-heading-4 text-accent">Defensive programming by default</h2>
                     <span class="badge badge-green">Always on</span>
                 </div>
-                <p class="text-accent/70">
+                <p class="text-accent/80">
                     Inputs are validated, failure paths are handled, and we assume the unexpected
                     &mdash; for this website and for the underlying library it is built on. Hardening
                     is the default posture across the whole stack, not a feature we bolt on.
                 </p>
             </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Strict compiler flags (explainer)
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Strict by construction</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[660px] mx-auto">The compiler is on our side &mdash; turned up to strict</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
+                A lot of bugs never have to become security problems if you let the compiler catch them
+                first. So we ask it to be as fussy as possible, and we treat what it finds as work to do,
+                not noise to ignore.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Warnings are errors</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    We build with the equivalent of <code>TreatWarningsAsErrors</code>: every compiler
+                    warning stops the build. A warning is the compiler saying &ldquo;this looks wrong&rdquo;
+                    &mdash; so instead of letting them pile up unread, we make the code earn a clean build
+                    before anything ships. Nothing goes out with a warning swept under the rug.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Maximum warnings &amp; analyzers</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    We turn the warning level all the way up (think <code>-Wall -Wextra</code>) and run
+                    static analyzers on top. These read the code without running it and flag whole classes
+                    of mistake &mdash; uninitialised values, dead branches, dubious casts, risky API use
+                    &mdash; before they can ever reach a user.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Checked arithmetic</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Maths is checked, not silently wrapped. If a number ever overflows its type, the code
+                    raises an error rather than quietly rolling over to a wrong value &mdash; which, in a
+                    coin that counts balances and supply, is exactly the kind of &ldquo;small&rdquo; bug
+                    you never want to ship.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Defensive programming, in detail
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-8 items-start">
+            <div class="col-span-12 lg:col-span-5 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">What that means</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">
+                    &ldquo;Defensive programming&rdquo;, spelled out
+                </h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                    It's an easy phrase to throw around, so here's what we actually mean by it. The short
+                    version: assume things will go wrong, and make sure that when they do, the code fails
+                    in a safe, obvious way rather than a quiet, dangerous one.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
+                <ul class="space-y-4 text-secondary/80 dark:text-accent/80">
+                    <li>
+                        <strong class="text-secondary dark:text-accent">Validate every input.</strong>
+                        Anything coming from outside &mdash; a form, an API, a config file &mdash; is treated
+                        as untrusted until it's been checked. Bad input is rejected at the door, not deep
+                        inside where it can do damage.
+                    </li>
+                    <li>
+                        <strong class="text-secondary dark:text-accent">Fail safe.</strong>
+                        When something does go wrong, the default outcome is the safe one: stop and refuse,
+                        rather than guess and carry on. A clear error beats a silent wrong answer every time.
+                    </li>
+                    <li>
+                        <strong class="text-secondary dark:text-accent">Assert your assumptions.</strong>
+                        Where the code relies on something being true, it checks that it actually is. If an
+                        assumption is ever violated, we find out immediately instead of debugging the
+                        mystery it causes three steps later.
+                    </li>
+                    <li>
+                        <strong class="text-secondary dark:text-accent">No undefined behaviour.</strong>
+                        We steer well clear of the murky corners of the language &mdash; the &ldquo;this
+                        might do anything&rdquo; cases &mdash; because code that's only correct by luck isn't
+                        correct. Combined with checked arithmetic and analyzers, that keeps behaviour
+                        predictable on every platform.
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Deterministic, fully-stripped builds
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Deterministic builds</h2>
+                    <span class="badge badge-green">Reproducible</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The same source built twice produces the same binary, byte for byte. Nothing depends on
+                    the time of day, the machine it built on, or who ran it. That means you can rebuild
+                    exactly what you were given and check it matches &mdash; so you never have to take it on
+                    trust that the binary came from the source.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Fully stripped &amp; cleaned</h2>
+                    <span class="badge badge-cyan">Lean</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Shipped binaries are stripped of debug symbols and build artefacts and cleaned of stray
+                    paths and leftovers. The result is smaller, gives away nothing about the machine that
+                    built it, and leaves less for anyone poking at it to work with. Tidy is part of secure.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Receive-only payment model (explainer)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-green">Nothing to steal</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[660px] mx-auto">Receive-only by design</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
+                The most secure wallet is the one that isn't here. We built payments so this server never
+                needs to hold funds at all &mdash; which means there's nothing on it worth breaking in for.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">We watch, we don't hold</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Payments are confirmed by reading public block-explorer APIs. The server checks whether
+                    your transaction has appeared on-chain &mdash; it never takes custody of coins, never
+                    moves them, and never needs a hot wallet to do its job.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">0-conf, but on-chain</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    We only need <strong class="text-secondary dark:text-accent">0 confirmations</strong> to
+                    get you moving quickly &mdash; but the transaction must actually be visible on a block
+                    explorer. We're trusting the public chain, not your word for it.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Keys stay with the owner</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    There is <strong class="text-secondary dark:text-accent">no coin wallet on this server</strong>.
+                    The owner holds private keys, off the box, with no wallet software exposed to the web. So
+                    even a complete compromise of this site reaches no funds &mdash; there are none here.
+                </p>
+            </div>
+        </div>
+        <div data-ns-animate data-delay="0.4" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-secondary dark:bg-background-8 p-6 lg:p-8 text-center">
+            <p class="text-accent/80">
+                There are no keys here to steal, and no wallet to drain. Have fun breaking in &mdash; it's
+                just code, and it was written to be broken into.
+            </p>
         </div>
     </div>
 </section>

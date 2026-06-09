@@ -36,12 +36,12 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">Start from a base</h2>
                     <span class="badge badge-green">Available now</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Choose a proven base and the generator forks it for you. Pick Bitcoin, for example,
                     and you get a SHA-256 base clone with the same everything &mdash; a faithful starting
                     point you then make your own.
                 </p>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     From there you layer on your customisations. There's a vast range of combinations;
                     not everything works with everything else, and the generator tells you up front when
                     a combination won't build.
@@ -52,7 +52,7 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">Then customise it</h2>
                     <span class="badge badge-green">Growing fast</span>
                 </div>
-                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-secondary/70 dark:text-accent/70">
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">Max coinbase</strong> &mdash; the maximum coinbase for your coin.</li>
                     <li><strong class="text-secondary dark:text-accent">Blocks</strong> &mdash; block timing and structure.</li>
                     <li><strong class="text-secondary dark:text-accent">Halvings</strong> &mdash; how and when the reward halves.</li>
@@ -69,7 +69,7 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">Strict, deterministic builds</h2>
                     <span class="badge badge-cyan">Hardened</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Compiled to the strictest rules &mdash; we even tighten some defaults. All outputs are
                     fully stripped and cleaned, fully automated and deterministic in every respect, so the
                     source you receive builds the same way every time.
@@ -80,10 +80,10 @@
                     <h2 class="text-heading-4 text-secondary dark:text-accent">What you get after you pay</h2>
                     <span class="badge badge-green">Within a day</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Within a day &mdash; usually hours &mdash; we deliver:
                 </p>
-                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-secondary/70 dark:text-accent/70">
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">Windows wallets</strong> &mdash; CLI + Qt.</li>
                     <li><strong class="text-secondary dark:text-accent">Linux wallets</strong> &mdash; GUI + Qt.</li>
                     <li><strong class="text-secondary dark:text-accent">macOS wallet</strong>.</li>
@@ -91,6 +91,250 @@
                 </ul>
             </div>
         </div>
+    </div>
+</section>
+
+<!-- =========================
+     Every option, explained (plain English: what it does + why you'd change it)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Every option, explained</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[680px] mx-auto">What each setting does &mdash; and why you'd change it</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
+                You pick a base, then change as much or as little as you like. Anything you don't set keeps
+                your base chain's proven default. Here, in plain English, is what every knob actually does.
+                The list keeps growing &mdash; this is what's configurable today.
+            </p>
+        </div>
+
+        <!-- Group: The base -->
+        <div class="mb-10">
+            <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent mb-5">The base</h3>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h4 class="text-heading-6 text-secondary dark:text-accent">Base chain</h4>
+                        <span class="badge badge-green">Available now</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> picks the proven
+                        codebase your coin is forked from. Choose Bitcoin and you get a SHA-256 clone &mdash; the
+                        same wallet, the same RPC, the same everything &mdash; as a faithful starting point. Other
+                        families fork their own proven reference daemon (proof-of-stake, masternode, token).
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> it decides
+                        the kind of coin you end up with. Want a classic mined coin? Start from Bitcoin. Want
+                        staking, masternodes or issuable assets? Start from the family that already does that, so
+                        the heavy lifting is done and proven before you change a thing.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group: Supply & rewards -->
+        <div class="mb-10">
+            <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent mb-5">Supply &amp; rewards</h3>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Max supply</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the hard cap &mdash;
+                        the most coins that can ever exist. Bitcoin's is 21 million.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> scarcity is
+                        part of your coin's character. A tiny cap feels rare; a huge cap lets you price things in
+                        whole coins. It sets the ceiling everything else has to fit under.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Max coinbase</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the largest amount a
+                        single block's coinbase (the miner's reward transaction) is ever allowed to pay out. It's a
+                        consensus-enforced ceiling on per-block issuance.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> it's a safety
+                        rail. Raise it if your reward schedule or lottery blocks need bigger payouts; keep it tight
+                        to make over-issuance impossible by rule, not just by good behaviour.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Block reward</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> how many new coins
+                        each block pays the miner or staker. This is the faucet that brings your coins into
+                        existence.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> a bigger
+                        reward seeds the supply faster and pays early supporters more; a smaller one drips coins out
+                        slowly. Together with the cap and halving it shapes your whole emission curve.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h4 class="text-heading-6 text-secondary dark:text-accent">Dynamic block rewards</h4>
+                        <span class="badge badge-cyan">Optional</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> lets the reward vary
+                        by rule instead of being a flat number &mdash; for example tapering over time or stepping by
+                        height &mdash; while every node still computes the same value.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> a flat reward
+                        is simple, but a curve can front-load early adoption then settle down, without the cliff a
+                        single halving creates. Reach for it when a straight line doesn't fit your economics.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Halving interval</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> how often the block
+                        reward is cut in half, measured in blocks. Bitcoin halves every 210,000 blocks &mdash; about
+                        four years.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> it sets the
+                        pace of scarcity. Halve sooner and the supply tightens quickly; halve later and emission
+                        stays generous for longer. It's the main lever on how fast you approach the cap.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.6" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h4 class="text-heading-6 text-secondary dark:text-accent">Lotto / lottery blocks</h4>
+                        <span class="badge badge-cyan">Optional</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> roughly one block in
+                        every N pays a bonus jackpot, with odds and multiplier you choose. It's deterministic and
+                        consensus-safe &mdash; every node agrees which blocks are lucky, so there are no forks or
+                        disputes.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> it makes
+                        mining feel like a game and gives people a reason to keep hashing. Turn it on for fun and
+                        engagement; leave it off (the default) for a plain, predictable schedule.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group: Timing & consensus -->
+        <div class="mb-10">
+            <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent mb-5">Timing &amp; consensus</h3>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Block spacing / block time</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the target gap
+                        between blocks &mdash; how often, on average, a new block is found. Bitcoin aims for ten
+                        minutes; many coins use one or two.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> faster blocks
+                        mean quicker confirmations and a snappier feel, at the cost of more orphans and a bigger
+                        chain over time. Slower blocks are leaner and steadier. It also feeds straight into your
+                        reward and halving maths.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Difficulty &amp; retarget</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> controls how the
+                        network keeps to your target block time. You can widen or narrow the retarget window, allow
+                        testnet-style minimum-difficulty easing, or pin difficulty for development.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> a snappier
+                        retarget reacts faster when miners come and go but can be jumpy; a slower one is steadier but
+                        lags. Pinning difficulty makes a regtest mine instantly so you can develop without waiting.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.3" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Checkpointing</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> hardcodes trusted
+                        block hashes at known heights and sets a maximum reorganisation depth, so blocks buried deep
+                        enough are treated as final and can't be rewritten.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> a young
+                        network with little hash power is the most vulnerable to a deep reorg or a chain-split
+                        attack. Checkpoints let new nodes sync to a history everyone agrees on and slam the door on
+                        attempts to rewrite it &mdash; no manual patching required.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group: Network & branding -->
+        <div>
+            <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent mb-5">Network &amp; branding</h3>
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Seed nodes</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the first peers a
+                        fresh wallet dials to join your network. They're the bootstrap contacts that introduce a new
+                        node to everyone else.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> they have to
+                        be <em>your</em> nodes &mdash; the servers you run for your coin. Without working seeds, new
+                        wallets have nobody to call and can't find the chain. Set them to your own always-on nodes.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Ticker &amp; coin name</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the human-facing
+                        identity &mdash; the full name (e.g. &ldquo;Acorn&rdquo;) and the short ticker (e.g. ACN)
+                        that show up in the wallet, on exchanges and everywhere your coin is mentioned.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> this is your
+                        brand. It's the first thing anyone sees, so it's almost always the first thing you set.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Address prefixes</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> sets the bech32
+                        prefix and base58 version bytes that decide what your addresses look like &mdash; the
+                        leading letters of every wallet address on your chain.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> branded
+                        addresses make your coin instantly recognisable and stop people pasting a different coin's
+                        address into your wallet by mistake. It's branding with a built-in safety check.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h4 class="text-heading-6 text-secondary dark:text-accent">Magic bytes &amp; ports</h4>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">What it does:</strong> the network magic is
+                        a small signature at the start of every peer message; the P2P and RPC ports are the doors
+                        your nodes talk through. They're set independently for mainnet, testnet and regtest.
+                    </p>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        <strong class="text-secondary dark:text-accent">Why you'd change it:</strong> they keep your
+                        network to itself. Unique magic and ports mean your peers never accidentally talk to another
+                        coin's nodes &mdash; no cross-talk, no collisions, no confused wallets.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <p data-ns-animate data-delay="0.2" class="mt-10 text-center text-tagline-2 text-secondary/60 dark:text-accent/60">
+            This is what's configurable today &mdash; the list is growing fast, and the generator tells you up
+            front if a combination won't build.
+        </p>
     </div>
 </section>
 
@@ -121,7 +365,7 @@
                     <h3 class="text-secondary dark:text-accent">Demo</h3>
                     <span class="badge badge-green">Available now</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Free. A fully-built coin with almost-complete source. Demo coins stop launching
                     @Pricing.DemoExpiryDays days after the build, and you get @Pricing.DemoLimitPerYear a year.
                 </p>
@@ -131,7 +375,7 @@
                     <h3 class="text-secondary dark:text-accent">Custom</h3>
                     <span class="badge badge-cyan">From £1,000</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     A custom coin built to your spec, with monthly bug-fix sessions and fresh, rebuilt
                     clients. Full source, no self-termination &mdash; yours to fork and run.
                 </p>
@@ -141,7 +385,7 @@
                     <h3 class="text-secondary dark:text-accent">Updates via GitHub</h3>
                     <span class="badge badge-green">Included</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     We rebuild from your original settings on your cadence and push to your private repo;
                     you <code>git pull</code> or generate a patch set. Updated clients are always included.
                 </p>

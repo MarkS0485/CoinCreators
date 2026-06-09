@@ -5,10 +5,15 @@
    empty rows so users can add more without JavaScript. Everything here is optional. *@
 
 @{
-    // Existing rows first, then a handful of spare rows for new entries.
+    // Existing rows first, then a handful of spare rows for new entries. asp-for evaluates the
+    // current value, so every index it renders MUST exist on the list — pad it with empty rows
+    // (empty-hash rows are dropped by the recipe mapper on submit).
     const int spareRows = 3;
-    int existing = Model.Static.Count;
-    int total = existing + spareRows;
+    int total = Model.Static.Count + spareRows;
+    while (Model.Static.Count < total)
+    {
+        Model.Static.Add(new CoinCreatorsWebsite.Models.Recipe.CheckpointForm());
+    }
 }
 
 <div class="space-y-2 mb-6">
@@ -26,14 +31,14 @@
         <div class="col-span-4 sm:col-span-3">Height</div>
         <div class="col-span-8 sm:col-span-9">Block hash (hex)</div>
     </div>
-    @for (int i = 0; i < total; i++)
+    @for (int i = 0; i < Model.Static.Count; i++)
     {
         <div class="grid grid-cols-12 gap-4 mb-3 items-center">
             <div class="col-span-4 sm:col-span-3">
-                <input asp-for="Static[@i].Height" class="auth-form-input" type="number" min="0" />
+                <input asp-for="Static[i].Height" class="auth-form-input" type="number" min="0" />
             </div>
             <div class="col-span-8 sm:col-span-9">
-                <input asp-for="Static[@i].Hash" class="auth-form-input font-mono" autocomplete="off"
+                <input asp-for="Static[i].Hash" class="auth-form-input font-mono" autocomplete="off"
                        placeholder="0000... block hash" maxlength="64" />
             </div>
         </div>

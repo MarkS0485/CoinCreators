@@ -41,12 +41,12 @@
                         <span class="badge badge-green">Available now</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">@Pricing.Gbp(0m)</h2>
-                    <p class="text-secondary/70 dark:text-accent/70">
+                    <p class="text-secondary/80 dark:text-accent/80">
                         A fully-built coin to try the foundry &mdash; almost the complete source.
                         Perfect for evaluation and experimentation.
                     </p>
                 </div>
-                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
                     <li>Fully-built, runnable coin daemon</li>
                     <li>Will no longer launch @Pricing.DemoExpiryDays days after the build</li>
                     <li>Limit @Pricing.DemoLimitPerYear demos per year</li>
@@ -68,12 +68,12 @@
                         @Pricing.Gbp(Pricing.MirrorGbp)<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
                     </h2>
                     <p class="text-tagline-2 text-accent/60">@Pricing.ApproxBtc(Pricing.MirrorGbp) &mdash; exact BTC at checkout</p>
-                    <p class="text-accent/70">
+                    <p class="text-accent/80">
                         A faithful clone of an existing coin's native spec. The full coin built to
                         match, with all source included and no self-termination.
                     </p>
                 </div>
-                <ul class="space-y-3 text-accent/70 grow">
+                <ul class="space-y-3 text-accent/80 grow">
                     <li>Faithful clone of a native coin spec</li>
                     <li>All source included</li>
                     <li>No self-termination</li>
@@ -94,19 +94,19 @@
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">
                         From @Pricing.Gbp(Pricing.ModificationTiers[0].Gbp)
                     </h2>
-                    <p class="text-secondary/70 dark:text-accent/70">
+                    <p class="text-secondary/80 dark:text-accent/80">
                         Priced by the number of modifications from a native spec. The more you change,
                         the more there is to build &mdash; pricing is transparent below.
                     </p>
                 </div>
-                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
                     @foreach (var tier in Pricing.ModificationTiers)
                     {
                         <li class="flex items-baseline justify-between gap-3">
                             <span>@tier.Label</span>
                             <span class="text-secondary dark:text-accent font-medium whitespace-nowrap">
                                 @tier.GbpDisplay
-                                <span class="text-tagline-3 text-secondary/70 dark:text-accent/70 font-normal">(@tier.ApproxBtc)</span>
+                                <span class="text-tagline-3 text-secondary/80 dark:text-accent/80 font-normal">(@tier.ApproxBtc)</span>
                             </span>
                         </li>
                     }
@@ -144,11 +144,11 @@
                 <div class="space-y-3">
                     <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom coin &mdash; Wallet</p>
                     <h3 class="text-heading-3 font-medium text-secondary dark:text-accent">£1,000</h3>
-                    <p class="text-secondary/70 dark:text-accent/70">
+                    <p class="text-secondary/80 dark:text-accent/80">
                         A full custom coin with 90 days of updates included.
                     </p>
                 </div>
-                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
                     <li>Built to your spec &mdash; full source, no self-termination</li>
                     <li>Windows (CLI + Qt), Linux (GUI + Qt) and macOS wallets</li>
                     <li>Private GitHub repo with access instructions</li>
@@ -160,11 +160,11 @@
                 <div class="space-y-3">
                     <p class="text-tagline-1 font-medium text-accent">Custom coin &mdash; Full suite</p>
                     <h3 class="text-heading-3 font-medium text-accent">£2,000</h3>
-                    <p class="text-accent/70">
+                    <p class="text-accent/80">
                         Everything in Wallet plus a year of software updates.
                     </p>
                 </div>
-                <ul class="space-y-3 text-accent/70 grow">
+                <ul class="space-y-3 text-accent/80 grow">
                     <li>Everything in the Wallet tier</li>
                     <li>90 days of wallet updates</li>
                     <li>Annual software updates</li>
@@ -173,7 +173,7 @@
             </div>
         </div>
         <div data-ns-animate data-delay="0.3" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 p-6 lg:p-8">
-            <p class="text-secondary/70 dark:text-accent/70">
+            <p class="text-secondary/80 dark:text-accent/80">
                 An <strong class="text-secondary dark:text-accent">update session</strong> is a full day &mdash;
                 8 hours &mdash; of bug-fixing, one day per month, after which you get fresh code and rebuilt
                 clients. So £1,000 covers three monthly sessions over 90 days; the full suite adds annual
@@ -192,13 +192,13 @@
             <div class="col-span-12 lg:col-span-5 space-y-4">
                 <span data-ns-animate data-delay="0.1" class="badge badge-cyan">White-label</span>
                 <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Resell builds with tokens</h2>
-                <p data-ns-animate data-delay="0.3" class="text-secondary/70 dark:text-accent/70">
+                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
                     Buy build tokens and spend one per complete build of any spec, with the same
                     guarantees as a retail build. Built for resellers who run their own pipeline.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.4" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
-                <ul class="space-y-3 text-secondary/70 dark:text-accent/70">
+                <ul class="space-y-3 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">£20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
                     <li><strong class="text-secondary dark:text-accent">1 token = one complete build</strong> of any spec, same guarantees.</li>
                     <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products.</li>
@@ -240,9 +240,9 @@
                     </h3>
                     @if (!tier.IsIncluded)
                     {
-                        <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">@tier.ApproxBtc / year</p>
+                        <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@tier.ApproxBtc / year</p>
                     }
-                    <p class="text-secondary/70 dark:text-accent/70">@tier.Detail</p>
+                    <p class="text-secondary/80 dark:text-accent/80">@tier.Detail</p>
                 </div>
                 maintenanceDelay += 0.1;
             }
@@ -250,7 +250,7 @@
 
         <!-- Maintenance caveat callout -->
         <div data-ns-animate data-delay="0.4" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 p-6 lg:p-8">
-            <p class="text-secondary/70 dark:text-accent/70">@Pricing.MaintenanceCaveat</p>
+            <p class="text-secondary/80 dark:text-accent/80">@Pricing.MaintenanceCaveat</p>
         </div>
     </div>
 </section>
@@ -281,14 +281,14 @@
                     </div>
                     <div class="space-y-3 grow">
                         <div>
-                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">No updates</p>
+                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">No updates</p>
                             <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.NoUpdatesDisplay</p>
-                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">@product.NoUpdatesApproxBtc</p>
+                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@product.NoUpdatesApproxBtc</p>
                         </div>
                         <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
-                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">With updates</p>
+                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">With updates</p>
                             <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.WithUpdatesDisplay</p>
-                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">@product.WithUpdatesApproxBtc</p>
+                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@product.WithUpdatesApproxBtc</p>
                         </div>
                     </div>
                 </div>
@@ -297,7 +297,7 @@
         </div>
 
         <div data-ns-animate data-delay="0.5" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8">
-            <p class="text-secondary/70 dark:text-accent/70">@Pricing.AddonNote</p>
+            <p class="text-secondary/80 dark:text-accent/80">@Pricing.AddonNote</p>
         </div>
     </div>
 </section>
@@ -313,7 +313,7 @@
                 <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">How source updates work</h2>
             </div>
             <div data-ns-animate data-delay="0.3" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
-                <p class="text-secondary/70 dark:text-accent/70">@Pricing.SourceUpdatesExplainer</p>
+                <p class="text-secondary/80 dark:text-accent/80">@Pricing.SourceUpdatesExplainer</p>
             </div>
         </div>
         <div class="mt-10 text-center" data-ns-animate data-delay="0.4">

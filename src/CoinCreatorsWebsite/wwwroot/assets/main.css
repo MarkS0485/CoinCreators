@@ -12056,6 +12056,16 @@ body {
     }
   }
 
+  .text-accent\/70 {
+    color: #fcfcfcb3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-accent\/70 {
+      color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+    }
+  }
+
   .text-accent\/80 {
     color: #fcfcfccc;
   }
@@ -12137,6 +12147,16 @@ body {
   @supports (color: color-mix(in lab, red, red)) {
     .text-secondary\/60 {
       color: color-mix(in oklab, var(--color-secondary) 60%, transparent);
+    }
+  }
+
+  .text-secondary\/70 {
+    color: #1a1a1cb3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .text-secondary\/70 {
+      color: color-mix(in oklab, var(--color-secondary) 70%, transparent);
     }
   }
 

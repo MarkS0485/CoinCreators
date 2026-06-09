@@ -17,11 +17,15 @@
             <!-- hero gradient blob (theme decorative, top-right) -->
             <figure data-ns-animate data-delay="0.1" data-instant data-offset="200" data-direction="up"
                     class="absolute xl:size-[1434px] sm:size-[1000px] overflow-hidden lg:top-[-584px] xl:right-[-600px] sm:right-[-466px] xl:top-[-900px] sm:top-[-611px] size-[600px] top-[-350px] right-[-300px] pointer-events-none select-none">
-                <img src="~/images/ns-img-514.png" alt="" class="size-full object-cover" />
+                <div class="size-full rounded-full"
+                     style="background: radial-gradient(circle at 65% 35%, rgba(37,99,235,0.60) 0%, rgba(56,189,248,0.32) 38%, rgba(56,189,248,0) 70%); filter: blur(28px);"></div>
             </figure>
 
             <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8 relative z-10">
-                <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
+                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">Release Candidate 2</span>
+                </div>
                 <div class="space-y-3">
                     <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
                         Generate your own cryptocurrency
@@ -47,17 +51,20 @@
             <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60 relative z-10" data-ns-animate data-delay="0.5">
                 <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed 62 random coins in 4 hours — zero build or generation issues.
             </p>
+            <p class="text-center text-tagline-2 text-secondary/60 dark:text-accent/60 relative z-10 mt-2" data-ns-animate data-delay="0.6">
+                We're at Release Candidate 2 today, with public demos roughly three months out.
+            </p>
 
             <!-- concentric circle decoration (theme hero backdrop) -->
             <div class="absolute lg:-bottom-[53%] sm:-bottom-[40%] bottom-[5%] -z-10 left-1/2 -translate-x-1/2 xl:max-w-[1020px] lg:max-w-[800px] sm:max-w-[600px] min-[425px]:max-w-[400px] max-w-[340px] mx-auto pointer-events-none select-none">
                 <div data-ns-animate data-delay="0.6" data-instant
-                     class="xl:size-[1020px] lg:size-[850px] sm:size-[600px] min-[425px]:size-[400px] size-[300px] rounded-full border border-[#DCD4FF] bg-[#ece8ff]/30 dark:bg-[#1B202A]/60 dark:border-stroke-7 flex items-center justify-center">
+                     class="xl:size-[1020px] lg:size-[850px] sm:size-[600px] min-[425px]:size-[400px] size-[300px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#1B202A]/60 dark:border-stroke-7 flex items-center justify-center">
                     <div data-ns-animate data-delay="0.7" data-instant
-                         class="xl:size-[857px] lg:size-[700px] sm:size-[500px] min-[425px]:size-[300px] size-[260px] rounded-full border border-[#DCD4FF] bg-[#ece8ff]/30 dark:bg-[#161B23]/60 dark:border-stroke-7 flex items-center justify-center">
+                         class="xl:size-[857px] lg:size-[700px] sm:size-[500px] min-[425px]:size-[300px] size-[260px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#161B23]/60 dark:border-stroke-7 flex items-center justify-center">
                         <div data-ns-animate data-delay="0.8" data-instant
-                             class="xl:size-[693px] lg:size-[550px] sm:size-[400px] min-[425px]:size-[300px] size-[200px] rounded-full border border-[#DCD4FF] bg-[#ece8ff]/30 dark:bg-[#12161C]/60 dark:border-stroke-7 flex items-center justify-center">
+                             class="xl:size-[693px] lg:size-[550px] sm:size-[400px] min-[425px]:size-[300px] size-[200px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#12161C]/60 dark:border-stroke-7 flex items-center justify-center">
                             <div data-ns-animate data-delay="0.9" data-instant
-                                 class="xl:size-[530px] lg:size-[400px] sm:size-[300px] min-[425px]:size-[200px] size-[140px] rounded-full border border-[#DCD4FF] bg-[#ece8ff]/30 dark:bg-[#0B0F15]/60 dark:border-stroke-7 flex items-center justify-center"></div>
+                                 class="xl:size-[530px] lg:size-[400px] sm:size-[300px] min-[425px]:size-[200px] size-[140px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#0B0F15]/60 dark:border-stroke-7 flex items-center justify-center"></div>
                         </div>
                     </div>
                 </div>
@@ -84,21 +91,21 @@
         <div class="grid grid-cols-12 gap-6">
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <h3 class="text-secondary dark:text-accent">Customise the essentials</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     Max coinbase, blocks, halvings, seed nodes, dynamic block rewards and lotto blocks —
                     a vast range of combinations, and the feature list is growing fast.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <h3 class="text-secondary dark:text-accent">Wallets for every platform</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     After you pay you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt) and a
                     macOS wallet — usually within hours, and never more than a day.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <h3 class="text-secondary dark:text-accent">Your own private repo</h3>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     We push your coin to a private GitHub repo and send you access. Choose a rebuild
                     cadence and updated clients are always included — you just <code>git pull</code>.
                 </p>
@@ -118,7 +125,7 @@
                     <h3 class="text-secondary dark:text-accent">Try it free</h3>
                     <span class="badge badge-green">Available now</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     A free, fully-built demo coin to try the generator — almost the complete source.
                     Demo coins stop launching @Pricing.DemoExpiryDays days after the build, and you get
                     @Pricing.DemoLimitPerYear a year. Mirror an existing coin's native spec for
@@ -133,7 +140,7 @@
                     <h3 class="text-secondary dark:text-accent">Go custom</h3>
                     <span class="badge badge-cyan">From £1,000</span>
                 </div>
-                <p class="text-secondary/70 dark:text-accent/70">
+                <p class="text-secondary/80 dark:text-accent/80">
                     A custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
                     clients. Full source, no self-termination — yours to fork and run. White-label build
                     tokens are available too if you resell.
@@ -158,7 +165,7 @@
                     <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[602px] sm:max-w-[500px] max-w-[400px] mx-auto text-white">
                         Spin up your own cryptocurrency today
                     </h2>
-                    <p data-ns-animate data-delay="0.3" class="text-accent/70 max-w-[520px] mx-auto">
+                    <p data-ns-animate data-delay="0.3" class="text-accent/80 max-w-[520px] mx-auto">
                         Describe it, pay, and collect Windows, Linux and macOS wallets plus your private
                         repo — usually within hours.
                     </p>

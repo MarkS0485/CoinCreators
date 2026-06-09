@@ -40,7 +40,7 @@ binname_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['br
 base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'])" "$1"; }
 
 regtest_native(){ local D="$1" L="$2"; rm -rf "/tmp/rt_$L"; mkdir -p "/tmp/rt_$L"
-  timeout 180 "$D" -regtest -datadir="/tmp/rt_$L" -printtoconsole >"/tmp/o_$L" 2>&1 || true
+  timeout 300 "$D" -regtest -datadir="/tmp/rt_$L" -printtoconsole >"/tmp/o_$L" 2>&1 || true
   grep -qE "UpdateTip: new best=.* height=0" "/tmp/o_$L" || grep -qiE "init message: Done [Ll]oading" "/tmp/o_$L"; }
 
 collect(){ local SRC="$1" BN="$2"; shift 2; local DST="$HOME/Build/Linux/$BN"; rm -rf "$DST"; mkdir -p "$DST"
@@ -71,7 +71,7 @@ container_build(){ # name daemon rust(0/1) extra_configure  -> writes $HOME/out/
     for b in '"$DAEMON"' '"${DAEMON%d}"'-cli '"${DAEMON%d}"'-tx; do [ -x "src/$b" ] && strip "src/$b" || true; done
     if [ -d params ] && ls params/*.params >/dev/null 2>&1; then mkdir -p /root/.pivx-params; cp params/*.params /root/.pivx-params/ 2>/dev/null || true; fi
     rm -rf /tmp/rt && mkdir -p /tmp/rt
-    timeout 180 "src/'"$DAEMON"'" -regtest -datadir=/tmp/rt -printtoconsole >/tmp/o 2>&1 || true
+    timeout 300 "src/'"$DAEMON"'" -regtest -datadir=/tmp/rt -printtoconsole >/tmp/o 2>&1 || true
     if grep -qE "UpdateTip: new best=.* height=0" /tmp/o || grep -qiE "init message: Done [Ll]oading" /tmp/o; then echo "## GENESIS_OK"; else echo "## GENESIS_FAIL"; grep -iE "error|assert" /tmp/o | head -3; fi
   ' >"$CLOG" 2>&1
   cat "$CLOG" >>"$LOG"

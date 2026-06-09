@@ -204,7 +204,7 @@ jobs:
           set -euo pipefail
           cd out/moondash
           # Binaries are branded (e.g. moondashd); derive the daemon name.
-          DAEMON="$(ls src/*d 2>/dev/null | grep -vE '\-|test' | head -1)"
+          DAEMON="$(ls src/*d 2>/dev/null | grep -vE 'test|bench' | head -1)"
           echo "daemon=$DAEMON"
           [ -n "$DAEMON" ] || { echo "::error::no daemon binary produced"; exit 1; }
           rm -rf rt && mkdir -p rt
@@ -273,7 +273,7 @@ jobs:
             ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench
             make -j"$(nproc)"
             echo "## CONTAINER_BUILD_OK"
-            DAEMON=$(ls src/*d | grep -vE "\-|test" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
+            DAEMON=$(ls src/*d | grep -vE "test|bench" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
             # PIVX (Zcash-derived) refuses to start without the bundled Sapling params in ~/.pivx-params.
             if ls params/*.params >/dev/null 2>&1; then mkdir -p "$HOME/.pivx-params"; cp params/*.params "$HOME/.pivx-params/"; fi
             rm -rf /tmp/psrt && mkdir -p /tmp/psrt
@@ -334,7 +334,7 @@ jobs:
             ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench --without-miniupnpc
             make -j"$(nproc)"
             echo "## CONTAINER_BUILD_OK"
-            DAEMON=$(ls src/*d | grep -vE "\-|test" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
+            DAEMON=$(ls src/*d | grep -vE "test|bench" | head -1); echo "daemon=$DAEMON"; file "$DAEMON"
             rm -rf /tmp/rvrt && mkdir -p /tmp/rvrt
             timeout 120 "$DAEMON" -regtest -datadir=/tmp/rvrt -printtoconsole > /src/regtest-console.log 2>&1 || true
             echo "----- genesis acceptance -----"

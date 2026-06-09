@@ -10,7 +10,7 @@ public sealed class BusinessOptions
     public const string SectionName = "Business";
 
     /// <summary>Trading name shown on documents.</summary>
-    public string Name { get; set; } = "CoinGen";
+    public string Name { get; set; } = "CoinGenerators";
 
     /// <summary>Contact / billing email; the Contact form delivers here.</summary>
     public string Email { get; set; } = "mark@twinscrollgridbalancer.co.uk";

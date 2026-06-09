@@ -22,7 +22,7 @@
     "Port": 587,
     "UseStartTls": true,
     "FromAddress": "noreply@twinscrollgridbalancer.co.uk",
-    "FromName": "CoinGen",
+    "FromName": "CoinGenerators",
     "Username": "noreply@twinscrollgridbalancer.co.uk",
     "Password": "REPLACE_WITH_PROTON_SMTP_TOKEN",
     "LogOnly": false
@@ -30,7 +30,7 @@
 
   "_BusinessNote": "Business identity printed on invoices/receipts and the Contact-form destination.",
   "Business": {
-    "Name": "CoinGen",
+    "Name": "CoinGenerators",
     "Email": "mark@twinscrollgridbalancer.co.uk",
     "Url": "https://coingen.twinscrollgridbalancer.co.uk",
     "Tagline": "Bespoke cryptocurrency builds"

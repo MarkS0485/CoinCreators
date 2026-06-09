@@ -1,60 +1,118 @@
 @{
-    ViewData["Title"] = "Your coin, built for you";
+    ViewData["Title"] = "Generate your own cryptocurrency";
 }
+@*
+    Home page — adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
+    Header/footer/scripts live in _Layout. Theme animation hooks (data-ns-animate) preserved.
+    Placeholder copy — final marketing wording to follow.
+*@
 
-<section class="text-center py-5">
-    <h1 class="display-4">CoinCreators</h1>
-    <p class="lead">A from-scratch coin foundry. You describe the coin; our fully-automated
-        daily build engine produces a complete, forkable cryptocurrency daemon &mdash; source and all.</p>
-    <p class="mt-4">
-        <a class="btn btn-primary btn-lg" asp-controller="Coins" asp-action="Submit">Submit a coin spec</a>
-        <a class="btn btn-outline-secondary btn-lg" asp-controller="Home" asp-action="Features">See what's possible</a>
-    </p>
-    <p class="text-muted"><span class="badge bg-success">Available now</span> Free demo coins, built daily.</p>
+<!-- =========================
+     Hero section
+========================== -->
+<section class="hero-section pt-[90px] xl:pb-[100px]">
+    <div class="2xl:max-w-[1440px] xl:max-w-[1240px] lg:max-w-[980px] md:max-w-[700px] max-w-[600px] mx-auto overflow-hidden">
+        <div class="md:pt-[150px] pt-[100px] pb-[100px] relative z-10 mt-4 rounded-4xl bg-background-4 dark:bg-background-9 sm:border-[10px] border-white dark:border-background-8 overflow-hidden">
+            <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8">
+                <span data-ns-animate data-delay="0.1" class="badge badge-green">Built daily, fully automated</span>
+                <div class="space-y-3">
+                    <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
+                        Generate your own cryptocurrency
+                    </h1>
+                    <p data-ns-animate data-delay="0.3" class="xl:max-w-[640px] sm:max-w-[500px] max-w-[350px] mx-auto">
+                        Describe your coin and our from-scratch foundry produces a complete, forkable
+                        cryptocurrency daemon — source and all. No tickets, no waiting on a human.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-center gap-3 md:mb-[100px] mb-14 flex-col sm:flex-row" data-ns-animate data-delay="0.4">
+                <a asp-controller="Coins" asp-action="Submit"
+                   class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                    <span>Build a coin</span>
+                </a>
+                <a asp-controller="Home" asp-action="Features"
+                   class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
+                    <span>See what's possible</span>
+                </a>
+            </div>
+            <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.5">
+                <span class="badge badge-green">Available now</span>&nbsp; Free demo coins, built daily.
+            </p>
+        </div>
+    </div>
 </section>
 
-<hr />
-
-<section class="row g-4 py-4">
-    <div class="col-md-4">
-        <h3>Fully automated</h3>
-        <p>Submit a spec and our daily build engine takes over. No tickets, no waiting on a human &mdash;
-            your coin is compiled on the next scheduled run and delivered when it's ready.</p>
-    </div>
-    <div class="col-md-4">
-        <h3>Fully configurable</h3>
-        <p>Block spacing, block rewards, maximum supply, difficulty-adjustment algorithm,
-            special or scheduled rewards, random-reward blocks, network ports &mdash; tune the
-            economics and consensus to your design.</p>
-    </div>
-    <div class="col-md-4">
-        <h3>Multi-algorithm</h3>
-        <p>Choose your proof-of-work hash, including CPU-only options. The foundry emits
-            buildable C++ daemon source you can fork and run.</p>
-    </div>
-</section>
-
-<hr />
-
-<section class="row g-4 py-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h3 class="card-title">Demo tier <span class="badge bg-success">Available now</span></h3>
-                <p class="card-text">A free, fully-built coin to try the foundry. You get almost the
-                    complete source. Demo coins self-terminate 90 days after the build &mdash; perfect
-                    for evaluation and experimentation.</p>
+<!-- =========================
+     Feature highlights
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[70px]">
+            <h2 data-ns-animate data-delay="0.1" class="lg:max-w-[648px] max-w-[450px] mx-auto">
+                Everything you need to ship a coin
+            </h2>
+            <p data-ns-animate data-delay="0.2" class="lg:max-w-[658px] max-w-[470px] mx-auto">
+                Tune the economics and consensus to your design, then let the build engine
+                deliver buildable C++ daemon source you can fork and run.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Fully automated</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Submit a spec and the daily build engine takes over — your coin is compiled on the
+                    next scheduled run and delivered when it's ready.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Fully configurable</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Block spacing, rewards, maximum supply, difficulty-adjustment algorithm, scheduled
+                    and random-reward blocks, network ports — design the consensus you want.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Multi-algorithm</h3>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Choose your proof-of-work hash, including CPU-only options. The foundry emits
+                    buildable C++ daemon source you can fork and run.
+                </p>
             </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h3 class="card-title">Paid tier <span class="badge bg-secondary">Coming soon</span></h3>
-                <p class="card-text">A small fee gets you the full coin built exactly to spec, with
-                    <strong>all</strong> source included and no self-termination. An optional
-                    maintenance package keeps the core software up to date and gives you private-repo
-                    access from our account so you can generate patchfiles.</p>
+</section>
+
+<!-- =========================
+     Pricing teaser
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Demo tier</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    A free, fully-built coin to try the foundry — almost the complete source. Demo coins
+                    self-terminate 90 days after the build, perfect for evaluation and experimentation.
+                </p>
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
+                    <span>Build a demo coin</span>
+                </a>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Paid tier</h3>
+                    <span class="badge badge-gray">Coming soon</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    A small fee gets the full coin built exactly to spec, with all source included and no
+                    self-termination. An optional maintenance package keeps the core software up to date.
+                </p>
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
+                    <span>See pricing</span>
+                </a>
             </div>
         </div>
     </div>

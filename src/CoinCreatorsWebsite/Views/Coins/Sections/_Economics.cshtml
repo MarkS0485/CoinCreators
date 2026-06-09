@@ -1,40 +1,42 @@
 @model CoinCreatorsWebsite.Models.Recipe.EconomicsSection
 
 @* HtmlFieldPrefix is already "Economics", so asp-for uses BARE property names. *@
-<h2 class="h5 mt-4">Economics <span class="text-muted small">(optional)</span></h2>
-<p class="text-muted">Money and timing knobs. <strong>Leave any field blank to use the base chain's
-    proven default.</strong> Only the values you set are written to the recipe.</p>
-<div class="row g-3">
-    <div class="col-md-6">
-        <label asp-for="BlockTargetSpacingSeconds" class="form-label"></label>
-        <input asp-for="BlockTargetSpacingSeconds" class="form-control" inputmode="numeric"
+<div class="space-y-2 mb-6">
+    <h2 class="text-secondary dark:text-accent">Economics <span class="text-tagline-2 text-secondary/50 dark:text-accent/50 font-normal">(optional)</span></h2>
+    <p class="text-secondary/70 dark:text-accent/70">Money and timing knobs. <strong>Leave any field blank to use the base chain's
+        proven default.</strong> Only the values you set are written to the recipe.</p>
+</div>
+<div class="grid grid-cols-12 gap-6">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+        <label asp-for="BlockTargetSpacingSeconds" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="BlockTargetSpacingSeconds" class="auth-form-input" inputmode="numeric"
                placeholder="base default" />
-        <div class="form-text">Target time between blocks, in seconds (e.g. 600 = 10 minutes,
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Target time between blocks, in seconds (e.g. 600 = 10 minutes,
             120 = 2 minutes).</div>
-        <span asp-validation-for="BlockTargetSpacingSeconds" class="text-danger"></span>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="SubsidyHalvingIntervalBlocks" class="form-label"></label>
-        <input asp-for="SubsidyHalvingIntervalBlocks" class="form-control" inputmode="numeric"
+        <span asp-validation-for="BlockTargetSpacingSeconds" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+        <label asp-for="SubsidyHalvingIntervalBlocks" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="SubsidyHalvingIntervalBlocks" class="auth-form-input" inputmode="numeric"
                placeholder="base default" />
-        <div class="form-text">Number of blocks between block-reward halvings (e.g. 210000, as on
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Number of blocks between block-reward halvings (e.g. 210000, as on
             Bitcoin).</div>
-        <span asp-validation-for="SubsidyHalvingIntervalBlocks" class="text-danger"></span>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="InitialBlockRewardSatoshis" class="form-label"></label>
-        <input asp-for="InitialBlockRewardSatoshis" class="form-control" inputmode="numeric"
+        <span asp-validation-for="SubsidyHalvingIntervalBlocks" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+        <label asp-for="InitialBlockRewardSatoshis" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="InitialBlockRewardSatoshis" class="auth-form-input" inputmode="numeric"
                placeholder="base default" />
-        <div class="form-text">Reward for the first mined block, in satoshis.
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Reward for the first mined block, in satoshis.
             <strong>100000000 satoshis = 1 coin</strong> (e.g. 5000000000 = 50 coins).</div>
-        <span asp-validation-for="InitialBlockRewardSatoshis" class="text-danger"></span>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="MaxMoneySatoshis" class="form-label"></label>
-        <input asp-for="MaxMoneySatoshis" class="form-control" inputmode="numeric"
+        <span asp-validation-for="InitialBlockRewardSatoshis" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+        <label asp-for="MaxMoneySatoshis" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="MaxMoneySatoshis" class="auth-form-input" inputmode="numeric"
                placeholder="base default" />
-        <div class="form-text">Hard cap on the total money supply, in satoshis
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Hard cap on the total money supply, in satoshis
             (100000000 satoshis = 1 coin).</div>
-        <span asp-validation-for="MaxMoneySatoshis" class="text-danger"></span>
-    </div>
+        <span asp-validation-for="MaxMoneySatoshis" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
 </div>

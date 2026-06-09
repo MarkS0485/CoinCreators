@@ -1,18 +1,41 @@
 @{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
+@*
+    Privacy page — reskinned from CoinGenTheme/pos-system-privacy-policy.html.
+    Header/footer/scripts live in _Layout. Our existing privacy text is preserved
+    verbatim ("We do not share or sell your information.").
+*@
 
-<p class="lead">We do not share or sell your information.</p>
+<section class="pt-32 pb-[100px] sm:pt-36 md:pt-42 xl:pt-[180px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-6">
+            <div class="space-y-4 text-center">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Legal</span>
+                <h1 data-ns-animate data-delay="0.2">@ViewData["Title"]</h1>
+                <p data-ns-animate data-delay="0.3" class="text-heading-6 text-secondary dark:text-accent font-medium">
+                    We do not share or sell your information.
+                </p>
+            </div>
 
-<p>We collect only what we need to build your coin and operate your account &mdash; your sign-in
-    details and the coin specifications you submit. We use this information solely to produce the
-    coins you request and to deliver the results to you.</p>
-
-<p>Your coin specifications and account details are never shared with, or sold to, any third party.
-    We do not run advertising or trackers that profile you across other sites.</p>
-
-<p>If you delete a request, the associated specification and any generated artifacts are removed
-    from active use. Demo artifacts also expire automatically 90 days after they are built.</p>
-
-<p>Questions about your data? Contact us and we'll help.</p>
+            <div data-ns-animate data-delay="0.4" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-5 text-secondary/70 dark:text-accent/70">
+                <p>
+                    We collect only what we need to build your coin and operate your account &mdash; your
+                    sign-in details and the coin specifications you submit. We use this information solely
+                    to produce the coins you request and to deliver the results to you.
+                </p>
+                <p>
+                    Your coin specifications and account details are never shared with, or sold to, any
+                    third party. We do not run advertising or trackers that profile you across other
+                    sites.
+                </p>
+                <p>
+                    If you delete a request, the associated specification and any generated artifacts are
+                    removed from active use. Demo artifacts also expire automatically 90 days after they
+                    are built.
+                </p>
+                <p>Questions about your data? Contact us and we'll help.</p>
+            </div>
+        </div>
+    </div>
+</section>

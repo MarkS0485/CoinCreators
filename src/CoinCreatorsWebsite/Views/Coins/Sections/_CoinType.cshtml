@@ -26,14 +26,16 @@
     var blurbMap = families.Keys.ToDictionary(f => f.ToString(), FamilyBlurb);
 }
 
-<h2 class="h5 mt-4">Coin type</h2>
-<p class="text-muted">Pick the kind of coin you want. The base chain, version and hash algorithm are
-    chosen for you to match a proven reference implementation.</p>
+<div class="space-y-2 mb-6">
+    <h2 class="text-secondary dark:text-accent">Coin type</h2>
+    <p class="text-secondary/70 dark:text-accent/70">Pick the kind of coin you want. The base chain, version and hash algorithm are
+        chosen for you to match a proven reference implementation.</p>
+</div>
 
-<div class="row g-3">
-    <div class="col-md-6">
-        <label asp-for="Family" class="form-label"></label>
-        <select asp-for="Family" id="coinType-family" class="form-select">
+<div class="grid grid-cols-12 gap-6">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+        <label asp-for="Family" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <select asp-for="Family" id="coinType-family" class="auth-form-input">
             @foreach (var kvp in families)
             {
                 var d = kvp.Value;
@@ -45,22 +47,22 @@
                 </option>
             }
         </select>
-        <span asp-validation-for="Family" class="text-danger"></span>
-        <div id="coinType-blurb" class="form-text">@FamilyBlurb(Model.Family)</div>
-    </div>
+        <span asp-validation-for="Family" class="text-red-500 text-tagline-3"></span>
+        <div id="coinType-blurb" class="text-tagline-3 text-secondary/60 dark:text-accent/60">@FamilyBlurb(Model.Family)</div>
+    </fieldset>
 
-    <div class="col-md-2">
-        <label asp-for="Base" class="form-label"></label>
-        <input asp-for="Base" id="coinType-base" class="form-control" readonly />
-    </div>
-    <div class="col-md-2">
-        <label asp-for="BaseVersion" class="form-label"></label>
-        <input asp-for="BaseVersion" id="coinType-baseVersion" class="form-control" readonly />
-    </div>
-    <div class="col-md-2">
-        <label asp-for="Algorithm" class="form-label"></label>
-        <input asp-for="Algorithm" id="coinType-algorithm" class="form-control" readonly />
-    </div>
+    <fieldset class="col-span-12 md:col-span-2 space-y-2">
+        <label asp-for="Base" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="Base" id="coinType-base" class="auth-form-input" readonly />
+    </fieldset>
+    <fieldset class="col-span-12 md:col-span-2 space-y-2">
+        <label asp-for="BaseVersion" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="BaseVersion" id="coinType-baseVersion" class="auth-form-input" readonly />
+    </fieldset>
+    <fieldset class="col-span-12 md:col-span-2 space-y-2">
+        <label asp-for="Algorithm" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+        <input asp-for="Algorithm" id="coinType-algorithm" class="auth-form-input" readonly />
+    </fieldset>
 </div>
 
 @* Family-driven auto-fill of base / version / algorithm. Values come from the catalog (data-*

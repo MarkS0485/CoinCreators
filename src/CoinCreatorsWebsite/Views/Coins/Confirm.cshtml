@@ -1,56 +1,80 @@
 @model CoinRequest
 @{
     ViewData["Title"] = "Confirm your coin";
+
+    (string Term, string Value)[] rows =
+    {
+        ("Name", Model.Name),
+        ("Ticker", Model.Ticker),
+        ("Tier", Model.Tier.ToString()),
+        ("Genesis message", Model.PszTimestamp ?? "—"),
+        ("Algorithm", Model.Algorithm ?? "—"),
+        ("Difficulty algorithm", Model.DifficultyAlgo ?? "—"),
+        ("Block reward (sat)", Model.GenesisRewardSatoshis?.ToString() ?? "—"),
+        ("Block spacing (s)", Model.BlockSpacingSeconds?.ToString() ?? "—"),
+        ("Max supply", Model.MaxSupply?.ToString() ?? "—"),
+        ("Random-reward blocks", Model.RandomBlocks ? "Yes" : "No"),
+        ("Special rewards", Model.SpecialRewards ?? "—"),
+        ("Network ports", Model.NetworkPortsJson ?? "—"),
+        ("Notes", Model.ExtraSpecNotes ?? "—"),
+    };
 }
 
-<h1>Confirm your coin</h1>
-<p class="text-muted">Review the spec below, then confirm to queue it for the next daily build.</p>
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[680px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
+                <h1 class="text-secondary dark:text-accent">Confirm your coin</h1>
+                <p class="text-secondary/70 dark:text-accent/70">Review the spec below, then confirm to queue it for the next daily build.</p>
+            </div>
 
-<dl class="row mt-4">
-    <dt class="col-sm-4">Name</dt><dd class="col-sm-8">@Model.Name</dd>
-    <dt class="col-sm-4">Ticker</dt><dd class="col-sm-8">@Model.Ticker</dd>
-    <dt class="col-sm-4">Tier</dt><dd class="col-sm-8">@Model.Tier</dd>
-    <dt class="col-sm-4">Genesis message</dt><dd class="col-sm-8">@(Model.PszTimestamp ?? "—")</dd>
-    <dt class="col-sm-4">Algorithm</dt><dd class="col-sm-8">@(Model.Algorithm ?? "—")</dd>
-    <dt class="col-sm-4">Difficulty algorithm</dt><dd class="col-sm-8">@(Model.DifficultyAlgo ?? "—")</dd>
-    <dt class="col-sm-4">Block reward (sat)</dt><dd class="col-sm-8">@(Model.GenesisRewardSatoshis?.ToString() ?? "—")</dd>
-    <dt class="col-sm-4">Block spacing (s)</dt><dd class="col-sm-8">@(Model.BlockSpacingSeconds?.ToString() ?? "—")</dd>
-    <dt class="col-sm-4">Max supply</dt><dd class="col-sm-8">@(Model.MaxSupply?.ToString() ?? "—")</dd>
-    <dt class="col-sm-4">Random-reward blocks</dt><dd class="col-sm-8">@(Model.RandomBlocks ? "Yes" : "No")</dd>
-    <dt class="col-sm-4">Special rewards</dt><dd class="col-sm-8">@(Model.SpecialRewards ?? "—")</dd>
-    <dt class="col-sm-4">Network ports</dt><dd class="col-sm-8">@(Model.NetworkPortsJson ?? "—")</dd>
-    <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">@(Model.ExtraSpecNotes ?? "—")</dd>
-</dl>
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <dl class="divide-y divide-stroke-1 dark:divide-stroke-8">
+                    @foreach (var (term, value) in rows)
+                    {
+                        <div class="grid grid-cols-12 gap-4 py-3">
+                            <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">@term</dt>
+                            <dd class="col-span-12 sm:col-span-8 text-secondary dark:text-accent break-words">@value</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
 
-<div class="my-5 py-4">
-    <div class="card border-info bg-light text-center mx-auto" style="max-width: 36rem;">
-        <div class="card-body py-4">
-            <h2 class="h5 text-info mb-2">Payment</h2>
-            @if (Model.Tier == CoinTier.Paid)
-            {
-                <p class="mb-1"><strong>Paid coin &mdash; settled in Bitcoin.</strong></p>
-                <p class="mb-0 text-muted">
-                    On the next step we will show you a Bitcoin address to deposit to.
-                    Your build queues automatically once the deposit is seen.
-                </p>
-            }
-            else
-            {
-                <p class="mb-0"><strong>Free demo &mdash; no payment required.</strong></p>
-            }
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-10 text-center max-w-[36rem] mx-auto space-y-2 mb-10">
+                <span class="badge @(Model.Tier == CoinTier.Paid ? "badge-yellow" : "badge-green")">Payment</span>
+                @if (Model.Tier == CoinTier.Paid)
+                {
+                    <p class="text-secondary dark:text-accent font-medium"><strong>Paid coin &mdash; settled in Bitcoin.</strong></p>
+                    <p class="text-secondary/60 dark:text-accent/60">
+                        On the next step we will show you a Bitcoin address to deposit to.
+                        Your build queues automatically once the deposit is seen.
+                    </p>
+                }
+                else
+                {
+                    <p class="text-secondary dark:text-accent font-medium"><strong>Free demo &mdash; no payment required.</strong></p>
+                }
+            </div>
+
+            <form asp-action="Confirm" asp-route-id="@Model.Id" method="post"
+                  class="text-center mb-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+                @Html.AntiForgeryToken()
+                @if (Model.Tier == CoinTier.Paid)
+                {
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Confirm &amp; pay with Bitcoin</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Confirm &amp; queue build</span>
+                    </button>
+                }
+                <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Coins" asp-action="Index">
+                    <span>Cancel</span>
+                </a>
+            </form>
         </div>
     </div>
-</div>
-
-<form asp-action="Confirm" asp-route-id="@Model.Id" method="post" class="text-center mb-5">
-    @Html.AntiForgeryToken()
-    @if (Model.Tier == CoinTier.Paid)
-    {
-        <button type="submit" class="btn btn-success btn-lg">Confirm &amp; pay with Bitcoin</button>
-    }
-    else
-    {
-        <button type="submit" class="btn btn-success btn-lg">Confirm &amp; queue build</button>
-    }
-    <a class="btn btn-link" asp-controller="Coins" asp-action="Index">Cancel</a>
-</form>
+</section>

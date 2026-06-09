@@ -1,52 +1,124 @@
 @{
     ViewData["Title"] = "Features";
 }
+@*
+    Features page — adapted from CoinGenTheme/pos-system-features.html.
+    Header/footer/scripts live in _Layout. Per-feature marketing sections remain as
+    partials (each owned by its feature agent); they now render themed theme cards.
+    Placeholder copy — final marketing wording to follow.
+*@
 
-<h1>Features</h1>
-<p class="lead">Everything the foundry can do today, and what's on the way.</p>
-
-<h2 class="mt-4">Fully-automated daily builds <span class="badge bg-success">Available now</span></h2>
-<p>Once you confirm a spec it is queued for the next scheduled build run. The engine compiles a
-    complete, forkable C++ coin daemon and publishes the result back to your account &mdash; no manual
-    intervention in the loop.</p>
-
-<h2 class="mt-4">Fully-configurable coins <span class="badge bg-success">Available now</span></h2>
-<ul>
-    <li><strong>Block spacing</strong> &mdash; target time between blocks.</li>
-    <li><strong>Block rewards &amp; amounts</strong> &mdash; genesis and ongoing reward in satoshis.</li>
-    <li><strong>Maximum supply</strong> &mdash; the supply cap for your coin.</li>
-    <li><strong>Difficulty-adjustment algorithm</strong> &mdash; pick the retargeting scheme.</li>
-    <li><strong>Specific / scheduled rewards</strong> &mdash; describe bespoke reward rules.</li>
-    <li><strong>Random-reward blocks</strong> &mdash; opt in to randomised block rewards.</li>
-    <li><strong>Hash algorithm</strong> &mdash; multiple proof-of-work algorithms, including CPU-only.</li>
-    <li><strong>Network ports</strong> &mdash; choose your P2P / RPC ports.</li>
-</ul>
-
-<h2 class="mt-4">Demo vs paid tiers</h2>
-<div class="row g-4">
-    <div class="col-md-6">
-        <h4>Demo <span class="badge bg-success">Available now</span></h4>
-        <p>Free. A fully-built coin with almost-complete source. Downloads self-terminate 90 days
-            after the build.</p>
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[720px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-green">Available now</span>
+            <h1 data-ns-animate data-delay="0.2">Everything the foundry can do</h1>
+            <p data-ns-animate data-delay="0.3">
+                What the build engine delivers today, and what's on the way &mdash; from fully-automated
+                daily builds to deeply configurable consensus and economics.
+            </p>
+        </div>
     </div>
-    <div class="col-md-6">
-        <h4>Paid <span class="badge bg-secondary">Coming soon</span></h4>
-        <p>A small fee for the full coin to spec, with all source included and no self-termination.</p>
+</section>
+
+<!-- =========================
+     Headline capabilities
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Fully-automated daily builds</h2>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Once you confirm a spec it is queued for the next scheduled build run. The engine
+                    compiles a complete, forkable C++ coin daemon and publishes the result back to your
+                    account &mdash; no manual intervention in the loop.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Fully-configurable coins</h2>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-secondary/70 dark:text-accent/70">
+                    <li><strong class="text-secondary dark:text-accent">Block spacing</strong> &mdash; target time between blocks.</li>
+                    <li><strong class="text-secondary dark:text-accent">Block rewards &amp; amounts</strong> &mdash; genesis and ongoing reward in satoshis.</li>
+                    <li><strong class="text-secondary dark:text-accent">Maximum supply</strong> &mdash; the supply cap for your coin.</li>
+                    <li><strong class="text-secondary dark:text-accent">Difficulty algorithm</strong> &mdash; pick the retargeting scheme.</li>
+                    <li><strong class="text-secondary dark:text-accent">Scheduled rewards</strong> &mdash; describe bespoke reward rules.</li>
+                    <li><strong class="text-secondary dark:text-accent">Random-reward blocks</strong> &mdash; opt in to randomised rewards.</li>
+                    <li><strong class="text-secondary dark:text-accent">Hash algorithm</strong> &mdash; multiple PoW algorithms, incl. CPU-only.</li>
+                    <li><strong class="text-secondary dark:text-accent">Network ports</strong> &mdash; choose your P2P / RPC ports.</li>
+                </ul>
+            </div>
+        </div>
     </div>
-</div>
+</section>
 
-@* ---- Per-feature marketing sections (each owned by its feature agent) ---- *@
-<partial name="Sections/_FeatureCoinTypes" />
-<partial name="Sections/_FeatureNetworks" />
-<partial name="Sections/_FeatureEconomics" />
-<partial name="Sections/_FeatureDifficulty" />
-<partial name="Sections/_FeatureCheckpointing" />
-<partial name="Sections/_FeatureRewards" />
+<!-- =========================
+     Per-feature marketing sections (each owned by its feature agent)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <partial name="Sections/_FeatureCoinTypes" />
+            <partial name="Sections/_FeatureNetworks" />
+            <partial name="Sections/_FeatureEconomics" />
+            <partial name="Sections/_FeatureDifficulty" />
+            <partial name="Sections/_FeatureCheckpointing" />
+            <partial name="Sections/_FeatureRewards" />
+        </div>
+    </div>
+</section>
 
-<h2 class="mt-4">Optional maintenance package <span class="badge bg-secondary">Coming soon</span></h2>
-<p>We keep the core software up to date and give you private-repo access from our account, so you
-    can generate patchfiles and stay current as the underlying chain code evolves.</p>
-
-<p class="mt-4">
-    <a class="btn btn-primary" asp-controller="Coins" asp-action="Submit">Submit a coin spec</a>
-</p>
+<!-- =========================
+     Tiers + maintenance + CTA
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Demo</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Free. A fully-built coin with almost-complete source. Demo coins self-terminate
+                    90 days after the build.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Paid</h3>
+                    <span class="badge badge-gray">Coming soon</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    A small fee for the full coin to spec, with all source included and no
+                    self-termination.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Maintenance</h3>
+                    <span class="badge badge-gray">Coming soon</span>
+                </div>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Optional add-on: we keep the core software up to date and give you private-repo
+                    access so you can generate patchfiles and stay current as the underlying chain code
+                    evolves.
+                </p>
+            </div>
+        </div>
+        <div class="mt-12 text-center" data-ns-animate data-delay="0.4">
+            <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
+                <span>Submit a coin spec</span>
+            </a>
+        </div>
+    </div>
+</section>

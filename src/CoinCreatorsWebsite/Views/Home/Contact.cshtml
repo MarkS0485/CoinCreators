@@ -1,0 +1,82 @@
+@{
+    ViewData["Title"] = "Contact";
+}
+@*
+    Contact page — adapted from CoinGenTheme/pos-system-contact.html (info cards + form).
+    No backend yet: the form posts via mailto so it works statically. Placeholder
+    contact details — replace with real ones later.
+*@
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]" aria-label="Contact Information and Form">
+    <div class="main-container">
+        <div class="space-y-[70px]">
+            <!-- heading -->
+            <div class="mx-auto max-w-[680px] space-y-4 text-center">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Get in touch</span>
+                <h1 data-ns-animate data-delay="0.2">Talk to us about your coin</h1>
+                <p data-ns-animate data-delay="0.3">
+                    Questions about the foundry, the paid tier, or maintenance? Send us a message and
+                    we'll get back to you.
+                </p>
+            </div>
+
+            <div class="flex flex-col items-center justify-center gap-10 lg:flex-row lg:items-start lg:gap-8 xl:gap-[70px]">
+                <!-- contact info cards -->
+                <div data-ns-animate data-delay="0.4" class="flex w-full flex-col gap-6 md:flex-row lg:w-auto lg:flex-col">
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Email us</p>
+                        <p class="text-accent/60">
+                            <a href="mailto:hello@coingen.example">hello@coingen.example</a>
+                        </p>
+                    </div>
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Support</p>
+                        <p class="text-accent/60">
+                            We aim to reply within a couple of working days.
+                        </p>
+                    </div>
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Build instead</p>
+                        <p class="text-accent/60">
+                            Ready to go? <a asp-controller="Coins" asp-action="Submit" class="underline">Submit a coin spec</a>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- contact form (mailto — no backend yet) -->
+                <div data-ns-animate data-delay="0.3" class="dark:bg-background-6 mx-auto w-full max-w-[847px] rounded-4xl bg-white p-6 md:p-8 lg:p-11">
+                    <form action="mailto:hello@coingen.example" method="post" enctype="text/plain" class="space-y-8">
+                        <div class="flex flex-col items-center justify-between gap-8 md:flex-row">
+                            <div class="w-full space-y-2">
+                                <label for="fullname" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Your name</label>
+                                <input type="text" id="fullname" name="fullname" placeholder="Enter your name" required autocomplete="name"
+                                       class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                            </div>
+                            <div class="w-full space-y-2">
+                                <label for="email" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Email address</label>
+                                <input type="email" id="email" name="email" placeholder="Enter your email" required autocomplete="email"
+                                       class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="subject" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Subject</label>
+                            <input type="text" id="subject" name="subject" placeholder="Enter your subject" required
+                                   class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="message" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Write message</label>
+                            <textarea id="message" name="message" rows="7" placeholder="Enter your message" required
+                                      class="dark:bg-background-6 dark:border-stroke-7 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent w-full rounded-xl border px-[18px] py-3 font-normal focus:outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-md btn-secondary hover:btn-primary dark:btn-accent w-full before:content-none first-letter:uppercase">
+                            Send message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

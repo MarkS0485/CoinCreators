@@ -14,104 +14,130 @@
     };
 }
 
-<h1>Submit a coin spec</h1>
-<p class="text-muted">Describe the coin you want. Only the name and ticker are required &mdash;
-    everything else is optional, and sensible defaults are applied for anything you leave blank.</p>
-
-<form asp-action="Submit" method="post" class="mt-3">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-    @* ---- Identity (spine-owned) ---- *@
-    <h2 class="h5 mt-4">Identity</h2>
-    <div class="row g-3">
-        <div class="col-md-6">
-            <label asp-for="Identity.Name" class="form-label"></label>
-            <input asp-for="Identity.Name" class="form-control" placeholder="e.g. Acme Coin" />
-            <span asp-validation-for="Identity.Name" class="text-danger"></span>
-        </div>
-        <div class="col-md-3">
-            <label asp-for="Identity.Ticker" class="form-label"></label>
-            <input asp-for="Identity.Ticker" class="form-control" placeholder="e.g. ACME" />
-            <span asp-validation-for="Identity.Ticker" class="text-danger"></span>
-        </div>
-        <div class="col-md-3">
-            <label asp-for="Tier" class="form-label"></label>
-            <select asp-for="Tier" asp-items="Html.GetEnumSelectList<CoinTier>()" class="form-select"></select>
-            <span asp-validation-for="Tier" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="Identity.PszTimestamp" class="form-label"></label>
-            <input asp-for="Identity.PszTimestamp" class="form-control" placeholder="Genesis block headline / message" />
-            <span asp-validation-for="Identity.PszTimestamp" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="Identity.GenesisPubKeyHex" class="form-label"></label>
-            <input asp-for="Identity.GenesisPubKeyHex" class="form-control font-monospace" />
-            <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-danger"></span>
-        </div>
-        <div class="col-md-6">
-            <label asp-for="GenesisRewardSatoshis" class="form-label"></label>
-            <input asp-for="GenesisRewardSatoshis" class="form-control" />
-            <span asp-validation-for="GenesisRewardSatoshis" class="text-danger"></span>
-        </div>
-    </div>
-
-    @* ---- Feature sections (each owned by its feature agent) ----                       *@
-    @* Each partial is rendered with the matching HtmlFieldPrefix so a feature agent can  *@
-    @* write asp-for="Base" inside _CoinType and have it post back as CoinType.Base, etc.  *@
-    @await Html.PartialAsync("Sections/_CoinType", Model.CoinType, Section("CoinType"))
-
-    @* ---- Branding (optional overrides; spine-owned, part of the coin-type feature) ---- *@
-    <h2 class="h5 mt-4">Branding <span class="text-muted small">(optional)</span></h2>
-    <div class="row g-3">
-        <div class="col-md-4">
-            <label asp-for="Branding.BinaryName" class="form-label"></label>
-            <input asp-for="Branding.BinaryName" class="form-control" />
-        </div>
-        <div class="col-md-4">
-            <label asp-for="Branding.BrandName" class="form-label"></label>
-            <input asp-for="Branding.BrandName" class="form-control" />
-        </div>
-        <div class="col-md-4">
-            <label asp-for="Branding.ConfFileName" class="form-label"></label>
-            <input asp-for="Branding.ConfFileName" class="form-control" />
-        </div>
-        <div class="col-md-6">
-            <label asp-for="Branding.DataDirUnix" class="form-label"></label>
-            <input asp-for="Branding.DataDirUnix" class="form-control" />
-        </div>
-        <div class="col-md-6">
-            <label asp-for="Branding.DataDirOther" class="form-label"></label>
-            <input asp-for="Branding.DataDirOther" class="form-control" />
-        </div>
-    </div>
-
-    @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
-    @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
-    @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
-    @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
-    @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
-
-    @* ---------------------------------------------------------------------- *@
-    @* GENEROUS SEPARATION between the spec fields and the action area.       *@
-    @* The payment step will drop into this reserved block without relayout.  *@
-    @* ---------------------------------------------------------------------- *@
-    <div class="my-5 py-4">
-        <div class="card border-info bg-light text-center mx-auto" style="max-width: 36rem;">
-            <div class="card-body py-4">
-                <h2 class="h5 text-info mb-2">Payment</h2>
-                <p class="mb-1"><strong>Free demo &mdash; no payment required yet.</strong></p>
-                <p class="text-muted mb-0">A payment step will appear here for paid coins.
-                    Your demo coin will be built on the next daily run at no charge.</p>
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[920px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
+                <h1 class="text-secondary dark:text-accent">Submit a coin spec</h1>
+                <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">Describe the coin you want. Only the name and ticker are required &mdash;
+                    everything else is optional, and sensible defaults are applied for anything you leave blank.</p>
             </div>
+
+            <form asp-action="Submit" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4" role="alert"></div>
+
+                @* ---- Identity (spine-owned) ---- *@
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    <h2 class="text-secondary dark:text-accent mb-6">Identity</h2>
+                    <div class="grid grid-cols-12 gap-6">
+                        <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                            <label asp-for="Identity.Name" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Identity.Name" class="auth-form-input" placeholder="e.g. Acme Coin" />
+                            <span asp-validation-for="Identity.Name" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-3 space-y-2">
+                            <label asp-for="Identity.Ticker" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Identity.Ticker" class="auth-form-input" placeholder="e.g. ACME" />
+                            <span asp-validation-for="Identity.Ticker" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-3 space-y-2">
+                            <label asp-for="Tier" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <select asp-for="Tier" asp-items="Html.GetEnumSelectList<CoinTier>()" class="auth-form-input"></select>
+                            <span asp-validation-for="Tier" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 space-y-2">
+                            <label asp-for="Identity.PszTimestamp" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Identity.PszTimestamp" class="auth-form-input" placeholder="Genesis block headline / message" />
+                            <span asp-validation-for="Identity.PszTimestamp" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 space-y-2">
+                            <label asp-for="Identity.GenesisPubKeyHex" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Identity.GenesisPubKeyHex" class="auth-form-input font-mono" />
+                            <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                            <label asp-for="GenesisRewardSatoshis" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="GenesisRewardSatoshis" class="auth-form-input" />
+                            <span asp-validation-for="GenesisRewardSatoshis" class="text-red-500 text-tagline-3"></span>
+                        </fieldset>
+                    </div>
+                </div>
+
+                @* ---- Feature sections (each owned by its feature agent) ----                       *@
+                @* Each partial is rendered with the matching HtmlFieldPrefix so a feature agent can  *@
+                @* write asp-for="Base" inside _CoinType and have it post back as CoinType.Base, etc.  *@
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_CoinType", Model.CoinType, Section("CoinType"))
+                </div>
+
+                @* ---- Branding (optional overrides; spine-owned, part of the coin-type feature) ---- *@
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    <h2 class="text-secondary dark:text-accent mb-6">Branding <span class="text-tagline-2 text-secondary/50 dark:text-accent/50 font-normal">(optional)</span></h2>
+                    <div class="grid grid-cols-12 gap-6">
+                        <fieldset class="col-span-12 md:col-span-4 space-y-2">
+                            <label asp-for="Branding.BinaryName" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Branding.BinaryName" class="auth-form-input" />
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-4 space-y-2">
+                            <label asp-for="Branding.BrandName" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Branding.BrandName" class="auth-form-input" />
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-4 space-y-2">
+                            <label asp-for="Branding.ConfFileName" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Branding.ConfFileName" class="auth-form-input" />
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                            <label asp-for="Branding.DataDirUnix" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Branding.DataDirUnix" class="auth-form-input" />
+                        </fieldset>
+                        <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                            <label asp-for="Branding.DataDirOther" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+                            <input asp-for="Branding.DataDirOther" class="auth-form-input" />
+                        </fieldset>
+                    </div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
+                </div>
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
+                </div>
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
+                </div>
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
+                </div>
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                    @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
+                </div>
+
+                @* ---------------------------------------------------------------------- *@
+                @* GENEROUS SEPARATION between the spec fields and the action area.       *@
+                @* The payment step will drop into this reserved block without relayout.  *@
+                @* ---------------------------------------------------------------------- *@
+                <div class="my-12">
+                    <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-10 text-center max-w-[36rem] mx-auto space-y-2">
+                        <span class="badge badge-green">Payment</span>
+                        <p class="text-secondary dark:text-accent font-medium"><strong>Free demo &mdash; no payment required yet.</strong></p>
+                        <p class="text-secondary/60 dark:text-accent/60">A payment step will appear here for paid coins.
+                            Your demo coin will be built on the next daily run at no charge.</p>
+                    </div>
+                </div>
+
+                <div class="text-center mb-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Continue to confirm</span>
+                    </button>
+                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Coins" asp-action="Index">
+                        <span>Cancel</span>
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
-
-    <div class="text-center mb-5">
-        <button type="submit" class="btn btn-primary btn-lg">Continue to confirm</button>
-        <a class="btn btn-link" asp-controller="Coins" asp-action="Index">Cancel</a>
-    </div>
-</form>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

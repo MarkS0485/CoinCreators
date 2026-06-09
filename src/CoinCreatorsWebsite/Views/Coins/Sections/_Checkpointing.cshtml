@@ -11,39 +11,37 @@
     int total = existing + spareRows;
 }
 
-<h2 class="h5 mt-4">Checkpointing</h2>
-<p class="text-muted">
-    All optional. A static checkpoint pins a block <em>height</em> to a known block <em>hash</em>, so a
-    node will reject any chain that disagrees at that height. The max reorganisation depth treats blocks
-    buried deeper than the given number as final (Dash / PIVX <code>nMaxReorganizationDepth</code>).
-    Leave a row's hash blank to ignore it.
-</p>
-
-<table class="table table-sm align-middle">
-    <thead>
-        <tr>
-            <th scope="col" style="width: 8rem;">Height</th>
-            <th scope="col">Block hash (hex)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @for (int i = 0; i < total; i++)
-        {
-            <tr>
-                <td>
-                    <input asp-for="Static[@i].Height" class="form-control" type="number" min="0" />
-                </td>
-                <td>
-                    <input asp-for="Static[@i].Hash" class="form-control" autocomplete="off"
-                           placeholder="0000... block hash" maxlength="64" />
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<div class="mb-3" style="max-width: 18rem;">
-    <label asp-for="MaxReorgDepth" class="form-label"></label>
-    <input asp-for="MaxReorgDepth" class="form-control" type="number" min="0" placeholder="e.g. 100" />
-    <div class="form-text">Blocks deeper than this are treated as final. Leave blank to disable.</div>
+<div class="space-y-2 mb-6">
+    <h2 class="text-secondary dark:text-accent">Checkpointing</h2>
+    <p class="text-secondary/70 dark:text-accent/70">
+        All optional. A static checkpoint pins a block <em>height</em> to a known block <em>hash</em>, so a
+        node will reject any chain that disagrees at that height. The max reorganisation depth treats blocks
+        buried deeper than the given number as final (Dash / PIVX <code>nMaxReorganizationDepth</code>).
+        Leave a row's hash blank to ignore it.
+    </p>
 </div>
+
+<div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 mb-6">
+    <div class="grid grid-cols-12 gap-4 pb-2 mb-2 border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary dark:text-accent">
+        <div class="col-span-4 sm:col-span-3">Height</div>
+        <div class="col-span-8 sm:col-span-9">Block hash (hex)</div>
+    </div>
+    @for (int i = 0; i < total; i++)
+    {
+        <div class="grid grid-cols-12 gap-4 mb-3 items-center">
+            <div class="col-span-4 sm:col-span-3">
+                <input asp-for="Static[@i].Height" class="auth-form-input" type="number" min="0" />
+            </div>
+            <div class="col-span-8 sm:col-span-9">
+                <input asp-for="Static[@i].Hash" class="auth-form-input font-mono" autocomplete="off"
+                       placeholder="0000... block hash" maxlength="64" />
+            </div>
+        </div>
+    }
+</div>
+
+<fieldset class="space-y-2 max-w-[18rem]">
+    <label asp-for="MaxReorgDepth" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
+    <input asp-for="MaxReorgDepth" class="auth-form-input" type="number" min="0" placeholder="e.g. 100" />
+    <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Blocks deeper than this are treated as final. Leave blank to disable.</div>
+</fieldset>

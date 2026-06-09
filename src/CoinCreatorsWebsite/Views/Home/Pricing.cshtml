@@ -1,0 +1,108 @@
+@{
+    ViewData["Title"] = "Pricing";
+}
+@*
+    Pricing page — adapted from CoinGenTheme/pos-system-pricing.html (pricing cards).
+    Header/footer/scripts live in _Layout. Three tiers: Demo (free), Paid, and an
+    optional Maintenance add-on. Placeholder prices — final pricing to follow.
+*@
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[680px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Our pricing</span>
+            <h1 data-ns-animate data-delay="0.2">Pick the plan that suits your coin</h1>
+            <p data-ns-animate data-delay="0.3">
+                Try the foundry for free with a demo coin, or commission the full build to spec.
+                Placeholder prices below &mdash; final pricing to follow.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+
+            <!-- Demo tier -->
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Demo</p>
+                        <span class="badge badge-green">Available now</span>
+                    </div>
+                    <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">Free</h2>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        A fully-built coin to try the foundry &mdash; almost the complete source.
+                        Perfect for evaluation and experimentation.
+                    </p>
+                </div>
+                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                    <li>Fully-built, runnable coin daemon</li>
+                    <li>Almost-complete C++ source</li>
+                    <li>Configure consensus and economics</li>
+                    <li>Self-terminates 90 days after the build</li>
+                </ul>
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full">
+                    <span>Build a demo coin</span>
+                </a>
+            </div>
+
+            <!-- Paid tier (highlighted) -->
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 xl:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <p class="text-tagline-1 font-medium text-accent">Paid</p>
+                        <span class="badge badge-gray">Coming soon</span>
+                    </div>
+                    <h2 class="text-heading-3 font-medium text-accent">
+                        Small fee<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
+                    </h2>
+                    <p class="text-accent/70">
+                        The full coin built exactly to spec, with all source included and no
+                        self-termination. It's yours to fork, run, and operate.
+                    </p>
+                </div>
+                <ul class="space-y-3 text-accent/70 grow">
+                    <li>Full coin built to your specification</li>
+                    <li>All source included</li>
+                    <li>No self-termination</li>
+                    <li>Yours to fork and operate</li>
+                </ul>
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-white hover:btn-primary dark:btn-white-dark btn-md w-full">
+                    <span>Build a full coin</span>
+                </a>
+            </div>
+
+            <!-- Maintenance add-on -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Maintenance</p>
+                        <span class="badge badge-cyan">Optional add-on</span>
+                    </div>
+                    <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">
+                        Subscription<span class="text-heading-6 text-secondary/60 dark:text-accent/60 font-normal"> / coin</span>
+                    </h2>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Keep your coin current as the underlying chain code evolves. Pairs with a paid
+                        coin.
+                    </p>
+                </div>
+                <ul class="space-y-3 text-secondary/70 dark:text-accent/70 grow">
+                    <li>Core software kept up to date</li>
+                    <li>Private-repo access from our account</li>
+                    <li>Generate patchfiles to stay current</li>
+                    <li>Cancel any time</li>
+                </ul>
+                <a asp-controller="Home" asp-action="Contact" class="btn btn-secondary dark:btn-accent btn-md w-full">
+                    <span>Ask about maintenance</span>
+                </a>
+            </div>
+        </div>
+
+        <p class="mt-10 text-center text-tagline-2 text-secondary/60 dark:text-accent/60" data-ns-animate data-delay="0.4">
+            Prices shown are placeholders. Final pricing to follow.
+        </p>
+    </div>
+</section>

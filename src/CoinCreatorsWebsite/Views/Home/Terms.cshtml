@@ -1,24 +1,64 @@
 @{
     ViewData["Title"] = "Terms of Service";
 }
-<h1>@ViewData["Title"]</h1>
+@*
+    Terms page — reskinned from CoinGenTheme/pos-system-terms-conditions.html.
+    Header/footer/scripts live in _Layout. Our existing terms are preserved verbatim
+    (demo self-terminates 90 days / paid full source / maintenance add-on).
+*@
 
-<h2 class="mt-4">Demo coins (free)</h2>
-<p>Free demo coins are provided so you can evaluate the foundry. A demo coin is delivered with
-    almost-complete source. Demo coins <strong>self-terminate 90 days after the build</strong>:
-    after that window the download link expires and the demo artifact is no longer available.</p>
+<section class="pt-32 pb-[100px] sm:pt-36 md:pt-42 xl:pt-[180px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-6">
+            <div class="space-y-4 text-center">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Legal</span>
+                <h1 data-ns-animate data-delay="0.2">@ViewData["Title"]</h1>
+            </div>
 
-<h2 class="mt-4">Paid coins <span class="badge bg-secondary">Coming soon</span></h2>
-<p>For a small fee you receive the <strong>full coin built exactly to your specification</strong>,
-    with <strong>all source included</strong> and no self-termination. The coin is yours to fork,
-    run, and operate.</p>
+            <div data-ns-animate data-delay="0.3" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-8 text-secondary/70 dark:text-accent/70">
+                <div class="space-y-3">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">Demo coins (free)</h2>
+                    <p>
+                        Free demo coins are provided so you can evaluate the foundry. A demo coin is
+                        delivered with almost-complete source. Demo coins
+                        <strong class="text-secondary dark:text-accent">self-terminate 90 days after the build</strong>:
+                        after that window the download link expires and the demo artifact is no longer
+                        available.
+                    </p>
+                </div>
 
-<h2 class="mt-4">Optional maintenance package <span class="badge bg-secondary">Coming soon</span></h2>
-<p>An optional maintenance subscription means we keep the core software up to date and give you
-    private-repo access from our account, so you can generate patchfiles and keep your coin current
-    as the underlying chain code evolves.</p>
+                <div class="space-y-3">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">
+                        Paid coins <span class="badge badge-gray align-middle">Coming soon</span>
+                    </h2>
+                    <p>
+                        For a small fee you receive the
+                        <strong class="text-secondary dark:text-accent">full coin built exactly to your specification</strong>,
+                        with <strong class="text-secondary dark:text-accent">all source included</strong> and no
+                        self-termination. The coin is yours to fork, run, and operate.
+                    </p>
+                </div>
 
-<h2 class="mt-4">General</h2>
-<p>You are responsible for how you use the coins you generate and for complying with the laws that
-    apply to you. The service is provided as-is; we make no guarantee that any coin will achieve any
-    particular value or adoption.</p>
+                <div class="space-y-3">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">
+                        Optional maintenance package <span class="badge badge-gray align-middle">Coming soon</span>
+                    </h2>
+                    <p>
+                        An optional maintenance subscription means we keep the core software up to date and
+                        give you private-repo access from our account, so you can generate patchfiles and
+                        keep your coin current as the underlying chain code evolves.
+                    </p>
+                </div>
+
+                <div class="space-y-3">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">General</h2>
+                    <p>
+                        You are responsible for how you use the coins you generate and for complying with
+                        the laws that apply to you. The service is provided as-is; we make no guarantee
+                        that any coin will achieve any particular value or adoption.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

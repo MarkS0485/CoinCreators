@@ -63,6 +63,18 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<int?>("BlockSpacingSeconds")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("BuildAttempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("BuildFinishedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BuildLog")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("BuildStartedUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
@@ -76,6 +88,9 @@ namespace CoinCreatorsWebsite.Data.Migrations
 
                     b.Property<long?>("GenesisRewardSatoshis")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastBuildError")
+                        .HasColumnType("TEXT");
 
                     b.Property<long?>("MaxSupply")
                         .HasColumnType("INTEGER");

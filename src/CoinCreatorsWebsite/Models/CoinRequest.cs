@@ -87,6 +87,23 @@ public class CoinRequest
 
     public CoinRequestStatus Status { get; set; } = CoinRequestStatus.Submitted;
 
+    // ---- In-app build job telemetry (populated by BuildWorker) ----
+
+    /// <summary>Full step-by-step log of the most recent build run (assemble → validate → base tree → generate → zip), including mined genesis hashes.</summary>
+    public string? BuildLog { get; set; }
+
+    /// <summary>The error that caused the last build to fail, if any.</summary>
+    public string? LastBuildError { get; set; }
+
+    /// <summary>When the worker last claimed this job and started building.</summary>
+    public DateTime? BuildStartedUtc { get; set; }
+
+    /// <summary>When the most recent build finished (Ready or Failed).</summary>
+    public DateTime? BuildFinishedUtc { get; set; }
+
+    /// <summary>How many times the worker has attempted to build this request.</summary>
+    public int BuildAttempts { get; set; }
+
     public ICollection<BuildArtifact> Artifacts { get; set; } = new List<BuildArtifact>();
     public ICollection<PaymentRecord> Payments { get; set; } = new List<PaymentRecord>();
 }

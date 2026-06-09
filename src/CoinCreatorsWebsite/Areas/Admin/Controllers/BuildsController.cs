@@ -1,7 +1,8 @@
+using System.Text;
 using CoinCreatorsWebsite.Areas.Admin.Models;
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Models;
-using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Build;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,88 +11,133 @@ using Microsoft.Extensions.Options;
 namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 
 /// <summary>
-/// SCAFFOLD. Shows build-relevant orders and a light peek at the intake/output folders.
-/// Deeper build telemetry (per-build logs, durations, engine heartbeat) is TODO.
+/// Operator view of the in-app build engine. Shows the live queue and recently finished jobs
+/// (with attempts, timings, artifact links and the per-job build log), plus a per-base
+/// source-tree status panel. Guarded POST actions can re-queue a Failed/stuck job and prefetch
+/// (clone) a base tree.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
 public class BuildsController(
     AppDbContext db,
-    IOptionsMonitor<BuildFolderOptions> buildFolders) : Controller
+    IGenerationRunner runner,
+    BaseTreeProvider baseTrees,
+    IOptionsMonitor<BuildEngineOptions> engineOptions,
+    ILogger<BuildsController> logger) : Controller
 {
-    private static readonly CoinRequestStatus[] BuildStates =
-    [
-        CoinRequestStatus.Queued,
-        CoinRequestStatus.Building,
-        CoinRequestStatus.Ready,
-        CoinRequestStatus.Failed,
-    ];
+    private static readonly CoinRequestStatus[] ActiveStates =
+        [CoinRequestStatus.Queued, CoinRequestStatus.Building];
+
+    private static readonly CoinRequestStatus[] FinishedStates =
+        [CoinRequestStatus.Ready, CoinRequestStatus.Failed];
 
     public async Task<IActionResult> Index()
     {
-        var orders = await db.CoinRequests
+        var active = await Project(db.CoinRequests
             .AsNoTracking()
-            .Where(r => BuildStates.Contains(r.Status))
-            .OrderByDescending(r => r.CreatedUtc)
-            .Select(r => new
-            {
-                r.Id, r.Name, r.Ticker, r.Tier, r.Status, r.CreatedUtc,
-                Artifact = r.Artifacts
-                    .OrderByDescending(a => a.CreatedUtc)
-                    .Select(a => new { a.FileName, a.SizeBytes })
-                    .FirstOrDefault(),
-            })
-            .ToListAsync();
+            .Where(r => ActiveStates.Contains(r.Status))
+            .OrderBy(r => r.CreatedUtc));
 
-        var rows = orders
-            .Select(o => new BuildRow(
-                o.Id, o.Name, o.Ticker, o.Tier, o.Status, o.CreatedUtc,
-                o.Artifact?.FileName, o.Artifact?.SizeBytes))
+        var recent = await Project(db.CoinRequests
+            .AsNoTracking()
+            .Where(r => FinishedStates.Contains(r.Status))
+            .OrderByDescending(r => r.BuildFinishedUtc ?? r.CreatedUtc)
+            .Take(40));
+
+        var engine = engineOptions.CurrentValue;
+        var baseStatuses = engine.BaseTrees
+            .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(kv => new BaseTreeStatus(
+                kv.Key,
+                kv.Value.Path,
+                !string.IsNullOrWhiteSpace(kv.Value.Path)
+                    && Directory.Exists(kv.Value.Path)
+                    && Directory.EnumerateFileSystemEntries(kv.Value.Path!).Any(),
+                kv.Value.Repo,
+                kv.Value.Tag))
             .ToList();
-
-        var intakePath = buildFolders.Get("BuildIntake").Path;
-        var outputPath = buildFolders.Get("BuildOutput").Path;
 
         var vm = new BuildsViewModel
         {
-            Builds = rows,
-            IntakePath = intakePath,
-            IntakeExists = Directory.Exists(intakePath),
-            IntakeFiles = ListFiles(intakePath),
-            OutputPath = outputPath,
-            OutputExists = Directory.Exists(outputPath),
-            OutputFiles = ListFiles(outputPath),
+            EngineAvailable = runner.EngineAvailable,
+            Active = active,
+            Recent = recent,
+            BaseTrees = baseStatuses,
+            WorkDir = engine.WorkDir,
+            AutoClone = engine.AutoClone,
+            MaxConcurrent = engine.MaxConcurrent,
+            PollIntervalSeconds = engine.PollIntervalSeconds,
         };
 
         return View(vm);
     }
 
-    private static IReadOnlyList<FolderFile> ListFiles(string path)
+    /// <summary>Re-queue a Failed or stuck job so the worker picks it up again.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Requeue(int id)
     {
-        if (!Directory.Exists(path))
+        var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == id);
+        if (request is null)
         {
-            return [];
+            return NotFound();
         }
 
-        try
+        if (request.Status is not (CoinRequestStatus.Failed or CoinRequestStatus.Building))
         {
-            return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
-                .Select(p => new FileInfo(p))
-                .OrderByDescending(f => f.LastWriteTimeUtc)
-                .Take(100)
-                .Select(f => new FolderFile(
-                    Path.GetRelativePath(path, f.FullName).Replace('\\', '/'),
-                    f.Length,
-                    f.LastWriteTimeUtc))
-                .ToList();
+            TempData["Error"] = $"Request {id} is {request.Status}; only Failed or stuck Building jobs can be re-queued.";
+            return RedirectToAction(nameof(Index));
         }
-        catch (IOException)
+
+        request.Status = CoinRequestStatus.Queued;
+        request.LastBuildError = null;
+        request.BuildStartedUtc = null;
+        request.BuildFinishedUtc = null;
+        await db.SaveChangesAsync();
+
+        logger.LogInformation("Admin re-queued request {RequestId}", id);
+        TempData["Message"] = $"Request {id} re-queued; the build worker will pick it up shortly.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Trigger a clone of a configured base source tree (so first builds are not blocked on it).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Prefetch(string baseName, CancellationToken ct)
+    {
+        var log = new StringBuilder();
+        var path = await baseTrees.EnsureBaseTreeAsync(baseName, log, ct);
+        if (path is null)
         {
-            return [];
+            TempData["Error"] = $"Could not provide base tree '{baseName}'. " + log;
         }
-        catch (UnauthorizedAccessException)
+        else
         {
-            return [];
+            TempData["Message"] = $"Base tree '{baseName}' ready at {path}.";
         }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private static async Task<List<BuildRow>> Project(IQueryable<CoinRequest> q)
+    {
+        var rows = await q
+            .Select(r => new
+            {
+                r.Id, r.Name, r.Ticker, r.Tier, r.Status, r.CreatedUtc,
+                r.BuildAttempts, r.BuildStartedUtc, r.BuildFinishedUtc,
+                r.LastBuildError, r.BuildLog,
+                Artifact = r.Artifacts
+                    .OrderByDescending(a => a.CreatedUtc)
+                    .Select(a => new { a.Id, a.FileName, a.SizeBytes })
+                    .FirstOrDefault(),
+            })
+            .ToListAsync();
+
+        return rows.Select(r => new BuildRow(
+            r.Id, r.Name, r.Ticker, r.Tier, r.Status, r.CreatedUtc,
+            r.BuildAttempts, r.BuildStartedUtc, r.BuildFinishedUtc,
+            r.Artifact?.Id, r.Artifact?.FileName, r.Artifact?.SizeBytes,
+            r.LastBuildError, r.BuildLog)).ToList();
     }
 }

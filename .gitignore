@@ -21,6 +21,11 @@
 # Application data (build intake/output drop folders)
 App_Data/
 
+# In-app build engine scratch + cloned base source trees (configured to live OUTSIDE
+# the repo by default; ignore stray local copies just in case).
+_bases/
+_build-work/
+
 # OS noise
 Thumbs.db
 .DS_Store

@@ -1,6 +1,7 @@
 using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Services;
+using CoinCreatorsWebsite.Services.Build;
 using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Recipe;
 using Microsoft.AspNetCore.Identity;
@@ -35,8 +36,15 @@ builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();
 builder.Services.AddSingleton<IRecipeValidationService, RecipeValidationService>();
+// FolderBuildHandoff still writes the recipe into the intake folder as an audit artifact and
+// resolves output paths for downloads; the in-app BuildWorker is now the source of truth.
 builder.Services.AddSingleton<IBuildHandoff, FolderBuildHandoff>();
-builder.Services.AddHostedService<BuildStatusPoller>();
+
+// ---- In-app coin-generation engine (supersedes the folder-watching BuildStatusPoller) ----
+builder.Services.Configure<BuildEngineOptions>(builder.Configuration.GetSection(BuildEngineOptions.SectionName));
+builder.Services.AddSingleton<BaseTreeProvider>();
+builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
+builder.Services.AddHostedService<BuildWorker>();
 
 // ---- Internal, receive-only Bitcoin payment pool ----
 builder.Services.Configure<PaymentsOptions>(builder.Configuration.GetSection(PaymentsOptions.SectionName));

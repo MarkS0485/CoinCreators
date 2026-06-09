@@ -1,48 +1,148 @@
 @model BuildsViewModel
 @{
     ViewData["Title"] = "Builds";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Size(long? b) => b is null ? "—" : $"{b.Value:N0} bytes";
+
+    static string StatusBadge(CoinCreatorsWebsite.Models.CoinRequestStatus s) => s switch
+    {
+        CoinCreatorsWebsite.Models.CoinRequestStatus.Ready => "bg-success",
+        CoinCreatorsWebsite.Models.CoinRequestStatus.Failed => "bg-danger",
+        CoinCreatorsWebsite.Models.CoinRequestStatus.Building => "bg-primary",
+        CoinCreatorsWebsite.Models.CoinRequestStatus.Queued => "bg-warning text-dark",
+        _ => "bg-secondary",
+    };
 }
 
 <h1 class="h3 mb-1">Builds</h1>
-<div class="alert alert-info py-2 small">
-    <strong>Scaffold.</strong> Build-relevant orders plus a peek at the intake/output folders.
-    Deeper build telemetry (per-build logs, durations, engine heartbeat) is TODO.
-</div>
+<p class="text-muted small mb-3">
+    In-app coin generation. The build worker generates coin source <strong>in-process</strong> via the
+    CoinCreators foundry library, then zips it as the downloadable artifact.
+    Engine:
+    @if (Model.EngineAvailable)
+    {
+        <span class="badge bg-success">available</span>
+    }
+    else
+    {
+        <span class="badge bg-danger">unavailable</span> <span>(jobs will fail with a clear message)</span>
+    }
+    &middot; max concurrent @Model.MaxConcurrent &middot; poll @Model.PollIntervalSeconds s
+    &middot; auto-clone @(Model.AutoClone ? "on" : "off")
+    &middot; work dir <code>@Model.WorkDir</code>
+</p>
 
-<h2 class="h5 mt-4">Build-relevant orders</h2>
+<h2 class="h5 mt-4">Base source trees</h2>
 <table class="table table-sm align-middle">
-    <thead><tr><th>#</th><th>Name</th><th>Ticker</th><th>Tier</th><th>Status</th><th>Created</th><th>Artifact</th></tr></thead>
+    <thead><tr><th>Base</th><th>Path</th><th>On disk?</th><th>Repo</th><th>Tag</th><th></th></tr></thead>
     <tbody>
-    @foreach (var b in Model.Builds)
+    @foreach (var bt in Model.BaseTrees)
+    {
+        <tr>
+            <td><strong>@bt.Base</strong></td>
+            <td class="small"><code>@(bt.Path ?? "—")</code></td>
+            <td>
+                @if (bt.Exists) { <span class="badge bg-success">yes</span> }
+                else { <span class="badge bg-secondary">no</span> }
+            </td>
+            <td class="small">@(bt.Repo ?? "—")</td>
+            <td class="small">@(bt.Tag ?? "—")</td>
+            <td>
+                @if (!bt.Exists && (bt.Repo is not null || bt.Path is not null))
+                {
+                    <form asp-action="Prefetch" method="post" class="d-inline">
+                        <input type="hidden" name="baseName" value="@bt.Base" />
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Prefetch</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (!Model.BaseTrees.Any())
+    {
+        <tr><td colspan="6" class="text-muted">No base trees configured (BuildEngine:BaseTrees).</td></tr>
+    }
+    </tbody>
+</table>
+
+<h2 class="h5 mt-4">Queue (Queued / Building)</h2>
+<table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Name</th><th>Ticker</th><th>Tier</th><th>Status</th><th>Attempts</th><th>Started</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var b in Model.Active)
     {
         <tr>
             <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
             <td>@b.Name</td>
             <td>@b.Ticker</td>
             <td>@b.Tier</td>
-            <td><span class="badge bg-secondary">@b.Status</span></td>
-            <td class="small">@b.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-            <td class="small">@(b.ArtifactFileName is null ? "—" : $"{b.ArtifactFileName} ({b.ArtifactSizeBytes} bytes)")</td>
+            <td><span class="badge @StatusBadge(b.Status)">@b.Status</span></td>
+            <td>@b.Attempts</td>
+            <td class="small">@Fmt(b.StartedUtc)</td>
+            <td>
+                @if (b.Status == CoinCreatorsWebsite.Models.CoinRequestStatus.Building)
+                {
+                    <form asp-action="Requeue" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@b.Id" />
+                        <button class="btn btn-sm btn-outline-warning" type="submit">Re-queue (stuck)</button>
+                    </form>
+                }
+            </td>
         </tr>
     }
-    @if (!Model.Builds.Any())
+    @if (!Model.Active.Any())
     {
-        <tr><td colspan="7" class="text-muted">No orders in Queued/Building/Ready/Failed.</td></tr>
+        <tr><td colspan="8" class="text-muted">Queue is empty.</td></tr>
     }
     </tbody>
 </table>
 
-<div class="row g-4 mt-2">
-    <div class="col-md-6">
-        <h2 class="h6">Intake folder</h2>
-        <p class="small mb-1"><code>@Model.IntakePath</code>
-            @if (!Model.IntakeExists) { <span class="badge bg-warning text-dark">missing</span> }</p>
-        @await Html.PartialAsync("_FolderList", Model.IntakeFiles)
-    </div>
-    <div class="col-md-6">
-        <h2 class="h6">Output folder</h2>
-        <p class="small mb-1"><code>@Model.OutputPath</code>
-            @if (!Model.OutputExists) { <span class="badge bg-warning text-dark">missing</span> }</p>
-        @await Html.PartialAsync("_FolderList", Model.OutputFiles)
-    </div>
-</div>
+<h2 class="h5 mt-4">Recent (Ready / Failed)</h2>
+<table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Name</th><th>Status</th><th>Att.</th><th>Finished</th><th>Artifact</th><th>Log</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var b in Model.Recent)
+    {
+        <tr>
+            <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
+            <td>@b.Name <span class="text-muted small">(@b.Ticker)</span></td>
+            <td><span class="badge @StatusBadge(b.Status)">@b.Status</span></td>
+            <td>@b.Attempts</td>
+            <td class="small">@Fmt(b.FinishedUtc)</td>
+            <td class="small">@(b.ArtifactFileName is null ? "—" : $"{b.ArtifactFileName} ({Size(b.ArtifactSizeBytes)})")</td>
+            <td>
+                @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
+                {
+                    <button class="btn btn-sm btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#log-@b.Id">view log</button>
+                }
+            </td>
+            <td>
+                @if (b.Status == CoinCreatorsWebsite.Models.CoinRequestStatus.Failed)
+                {
+                    <form asp-action="Requeue" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@b.Id" />
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Retry</button>
+                    </form>
+                }
+            </td>
+        </tr>
+        @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
+        {
+            <tr class="collapse" id="log-@b.Id">
+                <td colspan="8">
+                    @if (!string.IsNullOrWhiteSpace(b.LastBuildError))
+                    {
+                        <div class="alert alert-danger py-2 small mb-2"><strong>Error:</strong> @b.LastBuildError</div>
+                    }
+                    <pre class="small bg-light border rounded p-2 mb-0" style="max-height: 320px; overflow:auto;">@b.BuildLog</pre>
+                </td>
+            </tr>
+        }
+    }
+    @if (!Model.Recent.Any())
+    {
+        <tr><td colspan="8" class="text-muted">No finished builds yet.</td></tr>
+    }
+    </tbody>
+</table>

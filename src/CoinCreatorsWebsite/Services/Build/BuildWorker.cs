@@ -1,0 +1,387 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Recipe;
+using CoinCreatorsWebsite.Services.Recipe;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace CoinCreatorsWebsite.Services.Build;
+
+/// <summary>
+/// The in-app build scheduler. Replaces the folder-watching <c>BuildStatusPoller</c>: rather than
+/// waiting for an external engine to drop artifacts, this worker generates coin source IN-PROCESS
+/// using the CoinCreators foundry library, then zips it as the downloadable artifact.
+///
+/// Per cycle it claims the oldest <see cref="CoinRequestStatus.Queued"/> request (atomic claim →
+/// <see cref="CoinRequestStatus.Building"/>), runs the pipeline (assemble recipe → validate → ensure
+/// base tree → generate → zip), then sets <see cref="CoinRequestStatus.Ready"/> with a
+/// <see cref="BuildArtifact"/>, or <see cref="CoinRequestStatus.Failed"/> with a clear error. It also
+/// reclaims builds stuck in Building and emits a daily queue-health line.
+/// </summary>
+public sealed class BuildWorker(
+    IServiceScopeFactory scopeFactory,
+    BaseTreeProvider baseTrees,
+    IGenerationRunner runner,
+    IOptionsMonitor<BuildEngineOptions> engineOptions,
+    IOptionsMonitor<BuildFolderOptions> buildFolders,
+    ILogger<BuildWorker> logger) : BackgroundService
+{
+    private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
+
+    private static readonly JsonSerializerOptions RecipeFormJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    private DateTime _lastSweepUtc = DateTime.MinValue;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var poll = TimeSpan.FromSeconds(Math.Max(1, engineOptions.CurrentValue.PollIntervalSeconds));
+        using var timer = new PeriodicTimer(poll);
+
+        logger.LogInformation(
+            "BuildWorker started: engine {EngineState}, poll {Poll}s, maxConcurrent {Max}.",
+            runner.EngineAvailable ? "available" : "UNAVAILABLE (jobs will fail with a clear message)",
+            poll.TotalSeconds, engineOptions.CurrentValue.MaxConcurrent);
+
+        do
+        {
+            try
+            {
+                await ReclaimStuckAsync(stoppingToken);
+                await RunCycleAsync(stoppingToken);
+                await MaybeDailySweepAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "BuildWorker cycle failed");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    /// <summary>Claim up to MaxConcurrent queued jobs (oldest first) and build each.</summary>
+    private async Task RunCycleAsync(CancellationToken ct)
+    {
+        var max = Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
+        for (var i = 0; i < max; i++)
+        {
+            var claimedId = await ClaimNextAsync(ct);
+            if (claimedId is null)
+            {
+                return; // queue empty
+            }
+
+            await BuildAsync(claimedId.Value, ct);
+        }
+    }
+
+    /// <summary>
+    /// Atomically claim the oldest Queued request: flip to Building, stamp BuildStartedUtc, bump
+    /// BuildAttempts. Returns the claimed id, or null if the queue is empty.
+    /// </summary>
+    private async Task<int?> ClaimNextAsync(CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var next = await db.CoinRequests
+            .Where(r => r.Status == CoinRequestStatus.Queued)
+            .OrderBy(r => r.CreatedUtc)
+            .FirstOrDefaultAsync(ct);
+
+        if (next is null)
+        {
+            return null;
+        }
+
+        next.Status = CoinRequestStatus.Building;
+        next.BuildStartedUtc = DateTime.UtcNow;
+        next.BuildFinishedUtc = null;
+        next.LastBuildError = null;
+        next.BuildAttempts += 1;
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another worker grabbed it; skip.
+            return null;
+        }
+
+        logger.LogInformation("Claimed request {RequestId} for build (attempt {Attempt})", next.Id, next.BuildAttempts);
+        return next.Id;
+    }
+
+    /// <summary>Full per-job pipeline. One job failing never throws out of the loop.</summary>
+    private async Task BuildAsync(int requestId, CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var validation = scope.ServiceProvider.GetRequiredService<IRecipeValidationService>();
+        var assembler = scope.ServiceProvider.GetRequiredService<RecipeAssembler>();
+
+        var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == requestId, ct);
+        if (request is null)
+        {
+            return;
+        }
+
+        var log = new StringBuilder();
+        log.AppendLine($"=== Build of request {request.Id} '{request.Name}' ({request.Ticker}) — {DateTime.UtcNow:O} ===");
+
+        string? workTree = null;
+        try
+        {
+            // 1) Assemble the canonical recipe from the stored form.
+            CoinRecipeForm form;
+            if (string.IsNullOrWhiteSpace(request.RecipeJson))
+            {
+                Fail(request, log, "request has no stored recipe (RecipeJson is empty)");
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
+            try
+            {
+                form = JsonSerializer.Deserialize<CoinRecipeForm>(request.RecipeJson, RecipeFormJson) ?? new CoinRecipeForm();
+            }
+            catch (JsonException ex)
+            {
+                Fail(request, log, "stored recipe is not valid JSON: " + ex.Message);
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
+            var recipeJson = assembler.BuildJson(form);
+            log.AppendLine($"Assembled recipe ({recipeJson.Length} chars) for base '{form.CoinType.Base}'.");
+
+            // 2) Validate via the real engine validator.
+            var vr = validation.Validate(recipeJson);
+            if (!vr.IsValid)
+            {
+                var errs = string.Join("; ", vr.Errors.Select(e => $"{e.Code}: {e.Message}"));
+                Fail(request, log, "recipe rejected by engine validator: " + errs);
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+            log.AppendLine("Recipe passed engine validation.");
+
+            // 3) Ensure the base source tree (clone if authorised/absent).
+            var baseName = form.CoinType.Base;
+            var basePath = await baseTrees.EnsureBaseTreeAsync(baseName, log, ct);
+            if (basePath is null)
+            {
+                Fail(request, log, $"automated build for base '{baseName}' is not yet available (no source tree configured for this coin family)");
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
+            // 4) Generate into a per-job work dir.
+            var engine = engineOptions.CurrentValue;
+            workTree = Path.Combine(engine.WorkDir, $"req-{request.Id}-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(workTree);
+
+            var outcome = runner.Generate(recipeJson, basePath, workTree);
+            log.Append(outcome.Log);
+
+            if (!outcome.Success || outcome.OutputDirectory is null)
+            {
+                var diag = outcome.Diagnostics.Count > 0 ? string.Join("; ", outcome.Diagnostics) : "generation failed";
+                Fail(request, log, diag);
+                TryDelete(workTree);
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
+            // 5) Zip the generated tree as the downloadable artifact.
+            var binaryName = string.IsNullOrWhiteSpace(form.Branding.BinaryName)
+                ? Sanitize(form.Identity.Name)
+                : Sanitize(form.Branding.BinaryName);
+            if (string.IsNullOrWhiteSpace(binaryName))
+            {
+                binaryName = $"coin{request.Id}";
+            }
+
+            var outputRoot = buildFolders.Get("BuildOutput").Path;
+            var artifactDir = Path.Combine(outputRoot, request.Id.ToString());
+            Directory.CreateDirectory(artifactDir);
+            var zipName = $"{binaryName}-src.zip";
+            var zipPath = Path.Combine(artifactDir, zipName);
+            if (File.Exists(zipPath))
+            {
+                File.Delete(zipPath);
+            }
+
+            log.AppendLine($"Zipping generated tree → {zipPath} …");
+            ZipFile.CreateFromDirectory(outcome.OutputDirectory, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
+            var zipSize = new FileInfo(zipPath).Length;
+            log.AppendLine($"Artifact written: {zipName} ({zipSize:N0} bytes).");
+
+            // 6) Record artifact + mark Ready. Genesis hashes go into the build log.
+            if (outcome.Genesis.Count > 0)
+            {
+                log.AppendLine("Mined genesis:");
+                foreach (var g in outcome.Genesis)
+                {
+                    log.AppendLine("  " + g);
+                }
+            }
+
+            db.BuildArtifacts.Add(new BuildArtifact
+            {
+                CoinRequestId = request.Id,
+                FileName = zipName,
+                RelativePath = Path.GetRelativePath(outputRoot, zipPath).Replace('\\', '/'),
+                SizeBytes = zipSize,
+                CreatedUtc = DateTime.UtcNow,
+                ExpiresUtc = request.Tier == CoinTier.Demo ? DateTime.UtcNow.Add(DemoArtifactLifetime) : null,
+            });
+
+            request.Status = CoinRequestStatus.Ready;
+            request.LastBuildError = null;
+            request.BuildFinishedUtc = DateTime.UtcNow;
+            request.BuildLog = Truncate(log.ToString());
+            await db.SaveChangesAsync(ct);
+
+            // 7) Delete the unzipped work tree (keep only the zip) to save disk.
+            TryDelete(workTree);
+
+            logger.LogInformation("Request {RequestId} built → Ready ({Zip}, {Size} bytes)", request.Id, zipName, zipSize);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Build of request {RequestId} threw", requestId);
+            log.AppendLine("EXCEPTION: " + ex.Message);
+            request.Status = CoinRequestStatus.Failed;
+            request.LastBuildError = ex.Message;
+            request.BuildFinishedUtc = DateTime.UtcNow;
+            request.BuildLog = Truncate(log.ToString());
+            if (workTree is not null)
+            {
+                TryDelete(workTree);
+            }
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (Exception saveEx)
+            {
+                logger.LogError(saveEx, "Failed to persist Failed status for request {RequestId}", requestId);
+            }
+        }
+    }
+
+    private void Fail(CoinRequest request, StringBuilder log, string error)
+    {
+        log.AppendLine("FAILED: " + error);
+        request.Status = CoinRequestStatus.Failed;
+        request.LastBuildError = error;
+        request.BuildFinishedUtc = DateTime.UtcNow;
+        request.BuildLog = Truncate(log.ToString());
+        logger.LogWarning("Request {RequestId} failed: {Error}", request.Id, error);
+    }
+
+    /// <summary>Reclaim builds stuck in Building past the threshold; park as Failed once attempts are exhausted.</summary>
+    private async Task ReclaimStuckAsync(CancellationToken ct)
+    {
+        var engine = engineOptions.CurrentValue;
+        var cutoff = DateTime.UtcNow.AddMinutes(-Math.Max(1, engine.RetryStuckBuildsAfterMinutes));
+
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var stuck = await db.CoinRequests
+            .Where(r => r.Status == CoinRequestStatus.Building
+                        && r.BuildStartedUtc != null && r.BuildStartedUtc < cutoff)
+            .ToListAsync(ct);
+
+        if (stuck.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var r in stuck)
+        {
+            if (r.BuildAttempts >= engine.MaxAttempts)
+            {
+                r.Status = CoinRequestStatus.Failed;
+                r.LastBuildError = $"build exceeded {engine.MaxAttempts} attempts and was parked as Failed";
+                r.BuildFinishedUtc = DateTime.UtcNow;
+                logger.LogWarning("Request {RequestId} parked Failed after {Attempts} attempts", r.Id, r.BuildAttempts);
+            }
+            else
+            {
+                r.Status = CoinRequestStatus.Queued;
+                logger.LogWarning("Reclaimed stuck request {RequestId} back to Queued (was Building since {Started:O})",
+                    r.Id, r.BuildStartedUtc);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task MaybeDailySweepAsync(CancellationToken ct)
+    {
+        if (!engineOptions.CurrentValue.DailySweep)
+        {
+            return;
+        }
+        if (DateTime.UtcNow - _lastSweepUtc < TimeSpan.FromDays(1))
+        {
+            return;
+        }
+        _lastSweepUtc = DateTime.UtcNow;
+
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var queued = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Queued, ct);
+        var building = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Building, ct);
+        var ready = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Ready, ct);
+        var failed = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Failed, ct);
+        logger.LogInformation("Daily build queue health — Queued {Queued}, Building {Building}, Ready {Ready}, Failed {Failed}",
+            queued, building, ready, failed);
+    }
+
+    private static string Sanitize(string name)
+    {
+        var sb = new StringBuilder(name.Length);
+        foreach (var c in name)
+        {
+            if (char.IsLetterOrDigit(c) || c is '-' or '_')
+            {
+                sb.Append(c);
+            }
+        }
+        return sb.ToString();
+    }
+
+    private static string Truncate(string s, int max = 60_000)
+        => s.Length <= max ? s : s[..max] + "\n…(truncated)";
+
+    private void TryDelete(string dir)
+    {
+        try
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not delete work tree {Dir}", dir);
+        }
+    }
+}

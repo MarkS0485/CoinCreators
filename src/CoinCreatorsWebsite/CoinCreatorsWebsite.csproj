@@ -12,21 +12,36 @@
   </ItemGroup>
 
   <!-- ===================================================================== -->
-  <!-- CoinCreators.Core dev-switch (NuGet-eventually pattern)                -->
+  <!-- CoinCreators foundry dev-switch (NuGet-eventually pattern)             -->
   <!--                                                                       -->
-  <!-- The real foundry library is referenced FROM DISK while it is not yet  -->
-  <!-- published. The reference is OPT-IN: it engages only when the sibling   -->
-  <!-- repo is present on this machine, so the site still compiles when the  -->
-  <!-- library is absent (the COINCREATORS_LIB constant is simply undefined  -->
-  <!-- and all direct library calls are #if-compiled out).                   -->
+  <!-- The real foundry libraries are referenced FROM DISK while they are    -->
+  <!-- not yet published. The reference is OPT-IN: it engages only when the   -->
+  <!-- sibling repo is present on this machine, so the site still compiles    -->
+  <!-- when the library is absent (the COINCREATORS_LIB constant is simply    -->
+  <!-- undefined and all direct library calls are #if-compiled out, so both   -->
+  <!-- recipe validation AND in-app generation gracefully compile out).       -->
+  <!--                                                                       -->
+  <!-- In addition to CoinCreators.Core (recipe parse/validate) we reference  -->
+  <!-- the four generator projects so the GenerationPipeline can actually     -->
+  <!-- produce coin source in-process. The generators transitively pull in   -->
+  <!-- Core/Genesis/Algorithms/Templates/Common.                             -->
   <!-- ===================================================================== -->
   <PropertyGroup>
-    <CoinCreatorsCorePath>$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\CoinCreators.Core\CoinCreators.Core.csproj</CoinCreatorsCorePath>
+    <CoinCreatorsSrcRoot>$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\</CoinCreatorsSrcRoot>
+    <CoinCreatorsCorePath>$(CoinCreatorsSrcRoot)CoinCreators.Core\CoinCreators.Core.csproj</CoinCreatorsCorePath>
+    <CoinCreatorsPowPath>$(CoinCreatorsSrcRoot)CoinCreators.Generators.Pow\CoinCreators.Generators.Pow.csproj</CoinCreatorsPowPath>
+    <CoinCreatorsMasternodePath>$(CoinCreatorsSrcRoot)CoinCreators.Generators.Masternode\CoinCreators.Generators.Masternode.csproj</CoinCreatorsMasternodePath>
+    <CoinCreatorsPosPath>$(CoinCreatorsSrcRoot)CoinCreators.Generators.Pos\CoinCreators.Generators.Pos.csproj</CoinCreatorsPosPath>
+    <CoinCreatorsTokenPath>$(CoinCreatorsSrcRoot)CoinCreators.Generators.Token\CoinCreators.Generators.Token.csproj</CoinCreatorsTokenPath>
     <CoinCreatorsCoreOnDisk Condition="Exists('$(CoinCreatorsCorePath)')">true</CoinCreatorsCoreOnDisk>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(CoinCreatorsCoreOnDisk)' == 'true'">
     <ProjectReference Include="$(CoinCreatorsCorePath)" />
+    <ProjectReference Include="$(CoinCreatorsPowPath)" Condition="Exists('$(CoinCreatorsPowPath)')" />
+    <ProjectReference Include="$(CoinCreatorsMasternodePath)" Condition="Exists('$(CoinCreatorsMasternodePath)')" />
+    <ProjectReference Include="$(CoinCreatorsPosPath)" Condition="Exists('$(CoinCreatorsPosPath)')" />
+    <ProjectReference Include="$(CoinCreatorsTokenPath)" Condition="Exists('$(CoinCreatorsTokenPath)')" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(CoinCreatorsCoreOnDisk)' == 'true'">
@@ -34,15 +49,20 @@
   </PropertyGroup>
 
   <!--
-    TO FLIP TO NUGET LATER (one line): once CoinCreators.Core is published to
-    nuget.org, delete the on-disk <ProjectReference>/<PropertyGroup> blocks above
-    and enable the package reference below (keeps COINCREATORS_LIB defined via the
-    package's presence — set <DefineConstants> in that ItemGroup's PropertyGroup
-    or keep the constant unconditional). Replace the Version with the published one.
+    TO FLIP TO NUGET LATER: once CoinCreators.Core AND the four generator
+    packages (CoinCreators.Generators.Pow/.Masternode/.Pos/.Token) are published
+    to nuget.org, delete the on-disk <ProjectReference>/<PropertyGroup> blocks
+    above and enable the package references below (keeps COINCREATORS_LIB defined
+    so both recipe validation and in-app generation stay compiled in). Replace the
+    Versions with the published ones.
   -->
   <!--
   <ItemGroup>
     <PackageReference Include="CoinCreators.Core" Version="0.1.0" />
+    <PackageReference Include="CoinCreators.Generators.Pow" Version="0.1.0" />
+    <PackageReference Include="CoinCreators.Generators.Masternode" Version="0.1.0" />
+    <PackageReference Include="CoinCreators.Generators.Pos" Version="0.1.0" />
+    <PackageReference Include="CoinCreators.Generators.Token" Version="0.1.0" />
   </ItemGroup>
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);COINCREATORS_LIB</DefineConstants>

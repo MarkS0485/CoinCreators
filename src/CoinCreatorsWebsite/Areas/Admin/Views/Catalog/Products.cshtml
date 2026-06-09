@@ -1,0 +1,70 @@
+@model CatalogProductsViewModel
+@using CoinCreatorsWebsite.Models
+@{
+    ViewData["Title"] = "Catalog — Products";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Catalog — Products</h1>
+    <div>
+        <a asp-action="Products" class="btn btn-sm btn-primary">Products</a>
+        <a asp-action="Variants" class="btn btn-sm btn-outline-secondary">Coin variants</a>
+    </div>
+</div>
+
+<p class="text-muted">@Model.TotalCount price-book product(s), seeded from the canonical pricing model.</p>
+
+@foreach (var group in Model.Groups)
+{
+    <h2 class="h5 mt-4">@group.Category <span class="badge bg-secondary">@group.Products.Count</span></h2>
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>Code</th><th>Name</th><th>Description</th><th class="text-end">Price</th>
+                <th>Recurring</th><th>Status</th><th>Sort</th><th>Metadata</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var p in group.Products)
+        {
+            <tr>
+                <td><code>@p.Code</code></td>
+                <td>@p.Name</td>
+                <td class="small text-muted">@p.Description</td>
+                <td class="text-end">@Pricing.Gbp(p.PriceGbp)</td>
+                <td class="small">
+                    @if (p.Recurring)
+                    {
+                        <span class="badge bg-info text-dark">@(p.BillingPeriod == BillingPeriod.Year ? "/ year" : p.BillingPeriod.ToString())</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">one-off</span>
+                    }
+                </td>
+                <td>
+                    @if (p.ComingSoon)
+                    {
+                        <span class="badge bg-warning text-dark">coming soon</span>
+                    }
+                    @if (p.Active)
+                    {
+                        <span class="badge bg-success">active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">inactive</span>
+                    }
+                </td>
+                <td class="small">@p.SortOrder</td>
+                <td class="small"><code>@(p.MetadataJson ?? "—")</code></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@if (!Model.Groups.Any())
+{
+    <div class="alert alert-warning">No products seeded yet.</div>
+}

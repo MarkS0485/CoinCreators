@@ -11,6 +11,8 @@
     <None Update="app.db" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Public receive-address pools (BTC/LTC). Copied next to the app so they resolve against the content root. -->
     <None Update="payment-pools\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Committed coin-variant catalogue snapshot. Copied to the content root so the seeder can load it. -->
+    <None Update="Data\Catalog\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- ===================================================================== -->

@@ -1,0 +1,936 @@
+[
+  {
+    "variantNo": 1,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 01 baseline",
+    "ticker": "MP01",
+    "binaryName": "moonpow01",
+    "knobBlocks": [],
+    "recipeFile": "moonpow01-baseline.json",
+    "description": "baseline"
+  },
+  {
+    "variantNo": 2,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 02 fast-blocks",
+    "ticker": "MP02",
+    "binaryName": "moonpow02",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow02-fast-blocks.json",
+    "description": "fast-blocks"
+  },
+  {
+    "variantNo": 3,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 03 fastest-blocks",
+    "ticker": "MP03",
+    "binaryName": "moonpow03",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow03-fastest-blocks.json",
+    "description": "fastest-blocks"
+  },
+  {
+    "variantNo": 4,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 04 slow-blocks",
+    "ticker": "MP04",
+    "binaryName": "moonpow04",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow04-slow-blocks.json",
+    "description": "slow-blocks"
+  },
+  {
+    "variantNo": 5,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 05 short-halving",
+    "ticker": "MP05",
+    "binaryName": "moonpow05",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow05-short-halving.json",
+    "description": "short-halving"
+  },
+  {
+    "variantNo": 6,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 06 long-halving",
+    "ticker": "MP06",
+    "binaryName": "moonpow06",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow06-long-halving.json",
+    "description": "long-halving"
+  },
+  {
+    "variantNo": 7,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 07 high-reward",
+    "ticker": "MP07",
+    "binaryName": "moonpow07",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow07-high-reward.json",
+    "description": "high-reward"
+  },
+  {
+    "variantNo": 8,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 08 low-reward",
+    "ticker": "MP08",
+    "binaryName": "moonpow08",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow08-low-reward.json",
+    "description": "low-reward"
+  },
+  {
+    "variantNo": 9,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 09 capped-supply",
+    "ticker": "MP09",
+    "binaryName": "moonpow09",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow09-capped-supply.json",
+    "description": "capped-supply"
+  },
+  {
+    "variantNo": 10,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 10 retarget-window",
+    "ticker": "MP10",
+    "binaryName": "moonpow10",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpow10-retarget-window.json",
+    "description": "retarget-window"
+  },
+  {
+    "variantNo": 11,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 11 min-difficulty",
+    "ticker": "MP11",
+    "binaryName": "moonpow11",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpow11-min-difficulty.json",
+    "description": "min-difficulty"
+  },
+  {
+    "variantNo": 12,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 12 no-retargeting",
+    "ticker": "MP12",
+    "binaryName": "moonpow12",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpow12-no-retargeting.json",
+    "description": "no-retargeting"
+  },
+  {
+    "variantNo": 13,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 13 clear-checkpoints",
+    "ticker": "MP13",
+    "binaryName": "moonpow13",
+    "knobBlocks": [
+      "checkpointing"
+    ],
+    "recipeFile": "moonpow13-clear-checkpoints.json",
+    "description": "clear-checkpoints"
+  },
+  {
+    "variantNo": 14,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 14 lottery",
+    "ticker": "MP14",
+    "binaryName": "moonpow14",
+    "knobBlocks": [
+      "rewards"
+    ],
+    "recipeFile": "moonpow14-lottery.json",
+    "description": "lottery"
+  },
+  {
+    "variantNo": 15,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 15 economics-bundle",
+    "ticker": "MP15",
+    "binaryName": "moonpow15",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpow15-economics-bundle.json",
+    "description": "economics-bundle"
+  },
+  {
+    "variantNo": 16,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 16 difficulty-bundle",
+    "ticker": "MP16",
+    "binaryName": "moonpow16",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpow16-difficulty-bundle.json",
+    "description": "difficulty-bundle"
+  },
+  {
+    "variantNo": 17,
+    "base": "Bitcoin",
+    "family": "Pow",
+    "algorithm": "sha256d",
+    "baseVersion": "v29.1",
+    "name": "MoonPoW 17 kitchen-sink",
+    "ticker": "MP17",
+    "binaryName": "moonpow17",
+    "knobBlocks": [
+      "economics",
+      "difficulty",
+      "checkpointing",
+      "rewards"
+    ],
+    "recipeFile": "moonpow17-kitchen-sink.json",
+    "description": "kitchen-sink"
+  },
+  {
+    "variantNo": 18,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 18 baseline",
+    "ticker": "MM18",
+    "binaryName": "moonmn18",
+    "knobBlocks": [],
+    "recipeFile": "moonmn18-baseline.json",
+    "description": "baseline"
+  },
+  {
+    "variantNo": 19,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 19 fast-blocks",
+    "ticker": "MM19",
+    "binaryName": "moonmn19",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn19-fast-blocks.json",
+    "description": "fast-blocks"
+  },
+  {
+    "variantNo": 20,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 20 fastest-blocks",
+    "ticker": "MM20",
+    "binaryName": "moonmn20",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn20-fastest-blocks.json",
+    "description": "fastest-blocks"
+  },
+  {
+    "variantNo": 21,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 21 slow-blocks",
+    "ticker": "MM21",
+    "binaryName": "moonmn21",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn21-slow-blocks.json",
+    "description": "slow-blocks"
+  },
+  {
+    "variantNo": 22,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 22 short-halving",
+    "ticker": "MM22",
+    "binaryName": "moonmn22",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn22-short-halving.json",
+    "description": "short-halving"
+  },
+  {
+    "variantNo": 23,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 23 long-halving",
+    "ticker": "MM23",
+    "binaryName": "moonmn23",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn23-long-halving.json",
+    "description": "long-halving"
+  },
+  {
+    "variantNo": 24,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 24 retarget-window",
+    "ticker": "MM24",
+    "binaryName": "moonmn24",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonmn24-retarget-window.json",
+    "description": "retarget-window"
+  },
+  {
+    "variantNo": 25,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 25 min-difficulty",
+    "ticker": "MM25",
+    "binaryName": "moonmn25",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonmn25-min-difficulty.json",
+    "description": "min-difficulty"
+  },
+  {
+    "variantNo": 26,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 26 no-retargeting",
+    "ticker": "MM26",
+    "binaryName": "moonmn26",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonmn26-no-retargeting.json",
+    "description": "no-retargeting"
+  },
+  {
+    "variantNo": 27,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 27 clear-checkpoints",
+    "ticker": "MM27",
+    "binaryName": "moonmn27",
+    "knobBlocks": [
+      "checkpointing"
+    ],
+    "recipeFile": "moonmn27-clear-checkpoints.json",
+    "description": "clear-checkpoints"
+  },
+  {
+    "variantNo": 28,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 28 lottery",
+    "ticker": "MM28",
+    "binaryName": "moonmn28",
+    "knobBlocks": [
+      "rewards"
+    ],
+    "recipeFile": "moonmn28-lottery.json",
+    "description": "lottery"
+  },
+  {
+    "variantNo": 29,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 29 economics-bundle",
+    "ticker": "MM29",
+    "binaryName": "moonmn29",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonmn29-economics-bundle.json",
+    "description": "economics-bundle"
+  },
+  {
+    "variantNo": 30,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 30 difficulty-bundle",
+    "ticker": "MM30",
+    "binaryName": "moonmn30",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonmn30-difficulty-bundle.json",
+    "description": "difficulty-bundle"
+  },
+  {
+    "variantNo": 31,
+    "base": "Dash",
+    "family": "Masternode",
+    "algorithm": "x11",
+    "baseVersion": "v23.1.3",
+    "name": "MoonMN 31 kitchen-sink",
+    "ticker": "MM31",
+    "binaryName": "moonmn31",
+    "knobBlocks": [
+      "economics",
+      "difficulty",
+      "checkpointing",
+      "rewards"
+    ],
+    "recipeFile": "moonmn31-kitchen-sink.json",
+    "description": "kitchen-sink"
+  },
+  {
+    "variantNo": 32,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 32 baseline",
+    "ticker": "MS32",
+    "binaryName": "moonpos32",
+    "knobBlocks": [],
+    "recipeFile": "moonpos32-baseline.json",
+    "description": "baseline"
+  },
+  {
+    "variantNo": 33,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 33 fast-blocks",
+    "ticker": "MS33",
+    "binaryName": "moonpos33",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos33-fast-blocks.json",
+    "description": "fast-blocks"
+  },
+  {
+    "variantNo": 34,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 34 fastest-blocks",
+    "ticker": "MS34",
+    "binaryName": "moonpos34",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos34-fastest-blocks.json",
+    "description": "fastest-blocks"
+  },
+  {
+    "variantNo": 35,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 35 slow-blocks",
+    "ticker": "MS35",
+    "binaryName": "moonpos35",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos35-slow-blocks.json",
+    "description": "slow-blocks"
+  },
+  {
+    "variantNo": 36,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 36 high-reward",
+    "ticker": "MS36",
+    "binaryName": "moonpos36",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos36-high-reward.json",
+    "description": "high-reward"
+  },
+  {
+    "variantNo": 37,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 37 low-reward",
+    "ticker": "MS37",
+    "binaryName": "moonpos37",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos37-low-reward.json",
+    "description": "low-reward"
+  },
+  {
+    "variantNo": 38,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 38 capped-supply",
+    "ticker": "MS38",
+    "binaryName": "moonpos38",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos38-capped-supply.json",
+    "description": "capped-supply"
+  },
+  {
+    "variantNo": 39,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 39 min-difficulty",
+    "ticker": "MS39",
+    "binaryName": "moonpos39",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpos39-min-difficulty.json",
+    "description": "min-difficulty"
+  },
+  {
+    "variantNo": 40,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 40 no-retargeting",
+    "ticker": "MS40",
+    "binaryName": "moonpos40",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpos40-no-retargeting.json",
+    "description": "no-retargeting"
+  },
+  {
+    "variantNo": 41,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 41 clear-checkpoints",
+    "ticker": "MS41",
+    "binaryName": "moonpos41",
+    "knobBlocks": [
+      "checkpointing"
+    ],
+    "recipeFile": "moonpos41-clear-checkpoints.json",
+    "description": "clear-checkpoints"
+  },
+  {
+    "variantNo": 42,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 42 max-reorg",
+    "ticker": "MS42",
+    "binaryName": "moonpos42",
+    "knobBlocks": [
+      "checkpointing"
+    ],
+    "recipeFile": "moonpos42-max-reorg.json",
+    "description": "max-reorg"
+  },
+  {
+    "variantNo": 43,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 43 lottery",
+    "ticker": "MS43",
+    "binaryName": "moonpos43",
+    "knobBlocks": [
+      "rewards"
+    ],
+    "recipeFile": "moonpos43-lottery.json",
+    "description": "lottery"
+  },
+  {
+    "variantNo": 44,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 44 economics-bundle",
+    "ticker": "MS44",
+    "binaryName": "moonpos44",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moonpos44-economics-bundle.json",
+    "description": "economics-bundle"
+  },
+  {
+    "variantNo": 45,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 45 difficulty-bundle",
+    "ticker": "MS45",
+    "binaryName": "moonpos45",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moonpos45-difficulty-bundle.json",
+    "description": "difficulty-bundle"
+  },
+  {
+    "variantNo": 46,
+    "base": "Pivx",
+    "family": "Pos",
+    "algorithm": "quark",
+    "baseVersion": "v5.6.1",
+    "name": "MoonPoS 46 kitchen-sink",
+    "ticker": "MS46",
+    "binaryName": "moonpos46",
+    "knobBlocks": [
+      "economics",
+      "difficulty",
+      "checkpointing",
+      "rewards"
+    ],
+    "recipeFile": "moonpos46-kitchen-sink.json",
+    "description": "kitchen-sink"
+  },
+  {
+    "variantNo": 47,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 47 baseline",
+    "ticker": "MT47",
+    "binaryName": "moontok47",
+    "knobBlocks": [],
+    "recipeFile": "moontok47-baseline.json",
+    "description": "baseline"
+  },
+  {
+    "variantNo": 48,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 48 fast-blocks",
+    "ticker": "MT48",
+    "binaryName": "moontok48",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok48-fast-blocks.json",
+    "description": "fast-blocks"
+  },
+  {
+    "variantNo": 49,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 49 fastest-blocks",
+    "ticker": "MT49",
+    "binaryName": "moontok49",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok49-fastest-blocks.json",
+    "description": "fastest-blocks"
+  },
+  {
+    "variantNo": 50,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 50 slow-blocks",
+    "ticker": "MT50",
+    "binaryName": "moontok50",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok50-slow-blocks.json",
+    "description": "slow-blocks"
+  },
+  {
+    "variantNo": 51,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 51 short-halving",
+    "ticker": "MT51",
+    "binaryName": "moontok51",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok51-short-halving.json",
+    "description": "short-halving"
+  },
+  {
+    "variantNo": 52,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 52 long-halving",
+    "ticker": "MT52",
+    "binaryName": "moontok52",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok52-long-halving.json",
+    "description": "long-halving"
+  },
+  {
+    "variantNo": 53,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 53 high-reward",
+    "ticker": "MT53",
+    "binaryName": "moontok53",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok53-high-reward.json",
+    "description": "high-reward"
+  },
+  {
+    "variantNo": 54,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 54 low-reward",
+    "ticker": "MT54",
+    "binaryName": "moontok54",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok54-low-reward.json",
+    "description": "low-reward"
+  },
+  {
+    "variantNo": 55,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 55 retarget-window",
+    "ticker": "MT55",
+    "binaryName": "moontok55",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moontok55-retarget-window.json",
+    "description": "retarget-window"
+  },
+  {
+    "variantNo": 56,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 56 min-difficulty",
+    "ticker": "MT56",
+    "binaryName": "moontok56",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moontok56-min-difficulty.json",
+    "description": "min-difficulty"
+  },
+  {
+    "variantNo": 57,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 57 no-retargeting",
+    "ticker": "MT57",
+    "binaryName": "moontok57",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moontok57-no-retargeting.json",
+    "description": "no-retargeting"
+  },
+  {
+    "variantNo": 58,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 58 clear-checkpoints",
+    "ticker": "MT58",
+    "binaryName": "moontok58",
+    "knobBlocks": [
+      "checkpointing"
+    ],
+    "recipeFile": "moontok58-clear-checkpoints.json",
+    "description": "clear-checkpoints"
+  },
+  {
+    "variantNo": 59,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 59 lottery",
+    "ticker": "MT59",
+    "binaryName": "moontok59",
+    "knobBlocks": [
+      "rewards"
+    ],
+    "recipeFile": "moontok59-lottery.json",
+    "description": "lottery"
+  },
+  {
+    "variantNo": 60,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 60 economics-bundle",
+    "ticker": "MT60",
+    "binaryName": "moontok60",
+    "knobBlocks": [
+      "economics"
+    ],
+    "recipeFile": "moontok60-economics-bundle.json",
+    "description": "economics-bundle"
+  },
+  {
+    "variantNo": 61,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 61 difficulty-bundle",
+    "ticker": "MT61",
+    "binaryName": "moontok61",
+    "knobBlocks": [
+      "difficulty"
+    ],
+    "recipeFile": "moontok61-difficulty-bundle.json",
+    "description": "difficulty-bundle"
+  },
+  {
+    "variantNo": 62,
+    "base": "Ravencoin",
+    "family": "Token",
+    "algorithm": "x16r",
+    "baseVersion": "v4.6.1",
+    "name": "MoonTok 62 kitchen-sink",
+    "ticker": "MT62",
+    "binaryName": "moontok62",
+    "knobBlocks": [
+      "economics",
+      "difficulty",
+      "checkpointing",
+      "rewards"
+    ],
+    "recipeFile": "moontok62-kitchen-sink.json",
+    "description": "kitchen-sink"
+  }
+]

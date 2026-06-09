@@ -1,0 +1,85 @@
+@model CatalogVariantsViewModel
+@using CoinCreatorsWebsite.Models
+@{
+    ViewData["Title"] = "Catalog — Coin variants";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Catalog — Coin variants</h1>
+    <div>
+        <a asp-action="Products" class="btn btn-sm btn-outline-secondary">Products</a>
+        <a asp-action="Variants" class="btn btn-sm btn-primary">Coin variants</a>
+    </div>
+</div>
+
+<p class="text-muted">
+    @Model.TotalCount buildable variant(s) — @Model.Variants.Count shown.
+</p>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Base</label>
+        <select name="base" class="form-select form-select-sm">
+            <option value="">All</option>
+            @foreach (var b in Model.Bases)
+            {
+                <option value="@b" selected="@(Model.Base == b)">@b</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Family</label>
+        <select name="family" class="form-select form-select-sm">
+            <option value="">All</option>
+            @foreach (var f in Enum.GetValues<CoinFamily>())
+            {
+                <option value="@f" selected="@(Model.Family == f)">@f</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="Variants" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr>
+            <th>#</th><th>Name</th><th>Ticker</th><th>Base</th><th>Family</th>
+            <th>Algorithm</th><th>Version</th><th>Knobs</th><th>Binary</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var v in Model.Variants)
+    {
+        <tr>
+            <td>@v.VariantNo</td>
+            <td>@v.Name</td>
+            <td><span class="badge bg-dark">@v.Ticker</span></td>
+            <td>@v.Base</td>
+            <td><span class="badge bg-secondary">@v.Family</span></td>
+            <td class="small">@v.Algorithm</td>
+            <td class="small">@v.BaseVersion</td>
+            <td class="small">
+                @if (string.IsNullOrEmpty(v.KnobBlocks))
+                {
+                    <span class="text-muted">baseline</span>
+                }
+                else
+                {
+                    @foreach (var k in v.KnobBlocks.Split(','))
+                    {
+                        <span class="badge bg-info text-dark me-1">@k</span>
+                    }
+                }
+            </td>
+            <td class="small"><code>@v.BinaryName</code></td>
+        </tr>
+    }
+    @if (!Model.Variants.Any())
+    {
+        <tr><td colspan="9" class="text-muted">No variants match the filter.</td></tr>
+    }
+    </tbody>
+</table>

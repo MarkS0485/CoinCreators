@@ -2,6 +2,7 @@ using CoinCreatorsWebsite.Data;
 using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Services;
 using CoinCreatorsWebsite.Services.Build;
+using CoinCreatorsWebsite.Services.Catalog;
 using CoinCreatorsWebsite.Services.Payments;
 using CoinCreatorsWebsite.Services.Pricing;
 using CoinCreatorsWebsite.Services.Recipe;
@@ -26,6 +27,10 @@ builder.Services.AddControllersWithViews();
 // ---- Admin allowlist + role seeder (config-seeded, idempotent) ----
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
 builder.Services.AddHostedService<AdminSeeder>();
+
+// ---- Product-catalogue seeder: publish Pricing.cs products + the 62 coin variants to the DB ----
+// Idempotent; runs at boot after db.Database.Migrate() has applied the AddProductCatalog tables.
+builder.Services.AddHostedService<CatalogSeeder>();
 
 // ---- Build-handoff folders (resolved against the content root so they live under the app) ----
 builder.Services.Configure<BuildFolderOptions>("BuildIntake", o =>

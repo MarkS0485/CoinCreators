@@ -1,4 +1,5 @@
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Models.Catalog;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<CoinVariant> CoinVariants => Set<CoinVariant>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -75,6 +78,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithMany()
                 .HasForeignKey(o => o.CoinRequestId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Product>(e =>
+        {
+            e.Property(p => p.Category).HasConversion<string>();
+            e.Property(p => p.BillingPeriod).HasConversion<string>();
+            // Money column stored as TEXT, matching the Order GBP columns.
+            e.Property(p => p.PriceGbp).HasColumnType("TEXT");
+            e.HasIndex(p => p.Code).IsUnique();
+        });
+
+        builder.Entity<CoinVariant>(e =>
+        {
+            e.Property(v => v.Family).HasConversion<string>();
+            e.HasIndex(v => v.VariantNo).IsUnique();
         });
     }
 }

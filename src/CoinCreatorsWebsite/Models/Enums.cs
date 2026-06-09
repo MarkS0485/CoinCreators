@@ -102,6 +102,32 @@ public enum PaymentCoin
     Litecoin,
 }
 
+/// <summary>
+/// The catalogue grouping a <see cref="Catalog.Product"/> belongs to in the published
+/// product catalogue (the DB source of record seeded from <see cref="Pricing"/>).
+/// </summary>
+public enum ProductCategory
+{
+    /// <summary>Core wallet/build products: Demo, Mirror, and the per-modification custom tiers.</summary>
+    Wallet,
+
+    /// <summary>After-sales maintenance plans (Monthly/Weekly/Daily).</summary>
+    Maintenance,
+
+    /// <summary>Additional software add-ons (Web Wallet, Masternode, Exchange, Polymarket).</summary>
+    Addon,
+}
+
+/// <summary>The recurrence period for a recurring <see cref="Catalog.Product"/> price.</summary>
+public enum BillingPeriod
+{
+    /// <summary>One-off / non-recurring price.</summary>
+    None,
+
+    /// <summary>Charged per year.</summary>
+    Year,
+}
+
 /// <summary>Lifecycle of an <see cref="Order"/>.</summary>
 public enum OrderStatus
 {

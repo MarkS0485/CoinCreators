@@ -49,41 +49,101 @@
             </a>
         </div>
 
-        <!-- Desktop nav -->
+        @{
+            var isSignedIn = SignInManager.IsSignedIn(User);
+            var navLink = "text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent flex items-center gap-1 rounded-full border border-transparent px-4 py-2 font-normal transition-all duration-200";
+            var ddItem = "group relative flex items-start gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-3 dark:hover:bg-background-7";
+            var ddTitle = "text-tagline-1 text-secondary dark:text-accent font-medium";
+            var ddDesc = "text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal";
+        }
+
+        <!-- Desktop nav (theme dropdown pattern: .nav-item[data-menu] + sibling .dropdown-menu#id) -->
         <nav class="hidden items-center xl:flex">
-            <ul class="flex items-center gap-1">
-                <li class="nav-item">
-                    <a asp-controller="Home" asp-action="Index"
-                       class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">Home</a>
+            <ul class="flex items-center">
+                <li class="nav-item py-2.5">
+                    <a asp-controller="Home" asp-action="Index" class="@navLink">Home</a>
                 </li>
-                <li class="nav-item">
-                    <a asp-controller="Home" asp-action="Features"
-                       class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">Features</a>
+
+                <!-- Coins / Products mega-menu -->
+                <li class="nav-item relative cursor-pointer py-2.5" data-menu="coins-menu">
+                    <a href="#" class="@navLink" onclick="return false;">
+                        <span>Coins</span>
+                        <span class="nav-arrow block origin-center translate-y-px transition-all duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </a>
+                    <div>
+                        <div class="dropdown-menu-bridge pointer-events-none fixed top-full left-1/2 z-40 h-3 w-full -translate-x-1/2 bg-transparent opacity-0 lg:w-[640px]"></div>
+                        <div id="coins-menu"
+                             class="dropdown-menu dark:bg-background-6 border-stroke-1 pointer-events-none fixed top-full left-1/2 z-50 mt-2 w-full max-w-[640px] -translate-x-1/2 rounded-[20px] border bg-white p-4 opacity-0 transition-all duration-300 dark:border-white/10">
+                            <div class="grid grid-cols-2 gap-x-4">
+                                <ul class="space-y-1">
+                                    <li><a asp-controller="Home" asp-action="Features" class="@ddItem"><div><p class="@ddTitle">Coin options</p><p class="@ddDesc">Bases, consensus and the full feature set</p></div></a></li>
+                                    <li><a asp-controller="Home" asp-action="Pricing" class="@ddItem"><div><p class="@ddTitle">Pricing</p><p class="@ddDesc">Demo, mirror and custom-build pricing</p></div></a></li>
+                                    <li><a asp-controller="Home" asp-action="Updates" class="@ddItem"><div><p class="@ddTitle">How updates work</p><p class="@ddDesc">Rebuild cadence and fresh clients</p></div></a></li>
+                                </ul>
+                                <ul class="space-y-1">
+                                    @if (isSignedIn)
+                                    {
+                                        <li><a asp-controller="Coins" asp-action="Submit" class="@ddItem"><div><p class="@ddTitle">Build a coin</p><p class="@ddDesc">Describe it and start a build</p></div></a></li>
+                                        <li><a asp-controller="Coins" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">My coins</p><p class="@ddDesc">Your builds and downloads</p></div></a></li>
+                                        <li><a asp-controller="Custom" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">Custom coin</p><p class="@ddDesc">A coin built to your spec</p></div></a></li>
+                                    }
+                                    else
+                                    {
+                                        <li><a asp-area="Identity" asp-page="/Account/Register" class="@ddItem"><div><p class="@ddTitle">Build a coin</p><p class="@ddDesc">Sign up to start a build</p></div></a></li>
+                                        <li><a asp-controller="Home" asp-action="Security" class="@ddItem"><div><p class="@ddTitle">Security</p><p class="@ddDesc">How we keep your coin and source safe</p></div></a></li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
                 </li>
-                <li class="nav-item">
-                    <a asp-controller="Home" asp-action="Pricing"
-                       class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">Pricing</a>
+
+                <!-- Company / Help dropdown -->
+                <li class="nav-item relative cursor-pointer py-2.5" data-menu="company-menu">
+                    <a href="#" class="@navLink" onclick="return false;">
+                        <span>Company</span>
+                        <span class="nav-arrow block origin-center translate-y-px transition-all duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </a>
+                    <div>
+                        <div class="dropdown-menu-bridge pointer-events-none absolute top-full left-1/2 z-40 h-3 w-full min-w-[300px] -translate-x-1/2 bg-transparent opacity-0"></div>
+                        <div id="company-menu"
+                             class="dropdown-menu dark:bg-background-6 border-stroke-1 pointer-events-none absolute top-full left-1/2 z-50 mt-2 w-[300px] -translate-x-1/2 rounded-[20px] border bg-white p-3 opacity-0 transition-all duration-300 dark:border-white/10">
+                            <ul class="space-y-1">
+                                <li><a asp-controller="Home" asp-action="About" class="@ddItem"><div><p class="@ddTitle">About</p><p class="@ddDesc">The CoinCreators foundry</p></div></a></li>
+                                <li><a asp-controller="Home" asp-action="Faq" class="@ddItem"><div><p class="@ddTitle">FAQ</p><p class="@ddDesc">Common questions, answered</p></div></a></li>
+                                <li><a asp-controller="Home" asp-action="Security" class="@ddItem"><div><p class="@ddTitle">Security</p><p class="@ddDesc">How we protect your build</p></div></a></li>
+                                @if (isSignedIn)
+                                {
+                                    <li><a asp-controller="Support" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">Support</p><p class="@ddDesc">Open or track a ticket</p></div></a></li>
+                                }
+                                <li><a asp-controller="Home" asp-action="Contact" class="@ddItem"><div><p class="@ddTitle">Contact</p><p class="@ddDesc">Get in touch</p></div></a></li>
+                            </ul>
+                        </div>
+                    </div>
                 </li>
-                <li class="nav-item">
-                    <a asp-controller="Coins" asp-action="Submit"
-                       class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">Build a Coin</a>
+
+                <li class="nav-item py-2.5">
+                    <a asp-controller="Home" asp-action="Pricing" class="@navLink">Pricing</a>
                 </li>
-                <li class="nav-item">
-                    <a asp-controller="Coins" asp-action="Index"
-                       class="text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent rounded-full px-4 py-2 font-normal transition-all duration-200">My Coins</a>
-                </li>
+
                 @if (User.IsInRole("Whitelabel"))
                 {
-                    <li class="nav-item">
-                        <a asp-controller="Reseller" asp-action="Index"
-                           class="text-tagline-1 font-medium text-secondary hover:text-primary-500 dark:text-accent rounded-full px-4 py-2 transition-all duration-200">Reseller</a>
+                    <li class="nav-item py-2.5">
+                        <a asp-controller="Reseller" asp-action="Index" class="@navLink font-medium">Reseller</a>
                     </li>
                 }
                 @if (User.IsInRole("Admin"))
                 {
-                    <li class="nav-item">
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"
-                           class="text-tagline-1 font-medium text-secondary hover:text-primary-500 dark:text-accent rounded-full px-4 py-2 transition-all duration-200">Admin</a>
+                    <li class="nav-item py-2.5">
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@navLink font-medium">Admin</a>
                     </li>
                 }
             </ul>
@@ -91,18 +151,41 @@
 
         <!-- Right side: account actions + mobile toggle -->
         <div class="flex items-center gap-2">
-            @if (SignInManager.IsSignedIn(User))
+            @if (isSignedIn)
             {
-                <a asp-area="Identity" asp-page="/Account/Manage/Index"
-                   class="hidden text-tagline-1 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent font-normal sm:inline-block">
-                    Hi, @User.Identity?.Name
+                <a asp-controller="Coins" asp-action="Submit"
+                   class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md hidden xl:inline-flex">
+                    <span>Build a Coin</span>
                 </a>
-                <form class="hidden sm:block" asp-area="Identity" asp-page="/Account/Logout"
-                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
-                    <button type="submit" class="btn btn-secondary dark:btn-accent btn-md">
-                        <span>Logout</span>
+                <!-- Account dropdown (theme dropdown pattern) -->
+                <div class="nav-item relative hidden cursor-pointer xl:block" data-menu="account-menu">
+                    <button type="button" class="bg-background-3 dark:bg-background-7 text-tagline-1 text-secondary dark:text-accent flex items-center gap-2 rounded-full py-2 pr-3 pl-4 font-medium transition-all duration-200">
+                        <span class="max-w-[140px] truncate">@User.Identity?.Name</span>
+                        <span class="nav-arrow block origin-center transition-all duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
                     </button>
-                </form>
+                    <div>
+                        <div class="dropdown-menu-bridge pointer-events-none absolute top-full right-0 z-40 h-3 w-[260px] bg-transparent opacity-0"></div>
+                        <div id="account-menu"
+                             class="dropdown-menu dark:bg-background-6 border-stroke-1 pointer-events-none absolute top-full right-0 left-auto z-50 mt-2 w-[260px] translate-x-0 rounded-[20px] border bg-white p-3 opacity-0 transition-all duration-300 dark:border-white/10">
+                            <ul class="space-y-1">
+                                <li><a asp-area="Identity" asp-page="/Account/Manage/Index" class="@ddItem"><div><p class="@ddTitle">Manage account</p><p class="@ddDesc">Profile, password and 2FA</p></div></a></li>
+                                <li><a asp-controller="Orders" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">My orders</p><p class="@ddDesc">Invoices and payments</p></div></a></li>
+                                <li><a asp-controller="Custom" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">Custom coin</p><p class="@ddDesc">Your bespoke build</p></div></a></li>
+                                <li><a asp-controller="Support" asp-action="Index" class="@ddItem"><div><p class="@ddTitle">Support</p><p class="@ddDesc">Tickets and help</p></div></a></li>
+                            </ul>
+                            <div class="border-stroke-1 mt-2 border-t pt-2 dark:border-white/10">
+                                <form asp-area="Identity" asp-page="/Account/Logout"
+                                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                                    <button type="submit" class="btn btn-secondary dark:btn-accent btn-sm w-full"><span>Logout</span></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             }
             else
             {
@@ -134,25 +217,89 @@
                     <span class="bg-secondary dark:bg-accent absolute block h-0.5 w-5 -rotate-45 rounded-full"></span>
                 </button>
             </div>
-            <ul class="space-y-1">
-                <li><a asp-controller="Home" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Home</a></li>
-                <li><a asp-controller="Home" asp-action="Features" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Features</a></li>
-                <li><a asp-controller="Home" asp-action="Pricing" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Pricing</a></li>
-                <li><a asp-controller="Coins" asp-action="Submit" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">Build a Coin</a></li>
-                <li><a asp-controller="Coins" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal">My Coins</a></li>
-                @if (User.IsInRole("Whitelabel"))
-                {
-                    <li><a asp-controller="Reseller" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-medium">Reseller</a></li>
-                }
-                @if (User.IsInRole("Admin"))
-                {
-                    <li><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-medium">Admin</a></li>
-                }
-            </ul>
+            @{
+                var mLink = "text-tagline-1 text-secondary dark:text-accent block rounded-xl px-3 py-2.5 font-normal transition-all duration-200";
+                var mSub = "text-tagline-1 text-secondary/80 dark:text-accent/80 ml-4 block py-2 text-left font-normal transition-all duration-200";
+                var mToggle = "mobile-menu-toggle flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5";
+                var mArrow = "menu-arrow rotate-90 transition-transform duration-300";
+            }
+            <div class="max-h-[70vh] overflow-y-auto">
+                <ul class="space-y-1">
+                    <li><a asp-controller="Home" asp-action="Index" class="@mLink">Home</a></li>
+
+                    <li class="space-y-1">
+                        <button type="button" class="@mToggle" data-menu="m-coins">
+                            <span class="text-tagline-1 text-secondary dark:text-accent font-normal">Coins</span>
+                            <span class="@mArrow">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12L14 8L10 4" class="stroke-secondary/60 dark:stroke-accent/60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </span>
+                        </button>
+                        <ul class="mobile-submenu hidden" data-submenu="m-coins">
+                            <li><a asp-controller="Home" asp-action="Features" class="@mSub">Coin options</a></li>
+                            <li><a asp-controller="Home" asp-action="Pricing" class="@mSub">Pricing</a></li>
+                            <li><a asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
+                            @if (isSignedIn)
+                            {
+                                <li><a asp-controller="Coins" asp-action="Submit" class="@mSub">Build a coin</a></li>
+                                <li><a asp-controller="Coins" asp-action="Index" class="@mSub">My coins</a></li>
+                                <li><a asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
+                            }
+                        </ul>
+                    </li>
+
+                    <li class="space-y-1">
+                        <button type="button" class="@mToggle" data-menu="m-company">
+                            <span class="text-tagline-1 text-secondary dark:text-accent font-normal">Company</span>
+                            <span class="@mArrow">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12L14 8L10 4" class="stroke-secondary/60 dark:stroke-accent/60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </span>
+                        </button>
+                        <ul class="mobile-submenu hidden" data-submenu="m-company">
+                            <li><a asp-controller="Home" asp-action="About" class="@mSub">About</a></li>
+                            <li><a asp-controller="Home" asp-action="Faq" class="@mSub">FAQ</a></li>
+                            <li><a asp-controller="Home" asp-action="Security" class="@mSub">Security</a></li>
+                            <li><a asp-controller="Home" asp-action="Contact" class="@mSub">Contact</a></li>
+                            @if (isSignedIn)
+                            {
+                                <li><a asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
+                            }
+                        </ul>
+                    </li>
+
+                    <li><a asp-controller="Home" asp-action="Pricing" class="@mLink">Pricing</a></li>
+
+                    @if (isSignedIn)
+                    {
+                        <li class="space-y-1">
+                            <button type="button" class="@mToggle" data-menu="m-account">
+                                <span class="text-tagline-1 text-secondary dark:text-accent font-medium">@User.Identity?.Name</span>
+                                <span class="@mArrow">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12L14 8L10 4" class="stroke-secondary/60 dark:stroke-accent/60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                </span>
+                            </button>
+                            <ul class="mobile-submenu hidden" data-submenu="m-account">
+                                <li><a asp-area="Identity" asp-page="/Account/Manage/Index" class="@mSub">Manage account</a></li>
+                                <li><a asp-controller="Orders" asp-action="Index" class="@mSub">My orders</a></li>
+                                <li><a asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
+                                <li><a asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
+                            </ul>
+                        </li>
+                    }
+
+                    @if (User.IsInRole("Whitelabel"))
+                    {
+                        <li><a asp-controller="Reseller" asp-action="Index" class="@mLink font-medium">Reseller</a></li>
+                    }
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@mLink font-medium">Admin</a></li>
+                    }
+                </ul>
+            </div>
             <div class="border-stroke-1 mt-4 space-y-3 border-t pt-4 dark:border-white/10">
-                @if (SignInManager.IsSignedIn(User))
+                @if (isSignedIn)
                 {
-                    <a asp-area="Identity" asp-page="/Account/Manage/Index" class="text-tagline-1 text-secondary dark:text-accent block px-3 font-normal">Hi, @User.Identity?.Name</a>
+                    <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full"><span>Build a Coin</span></a>
                     <form asp-area="Identity" asp-page="/Account/Logout"
                           asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
                         <button type="submit" class="btn btn-secondary dark:btn-accent btn-md w-full"><span>Logout</span></button>
@@ -193,6 +340,10 @@
     ========================== -->
     <footer class="footer footer-three dark:bg-background-8 relative overflow-hidden bg-white">
         <div class="main-container">
+            @{
+                var footLink = "footer-link-v2 text-secondary/70 dark:text-accent/70";
+                var footHead = "text-tagline-1 mb-4 font-medium text-secondary dark:text-accent";
+            }
             <div class="grid grid-cols-12 gap-x-8 gap-y-12 pt-16 pb-16 xl:pt-[100px]">
                 <div class="col-span-12 lg:col-span-4">
                     <span class="text-heading-4 font-semibold text-secondary dark:text-accent">CoinGen</span>
@@ -202,28 +353,54 @@
                     </p>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
-                    <p class="text-tagline-1 mb-4 font-medium text-secondary dark:text-accent">Product</p>
+                    <p class="@footHead">Product</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="Features" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Features</a></li>
-                        <li><a asp-controller="Home" asp-action="Pricing" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Pricing</a></li>
-                        <li><a asp-controller="Coins" asp-action="Submit" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Build a Coin</a></li>
-                        <li><a asp-controller="Coins" asp-action="Index" class="footer-link-v2 text-secondary/70 dark:text-accent/70">My Coins</a></li>
+                        <li><a asp-controller="Home" asp-action="Features" class="@footLink">Coin options</a></li>
+                        <li><a asp-controller="Home" asp-action="Pricing" class="@footLink">Pricing</a></li>
+                        <li><a asp-controller="Home" asp-action="Updates" class="@footLink">How updates work</a></li>
+                        @if (isSignedIn)
+                        {
+                            <li><a asp-controller="Coins" asp-action="Submit" class="@footLink">Build a coin</a></li>
+                            <li><a asp-controller="Coins" asp-action="Index" class="@footLink">My coins</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-area="Identity" asp-page="/Account/Register" class="@footLink">Build a coin</a></li>
+                        }
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
-                    <p class="text-tagline-1 mb-4 font-medium text-secondary dark:text-accent">Company</p>
+                    <p class="@footHead">Company</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="About" class="footer-link-v2 text-secondary/70 dark:text-accent/70">About</a></li>
-                        <li><a asp-controller="Home" asp-action="Contact" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Contact</a></li>
-                        <li><a asp-controller="Home" asp-action="Faq" class="footer-link-v2 text-secondary/70 dark:text-accent/70">FAQ</a></li>
+                        <li><a asp-controller="Home" asp-action="About" class="@footLink">About</a></li>
+                        <li><a asp-controller="Home" asp-action="Contact" class="@footLink">Contact</a></li>
+                        @if (User.IsInRole("Whitelabel"))
+                        {
+                            <li><a asp-controller="Reseller" asp-action="Index" class="@footLink">Reseller</a></li>
+                        }
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
-                    <p class="text-tagline-1 mb-4 font-medium text-secondary dark:text-accent">Legal</p>
+                    <p class="@footHead">Help</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="Security" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Security</a></li>
-                        <li><a asp-controller="Home" asp-action="Privacy" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Privacy Policy</a></li>
-                        <li><a asp-controller="Home" asp-action="Terms" class="footer-link-v2 text-secondary/70 dark:text-accent/70">Terms &amp; Conditions</a></li>
+                        <li><a asp-controller="Home" asp-action="Faq" class="@footLink">FAQ</a></li>
+                        <li><a asp-controller="Home" asp-action="Security" class="@footLink">Security</a></li>
+                        @if (isSignedIn)
+                        {
+                            <li><a asp-controller="Support" asp-action="Index" class="@footLink">Support</a></li>
+                            <li><a asp-controller="Orders" asp-action="Index" class="@footLink">My orders</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-controller="Home" asp-action="Contact" class="@footLink">Get in touch</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-span-6 lg:col-span-2">
+                    <p class="@footHead">Legal</p>
+                    <ul class="space-y-3">
+                        <li><a asp-controller="Home" asp-action="Privacy" class="@footLink">Privacy Policy</a></li>
+                        <li><a asp-controller="Home" asp-action="Terms" class="@footLink">Terms &amp; Conditions</a></li>
                     </ul>
                 </div>
             </div>

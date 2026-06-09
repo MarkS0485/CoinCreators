@@ -80,17 +80,17 @@
                                 @summary
                                 @if (o.IsCustom)
                                 {
-                                    <span class="block text-tagline-3 text-secondary/50 dark:text-accent/50">
+                                    <span class="block text-tagline-3 text-secondary/50 dark:text-accent/70">
                                         @o.UpdateSessionsUsed/@o.UpdateSessionsTotal update sessions used@if (o.SupportUntilUtc.HasValue){<text> · updates to @o.SupportUntilUtc.Value.ToString("yyyy-MM-dd")</text>}
                                     </span>
-                                    <span class="block text-tagline-3 text-secondary/40 dark:text-accent/40">Manual fulfilment — built by our team.</span>
+                                    <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Manual fulfilment — built by our team.</span>
                                 }
                             </td>
                             <td class="py-4 px-3 text-secondary dark:text-accent whitespace-nowrap">
                                 @if (billedTokens)
                                 {
                                     <span>@o.TokenQuantity token@(o.TokenQuantity == 1 ? "" : "s")</span>
-                                    <span class="block text-tagline-3 text-secondary/50 dark:text-accent/50">(@Pricing.Gbp(o.TotalGbp) ref.)</span>
+                                    <span class="block text-tagline-3 text-secondary/50 dark:text-accent/70">(@Pricing.Gbp(o.TotalGbp) ref.)</span>
                                 }
                                 else
                                 {

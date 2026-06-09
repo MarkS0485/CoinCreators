@@ -75,7 +75,7 @@
                         <div class="flex justify-between font-semibold border-t border-stroke-1 dark:border-stroke-8 pt-1"><span>You are billed</span><span>@Model.TokenCost token@(Model.TokenCost == 1 ? "" : "s")</span></div>
                         <div class="flex justify-between text-tagline-3 text-secondary/60 dark:text-accent/60"><span>Balance</span><span>@Model.TokenBalance tokens</span></div>
                     </div>
-                    <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 border-t border-stroke-1 dark:border-stroke-8 pt-3">
+                    <p class="text-tagline-3 text-secondary/50 dark:text-accent/70 border-t border-stroke-1 dark:border-stroke-8 pt-3">
                         Token cost is rounded <strong>down</strong> to a whole token, except a fraction of
                         <strong>.85 or more</strong> rounds up (so @Model.RawTokens.ToString("0.00") → @Model.TokenCost).
                     </p>

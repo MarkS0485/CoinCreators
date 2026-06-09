@@ -1,92 +1,138 @@
 using System.Globalization;
 using System.Text.Json;
 using CoinCreatorsWebsite.Models;
+using CoinCreatorsWebsite.Services.Payments;
 using Microsoft.Extensions.Options;
 
 namespace CoinCreatorsWebsite.Services.Pricing;
 
 /// <summary>
-/// Singleton cache of the current GBP/BTC rate. The value is refreshed by
-/// <see cref="BtcRateRefresher"/>; this class only stores the last good value and does the
-/// GBP-&gt;sats arithmetic in decimal (never float). If a rate has never been fetched, it
-/// falls back to the static marketing rate (<see cref="Models.Pricing.GbpPerBtc"/> = £40,000).
+/// Singleton cache of the current GBP/crypto rates (BTC and LTC). Values are refreshed by
+/// <see cref="CryptoRateRefresher"/>; this class only stores the last good value per coin and does
+/// the GBP-&gt;smallest-unit arithmetic in decimal (never float). If a coin's rate has never been
+/// fetched it falls back: BTC to the static marketing rate (<see cref="Models.Pricing.GbpPerBtc"/>
+/// = £40,000), LTC to <see cref="PricingOptions.LitecoinFallbackGbp"/>. Implements both the unified
+/// <see cref="ICryptoRateService"/> and the legacy BTC-only <see cref="IBtcRateService"/> facade.
 /// </summary>
-public sealed class BtcRateService(ILogger<BtcRateService> logger) : IBtcRateService
+public sealed class CryptoRateService : ICryptoRateService, IBtcRateService
 {
     // A reference-type box updated atomically so readers never tear a decimal mid-write.
-    private sealed record Snapshot(decimal GbpPerBtc, DateTime? UpdatedUtc, bool IsLive);
+    private sealed record Snapshot(decimal GbpPerCoin, DateTime? UpdatedUtc, bool IsLive);
 
-    private volatile Snapshot _current = new(Models.Pricing.GbpPerBtc, null, IsLive: false);
+    private readonly ILogger<CryptoRateService> _logger;
+    private readonly decimal _ltcFallback;
 
-    public decimal GbpPerBtc => _current.GbpPerBtc;
-    public bool HasLiveRate => _current.IsLive;
-    public DateTime? LastUpdatedUtc => _current.UpdatedUtc;
+    // One volatile box per coin. Indexed by (int)PaymentCoin.
+    private volatile Snapshot _btc;
+    private volatile Snapshot _ltc;
 
-    public long GbpToSatoshis(decimal gbp)
+    public CryptoRateService(IOptions<PricingOptions> options, ILogger<CryptoRateService> logger)
+    {
+        _logger = logger;
+        _ltcFallback = options.Value.LitecoinFallbackGbp > 0m ? options.Value.LitecoinFallbackGbp : 60m;
+        _btc = new Snapshot(Models.Pricing.GbpPerBtc, null, IsLive: false);
+        _ltc = new Snapshot(_ltcFallback, null, IsLive: false);
+    }
+
+    private Snapshot Box(PaymentCoin coin) => coin == PaymentCoin.Litecoin ? _ltc : _btc;
+
+    private decimal Fallback(PaymentCoin coin) => coin == PaymentCoin.Litecoin ? _ltcFallback : Models.Pricing.GbpPerBtc;
+
+    // ---- ICryptoRateService ----
+
+    public decimal GbpPer(PaymentCoin coin) => Box(coin).GbpPerCoin;
+
+    public bool IsLive(PaymentCoin coin) => Box(coin).IsLive;
+
+    public DateTime? UpdatedUtc(PaymentCoin coin) => Box(coin).UpdatedUtc;
+
+    public long ToSmallestUnit(PaymentCoin coin, decimal gbp)
     {
         if (gbp <= 0m)
         {
             return 0L;
         }
 
-        var rate = _current.GbpPerBtc;
-        // Defensive: a zero/negative rate would blow up or produce nonsense — fall back.
+        var rate = Box(coin).GbpPerCoin;
         if (rate <= 0m)
         {
-            rate = Models.Pricing.GbpPerBtc;
+            rate = Fallback(coin);
         }
 
-        var sats = decimal.Round(gbp / rate * Models.Pricing.SatoshisPerBtc, MidpointRounding.AwayFromZero);
-        // Clamp into a sane long range; an order will never legitimately exceed this.
-        if (sats < 0m)
+        var units = decimal.Round(gbp / rate * CoinMeta.UnitsPerCoin, MidpointRounding.AwayFromZero);
+        if (units < 0m)
         {
             return 0L;
         }
-        if (sats > long.MaxValue)
+        if (units > long.MaxValue)
         {
             return long.MaxValue;
         }
-        return (long)sats;
+        return (long)units;
     }
 
-    public decimal GbpToBtc(decimal gbp)
+    public decimal GbpToCoin(PaymentCoin coin, decimal gbp)
     {
         if (gbp <= 0m)
         {
             return 0m;
         }
-        var rate = _current.GbpPerBtc;
+        var rate = Box(coin).GbpPerCoin;
         if (rate <= 0m)
         {
-            rate = Models.Pricing.GbpPerBtc;
+            rate = Fallback(coin);
         }
         return gbp / rate;
     }
 
+    // ---- IBtcRateService (legacy BTC-only facade) ----
+
+    public decimal GbpPerBtc => GbpPer(PaymentCoin.Bitcoin);
+    public bool HasLiveRate => IsLive(PaymentCoin.Bitcoin);
+    public DateTime? LastUpdatedUtc => UpdatedUtc(PaymentCoin.Bitcoin);
+    public long GbpToSatoshis(decimal gbp) => ToSmallestUnit(PaymentCoin.Bitcoin, gbp);
+    public decimal GbpToBtc(decimal gbp) => GbpToCoin(PaymentCoin.Bitcoin, gbp);
+
+    // ---- Mutation ----
+
     /// <summary>
-    /// Replaces the cached rate with a freshly fetched value. Ignored (with a warning) if the
+    /// Replaces a coin's cached rate with a freshly fetched value. Ignored (with a warning) if the
     /// candidate is not a plausible positive number; the last good value is retained.
     /// </summary>
-    internal void Update(decimal newRate)
+    internal void Update(PaymentCoin coin, decimal newRate)
     {
         if (newRate <= 0m || newRate > 100_000_000m)
         {
-            logger.LogWarning("Ignoring implausible BTC/GBP rate {Rate}; keeping {Old}", newRate, _current.GbpPerBtc);
+            _logger.LogWarning("Ignoring implausible {Coin}/GBP rate {Rate}; keeping {Old}",
+                coin, newRate, Box(coin).GbpPerCoin);
             return;
         }
 
-        var old = _current.GbpPerBtc;
-        _current = new Snapshot(newRate, DateTime.UtcNow, IsLive: true);
-        logger.LogInformation("BTC/GBP rate updated: {Old} -> {New} (£/BTC)", old.ToString("0.00", CultureInfo.InvariantCulture),
-            newRate.ToString("0.00", CultureInfo.InvariantCulture));
+        var old = Box(coin).GbpPerCoin;
+        var snap = new Snapshot(newRate, DateTime.UtcNow, IsLive: true);
+        if (coin == PaymentCoin.Litecoin)
+        {
+            _ltc = snap;
+        }
+        else
+        {
+            _btc = snap;
+        }
+
+        _logger.LogInformation("{Coin}/GBP rate updated: {Old} -> {New} (£/{Ticker})",
+            coin,
+            old.ToString("0.00", CultureInfo.InvariantCulture),
+            newRate.ToString("0.00", CultureInfo.InvariantCulture),
+            CoinMeta.Ticker(coin));
     }
 
     /// <summary>
-    /// Parses a provider response body into a GBP/BTC rate. Returns null on any parse miss so
-    /// the caller can try the next source. Never throws.
+    /// Parses a provider response body into one or more GBP rates keyed by coin. Returns an empty
+    /// dictionary on any parse miss so the caller can try the next source. Never throws.
     /// </summary>
-    internal static decimal? Parse(string kind, string body, ILogger logger)
+    internal static Dictionary<PaymentCoin, decimal> Parse(string kind, string body, ILogger logger)
     {
+        var result = new Dictionary<PaymentCoin, decimal>();
         try
         {
             using var doc = JsonDocument.Parse(body);
@@ -94,23 +140,33 @@ public sealed class BtcRateService(ILogger<BtcRateService> logger) : IBtcRateSer
             switch (kind)
             {
                 case "coingecko":
-                    // { "bitcoin": { "gbp": 52134.0 } }
+                    // { "bitcoin": { "gbp": 52134.0 }, "litecoin": { "gbp": 60.0 } }
                     if (root.TryGetProperty("bitcoin", out var btc)
-                        && btc.TryGetProperty("gbp", out var gbp)
-                        && gbp.TryGetDecimal(out var cg))
+                        && btc.TryGetProperty("gbp", out var bg)
+                        && bg.TryGetDecimal(out var cgBtc))
                     {
-                        return cg;
+                        result[PaymentCoin.Bitcoin] = cgBtc;
+                    }
+                    if (root.TryGetProperty("litecoin", out var ltc)
+                        && ltc.TryGetProperty("gbp", out var lg)
+                        && lg.TryGetDecimal(out var cgLtc))
+                    {
+                        result[PaymentCoin.Litecoin] = cgLtc;
                     }
                     break;
 
                 case "coinbase":
                     // { "data": { "currency": "BTC", "rates": { "GBP": "52134.0", ... } } }
-                    if (root.TryGetProperty("data", out var data)
-                        && data.TryGetProperty("rates", out var rates)
-                        && rates.TryGetProperty("GBP", out var cbGbp)
-                        && decimal.TryParse(cbGbp.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var cb))
+                    if (TryCoinbaseGbp(root, out var cb))
                     {
-                        return cb;
+                        result[PaymentCoin.Bitcoin] = cb;
+                    }
+                    break;
+
+                case "coinbase-ltc":
+                    if (TryCoinbaseGbp(root, out var cbLtc))
+                    {
+                        result[PaymentCoin.Litecoin] = cbLtc;
                     }
                     break;
 
@@ -120,7 +176,7 @@ public sealed class BtcRateService(ILogger<BtcRateService> logger) : IBtcRateSer
                         && biGbp.TryGetProperty("last", out var last)
                         && last.TryGetDecimal(out var bi))
                     {
-                        return bi;
+                        result[PaymentCoin.Bitcoin] = bi;
                     }
                     break;
 
@@ -134,24 +190,39 @@ public sealed class BtcRateService(ILogger<BtcRateService> logger) : IBtcRateSer
             logger.LogWarning(ex, "Failed to parse {Kind} rate response", kind);
         }
 
-        return null;
+        return result;
+    }
+
+    private static bool TryCoinbaseGbp(JsonElement root, out decimal value)
+    {
+        value = 0m;
+        if (root.TryGetProperty("data", out var data)
+            && data.TryGetProperty("rates", out var rates)
+            && rates.TryGetProperty("GBP", out var gbp)
+            && decimal.TryParse(gbp.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+        {
+            value = parsed;
+            return true;
+        }
+        return false;
     }
 }
 
 /// <summary>
-/// Background service that refreshes the cached GBP/BTC rate "fairly regularly" (default every
-/// 5 minutes, configurable). It tries each configured keyless source in order and uses the
-/// first that returns a plausible rate. On total failure it keeps the last good value and logs
-/// a warning — the order flow never crashes on a rate miss.
+/// Background service that refreshes the cached GBP/crypto rates "fairly regularly" (default every
+/// 5 minutes, configurable). It tries each configured keyless source in order, applying every coin
+/// rate a source yields, and stops once BOTH coins have a fresh value this cycle. On total failure
+/// for a coin it keeps the last good value (or static fallback) and logs a warning — the order flow
+/// never crashes on a rate miss. Logs the refresh per coin.
 /// </summary>
-public sealed class BtcRateRefresher(
-    BtcRateService rate,
+public sealed class CryptoRateRefresher(
+    CryptoRateService rate,
     IHttpClientFactory httpFactory,
     IOptions<PricingOptions> options,
-    ILogger<BtcRateRefresher> logger) : BackgroundService
+    ILogger<CryptoRateRefresher> logger) : BackgroundService
 {
     /// <summary>The named HttpClient used for rate fetches (configured in Program.cs).</summary>
-    public const string HttpClientName = "BtcRate";
+    public const string HttpClientName = "CryptoRate";
 
     private readonly PricingOptions _opts = options.Value;
 
@@ -182,17 +253,18 @@ public sealed class BtcRateRefresher(
         var sources = _opts.Sources;
         if (sources is null || sources.Length == 0)
         {
-            logger.LogWarning("No BTC rate sources configured; keeping {Rate} £/BTC", rate.GbpPerBtc);
+            logger.LogWarning("No crypto rate sources configured; keeping last rates.");
             return;
         }
 
         var client = httpFactory.CreateClient(HttpClientName);
+        var stillNeeded = new HashSet<PaymentCoin> { PaymentCoin.Bitcoin, PaymentCoin.Litecoin };
 
         foreach (var src in sources)
         {
-            if (ct.IsCancellationRequested)
+            if (ct.IsCancellationRequested || stillNeeded.Count == 0)
             {
-                return;
+                break;
             }
             if (string.IsNullOrWhiteSpace(src.Url))
             {
@@ -209,14 +281,19 @@ public sealed class BtcRateRefresher(
                 }
 
                 var body = await resp.Content.ReadAsStringAsync(ct);
-                var parsed = BtcRateService.Parse(src.Kind, body, logger);
-                if (parsed is { } value)
+                var parsed = CryptoRateService.Parse(src.Kind, body, logger);
+                foreach (var (coin, value) in parsed)
                 {
-                    rate.Update(value);
-                    return; // First success wins.
+                    if (stillNeeded.Remove(coin))
+                    {
+                        rate.Update(coin, value);
+                    }
                 }
 
-                logger.LogWarning("Rate source {Source} response did not contain a usable GBP rate", src.Name);
+                if (parsed.Count == 0)
+                {
+                    logger.LogWarning("Rate source {Source} response did not contain a usable GBP rate", src.Name);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -229,7 +306,10 @@ public sealed class BtcRateRefresher(
             }
         }
 
-        logger.LogWarning("All BTC rate sources failed this cycle; keeping last rate {Rate} £/BTC (live={Live})",
-            rate.GbpPerBtc, rate.HasLiveRate);
+        foreach (var coin in stillNeeded)
+        {
+            logger.LogWarning("No live {Coin} rate this cycle; keeping {Rate} £/{Ticker} (live={Live})",
+                coin, rate.GbpPer(coin), CoinMeta.Ticker(coin), rate.IsLive(coin));
+        }
     }
 }

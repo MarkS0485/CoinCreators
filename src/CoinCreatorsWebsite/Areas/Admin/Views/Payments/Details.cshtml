@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = $"Payment #{Model.Intent.Id}";
     var i = Model.Intent;
+    var ticker = CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(i.Coin);
+    var unit = CoinCreatorsWebsite.Services.Payments.CoinMeta.SmallestUnitName(i.Coin);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -19,10 +21,11 @@
                 @if (Model.Request is { } req) { <span class="text-muted">@req.Name (@req.Ticker)</span> }
             </dd>
             <dt class="col-sm-4">Owner</dt><dd class="col-sm-8">@Model.OwnerEmail</dd>
+            <dt class="col-sm-4">Coin</dt><dd class="col-sm-8"><span class="badge bg-dark">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Name(i.Coin) (@ticker)</span></dd>
             <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge bg-secondary">@i.Status</span></dd>
             <dt class="col-sm-4">Address</dt><dd class="col-sm-8"><code>@i.Address</code></dd>
-            <dt class="col-sm-4">Expected</dt><dd class="col-sm-8">@Sats.ToBtc(i.ExpectedSatoshis) BTC (@Sats.Format(i.ExpectedSatoshis) sats)</dd>
-            <dt class="col-sm-4">Received</dt><dd class="col-sm-8">@Sats.ToBtc(i.ReceivedSatoshis) BTC (@Sats.Format(i.ReceivedSatoshis) sats)</dd>
+            <dt class="col-sm-4">Expected</dt><dd class="col-sm-8">@Sats.ToBtc(i.ExpectedSatoshis) @ticker (@Sats.Format(i.ExpectedSatoshis) @unit)</dd>
+            <dt class="col-sm-4">Received</dt><dd class="col-sm-8">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
             <dt class="col-sm-4">Created</dt><dd class="col-sm-8">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
             <dt class="col-sm-4">Expires</dt><dd class="col-sm-8">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
             <dt class="col-sm-4">Confirmed</dt><dd class="col-sm-8">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>

@@ -42,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<PaymentIntent>(e =>
         {
             e.Property(p => p.Status).HasConversion<string>();
+            e.Property(p => p.Coin).HasConversion<string>();
             e.HasIndex(p => p.CoinRequestId);
             e.HasIndex(p => p.Status);
             e.HasIndex(p => p.Address);
@@ -61,6 +62,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(o => o.Status).HasConversion<string>();
             e.Property(o => o.ProductCode).HasConversion<string>();
             e.Property(o => o.MaintenancePlan).HasConversion<string>();
+            e.Property(o => o.Coin).HasConversion<string>();
             // Money columns: GBP decimals stored as TEXT to avoid any binary float representation.
             e.Property(o => o.SubtotalGbp).HasColumnType("TEXT");
             e.Property(o => o.TotalGbp).HasColumnType("TEXT");

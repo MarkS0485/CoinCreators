@@ -11,10 +11,10 @@ public enum AllocationOutcome
     /// <summary>An intent was created (or reused) and is awaiting deposit.</summary>
     Allocated,
 
-    /// <summary>Payments are disabled or no valid (non-placeholder) addresses are configured.</summary>
+    /// <summary>The chosen coin is disabled or has no valid (non-placeholder) addresses configured.</summary>
     NotConfigured,
 
-    /// <summary>Every pool address is currently locked by an active order; retry shortly.</summary>
+    /// <summary>Every pool address for the chosen coin is currently locked by an active order; retry shortly.</summary>
     NoAddressAvailable,
 }
 
@@ -22,46 +22,56 @@ public enum AllocationOutcome
 public record AllocationResult(AllocationOutcome Outcome, PaymentIntent? Intent);
 
 /// <summary>
-/// Allocation + locking logic for the receive-only BTC pool. An address is LOCKED to one
+/// Allocation + locking logic for the receive-only, per-coin pools. An address is LOCKED to one
 /// order while that order has an active (AwaitingDeposit &amp; not-expired) intent. When an
-/// intent becomes Paid/Expired/Cancelled, its address returns to the pool.
+/// intent becomes Paid/Expired/Cancelled, its address returns to the pool. Allocation is scoped
+/// to a single <see cref="PaymentCoin"/>: it only ever hands out an address from THAT coin's pool.
 /// </summary>
 public sealed class PaymentService(
     AppDbContext db,
+    PaymentPoolProvider pools,
     IOptions<PaymentsOptions> options,
     ILogger<PaymentService> logger)
 {
     private readonly PaymentsOptions _opts = options.Value;
 
-    /// <summary>True if payments are enabled and at least one plausible address is configured.</summary>
-    public bool IsConfigured => _opts.Enabled && BtcAddress.ValidPool(_opts.Addresses).Count > 0;
+    /// <summary>True if at least one coin is enabled with a usable address pool.</summary>
+    public bool IsConfigured => pools.EnabledCoins().Count > 0;
 
-    public long PriceSatoshis => _opts.PriceSatoshis;
+    /// <summary>True if the specific coin is enabled and has a usable address pool.</summary>
+    public bool IsCoinConfigured(PaymentCoin coin) => pools.IsConfigured(coin);
+
+    /// <summary>The coins offered at checkout (enabled + non-empty pool).</summary>
+    public IReadOnlyList<PaymentCoin> EnabledCoins() => pools.EnabledCoins();
 
     /// <summary>
-    /// Returns the existing active intent for an order, or allocates a new one. Allocation
-    /// picks any plausible pool address not currently held by an active intent.
+    /// Returns the existing active intent for an order, or allocates a new one from the chosen
+    /// coin's pool. The intent's expected amount is the order's snapshotted
+    /// <see cref="Order.ExpectedSatoshis"/> (GBP total × live rate, integer smallest-units).
     /// </summary>
-    /// <param name="order">
-    /// The order this intent settles. When supplied, the intent's expected amount is the order's
-    /// snapshotted <see cref="Order.ExpectedSatoshis"/> (GBP total × live rate) and the intent is
-    /// linked to the order. When null, the legacy flat <see cref="PaymentsOptions.PriceSatoshis"/>
-    /// fallback is used.
-    /// </param>
-    public async Task<AllocationResult> AllocateAsync(CoinRequest request, Order? order = null, CancellationToken ct = default)
+    public async Task<AllocationResult> AllocateAsync(
+        CoinRequest request, PaymentCoin coin, Order? order = null, CancellationToken ct = default)
     {
-        if (!IsConfigured)
+        if (!pools.IsConfigured(coin))
         {
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
 
-        // The amount to charge: the order's snapshot if present and positive, else the flat fallback.
-        var expected = order is { ExpectedSatoshis: > 0 } ? order.ExpectedSatoshis : _opts.PriceSatoshis;
+        // The amount to charge: the order's snapshot if present and positive (free orders never reach here).
+        var expected = order is { ExpectedSatoshis: > 0 } ? order.ExpectedSatoshis : 0L;
+        if (expected <= 0L)
+        {
+            // Defensive: never allocate a watch address for a zero/unknown amount.
+            return new AllocationResult(AllocationOutcome.NotConfigured, null);
+        }
 
-        // Reuse a still-active intent for this order rather than allocating a second address.
+        // Reuse a still-active intent for this order rather than allocating a second address —
+        // but only if it is for the SAME coin (a coin switch must get a fresh address).
         var now = DateTime.UtcNow;
         var existing = await db.PaymentIntents
-            .Where(i => i.CoinRequestId == request.Id && i.Status == PaymentStatus.AwaitingDeposit)
+            .Where(i => i.CoinRequestId == request.Id
+                        && i.Status == PaymentStatus.AwaitingDeposit
+                        && i.Coin == coin)
             .OrderByDescending(i => i.CreatedUtc)
             .FirstOrDefaultAsync(ct);
 
@@ -86,7 +96,7 @@ public sealed class PaymentService(
             return new AllocationResult(AllocationOutcome.Allocated, existing);
         }
 
-        var address = await PickFreeAddressAsync(now, ct);
+        var address = await PickFreeAddressAsync(coin, now, ct);
         if (address is null)
         {
             return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
@@ -97,6 +107,7 @@ public sealed class PaymentService(
             CoinRequestId = request.Id,
             OrderId = order?.Id,
             OwnerUserId = request.OwnerUserId,
+            Coin = coin,
             Address = address,
             ExpectedSatoshis = expected,
             ReceivedSatoshis = 0,
@@ -108,16 +119,18 @@ public sealed class PaymentService(
         db.PaymentIntents.Add(intent);
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("Allocated address {Address} to request {RequestId} (intent {IntentId})",
-            address, request.Id, intent.Id);
+        logger.LogInformation("Allocated {Coin} address {Address} to request {RequestId} (intent {IntentId})",
+            coin, address, request.Id, intent.Id);
 
         return new AllocationResult(AllocationOutcome.Allocated, intent);
     }
 
     /// <summary>
-    /// Cancels the order's active intent (freeing its address) and allocates a fresh one.
+    /// Cancels the order's active intents (freeing their addresses) and allocates a fresh one for
+    /// the chosen coin.
     /// </summary>
-    public async Task<AllocationResult> RestartAsync(CoinRequest request, Order? order = null, CancellationToken ct = default)
+    public async Task<AllocationResult> RestartAsync(
+        CoinRequest request, PaymentCoin coin, Order? order = null, CancellationToken ct = default)
     {
         var actives = await db.PaymentIntents
             .Where(i => i.CoinRequestId == request.Id && i.Status == PaymentStatus.AwaitingDeposit)
@@ -133,27 +146,28 @@ public sealed class PaymentService(
             await db.SaveChangesAsync(ct);
         }
 
-        return await AllocateAsync(request, order, ct);
+        return await AllocateAsync(request, coin, order, ct);
     }
 
-    /// <summary>The active (AwaitingDeposit) intent for an order, if any.</summary>
+    /// <summary>The active (AwaitingDeposit) intent for a coin request, if any.</summary>
     public Task<PaymentIntent?> GetActiveIntentAsync(int coinRequestId, CancellationToken ct = default)
         => db.PaymentIntents
             .Where(i => i.CoinRequestId == coinRequestId && i.Status == PaymentStatus.AwaitingDeposit)
             .OrderByDescending(i => i.CreatedUtc)
             .FirstOrDefaultAsync(ct);
 
-    private async Task<string?> PickFreeAddressAsync(DateTime now, CancellationToken ct)
+    private async Task<string?> PickFreeAddressAsync(PaymentCoin coin, DateTime now, CancellationToken ct)
     {
-        var pool = BtcAddress.ValidPool(_opts.Addresses);
+        var pool = pools.Pool(coin);
         if (pool.Count == 0)
         {
             return null;
         }
 
-        // Addresses held by an active, not-yet-expired intent are locked.
+        // Addresses held by an active, not-yet-expired intent are locked (any coin — addresses are
+        // distinct across coins, so scoping the lock query by coin is an optimisation, not required).
         var locked = await db.PaymentIntents
-            .Where(i => i.Status == PaymentStatus.AwaitingDeposit && i.ExpiresUtc > now)
+            .Where(i => i.Status == PaymentStatus.AwaitingDeposit && i.ExpiresUtc > now && i.Coin == coin)
             .Select(i => i.Address)
             .ToListAsync(ct);
 

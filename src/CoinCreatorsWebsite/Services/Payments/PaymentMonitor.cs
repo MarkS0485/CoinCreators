@@ -13,7 +13,7 @@ namespace CoinCreatorsWebsite.Services.Payments;
 /// </summary>
 public sealed class PaymentMonitor(
     IServiceScopeFactory scopeFactory,
-    IBlockExplorerClient explorer,
+    IExplorerClientFactory explorers,
     IBuildHandoff handoff,
     IOptions<PaymentsOptions> options,
     ILogger<PaymentMonitor> logger) : BackgroundService
@@ -22,12 +22,6 @@ public sealed class PaymentMonitor(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_opts.Enabled)
-        {
-            logger.LogInformation("Payments disabled; PaymentMonitor will not poll.");
-            return;
-        }
-
         var interval = TimeSpan.FromSeconds(Math.Max(15, _opts.PollIntervalSeconds));
         using var timer = new PeriodicTimer(interval);
         do
@@ -70,10 +64,12 @@ public sealed class PaymentMonitor(
                 continue;
             }
 
-            // 2) Watch the address. One address/explorer failure must not kill the loop.
+            // 2) Watch the address using THIS intent's coin's explorer set. One address/explorer
+            //    failure must not kill the loop.
             AddressDeposits deposits;
             try
             {
+                var explorer = explorers.For(intent.Coin);
                 deposits = await explorer.GetDepositsAsync(intent.Address, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

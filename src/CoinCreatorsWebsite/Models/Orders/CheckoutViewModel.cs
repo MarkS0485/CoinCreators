@@ -24,16 +24,29 @@ public sealed class CheckoutViewModel
     [Display(Name = "Maintenance plan")]
     public MaintenancePlan MaintenancePlan { get; set; } = MaintenancePlan.Monthly;
 
+    /// <summary>The cryptocurrency to settle in (only Enabled coins are offered).</summary>
+    [Display(Name = "Pay with")]
+    public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
+
     // ---- Computed for display (filled by the controller) ----
 
     public IReadOnlyList<OrderLine> Lines { get; set; } = [];
     public decimal SubtotalGbp { get; set; }
     public decimal TotalGbp { get; set; }
 
-    /// <summary>Live BTC equivalent of the total (decimal, 8dp display).</summary>
+    /// <summary>The coins offered at checkout (enabled + non-empty pool).</summary>
+    public IReadOnlyList<PaymentCoin> AvailableCoins { get; set; } = [];
+
+    /// <summary>Live crypto equivalent of the total in the chosen coin (decimal, 8dp display).</summary>
+    public decimal TotalCoin { get; set; }
+
+    /// <summary>The live GBP/coin rate used for the crypto estimate on this page (chosen coin).</summary>
+    public decimal RateGbpPerCoin { get; set; }
+
+    /// <summary>Live BTC equivalent of the total — retained for the BTC-only preview path.</summary>
     public decimal TotalBtc { get; set; }
 
-    /// <summary>The live GBP/BTC rate used for the BTC estimate on this page.</summary>
+    /// <summary>The live GBP/BTC rate (BTC-only preview path).</summary>
     public decimal RateGbpPerBtc { get; set; }
 
     /// <summary>True when the demo-per-year limit blocks a new free demo for this user.</summary>

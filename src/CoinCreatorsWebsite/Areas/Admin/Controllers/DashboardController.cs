@@ -15,10 +15,8 @@ namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 public class DashboardController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
-    IOptions<PaymentsOptions> paymentsOptions) : Controller
+    PaymentPoolProvider pools) : Controller
 {
-    private readonly PaymentsOptions _payments = paymentsOptions.Value;
-
     public async Task<IActionResult> Index()
     {
         var ordersByStatus = await db.CoinRequests
@@ -40,8 +38,10 @@ public class DashboardController(
             .Where(i => i.Status == PaymentStatus.Paid)
             .SumAsync(i => (long?)i.ReceivedSatoshis) ?? 0L;
 
-        // Wallet slots: configured plausible addresses vs. those locked by an active intent.
-        var validPool = BtcAddress.ValidPool(_payments.Addresses);
+        // Wallet slots across ALL coin pools (BTC + LTC) vs. those locked by an active intent.
+        var allPoolAddresses = Enum.GetValues<PaymentCoin>()
+            .SelectMany(c => pools.Pool(c))
+            .ToList();
         var now = DateTime.UtcNow;
         var lockedAddresses = await db.PaymentIntents
             .Where(i => i.Status == PaymentStatus.AwaitingDeposit && i.ExpiresUtc > now)
@@ -49,7 +49,7 @@ public class DashboardController(
             .Distinct()
             .ToListAsync();
         var lockedSet = new HashSet<string>(lockedAddresses, StringComparer.Ordinal);
-        var inUse = validPool.Count(a => lockedSet.Contains(a));
+        var inUse = allPoolAddresses.Count(a => lockedSet.Contains(a));
 
         var recentOrders = await db.CoinRequests
             .OrderByDescending(r => r.CreatedUtc)
@@ -82,7 +82,7 @@ public class DashboardController(
             TotalIntents = intentsByStatus.Values.Sum(),
             IntentsByStatus = intentsByStatus,
             RevenueSatoshis = revenue,
-            WalletSlotsTotal = validPool.Count,
+            WalletSlotsTotal = allPoolAddresses.Count,
             WalletSlotsInUse = inUse,
             RecentOrders = recentOrderRows,
             RecentPayments = recentPayments,

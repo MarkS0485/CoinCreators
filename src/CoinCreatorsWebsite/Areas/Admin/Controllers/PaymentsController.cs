@@ -16,7 +16,7 @@ namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 public class PaymentsController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
-    IBtcRateService rate) : Controller
+    ICryptoRateService rate) : Controller
 {
     public async Task<IActionResult> Index(PaymentStatus? status)
     {
@@ -31,6 +31,7 @@ public class PaymentsController(
             .Select(i => new PaymentRow(
                 i.Id, i.CoinRequestId,
                 i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
+                i.Coin,
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status,
                 i.CreatedUtc, i.ExpiresUtc, i.ConfirmedUtc, i.ConfirmedTxId))
             .ToListAsync();
@@ -40,9 +41,12 @@ public class PaymentsController(
             Payments = rows,
             Status = status,
             Accounting = await BuildAccountingAsync(),
-            LiveRateGbpPerBtc = rate.GbpPerBtc,
-            RateIsLive = rate.HasLiveRate,
-            RateUpdatedUtc = rate.LastUpdatedUtc,
+            LiveRateGbpPerBtc = rate.GbpPer(PaymentCoin.Bitcoin),
+            RateIsLive = rate.IsLive(PaymentCoin.Bitcoin),
+            RateUpdatedUtc = rate.UpdatedUtc(PaymentCoin.Bitcoin),
+            LiveRateGbpPerLtc = rate.GbpPer(PaymentCoin.Litecoin),
+            LtcRateIsLive = rate.IsLive(PaymentCoin.Litecoin),
+            LtcRateUpdatedUtc = rate.UpdatedUtc(PaymentCoin.Litecoin),
         };
 
         return View(vm);
@@ -85,6 +89,7 @@ public class PaymentsController(
                 i.CreatedUtc,
                 i.CoinRequestId,
                 Ticker = i.CoinRequest != null ? i.CoinRequest.Ticker : "",
+                i.Coin,
                 i.Address,
                 i.ExpectedSatoshis,
                 i.ReceivedSatoshis,
@@ -98,7 +103,7 @@ public class PaymentsController(
             .ToListAsync();
 
         var sb = new StringBuilder();
-        sb.AppendLine("id,createdUtc,coinRequest,ticker,orderNumber,totalGbp,rateGbpPerBtc,address,expectedSats,receivedSats,status,confirmedUtc,txid");
+        sb.AppendLine("id,createdUtc,coinRequest,ticker,coin,orderNumber,totalGbp,rateGbpPerCoin,address,expectedUnits,receivedUnits,status,confirmedUtc,txid");
 
         foreach (var r in rows)
         {
@@ -106,6 +111,7 @@ public class PaymentsController(
               .Append(Csv(r.CreatedUtc.ToString("o", CultureInfo.InvariantCulture))).Append(',')
               .Append(r.CoinRequestId).Append(',')
               .Append(Csv(r.Ticker)).Append(',')
+              .Append(Csv(r.Coin.ToString())).Append(',')
               .Append(Csv(r.OrderNumber)).Append(',')
               .Append(Csv(r.OrderTotalGbp?.ToString("0.00", CultureInfo.InvariantCulture) ?? "")).Append(',')
               .Append(Csv(r.RateUsed?.ToString("0.00", CultureInfo.InvariantCulture) ?? "")).Append(',')

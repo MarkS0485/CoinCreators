@@ -88,6 +88,20 @@ public enum MaintenancePlan
     Daily,
 }
 
+/// <summary>
+/// The cryptocurrency a customer settles a paid order in. Both use 1e8 smallest-units
+/// (Bitcoin = satoshis, Litecoin = litoshi) and native-segwit (bech32) receive addresses
+/// (<c>bc1…</c> / <c>ltc1…</c>). The server holds NO private keys — only public addresses.
+/// </summary>
+public enum PaymentCoin
+{
+    /// <summary>Bitcoin. Smallest unit: satoshi (1 BTC = 100,000,000 sat). Addresses: <c>bc1…</c>.</summary>
+    Bitcoin,
+
+    /// <summary>Litecoin. Smallest unit: litoshi (1 LTC = 100,000,000 litoshi). Addresses: <c>ltc1…</c>.</summary>
+    Litecoin,
+}
+
 /// <summary>Lifecycle of an <see cref="Order"/>.</summary>
 public enum OrderStatus
 {

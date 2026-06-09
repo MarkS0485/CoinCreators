@@ -47,28 +47,30 @@ builder.Services.AddSingleton<BaseTreeProvider>();
 builder.Services.AddSingleton<IGenerationRunner, LibraryGenerationRunner>();
 builder.Services.AddHostedService<BuildWorker>();
 
-// ---- Live BTC/GBP rate + dynamic per-product pricing ----
+// ---- Live GBP/crypto rates (BTC + LTC) + dynamic per-product pricing ----
 builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection(PricingOptions.SectionName));
-builder.Services.AddHttpClient(BtcRateRefresher.HttpClientName, http =>
+builder.Services.AddHttpClient(CryptoRateRefresher.HttpClientName, http =>
 {
     http.Timeout = TimeSpan.FromSeconds(8);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("CoinCreatorsWebsite/1.0 (+https://coincreators; rate-fetch)");
     http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
 });
-builder.Services.AddSingleton<BtcRateService>();
-builder.Services.AddSingleton<IBtcRateService>(sp => sp.GetRequiredService<BtcRateService>());
-builder.Services.AddHostedService<BtcRateRefresher>();
+builder.Services.AddSingleton<CryptoRateService>();
+builder.Services.AddSingleton<ICryptoRateService>(sp => sp.GetRequiredService<CryptoRateService>());
+builder.Services.AddSingleton<IBtcRateService>(sp => sp.GetRequiredService<CryptoRateService>());
+builder.Services.AddHostedService<CryptoRateRefresher>();
 builder.Services.AddSingleton<PricingService>();
 builder.Services.AddScoped<OrderNumberService>();
 
-// ---- Internal, receive-only Bitcoin payment pool ----
+// ---- Internal, receive-only multi-coin (BTC + LTC) payment pools ----
 builder.Services.Configure<PaymentsOptions>(builder.Configuration.GetSection(PaymentsOptions.SectionName));
 builder.Services.AddHttpClient<EsploraClient>(http =>
 {
     http.Timeout = TimeSpan.FromSeconds(15);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("CoinCreatorsWebsite/1.0 (+https://coincreators)");
 });
-builder.Services.AddSingleton<IBlockExplorerClient, RotatingExplorerClient>();
+builder.Services.AddSingleton<PaymentPoolProvider>();
+builder.Services.AddSingleton<IExplorerClientFactory, ExplorerClientFactory>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHostedService<PaymentMonitor>();
 
@@ -80,6 +82,11 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 }
+
+// Eagerly construct the payment pools + explorer factory at startup so the per-coin pool-load
+// (200 BTC + 200 LTC) and validation are logged immediately, not lazily on first checkout.
+_ = app.Services.GetRequiredService<PaymentPoolProvider>();
+_ = app.Services.GetRequiredService<IExplorerClientFactory>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

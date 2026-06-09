@@ -49,7 +49,17 @@ public class Order
 
     // ---- Payment snapshot ----
 
-    /// <summary>The GBP/BTC rate at the moment payment was created (0 for free orders).</summary>
+    /// <summary>
+    /// The cryptocurrency the customer chose to settle this order in. Defaults to Bitcoin so all
+    /// existing rows keep their meaning. The GBP total is unaffected by this choice — only the
+    /// crypto amount/address/explorer differ.
+    /// </summary>
+    public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
+
+    /// <summary>
+    /// The GBP/coin rate at the moment payment was created (0 for free orders). For a Bitcoin
+    /// order this is £/BTC; for a Litecoin order it is £/LTC. Named historically for BTC.
+    /// </summary>
     public decimal BtcGbpRateUsed { get; set; }
 
     /// <summary>The expected deposit in integer satoshis (0 for free orders).</summary>
@@ -101,12 +111,14 @@ public class Order
     /// semicolon-separated list of <c>key=value</c> pairs (no spaces), keys in this fixed order:
     /// <code>
     /// order=CG-2026-0007;product=custom;mods=2;maintenance=weekly;currency=gbp;
-    /// subtotal_gbp=108.00;total_gbp=108.00;sats=270000000;rate_gbp_btc=40000.00;
+    /// subtotal_gbp=108.00;total_gbp=108.00;coin=litecoin;sats=270000000;rate_gbp_btc=60.00;
     /// status=paid;paid=1;txid=&lt;hex or empty&gt;
     /// </code>
-    /// Values are invariant-culture; GBP amounts are 2dp; <c>paid</c> is 1/0. Add-ons are listed
-    /// (unpriced) as <c>addons=web_wallet,exchange</c> only when present. Downstream systems parse
-    /// by splitting on ';' then '='. This method is the single producer of that string.
+    /// Values are invariant-culture; GBP amounts are 2dp; <c>paid</c> is 1/0. <c>coin</c> is
+    /// <c>bitcoin</c>|<c>litecoin</c>; <c>sats</c> is the integer smallest-units (sat/litoshi, both
+    /// 1e8) and <c>rate_gbp_btc</c> is the £/coin rate snapshotted for the chosen coin (key kept
+    /// historically). Add-ons are listed (unpriced) as <c>addons=web_wallet,exchange</c> only when
+    /// present. Downstream systems parse by splitting on ';' then '='. Single producer of that string.
     /// </summary>
     public string BuildFlags(IReadOnlyList<string>? addons = null)
     {
@@ -120,6 +132,7 @@ public class Order
         Add("currency", Currency.ToLowerInvariant());
         Add("subtotal_gbp", SubtotalGbp.ToString("0.00", CultureInfo.InvariantCulture));
         Add("total_gbp", TotalGbp.ToString("0.00", CultureInfo.InvariantCulture));
+        Add("coin", Coin.ToString().ToLowerInvariant());
         Add("sats", ExpectedSatoshis.ToString(CultureInfo.InvariantCulture));
         Add("rate_gbp_btc", BtcGbpRateUsed.ToString("0.00", CultureInfo.InvariantCulture));
         Add("status", Status.ToString().ToLowerInvariant());

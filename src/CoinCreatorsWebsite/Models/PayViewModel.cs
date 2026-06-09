@@ -1,6 +1,8 @@
+using CoinCreatorsWebsite.Services.Payments;
+
 namespace CoinCreatorsWebsite.Models;
 
-/// <summary>View model for the Bitcoin deposit (Pay) page.</summary>
+/// <summary>View model for the crypto deposit (Pay) page (Bitcoin or Litecoin).</summary>
 public class PayViewModel
 {
     public required CoinRequest Request { get; init; }
@@ -8,10 +10,13 @@ public class PayViewModel
     /// <summary>The active deposit intent, if one is allocated.</summary>
     public PaymentIntent? Intent { get; init; }
 
-    /// <summary>False if payments are disabled / no valid addresses are configured.</summary>
+    /// <summary>The coin this payment is settled in (from the intent, else the order, else Bitcoin).</summary>
+    public PaymentCoin Coin { get; init; } = PaymentCoin.Bitcoin;
+
+    /// <summary>False if the chosen coin is disabled / has no valid addresses configured.</summary>
     public bool Configured { get; init; }
 
-    /// <summary>Price for this order in integer satoshis.</summary>
+    /// <summary>Price for this order in integer smallest-units (satoshi/litoshi, both 1e8).</summary>
     public long ExpectedSatoshis { get; init; }
 
     /// <summary>True once the order has cleared payment and moved to the build queue.</summary>
@@ -20,9 +25,23 @@ public class PayViewModel
     /// <summary>The commercial order backing this payment (for the GBP headline + invoice link).</summary>
     public Order? Order { get; init; }
 
-    /// <summary>The expected amount rendered as a BTC decimal string (8 dp, no float math for storage).</summary>
-    public string ExpectedBtc => (ExpectedSatoshis / 100_000_000m).ToString("0.########");
+    // ---- Per-coin display helpers ----
 
-    /// <summary>Amount seen so far rendered as a BTC decimal string.</summary>
-    public string ReceivedBtc => ((Intent?.ReceivedSatoshis ?? 0) / 100_000_000m).ToString("0.########");
+    /// <summary>Display name of the coin, e.g. "Bitcoin"/"Litecoin".</summary>
+    public string CoinName => CoinMeta.Name(Coin);
+
+    /// <summary>Ticker, e.g. "BTC"/"LTC".</summary>
+    public string CoinTicker => CoinMeta.Ticker(Coin);
+
+    /// <summary>Smallest-unit name, e.g. "satoshis"/"litoshi".</summary>
+    public string SmallestUnitName => CoinMeta.SmallestUnitName(Coin);
+
+    /// <summary>Public explorer base for a tx page; append the txid.</summary>
+    public string TxExplorerBase => CoinMeta.TxExplorerBase(Coin);
+
+    /// <summary>The expected amount rendered as a whole-coin decimal string (8 dp).</summary>
+    public string ExpectedCoin => CoinMeta.ToCoinString(ExpectedSatoshis);
+
+    /// <summary>Amount seen so far rendered as a whole-coin decimal string.</summary>
+    public string ReceivedCoin => CoinMeta.ToCoinString(Intent?.ReceivedSatoshis ?? 0);
 }

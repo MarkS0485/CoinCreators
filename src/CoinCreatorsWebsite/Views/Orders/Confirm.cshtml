@@ -1,8 +1,10 @@
 @model Order
 @{
     ViewData["Title"] = "Confirm your order";
-    var rateGbpPerBtc = (decimal)(ViewData["RateGbpPerBtc"] ?? Pricing.GbpPerBtc);
-    var totalBtc = (decimal)(ViewData["TotalBtc"] ?? 0m);
+    var rateGbpPerCoin = (decimal)(ViewData["RateGbpPerCoin"] ?? Pricing.GbpPerBtc);
+    var totalCoin = (decimal)(ViewData["TotalCoin"] ?? 0m);
+    var coinTicker = CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(Model.Coin);
+    var coinName = CoinCreatorsWebsite.Services.Payments.CoinMeta.Name(Model.Coin);
     var isFree = Model.TotalGbp <= 0m;
     var lines = Model.GetLines();
 }
@@ -34,8 +36,8 @@
                 @if (!isFree)
                 {
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
-                        ≈ @totalBtc.ToString("0.########") BTC at @Pricing.Gbp(rateGbpPerBtc) / BTC (live).
-                        The exact BTC amount is locked when you confirm.
+                        ≈ @totalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(rateGbpPerCoin) / @coinTicker (live).
+                        The exact @coinTicker amount is locked when you confirm.
                     </p>
                 }
             </div>
@@ -49,8 +51,8 @@
                 }
                 else
                 {
-                    <p class="text-secondary dark:text-accent font-medium"><strong>Settled in Bitcoin.</strong></p>
-                    <p class="text-secondary/60 dark:text-accent/60">On the next step we show a Bitcoin address. Your build queues automatically once the deposit is seen.</p>
+                    <p class="text-secondary dark:text-accent font-medium"><strong>Settled in @coinName.</strong></p>
+                    <p class="text-secondary/60 dark:text-accent/60">On the next step we show a @coinName address. Your build queues automatically once the deposit is seen.</p>
                 }
             </div>
 
@@ -58,7 +60,7 @@
                   class="text-center mb-5 flex flex-col sm:flex-row items-center justify-center gap-3">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
-                    <span>@(isFree ? "Confirm & queue build" : "Confirm & pay with Bitcoin")</span>
+                    <span>@(isFree ? "Confirm & queue build" : $"Confirm & pay with {coinName}")</span>
                 </button>
                 <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full"
                    asp-action="Checkout" asp-route-coinRequestId="@Model.CoinRequestId"><span>Back</span></a>

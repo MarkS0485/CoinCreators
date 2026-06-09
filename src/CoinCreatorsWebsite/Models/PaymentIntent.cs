@@ -35,6 +35,13 @@ public class PaymentIntent
     /// <summary>ASP.NET Identity user id of the owner (denormalised for cheap ownership checks).</summary>
     public string OwnerUserId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Which cryptocurrency this intent is settled in. Determines the pool the address came from,
+    /// the explorer set used to watch it, and how the amount is displayed. Smallest-units are 1e8
+    /// for both BTC and LTC.
+    /// </summary>
+    public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
+
     /// <summary>The pool address allocated to (and locked by) this intent while active.</summary>
     public string Address { get; set; } = string.Empty;
 

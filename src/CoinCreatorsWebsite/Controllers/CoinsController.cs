@@ -128,11 +128,12 @@ public class CoinsController(
         }
 
         var order = await GetLatestOrderAsync(request.Id);
-        var allocation = await paymentService.RestartAsync(request, order);
+        var coin = order?.Coin ?? PaymentCoin.Bitcoin;
+        var allocation = await paymentService.RestartAsync(request, coin, order);
         switch (allocation.Outcome)
         {
             case AllocationOutcome.NotConfigured:
-                TempData["Error"] = "Bitcoin payments are not configured yet. Please try again later.";
+                TempData["Error"] = $"{CoinMeta.Name(coin)} payments are not configured yet. Please try again later.";
                 break;
             case AllocationOutcome.NoAddressAvailable:
                 TempData["Error"] = "All payment slots are currently in use. Please try again in a few minutes.";
@@ -164,7 +165,7 @@ public class CoinsController(
             requestStatus = request.Status.ToString(),
             paymentStatus = intent?.Status.ToString(),
             received = intent?.ReceivedSatoshis ?? 0,
-            expected = intent?.ExpectedSatoshis ?? order?.ExpectedSatoshis ?? paymentService.PriceSatoshis,
+            expected = intent?.ExpectedSatoshis ?? order?.ExpectedSatoshis ?? 0,
             expiresUtc = intent?.ExpiresUtc,
             paid = request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
                 or CoinRequestStatus.Ready,
@@ -178,14 +179,18 @@ public class CoinsController(
         var paid = request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
             or CoinRequestStatus.Ready;
 
+        // The coin source of truth: the live intent, else the order's chosen coin, else Bitcoin.
+        var coin = intent?.Coin ?? order?.Coin ?? PaymentCoin.Bitcoin;
+
         return new PayViewModel
         {
             Request = request,
             Intent = intent,
             Order = order,
-            Configured = paymentService.IsConfigured,
-            // Amount source of truth: the live intent, else the order snapshot, else the flat fallback.
-            ExpectedSatoshis = intent?.ExpectedSatoshis ?? order?.ExpectedSatoshis ?? paymentService.PriceSatoshis,
+            Coin = coin,
+            Configured = paymentService.IsCoinConfigured(coin),
+            // Amount source of truth: the live intent, else the order snapshot, else 0.
+            ExpectedSatoshis = intent?.ExpectedSatoshis ?? order?.ExpectedSatoshis ?? 0,
             Paid = paid,
         };
     }

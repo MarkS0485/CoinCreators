@@ -13,22 +13,16 @@ namespace CoinCreatorsWebsite.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin")]
 public class WalletsController(
     AppDbContext db,
+    PaymentPoolProvider pools,
     IOptions<PaymentsOptions> paymentsOptions) : Controller
 {
     private readonly PaymentsOptions _payments = paymentsOptions.Value;
 
     public async Task<IActionResult> Index()
     {
-        // The pool as configured (trimmed, distinct), preserving operator order.
-        var configured = (_payments.Addresses ?? [])
-            .Where(a => !string.IsNullOrWhiteSpace(a))
-            .Select(a => a.Trim())
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
         var now = DateTime.UtcNow;
 
-        // Per-address intent rollups in a single grouped query.
+        // Per-address intent rollups in a single grouped query (addresses are distinct across coins).
         var stats = await db.PaymentIntents
             .GroupBy(i => i.Address)
             .Select(g => new
@@ -40,7 +34,7 @@ public class WalletsController(
             })
             .ToDictionaryAsync(x => x.Address, x => x);
 
-        // Active (locked) intents map address -> order, for the in-use column.
+        // Active (locked) intents map address -> coin request, for the in-use column.
         var active = await db.PaymentIntents
             .Where(i => i.Status == PaymentStatus.AwaitingDeposit && i.ExpiresUtc > now)
             .Select(i => new { i.Address, i.CoinRequestId })
@@ -49,36 +43,40 @@ public class WalletsController(
             .GroupBy(a => a.Address, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().CoinRequestId, StringComparer.Ordinal);
 
-        var rows = new List<WalletRow>(configured.Count);
-        foreach (var address in configured)
+        var coinPools = new List<CoinPoolViewModel>();
+        foreach (var coin in Enum.GetValues<PaymentCoin>())
         {
-            var isValid = BtcAddress.IsPlausible(address);
-            var inUse = activeByAddress.TryGetValue(address, out var orderId);
-            stats.TryGetValue(address, out var s);
+            var coinOpts = _payments.For(coin);
+            var pool = pools.Pool(coin);
 
-            rows.Add(new WalletRow(
-                Address: address,
-                IsValid: isValid,
-                InUse: inUse,
-                InUseOrderId: inUse ? orderId : null,
-                LifetimeReceivedSatoshis: s?.Lifetime ?? 0L,
-                IntentCount: s?.Count ?? 0,
-                LastUsedUtc: s?.LastUsed));
+            var rows = new List<WalletRow>(pool.Count);
+            foreach (var address in pool)
+            {
+                var inUse = activeByAddress.TryGetValue(address, out var orderId);
+                stats.TryGetValue(address, out var s);
+                rows.Add(new WalletRow(
+                    Address: address,
+                    IsValid: true, // pool addresses are pre-validated by the provider
+                    InUse: inUse,
+                    InUseOrderId: inUse ? orderId : null,
+                    LifetimeReceivedSatoshis: s?.Lifetime ?? 0L,
+                    IntentCount: s?.Count ?? 0,
+                    LastUsedUtc: s?.LastUsed));
+            }
+
+            coinPools.Add(new CoinPoolViewModel
+            {
+                Coin = coin,
+                CoinName = CoinMeta.Name(coin),
+                Ticker = CoinMeta.Ticker(coin),
+                Enabled = coinOpts?.Enabled ?? false,
+                AddressesFile = coinOpts?.AddressesFile ?? "(not configured)",
+                Wallets = rows,
+                Total = rows.Count,
+                InUse = rows.Count(r => r.InUse),
+            });
         }
 
-        var validCount = rows.Count(r => r.IsValid);
-
-        var vm = new WalletsViewModel
-        {
-            Wallets = rows,
-            Total = rows.Count,
-            Valid = validCount,
-            Placeholder = rows.Count - validCount,
-            InUse = rows.Count(r => r.InUse),
-            Enabled = _payments.Enabled,
-            PriceSatoshis = _payments.PriceSatoshis,
-        };
-
-        return View(vm);
+        return View(new WalletsViewModel { Pools = coinPools });
     }
 }

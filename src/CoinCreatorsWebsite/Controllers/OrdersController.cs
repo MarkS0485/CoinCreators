@@ -25,6 +25,7 @@ public class OrdersController(
     AppDbContext db,
     PricingService pricing,
     IBtcRateService rate,
+    ICryptoRateService cryptoRate,
     OrderNumberService orderNumbers,
     PaymentService paymentService,
     IBuildHandoff handoff,
@@ -63,6 +64,7 @@ public class OrdersController(
         }
 
         // Seed the product from the spec's tier so the demo/paid choice is sensible by default.
+        var available = paymentService.EnabledCoins();
         var vm = new CheckoutViewModel
         {
             CoinRequestId = request.Id,
@@ -71,6 +73,7 @@ public class OrdersController(
             ProductCode = request.Tier == CoinTier.Demo ? ProductCode.Demo : ProductCode.Custom,
             ModificationCount = 1,
             MaintenancePlan = MaintenancePlan.Monthly,
+            Coin = available.Count > 0 ? available[0] : PaymentCoin.Bitcoin,
         };
 
         await PopulateQuoteAsync(vm);
@@ -89,6 +92,13 @@ public class OrdersController(
 
         vm.CoinName = request.Name;
         vm.CoinTicker = request.Ticker;
+
+        // Validate the chosen payment coin is actually offered; fall back to the first enabled coin.
+        var available = paymentService.EnabledCoins();
+        if (available.Count > 0 && !available.Contains(vm.Coin))
+        {
+            vm.Coin = available[0];
+        }
 
         // Modification count only matters for Custom; normalise it otherwise.
         if (vm.ProductCode != ProductCode.Custom)
@@ -143,6 +153,7 @@ public class OrdersController(
         order.ProductCode = vm.ProductCode;
         order.ModificationCount = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
         order.MaintenancePlan = vm.MaintenancePlan;
+        order.Coin = vm.Coin;
         order.SetLines(quote.Lines);
         order.SubtotalGbp = quote.SubtotalGbp;
         order.TotalGbp = quote.TotalGbp;
@@ -159,7 +170,7 @@ public class OrdersController(
 
     // ---- Live price preview (JSON) for the checkout page ----
     [HttpGet]
-    public IActionResult Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan)
+    public IActionResult Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin)
     {
         var count = productCode == ProductCode.Custom ? Math.Max(1, modificationCount) : 0;
         var quote = pricing.BuildQuote(productCode, count, maintenancePlan);
@@ -169,6 +180,12 @@ public class OrdersController(
             subtotalGbp = quote.SubtotalGbp,
             totalGbp = quote.TotalGbp,
             totalGbpDisplay = Models.Pricing.Gbp(quote.TotalGbp),
+            // Per-coin crypto equivalent + rate for the chosen coin.
+            coin = coin.ToString(),
+            coinTicker = Services.Payments.CoinMeta.Ticker(coin),
+            totalCoin = cryptoRate.GbpToCoin(coin, quote.TotalGbp).ToString("0.########"),
+            rateGbpPerCoin = cryptoRate.GbpPer(coin),
+            // Retained BTC fields for any BTC-only consumer.
             totalBtc = rate.GbpToBtc(quote.TotalGbp).ToString("0.########"),
             rateGbpPerBtc = rate.GbpPerBtc,
         });
@@ -194,8 +211,8 @@ public class OrdersController(
             return RedirectToAction(nameof(Receipt), new { id = order.Id });
         }
 
-        ViewData["RateGbpPerBtc"] = rate.GbpPerBtc;
-        ViewData["TotalBtc"] = rate.GbpToBtc(order.TotalGbp);
+        ViewData["RateGbpPerCoin"] = cryptoRate.GbpPer(order.Coin);
+        ViewData["TotalCoin"] = cryptoRate.GbpToCoin(order.Coin, order.TotalGbp);
         return View(order);
     }
 
@@ -246,7 +263,7 @@ public class OrdersController(
         {
             order.Status = OrderStatus.Paid;
             order.PaidUtc = DateTime.UtcNow;
-            order.BtcGbpRateUsed = rate.GbpPerBtc;
+            order.BtcGbpRateUsed = cryptoRate.GbpPer(order.Coin);
             order.ExpectedSatoshis = 0;
             order.ReceiptNumber = OrderNumberService.ReceiptNumber(order);
             order.Flags = order.BuildFlags();
@@ -272,17 +289,18 @@ public class OrdersController(
             return RedirectToAction(nameof(Receipt), new { id = order.Id });
         }
 
-        // ---- Paid path: lock the BTC amount at the live rate and allocate a deposit address ----
-        order.BtcGbpRateUsed = rate.GbpPerBtc;
-        order.ExpectedSatoshis = rate.GbpToSatoshis(order.TotalGbp);
+        // ---- Paid path: lock the crypto amount at the chosen coin's live rate and allocate an address ----
+        order.BtcGbpRateUsed = cryptoRate.GbpPer(order.Coin);
+        order.ExpectedSatoshis = cryptoRate.ToSmallestUnit(order.Coin, order.TotalGbp);
         order.Flags = order.BuildFlags();
         await db.SaveChangesAsync();
 
-        var allocation = await paymentService.AllocateAsync(request, order);
+        var allocation = await paymentService.AllocateAsync(request, order.Coin, order);
+        var coinName = Services.Payments.CoinMeta.Name(order.Coin);
         switch (allocation.Outcome)
         {
             case AllocationOutcome.NotConfigured:
-                TempData["Error"] = "Bitcoin payments are not configured yet. Please try again later.";
+                TempData["Error"] = $"{coinName} payments are not configured yet. Please try again later.";
                 return RedirectToAction(nameof(Confirm), new { id });
 
             case AllocationOutcome.NoAddressAvailable:
@@ -295,8 +313,10 @@ public class OrdersController(
                 request.Status = CoinRequestStatus.AwaitingPayment;
                 await db.SaveChangesAsync();
                 logger.LogInformation(
-                    "Order {OrderNumber} awaiting BTC payment: £{Total} = {Sats} sat @ {Rate} £/BTC (intent {IntentId})",
-                    order.OrderNumber, order.TotalGbp, order.ExpectedSatoshis, order.BtcGbpRateUsed, allocation.Intent!.Id);
+                    "Order {OrderNumber} awaiting {Coin} payment: £{Total} = {Units} {Unit} @ {Rate} £/{Ticker} (intent {IntentId}, address {Address})",
+                    order.OrderNumber, order.Coin, order.TotalGbp, order.ExpectedSatoshis,
+                    Services.Payments.CoinMeta.SmallestUnitName(order.Coin), order.BtcGbpRateUsed,
+                    Services.Payments.CoinMeta.Ticker(order.Coin), allocation.Intent!.Id, allocation.Intent.Address);
                 return RedirectToAction("Pay", "Coins", new { id = request.Id });
         }
     }
@@ -356,6 +376,15 @@ public class OrdersController(
         vm.Lines = quote.Lines;
         vm.SubtotalGbp = quote.SubtotalGbp;
         vm.TotalGbp = quote.TotalGbp;
+
+        vm.AvailableCoins = paymentService.EnabledCoins();
+        if (vm.AvailableCoins.Count > 0 && !vm.AvailableCoins.Contains(vm.Coin))
+        {
+            vm.Coin = vm.AvailableCoins[0];
+        }
+        vm.RateGbpPerCoin = cryptoRate.GbpPer(vm.Coin);
+        vm.TotalCoin = cryptoRate.GbpToCoin(vm.Coin, quote.TotalGbp);
+
         vm.RateGbpPerBtc = rate.GbpPerBtc;
         vm.TotalBtc = rate.GbpToBtc(quote.TotalGbp);
         vm.DemosThisYear = await CountDemosThisYearAsync();

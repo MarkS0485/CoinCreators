@@ -151,6 +151,10 @@ namespace CoinCreatorsWebsite.Data.Migrations
                     b.Property<decimal>("BtcGbpRateUsed")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Coin")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("CoinRequestId")
                         .HasColumnType("INTEGER");
 
@@ -235,6 +239,10 @@ namespace CoinCreatorsWebsite.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Coin")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

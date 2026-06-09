@@ -12,14 +12,22 @@ public sealed class PaymentsIndexViewModel
     /// <summary>The current live GBP/BTC rate the order pipeline is charging at.</summary>
     public decimal LiveRateGbpPerBtc { get; set; }
 
-    /// <summary>True if a live rate has been fetched (else the static £40,000 fallback is in use).</summary>
+    /// <summary>True if a live BTC rate has been fetched (else the static £40,000 fallback is in use).</summary>
     public bool RateIsLive { get; set; }
 
     public DateTime? RateUpdatedUtc { get; set; }
+
+    /// <summary>The current live GBP/LTC rate.</summary>
+    public decimal LiveRateGbpPerLtc { get; set; }
+
+    /// <summary>True if a live LTC rate has been fetched (else the static fallback is in use).</summary>
+    public bool LtcRateIsLive { get; set; }
+
+    public DateTime? LtcRateUpdatedUtc { get; set; }
 }
 
 public sealed record PaymentRow(
-    int Id, int CoinRequestId, string Ticker, string Address,
+    int Id, int CoinRequestId, string Ticker, PaymentCoin Coin, string Address,
     long ExpectedSatoshis, long ReceivedSatoshis, PaymentStatus Status,
     DateTime CreatedUtc, DateTime ExpiresUtc, DateTime? ConfirmedUtc, string? ConfirmedTxId);
 

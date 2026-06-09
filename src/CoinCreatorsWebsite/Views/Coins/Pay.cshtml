@@ -1,6 +1,6 @@
 @model PayViewModel
 @{
-    ViewData["Title"] = "Pay with Bitcoin";
+    ViewData["Title"] = $"Pay with {Model.CoinName}";
     var intent = Model.Intent;
     var expired = intent is { Status: PaymentStatus.Expired }
         || (intent is { } i && i.ExpiresUtc <= DateTime.UtcNow && !Model.Paid);
@@ -10,7 +10,7 @@
     <div class="main-container">
         <div class="max-w-[640px] mx-auto w-full">
             <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
-                <h1 class="text-secondary dark:text-accent">Pay with Bitcoin</h1>
+                <h1 class="text-secondary dark:text-accent">Pay with @Model.CoinName</h1>
                 <p class="text-secondary/70 dark:text-accent/70">Order: <strong class="text-secondary dark:text-accent">@Model.Request.Name</strong> (@Model.Request.Ticker)</p>
                 @if (Model.Order is { } ord)
                 {
@@ -19,7 +19,7 @@
                         total <strong class="text-secondary dark:text-accent">@Pricing.Gbp(ord.TotalGbp)</strong>
                         @if (ord.BtcGbpRateUsed > 0m)
                         {
-                            <span>(locked at @Pricing.Gbp(ord.BtcGbpRateUsed) / BTC)</span>
+                            <span>(locked at @Pricing.Gbp(ord.BtcGbpRateUsed) / @Model.CoinTicker)</span>
                         }
                         ·
                         <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-controller="Orders" asp-action="Invoice" asp-route-id="@ord.Id">Invoice</a>
@@ -74,12 +74,12 @@
                         <h2 class="text-secondary dark:text-accent mb-6">Send exactly this amount</h2>
                         <dl class="divide-y divide-stroke-1 dark:divide-stroke-8 mb-6">
                             <div class="grid grid-cols-12 gap-4 py-3">
-                                <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">Amount (BTC)</dt>
-                                <dd class="col-span-12 sm:col-span-8 text-secondary dark:text-accent"><code class="text-heading-6 font-mono">@Model.ExpectedBtc</code> BTC</dd>
+                                <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">Amount (@Model.CoinTicker)</dt>
+                                <dd class="col-span-12 sm:col-span-8 text-secondary dark:text-accent"><code class="text-heading-6 font-mono">@Model.ExpectedCoin</code> @Model.CoinTicker</dd>
                             </div>
                             <div class="grid grid-cols-12 gap-4 py-3">
-                                <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">Amount (satoshis)</dt>
-                                <dd class="col-span-12 sm:col-span-8 text-secondary dark:text-accent"><code class="font-mono">@Model.ExpectedSatoshis</code> sat</dd>
+                                <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">Amount (@Model.SmallestUnitName)</dt>
+                                <dd class="col-span-12 sm:col-span-8 text-secondary dark:text-accent"><code class="font-mono">@Model.ExpectedSatoshis</code> @Model.SmallestUnitName</dd>
                             </div>
                             <div class="grid grid-cols-12 gap-4 py-3">
                                 <dt class="col-span-12 sm:col-span-4 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">Send to address</dt>
@@ -102,8 +102,17 @@
                                     <span id="pay-status" class="badge badge-yellow">Awaiting deposit</span>
                                 </p>
                                 <p class="text-secondary dark:text-accent mb-2">Received so far:
-                                    <code id="pay-received" class="font-mono">@Model.ReceivedBtc</code> / @Model.ExpectedBtc BTC
+                                    <code id="pay-received" class="font-mono">@Model.ReceivedCoin</code> / @Model.ExpectedCoin @Model.CoinTicker
                                 </p>
+                                @if (intent is not null)
+                                {
+                                    <p class="text-secondary dark:text-accent mb-2">
+                                        <a class="footer-link-v2 font-medium text-secondary dark:text-accent" target="_blank" rel="noopener"
+                                           href="https://@(Model.Coin == CoinCreatorsWebsite.Models.PaymentCoin.Litecoin ? "litecoinspace.org" : "mempool.space")/address/@intent.Address">
+                                            View this address on the @Model.CoinName block explorer
+                                        </a>
+                                    </p>
+                                }
                                 <p class="text-secondary dark:text-accent mb-0">Time left:
                                     <span id="pay-countdown" class="font-bold">—</span>
                                 </p>
@@ -115,8 +124,8 @@
                             No need to send a transaction id &mdash; just pay the address above.
                         </p>
                         <p class="text-secondary/60 dark:text-accent/60 text-tagline-3 mt-2">
-                            Paid in BTC &mdash; we only need the transaction to appear on a block explorer
-                            (0-conf). We hold no wallets; you hold your keys.
+                            Paid in @Model.CoinTicker &mdash; we only need the transaction to appear on the
+                            @Model.CoinName block explorer (0-conf). We hold no wallets; you hold your keys.
                         </p>
                     </div>
 

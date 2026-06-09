@@ -75,6 +75,27 @@
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Pricing.MaintenanceCaveat</p>
                 </div>
 
+                @if (Model.AvailableCoins.Count > 0)
+                {
+                    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                        <h3 class="text-secondary dark:text-accent">Pay with</h3>
+                        <div class="space-y-3">
+                            @foreach (var c in Model.AvailableCoins)
+                            {
+                                var ticker = CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(c);
+                                var name = CoinCreatorsWebsite.Services.Payments.CoinMeta.Name(c);
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 coin-radio" type="radio" asp-for="Coin" value="@c" />
+                                    <span class="text-secondary dark:text-accent">
+                                        <strong>@name</strong> (@ticker)
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Settle this order in @name. The GBP total is unchanged.</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-secondary dark:text-accent mb-0">Additional software</h3>
@@ -110,8 +131,8 @@
                         <span class="text-secondary dark:text-accent font-semibold"><span id="quote-total">@Pricing.Gbp(Model.TotalGbp)</span></span>
                     </div>
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
-                        ≈ <span id="quote-btc">@Model.TotalBtc.ToString("0.########")</span> BTC
-                        <span class="block">at <span id="quote-rate">@Pricing.Gbp(Model.RateGbpPerBtc)</span> / BTC (live). Exact BTC is locked at payment.</span>
+                        ≈ <span id="quote-btc">@Model.TotalCoin.ToString("0.########")</span> <span id="quote-ticker">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(Model.Coin)</span>
+                        <span class="block">at <span id="quote-rate">@Pricing.Gbp(Model.RateGbpPerCoin)</span> / <span id="quote-ticker-2">@CoinCreatorsWebsite.Services.Payments.CoinMeta.Ticker(Model.Coin)</span> (live). Exact amount is locked at payment.</span>
                     </p>
                 </div>
 
@@ -138,6 +159,10 @@
                 var r = form.querySelector(".product-radio:checked");
                 return r ? r.value : "Demo";
             }
+            function selectedCoin() {
+                var r = form.querySelector(".coin-radio:checked");
+                return r ? r.value : "Bitcoin";
+            }
             function toggleMods() {
                 modsBlock.style.display = selectedProduct() === "Custom" ? "" : "none";
             }
@@ -145,9 +170,11 @@
                 var product = selectedProduct();
                 var mods = form.querySelector("[name='ModificationCount']").value || "1";
                 var plan = form.querySelector("[name='MaintenancePlan']").value || "Monthly";
+                var coin = selectedCoin();
                 var qs = "?productCode=" + encodeURIComponent(product) +
                          "&modificationCount=" + encodeURIComponent(mods) +
-                         "&maintenancePlan=" + encodeURIComponent(plan);
+                         "&maintenancePlan=" + encodeURIComponent(plan) +
+                         "&coin=" + encodeURIComponent(coin);
                 fetch(quoteUrl + qs, { headers: { "Accept": "application/json" } })
                     .then(function (r) { return r.ok ? r.json() : null; })
                     .then(function (d) {
@@ -164,7 +191,15 @@
                             tbody.appendChild(tr);
                         });
                         document.getElementById("quote-total").textContent = d.totalGbpDisplay;
-                        document.getElementById("quote-btc").textContent = d.totalBtc;
+                        document.getElementById("quote-btc").textContent = d.totalCoin;
+                        var t1 = document.getElementById("quote-ticker");
+                        var t2 = document.getElementById("quote-ticker-2");
+                        if (t1) { t1.textContent = d.coinTicker; }
+                        if (t2) { t2.textContent = d.coinTicker; }
+                        var rateEl = document.getElementById("quote-rate");
+                        if (rateEl && typeof d.rateGbpPerCoin === "number") {
+                            rateEl.textContent = "£" + Number(d.rateGbpPerCoin).toLocaleString(undefined, { minimumFractionDigits: 0 });
+                        }
                     })
                     .catch(function () { /* keep server-rendered values */ });
             }

@@ -16,8 +16,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoinGen Admin</title>
-    <meta name="description" content="CoinGen administration console." />
+    <title>@ViewData["Title"] - CoinGenerators Admin</title>
+    <meta name="description" content="CoinGenerators administration console." />
 
     <meta name="theme-color" content="#000000" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -34,6 +34,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/assets/main.css" />
+    <link rel="stylesheet" href="~/assets/theme-extras.css" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="bg-background-4 dark:bg-background-9">
@@ -56,7 +57,7 @@
 
     @* Mobile top bar (visible below lg) *@
     <div class="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-background-1 dark:bg-background-6 border-b border-stroke-1 dark:border-stroke-8 px-4 py-3">
-        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinGen <span class="text-primary-500">Admin</span></a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinGenerators <span class="text-primary-500">Admin</span></a>
         <button type="button" aria-label="Open menu"
                 class="admin-nav-toggle bg-background-4 dark:bg-background-7 flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full">
             <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
@@ -71,7 +72,7 @@
                class="admin-sidebar fixed inset-y-0 left-0 z-50 w-72 -translate-x-full transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto bg-background-1 dark:bg-background-6 border-r border-stroke-1 dark:border-stroke-8 flex flex-col">
             <div class="flex items-center justify-between px-6 py-6">
                 <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">
-                    CoinGen <span class="text-primary-500">Admin</span>
+                    CoinGenerators <span class="text-primary-500">Admin</span>
                 </a>
                 <button type="button" aria-label="Close menu"
                         class="admin-nav-close lg:hidden bg-background-4 dark:bg-background-9 relative flex size-9 cursor-pointer items-center justify-center rounded-full">

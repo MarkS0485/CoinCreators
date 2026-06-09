@@ -58,13 +58,16 @@ container_build(){ # name daemon rust(0/1) extra_configure  -> writes $HOME/out/
       python3 libssl-dev libevent-dev libboost-all-dev libgmp-dev libsodium-dev libdb5.3++-dev \
       ccache curl ca-certificates >/dev/null
     ccache -M 25G >/dev/null 2>&1 || true
+    # Use ccache via its compiler symlinks (/usr/lib/ccache/{gcc,g++}) rather than CC="ccache gcc",
+    # which recurses ("the name of the ccache binary must be ccache") inside the container build.
+    export PATH="/usr/lib/ccache:$PATH"
     if [ "'"$RUST"'" = "1" ]; then
       curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.69.0 --profile minimal >/dev/null
       export PATH="$HOME/.cargo/bin:$PATH"
     fi
     cd /src
     ./autogen.sh >/dev/null
-    ./configure CC="ccache gcc" CXX="ccache g++" --without-gui --enable-wallet --with-incompatible-bdb \
+    ./configure --without-gui --enable-wallet --with-incompatible-bdb \
       --disable-tests --disable-bench '"$XCFG"' >/dev/null
     make -j'"$NP"'
     echo "## CONTAINER_BUILD_OK"

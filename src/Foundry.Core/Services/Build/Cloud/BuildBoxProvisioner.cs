@@ -23,6 +23,7 @@ public sealed class BuildBoxProvisioner(
     IAgentIdentityFactory identityFactory,
     CloudInitBuilder cloudInitBuilder,
     IArtifactUrlSigner artifactSigner,
+    BaseTreeProvider baseTrees,
     IServiceScopeFactory scopeFactory,
     IOptionsMonitor<HyperstackOptions> options,
     TimeProvider clock,
@@ -61,7 +62,13 @@ public sealed class BuildBoxProvisioner(
                 return ProvisionOutcome.NoCapacity([]);
             }
 
-            // Build the cloud-init carrying the secret (base64) + the minted artifact URLs/tokens.
+            // The full base-repo manifest: every provisioned box gets ALL bases (bundle fast-path, else
+            // per-base clone) so it can build ANY order, not just the one that triggered provisioning.
+            var bases = baseTrees.Manifest()
+                .Select(e => new CloudInitBaseEntry(e.Name, e.Repo, e.Tag, e.Commit, e.TargetSubdir))
+                .ToList();
+
+            // Build the cloud-init carrying the secret (base64) + the minted artifact URLs/tokens + base manifest.
             var userData = cloudInitBuilder.Build(new CloudInitInputs(
                 AgentId: agentId,
                 HmacSecretBase64: Convert.ToBase64String(secret),
@@ -69,7 +76,8 @@ public sealed class BuildBoxProvisioner(
                 AgentArtifactUrl: agentArtifact.Url,
                 BaseBundleUrl: bundleArtifact.Url,
                 AgentArtifactToken: agentArtifact.Token,
-                BaseBundleToken: bundleArtifact.Token));
+                BaseBundleToken: bundleArtifact.Token,
+                Bases: bases));
 
             // 3. Allocate (walks the tier's candidate chain; inert provider ⇒ Exhausted, never throws).
             var allocation = await allocator.AllocateAsync(tier, jobClass, agentId, userData, ct);

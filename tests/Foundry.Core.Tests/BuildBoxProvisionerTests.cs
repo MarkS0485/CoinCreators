@@ -89,6 +89,24 @@ public class BuildBoxProvisionerTests : IDisposable
     private CloudAgentSecretStore NewSecretStore()
         => new(_provider.GetRequiredService<IServiceScopeFactory>(), _protector, NullLogger<CloudAgentSecretStore>.Instance);
 
+    /// <summary>A BaseTreeProvider over a small in-memory BaseTrees set (two repo bases + one repo-less base).</summary>
+    private static BaseTreeProvider NewBaseTrees()
+    {
+        var opts = new BuildEngineOptions();
+        opts.BaseTrees["Bitcoin"] = new BaseTreeOptions
+        {
+            Path = "App_Data/_bases/bitcoin", Repo = "https://github.com/bitcoin/bitcoin.git", Tag = "v29.1", Commit = "abc123",
+        };
+        opts.BaseTrees["Litecoin"] = new BaseTreeOptions
+        {
+            Path = "App_Data/_bases/litecoin", Repo = "https://github.com/litecoin-project/litecoin.git", Tag = "v0.21.5.5",
+        };
+        // No Repo ⇒ excluded from the manifest.
+        opts.BaseTrees["LocalOnly"] = new BaseTreeOptions { Path = "App_Data/_bases/local" };
+        return new BaseTreeProvider(
+            new StaticOptionsMonitor<BuildEngineOptions>(opts), NullLogger<BaseTreeProvider>.Instance);
+    }
+
     private BuildBoxProvisioner NewProvisioner(
         IBuildBoxAllocator allocator, ICloudAgentSecretStore store, string agentId, IArtifactUrlSigner signer)
         => new(
@@ -97,6 +115,7 @@ public class BuildBoxProvisionerTests : IDisposable
             new FixedIdentity(agentId),
             new CloudInitBuilder(),
             signer,
+            NewBaseTrees(),
             _provider.GetRequiredService<IServiceScopeFactory>(),
             new StaticOptionsMonitor<HyperstackOptions>(new HyperstackOptions
             {
@@ -153,6 +172,13 @@ public class BuildBoxProvisionerTests : IDisposable
         Assert.Contains(Convert.ToBase64String(Enumerable.Repeat((byte)0x42, 32).ToArray()), allocator.LastUserData);
         Assert.Contains("https://portal.example/forge/artifacts/forge-agent", allocator.LastUserData);
         Assert.Contains("Authorization: Bearer tok-forge-agent", allocator.LastUserData);
+
+        // Every box gets ALL bases: the cloud-init carries the clone-bases script with a per-base fallback
+        // clone for each manifest base (Bitcoin + Litecoin), and excludes the repo-less LocalOnly base.
+        Assert.Contains("clone-bases.sh", allocator.LastUserData);
+        Assert.Contains("https://github.com/bitcoin/bitcoin.git", allocator.LastUserData);
+        Assert.Contains("https://github.com/litecoin-project/litecoin.git", allocator.LastUserData);
+        Assert.DoesNotContain("App_Data/_bases/local", allocator.LastUserData);
 
         // A RemoteServer row was created with the cloud fields.
         var row = await FindRow(agentId);

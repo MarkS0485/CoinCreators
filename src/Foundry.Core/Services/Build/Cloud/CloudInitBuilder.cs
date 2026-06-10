@@ -3,6 +3,19 @@ using System.Text;
 namespace Foundry.Core.Services.Build.Cloud;
 
 /// <summary>
+/// One base repo the boot script clones onto the box when the bundle fast-path is unavailable: the upstream
+/// repo + tag (+ optional commit) and the subdir under <c>FORGE_BASES</c> to clone into (matches the agent's
+/// <c>BaseTreeResolver</c> layout). Mirrors <see cref="BaseRepoManifestEntry"/>; kept separate so the cloud
+/// layer has no dependency on the build engine's manifest type.
+/// </summary>
+/// <param name="Name">The base name (for logging in the script).</param>
+/// <param name="Repo">Upstream git repo URL (public — no credentials are ever baked in).</param>
+/// <param name="Tag">Tag to shallow-clone, or null when pinned by commit only.</param>
+/// <param name="Commit">Pinned commit (best-effort checkout), or null.</param>
+/// <param name="TargetSubdir">Folder under <c>FORGE_BASES</c> to clone into.</param>
+public sealed record CloudInitBaseEntry(string Name, string Repo, string? Tag, string? Commit, string TargetSubdir);
+
+/// <summary>
 /// The cloud-init <c>#cloud-config</c> a freshly provisioned build box runs on first boot. Inputs for one
 /// box: its agent id, per-box HMAC secret, the portal WSS endpoint, the short-lived signed artifact URLs +
 /// token, and the on-box paths. The host image already carries the NVIDIA driver + CUDA + Docker, so the
@@ -69,8 +82,12 @@ public sealed class CloudInitBuilder
         // the agent and the bundle each carry their own token.
         var fetchAgent = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.AgentArtifactToken)} "
                          + $"-o /opt/forge/forge-agent {Sq(inputs.AgentArtifactUrl)}";
-        var fetchBundle = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.BaseBundleToken)} "
-                          + $"-o /opt/forge/bases.tar.gz {Sq(inputs.BaseBundleUrl)}";
+
+        // clone-bases.sh: get ALL bases onto the box so it can build ANY order. FIRST try the signed
+        // base-bundle fast-path (one tarball with every base in the right subdir); on any failure FALL BACK
+        // to cloning each manifest base individually. Idempotent, retried, and continues past a bad repo so
+        // one failure never aborts the rest. These are PUBLIC upstream repos — no credentials are baked in.
+        var cloneBases = BuildCloneBasesScript(inputs, basesDir);
 
         var sb = new StringBuilder();
         sb.Append("#cloud-config\n");
@@ -78,16 +95,125 @@ public sealed class CloudInitBuilder
         AppendWriteFile(sb, "/opt/forge/Dockerfile", "0644", dockerfile);
         AppendWriteFile(sb, "/opt/forge/entrypoint.sh", "0755", entrypoint);
         AppendWriteFile(sb, "/opt/forge/agent.env", "0600", agentEnv);
+        AppendWriteFile(sb, "/opt/forge/clone-bases.sh", "0755", cloneBases);
         sb.Append("runcmd:\n");
-        sb.Append($"  - mkdir -p /opt/forge {Sq(basesDir)} {Sq(workDir)}\n");
+        sb.Append($"  - mkdir -p /opt/forge {Sq(basesDir)} {Sq(workDir)} /var/forge\n");
         sb.Append($"  - {fetchAgent}\n");
-        sb.Append($"  - {fetchBundle}\n");
-        sb.Append($"  - tar -xzf /opt/forge/bases.tar.gz -C {Sq(basesDir)}\n");
+        // Populate ALL bases (bundle fast-path, else per-base clones) BEFORE the agent container starts, so
+        // the agent finds every base under the bind-mounted FORGE_BASES regardless of which order triggered it.
+        sb.Append("  - bash /opt/forge/clone-bases.sh\n");
         sb.Append($"  - docker build -t {Sq(imageTag)} /opt/forge\n");
         sb.Append(
             $"  - docker run -d --restart=on-failure --gpus all --env-file /opt/forge/agent.env "
             + $"-v {Sq(basesDir)}:{Sq(basesDir)} -v {Sq(workDir)}:{Sq(workDir)} {Sq(imageTag)}\n");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The on-box <c>clone-bases.sh</c>: a robust (<c>set -u</c>, retries, continue-on-error) bash script that
+    /// fills <c>FORGE_BASES</c> with EVERY base. It first curls the signed base-bundle and extracts it; if that
+    /// fails (missing / non-200 / bad tar) it falls back to a per-base shallow <c>git clone</c> at the pinned
+    /// tag (best-effort <c>git checkout</c> of the commit), skipping any base whose target dir is already
+    /// populated. A marker is written to <c>/var/forge/bases-ready</c> on completion.
+    /// </summary>
+    private static string BuildCloneBasesScript(CloudInitInputs inputs, string basesDir)
+    {
+        var bundleAuth = Sq("Authorization: Bearer " + inputs.BaseBundleToken);
+        var bundleUrl = Sq(inputs.BaseBundleUrl);
+        var basesQ = Sq(basesDir);
+
+        var lines = new List<string>
+        {
+            "#!/usr/bin/env bash",
+            // No 'set -e': we must CONTINUE past an individual base failure. 'set -u' catches unset-var bugs.
+            "set -u",
+            $"FORGE_BASES={basesQ}",
+            "LOG=/var/forge/bases.log",
+            "mkdir -p \"$FORGE_BASES\" /var/forge",
+            "echo \"clone-bases starting $(date -u +%FT%TZ)\" | tee -a \"$LOG\"",
+            "",
+            "# A directory counts as populated if it exists and is non-empty.",
+            "is_populated() { [ -d \"$1\" ] && [ -n \"$(ls -A \"$1\" 2>/dev/null)\" ]; }",
+            "",
+            "# --- Fast path: the signed base-bundle (all bases, correct subdir layout) ---",
+            "bundle_ok=0",
+            "for attempt in 1 2 3; do",
+            $"  if curl -fsSL -H {bundleAuth} -o /opt/forge/bases.tar.gz {bundleUrl}; then",
+            "    if tar -xzf /opt/forge/bases.tar.gz -C \"$FORGE_BASES\"; then",
+            "      bundle_ok=1",
+            "      echo \"base-bundle extracted (attempt $attempt)\" | tee -a \"$LOG\"",
+            "      break",
+            "    fi",
+            "  fi",
+            "  echo \"base-bundle attempt $attempt failed\" | tee -a \"$LOG\"",
+            "  sleep 5",
+            "done",
+            "rm -f /opt/forge/bases.tar.gz 2>/dev/null || true",
+            "",
+            "# --- Fallback: clone each base individually (bundle missing or failed) ---",
+            "if [ \"$bundle_ok\" -ne 1 ]; then",
+            "  echo \"base-bundle unavailable; cloning bases individually\" | tee -a \"$LOG\"",
+        };
+
+        foreach (var b in inputs.Bases ?? [])
+        {
+            lines.AddRange(EmitCloneBase(b));
+        }
+
+        lines.AddRange(new[]
+        {
+            "fi",
+            "",
+            "echo \"clone-bases done $(date -u +%FT%TZ)\" | tee -a \"$LOG\"",
+            "touch /var/forge/bases-ready",
+        });
+
+        return string.Join('\n', lines);
+    }
+
+    /// <summary>Emit the per-base clone block: idempotent skip, up to 3 clone retries, best-effort commit checkout, continue-on-failure.</summary>
+    private static IEnumerable<string> EmitCloneBase(CloudInitBaseEntry b)
+    {
+        // Build the destination path safely: $FORGE_BASES stays shell-expandable, the subdir is single-quoted.
+        var dest = "\"$FORGE_BASES\"/" + Sq(b.TargetSubdir);
+        var repo = Sq(b.Repo);
+        var name = Sq(b.Name);
+        // git clone args: shallow, at the tag when present (else a plain shallow clone for commit-only pins).
+        var cloneCmd = string.IsNullOrWhiteSpace(b.Tag)
+            ? $"git clone --depth 1 {repo} {dest}"
+            : $"git clone --depth 1 --branch {Sq(b.Tag)} {repo} {dest}";
+
+        var block = new List<string>
+        {
+            $"  # base {b.Name}",
+            $"  if is_populated {dest}; then",
+            $"    echo \"skip {name} (already populated)\" | tee -a \"$LOG\"",
+            "  else",
+            "    cloned=0",
+            "    for attempt in 1 2 3; do",
+            $"      rm -rf {dest} 2>/dev/null || true",
+            $"      if {cloneCmd}; then cloned=1; break; fi",
+            $"      echo \"clone {name} attempt $attempt failed\" | tee -a \"$LOG\"",
+            "      sleep 5",
+            "    done",
+            "    if [ \"$cloned\" -eq 1 ]; then",
+        };
+
+        if (!string.IsNullOrWhiteSpace(b.Commit))
+        {
+            block.Add($"      git -C {dest} checkout {Sq(b.Commit)} 2>/dev/null || echo \"commit pin for {name} not reachable in shallow clone (tag is sufficient)\" | tee -a \"$LOG\"");
+        }
+
+        block.AddRange(new[]
+        {
+            $"      echo \"cloned {name}\" | tee -a \"$LOG\"",
+            "    else",
+            $"      echo \"FAILED {name} after 3 attempts; continuing\" | tee -a \"$LOG\"",
+            "    fi",
+            "  fi",
+        });
+
+        return block;
     }
 
     private static string Default(string? value, string fallback)
@@ -141,6 +267,11 @@ public sealed class CloudInitBuilder
 /// <param name="BasesDir">On-box base-tree mount (default <c>/var/forge/bases</c>) — <c>FORGE_BASES</c>.</param>
 /// <param name="WorkDir">On-box scratch/work mount (default <c>/var/forge/work</c>) — <c>FORGE_WORK</c>.</param>
 /// <param name="DockerImageTag">Local tag for the built toolchain image (default <c>forge-agent:local</c>).</param>
+/// <param name="Bases">
+/// The full base-repo manifest. Every provisioned box gets ALL bases so it can build any order, not just the
+/// triggering one: the boot script first tries the signed base-bundle, then falls back to cloning each entry
+/// here into its subdir under <c>FORGE_BASES</c>. Empty ⇒ no fallback clones (bundle-only).
+/// </param>
 public sealed record CloudInitInputs(
     string AgentId,
     string HmacSecretBase64,
@@ -151,4 +282,5 @@ public sealed record CloudInitInputs(
     string BaseBundleToken,
     string BasesDir = "/var/forge/bases",
     string WorkDir = "/var/forge/work",
-    string DockerImageTag = "forge-agent:local");
+    string DockerImageTag = "forge-agent:local",
+    IReadOnlyList<CloudInitBaseEntry>? Bases = null);

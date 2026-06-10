@@ -121,6 +121,85 @@ public sealed class BaseTreeProvider(
         }
     }
 
+    /// <summary>
+    /// The full set of base repos that can be cloned, derived from <c>BuildEngine:BaseTrees</c>. Each entry
+    /// carries the upstream repo + tag (+ optional pinned commit) and the <see cref="BaseRepoManifestEntry.TargetSubdir"/>
+    /// a build box must clone it into so the agent's <c>BaseTreeResolver</c> finds it under <c>FORGE_BASES</c>.
+    /// Entries lacking a repo (no upstream to clone) are SKIPPED and surfaced via <paramref name="skipped"/>.
+    /// Pure + deterministic (config-ordered): safe to render into a boot script or call from a backfill.
+    /// </summary>
+    public IReadOnlyList<BaseRepoManifestEntry> Manifest(out IReadOnlyList<string> skipped)
+    {
+        var entries = new List<BaseRepoManifestEntry>();
+        var dropped = new List<string>();
+
+        foreach (var (name, bt) in options.CurrentValue.BaseTrees)
+        {
+            if (string.IsNullOrWhiteSpace(bt.Repo))
+            {
+                dropped.Add(name);
+                continue;
+            }
+
+            entries.Add(new BaseRepoManifestEntry(
+                Name: name,
+                Repo: bt.Repo!.Trim(),
+                Tag: string.IsNullOrWhiteSpace(bt.Tag) ? null : bt.Tag!.Trim(),
+                Commit: string.IsNullOrWhiteSpace(bt.Commit) ? null : bt.Commit!.Trim(),
+                TargetSubdir: TargetSubdirFor(name)));
+        }
+
+        skipped = dropped;
+        return entries;
+    }
+
+    /// <summary>Convenience overload of <see cref="Manifest(out IReadOnlyList{string})"/> that drops the skip list.</summary>
+    public IReadOnlyList<BaseRepoManifestEntry> Manifest() => Manifest(out _);
+
+    /// <summary>
+    /// Ensure EVERY base in the manifest is present on the PORTAL'S disk (the base-bundle producer / fat-box /
+    /// backfill calls this on demand to guarantee all bases are cloned). Iterates the manifest and defers to
+    /// <see cref="EnsureBaseTreeAsync"/> for each (so it respects <c>AutoClone</c> and the per-base clone lock),
+    /// continuing on individual failures. Returns a per-base summary. NOT run automatically at startup.
+    /// </summary>
+    public async Task<IReadOnlyList<EnsureBaseResult>> EnsureAllBaseTreesAsync(StringBuilder log, CancellationToken ct = default)
+    {
+        var results = new List<EnsureBaseResult>();
+        var manifest = Manifest(out var skipped);
+
+        foreach (var name in skipped)
+        {
+            log.AppendLine($"Base '{name}': skipped (no Repo configured).");
+            results.Add(new EnsureBaseResult(name, Path: null, Succeeded: false, Skipped: true));
+        }
+
+        foreach (var entry in manifest)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var path = await EnsureBaseTreeAsync(entry.Name, log, ct);
+                results.Add(new EnsureBaseResult(entry.Name, path, Succeeded: path is not null, Skipped: false));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "EnsureAllBaseTrees: base {Base} threw", entry.Name);
+                log.AppendLine($"Base '{entry.Name}': ensure threw — {ex.Message}");
+                results.Add(new EnsureBaseResult(entry.Name, Path: null, Succeeded: false, Skipped: false));
+            }
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// The folder name a base must be cloned into under <c>FORGE_BASES</c> on a build box. The agent's
+    /// <c>BaseTreeResolver</c> keys on the recipe base id (the catalog name / BaseTrees key, e.g. <c>Bitcoin</c>,
+    /// <c>eCash</c>) and looks for <c>&lt;FORGE_BASES&gt;/base-&lt;id&gt;</c> then <c>&lt;FORGE_BASES&gt;/&lt;id&gt;</c>,
+    /// so the subdir is the base name verbatim (the resolver's second candidate).
+    /// </summary>
+    private static string TargetSubdirFor(string baseName) => baseName;
+
     private static bool IsPopulatedTree(string path)
         => Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any();
 
@@ -156,3 +235,26 @@ public sealed class BaseTreeProvider(
         return (proc.ExitCode, sb.ToString());
     }
 }
+
+/// <summary>
+/// One cloneable base repo from <c>BuildEngine:BaseTrees</c>: the upstream repo + tag (+ optional pinned
+/// commit) and the folder name it must be cloned into under <c>FORGE_BASES</c> so the build agent finds it.
+/// </summary>
+/// <param name="Name">The base name / catalog key (e.g. <c>Bitcoin</c>, <c>eCash</c>).</param>
+/// <param name="Repo">Upstream git repo URL (always present — entries without one are excluded from the manifest).</param>
+/// <param name="Tag">Tag to shallow-clone (<c>--branch</c>), or null when the base is pinned by commit only.</param>
+/// <param name="Commit">Pinned commit (best-effort checkout after a shallow clone), or null.</param>
+/// <param name="TargetSubdir">Folder under <c>FORGE_BASES</c> to clone into (the base name verbatim).</param>
+public sealed record BaseRepoManifestEntry(
+    string Name,
+    string Repo,
+    string? Tag,
+    string? Commit,
+    string TargetSubdir);
+
+/// <summary>Per-base outcome of <see cref="BaseTreeProvider.EnsureAllBaseTreesAsync"/>.</summary>
+/// <param name="Name">The base name.</param>
+/// <param name="Path">The resolved on-disk tree path, or null when it could not be provided.</param>
+/// <param name="Succeeded">True when a usable tree is on disk for this base.</param>
+/// <param name="Skipped">True when the base carried no repo and was not attempted.</param>
+public sealed record EnsureBaseResult(string Name, string? Path, bool Succeeded, bool Skipped);

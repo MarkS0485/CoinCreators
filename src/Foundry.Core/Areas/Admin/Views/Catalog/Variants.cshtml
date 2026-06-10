@@ -1,5 +1,6 @@
 @model CatalogVariantsViewModel
 @using Foundry.Core.Models
+@using Foundry.Core.Areas.Admin.Models
 @{
     ViewData["Title"] = "Catalog — Coin variants";
 }
@@ -33,7 +34,7 @@
             <option value="">All</option>
             @foreach (var f in Enum.GetValues<CoinFamily>())
             {
-                <option value="@f" selected="@(Model.Family == f)">@f</option>
+                <option value="@f" selected="@(Model.Family == f)">@f.Humanize()</option>
             }
         </select>
     </div>
@@ -43,11 +44,11 @@
     </div>
 </form>
 
-<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="asc" data-empty="No variants match the filter." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Base</th><th class="px-3 py-2 font-medium">Family</th><th class="px-3 py-2 font-medium">Algorithm</th><th class="px-3 py-2 font-medium">Version</th><th class="px-3 py-2 font-medium">Knobs</th><th class="px-3 py-2 font-medium">Binary</th>
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Base</th><th class="px-3 py-2 font-medium">Family</th><th class="px-3 py-2 font-medium">Algorithm</th><th class="px-3 py-2 font-medium">Version</th><th class="px-3 py-2 font-medium dt-nosort">Knobs</th><th class="px-3 py-2 font-medium">Binary</th>
             </tr>
         </thead>
         <tbody>
@@ -58,7 +59,7 @@
                 <td class="px-3 py-2">@v.Name</td>
                 <td class="px-3 py-2"><span class="badge badge-primary">@v.Ticker</span></td>
                 <td class="px-3 py-2">@v.Base</td>
-                <td class="px-3 py-2"><span class="badge badge-gray">@v.Family</span></td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@v.Family.Humanize()</span></td>
                 <td class="px-3 py-2 text-tagline-3">@v.Algorithm</td>
                 <td class="px-3 py-2 text-tagline-3">@v.BaseVersion</td>
                 <td class="px-3 py-2 text-tagline-3">

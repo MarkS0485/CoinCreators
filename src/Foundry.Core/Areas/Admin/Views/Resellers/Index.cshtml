@@ -1,4 +1,5 @@
 @model ResellersIndexViewModel
+@using Foundry.Core.Areas.Admin.Models
 @{
     ViewData["Title"] = "Resellers";
 }
@@ -10,27 +11,28 @@
     whitelabel discount, and enable the reseller API + portal. Onboarding is admin-only.
 </p>
 
-<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto mb-8">
-    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2 mb-8">
+    <table data-admin-table data-order-col="6" data-order-dir="desc" data-empty="No reseller accounts yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                <th class="px-3 py-2 font-medium">Business</th><th class="px-3 py-2 font-medium">Email</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Key id</th><th class="px-3 py-2 font-medium">Discount</th><th class="px-3 py-2 font-medium">Tokens</th><th class="px-3 py-2 font-medium">Last seen</th><th class="px-3 py-2 font-medium"></th>
+                <th class="px-3 py-2 font-medium">Business</th><th class="px-3 py-2 font-medium">Email</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Key id</th><th class="px-3 py-2 font-medium">Discount</th><th class="px-3 py-2 font-medium">Tokens</th><th class="px-3 py-2 font-medium">Last seen</th><th class="px-3 py-2 font-medium dt-nosort"></th>
             </tr>
         </thead>
         <tbody>
         @foreach (var r in Model.Resellers)
         {
-            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+            var detailHref = r.ResellerId is { } rid ? Url.Action("Detail", new { id = rid }) : null;
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@detailHref">
                 <td class="px-3 py-2">@r.BusinessName</td>
                 <td class="px-3 py-2">@r.Email</td>
                 <td class="px-3 py-2">
                     @if (r.IsWhitelabel)
                     {
-                        <span class="badge badge-green">Active</span>
+                        <span class="badge @AdminUi.BadgeClass(UiIntent.Success)">Active</span>
                     }
                     else
                     {
-                        <span class="badge badge-gray">Disabled</span>
+                        <span class="badge @AdminUi.BadgeClass(UiIntent.Neutral)">Disabled</span>
                     }
                 </td>
                 <td class="px-3 py-2 text-tagline-3"><code>@r.ApiKeyId</code></td>
@@ -39,12 +41,12 @@
                 <td class="px-3 py-2 text-tagline-3">@(r.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
                 <td class="px-3 py-2">
                     <div class="flex items-center gap-2">
-                        <a asp-action="Detail" asp-route-id="@r.ResellerId" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Manage</span></a>
+                        <a asp-action="Detail" asp-route-id="@r.ResellerId" class="@AdminUi.ButtonClass(UiIntent.Info)"><span>Manage</span></a>
                         @if (r.IsWhitelabel)
                         {
                             <form asp-action="Unmark" asp-route-id="@r.ResellerId" method="post" onsubmit="return confirm('Disable Whitelabel for @r.Email? Their API key will stop working.');">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-white dark:btn-accent"><span class="text-red-500">Unmark</span></button>
+                                <button type="submit" class="@AdminUi.ButtonClass(UiIntent.Danger)"><span>Unmark</span></button>
                             </form>
                         }
                     </div>

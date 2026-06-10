@@ -17,8 +17,8 @@
             <div class="px-6 py-4">
                 <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
                     <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
-                    <dt class="text-secondary/60 dark:text-accent/60">Tier</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.Tier</dd>
-                    <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="badge badge-gray">@r.Status</span></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Tier</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.Tier.Humanize()</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(r.Status)">@r.Status.Humanize()</span></dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Algorithm</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.Algorithm ?? "—")</dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
                 </dl>
@@ -35,9 +35,9 @@
                         <dt class="text-secondary/60 dark:text-accent/60">Invoice #</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.InvoiceNumber</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Receipt #</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.ReceiptNumber ?? "—")</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Product</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.ProductCode @(ord.ProductCode == ProductCode.Custom ? $"({ord.ModificationCount} mods)" : "")</dd>
-                        <dt class="text-secondary/60 dark:text-accent/60">Maintenance</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.MaintenancePlan</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Maintenance</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.MaintenancePlan.Humanize()</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Total</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("£#,##0.00") @ord.Currency</dd>
-                        <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="badge badge-cyan">@ord.Status</span></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(ord.Status)">@ord.Status.Humanize()</span></dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Rate used</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.BtcGbpRateUsed > 0 ? ord.BtcGbpRateUsed.ToString("£#,##0.00") + " / BTC" : "—")</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.ExpectedSatoshis > 0 ? @Sats.Format(ord.ExpectedSatoshis) + " sat" : "—")</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Paid</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.PaidUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</dd>
@@ -66,19 +66,19 @@
             <div class="px-6 py-4 flex flex-wrap gap-2">
                 <form asp-action="Requeue" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Requeue this order (set to Queued)?');">
                     @Html.AntiForgeryToken()
-                    <button class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" type="submit"><span>Requeue</span></button>
+                    <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="submit"><span>Requeue</span></button>
                 </form>
                 <form asp-action="MarkReady" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Ready?');">
                     @Html.AntiForgeryToken()
-                    <button class="btn btn-sm btn-green" type="submit"><span>Mark Ready</span></button>
+                    <button class="@AdminUi.ButtonClass(UiIntent.Success)" type="submit"><span>Mark Ready</span></button>
                 </form>
                 <form asp-action="MarkFailed" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Failed?');">
                     @Html.AntiForgeryToken()
-                    <button class="btn btn-sm btn-white dark:btn-accent" type="submit"><span class="text-ns-yellow">Mark Failed</span></button>
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Mark Failed</span></button>
                 </form>
                 <form asp-action="Cancel" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Cancel this order (set to Expired)?');">
                     @Html.AntiForgeryToken()
-                    <button class="btn btn-sm btn-white dark:btn-accent" type="submit"><span class="text-red-500">Cancel</span></button>
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Cancel</span></button>
                 </form>
             </div>
         </div>
@@ -91,7 +91,7 @@
                     <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
                         <dt class="text-secondary/60 dark:text-accent/60">Intent</dt>
                         <dd class="col-span-2"><a class="footer-link-v2 text-primary-500" asp-controller="Payments" asp-action="Details" asp-route-id="@i.Id">#@i.Id</a></dd>
-                        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.Status</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(i.Status)">@i.Status.Humanize()</span></dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Address</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@i.Address</code></dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ExpectedSatoshis) BTC (@Sats.Format(i.ExpectedSatoshis) sats)</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) BTC (@Sats.Format(i.ReceivedSatoshis) sats)</dd>

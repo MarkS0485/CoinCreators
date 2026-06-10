@@ -76,7 +76,7 @@
             <option value="">All</option>
             @foreach (var s in Enum.GetValues<PaymentStatus>())
             {
-                <option value="@s" selected="@(Model.Status == s)">@s</option>
+                <option value="@s" selected="@(Model.Status == s)">@s.Humanize()</option>
             }
         </select>
     </div>
@@ -86,29 +86,29 @@
     </div>
 </form>
 
-<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="7" data-order-dir="desc" data-empty="No payment intents." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Address</th><th class="px-3 py-2 font-medium">Expected</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th><th class="px-3 py-2 font-medium">Expires</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium">Tx</th><th class="px-3 py-2 font-medium"></th>
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Address</th><th class="px-3 py-2 font-medium">Expected</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th><th class="px-3 py-2 font-medium">Expires</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium dt-nosort">Tx</th><th class="px-3 py-2 font-medium dt-nosort"></th>
             </tr>
         </thead>
         <tbody>
         @foreach (var p in Model.Payments)
         {
-            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = p.Id })">
                 <td class="px-3 py-2">@p.Id</td>
                 <td class="px-3 py-2">#@p.CoinRequestId <span class="text-secondary/60 dark:text-accent/60">@p.Ticker</span></td>
                 <td class="px-3 py-2"><span class="badge badge-primary">@Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</span></td>
                 <td class="px-3 py-2 text-tagline-3"><code class="break-all">@p.Address</code></td>
                 <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ExpectedSatoshis) @Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
                 <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ReceivedSatoshis) @Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
-                <td class="px-3 py-2"><span class="badge badge-gray">@p.Status</span></td>
+                <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(p.Status)">@p.Status.Humanize()</span></td>
                 <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 <td class="px-3 py-2 text-tagline-3">@p.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 <td class="px-3 py-2 text-tagline-3">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
                 <td class="px-3 py-2 text-tagline-3">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? "—" : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "…")</td>
-                <td class="px-3 py-2"><a class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" asp-action="Details" asp-route-id="@p.Id"><span>Details</span></a></td>
+                <td class="px-3 py-2"><a class="@AdminUi.ButtonClass(UiIntent.Info)" asp-action="Details" asp-route-id="@p.Id"><span>Details</span></a></td>
             </tr>
         }
         @if (!Model.Payments.Any())

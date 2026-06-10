@@ -1,5 +1,6 @@
 @model CatalogProductsViewModel
 @using Foundry.Core.Models
+@using Foundry.Core.Areas.Admin.Models
 @{
     ViewData["Title"] = "Catalog — Products";
 }
@@ -17,11 +18,11 @@
 @foreach (var group in Model.Groups)
 {
     <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">@group.Category <span class="badge badge-gray">@group.Products.Count</span></h2>
-    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-        <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+    <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+        <table data-admin-table data-order-col="6" data-order-dir="asc" data-empty="No products in this category." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
             <thead class="text-secondary/60 dark:text-accent/60">
                 <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                    <th class="px-3 py-2 font-medium">Code</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Description</th><th class="px-3 py-2 font-medium text-right">Price</th><th class="px-3 py-2 font-medium">Recurring</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Sort</th><th class="px-3 py-2 font-medium">Metadata</th>
+                    <th class="px-3 py-2 font-medium">Code</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Description</th><th class="px-3 py-2 font-medium text-right">Price</th><th class="px-3 py-2 font-medium">Recurring</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Sort</th><th class="px-3 py-2 font-medium dt-nosort">Metadata</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,15 +46,15 @@
                     <td class="px-3 py-2">
                         @if (p.ComingSoon)
                         {
-                            <span class="badge badge-yellow">coming soon</span>
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Warning)">coming soon</span>
                         }
                         @if (p.Active)
                         {
-                            <span class="badge badge-green">active</span>
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Success)">active</span>
                         }
                         else
                         {
-                            <span class="badge badge-gray">inactive</span>
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Neutral)">inactive</span>
                         }
                     </td>
                     <td class="px-3 py-2 text-tagline-3">@p.SortOrder</td>

@@ -21,7 +21,7 @@
         </dd>
         <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
         <dt class="text-secondary/60 dark:text-accent/60">Coin</dt><dd class="col-span-2"><span class="badge badge-primary">@Foundry.Core.Services.Payments.CoinMeta.Name(i.Coin) (@ticker)</span></dd>
-        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="badge badge-gray">@i.Status</span></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(i.Status)">@i.Status.Humanize()</span></dd>
         <dt class="text-secondary/60 dark:text-accent/60">Address</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@i.Address</code></dd>
         <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ExpectedSatoshis) @ticker (@Sats.Format(i.ExpectedSatoshis) @unit)</dd>
         <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
@@ -43,7 +43,7 @@
         <form asp-action="Approve" asp-route-id="@i.Id" method="post"
               onsubmit="return confirm('Manually approve payment intent #@i.Id as fully paid?');">
             @Html.AntiForgeryToken()
-            <button class="btn btn-sm btn-green" type="submit"><span>Approve payment</span></button>
+            <button class="@AdminUi.ButtonClass(UiIntent.Success)" type="submit"><span>Approve payment</span></button>
         </form>
     </div>
 }

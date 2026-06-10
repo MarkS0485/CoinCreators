@@ -12,7 +12,7 @@
             <option value="">All</option>
             @foreach (var s in Enum.GetValues<CoinRequestStatus>())
             {
-                <option value="@s" selected="@(Model.Status == s)">@s</option>
+                <option value="@s" selected="@(Model.Status == s)">@s.Humanize()</option>
             }
         </select>
     </div>
@@ -22,7 +22,7 @@
             <option value="">All</option>
             @foreach (var t in Enum.GetValues<CoinTier>())
             {
-                <option value="@t" selected="@(Model.Tier == t)">@t</option>
+                <option value="@t" selected="@(Model.Tier == t)">@t.Humanize()</option>
             }
         </select>
     </div>
@@ -38,17 +38,17 @@
 
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">@Model.TotalCount order(s) match.</p>
 
-<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="8" data-order-dir="desc" data-empty="No matching orders." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Owner</th><th class="px-3 py-2 font-medium">Product</th><th class="px-3 py-2 font-medium">Total (GBP)</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created (UTC)</th><th class="px-3 py-2 font-medium"></th>
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Owner</th><th class="px-3 py-2 font-medium">Product</th><th class="px-3 py-2 font-medium">Total (GBP)</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created (UTC)</th><th class="px-3 py-2 font-medium dt-nosort"></th>
             </tr>
         </thead>
         <tbody>
         @foreach (var o in Model.Orders)
         {
-            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = o.Id })">
                 <td class="px-3 py-2">@o.Id</td>
                 <td class="px-3 py-2 text-tagline-3">@(o.OrderNumber ?? "—")</td>
                 <td class="px-3 py-2">@o.Name</td>
@@ -57,10 +57,10 @@
                 <td class="px-3 py-2 text-tagline-3">@(o.ProductCode?.ToString() ?? o.Tier.ToString())</td>
                 <td class="px-3 py-2 text-tagline-3">@(o.TotalGbp.HasValue ? o.TotalGbp.Value.ToString("£#,##0.00") : "—")</td>
                 <td class="px-3 py-2">
-                    <span class="badge badge-gray">@o.Status</span>
+                    <span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span>
                     @if (o.OrderStatus is { } os)
                     {
-                        <span class="badge badge-cyan">@os</span>
+                        <span class="@AdminUi.StatusBadge(os)">@os.Humanize()</span>
                     }
                 </td>
                 <td class="px-3 py-2 text-tagline-3">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>

@@ -107,7 +107,7 @@
                 @foreach (var s in Enum.GetValues<CoinRequestStatus>())
                 {
                     <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@s</span>
+                        <span>@s.Humanize()</span>
                         <span class="badge badge-gray">@(Model.OrdersByStatus.GetValueOrDefault(s, 0))</span>
                     </li>
                 }
@@ -121,7 +121,7 @@
                 @foreach (var t in Enum.GetValues<CoinTier>())
                 {
                     <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@t</span>
+                        <span>@t.Humanize()</span>
                         <span class="badge badge-gray">@(Model.OrdersByTier.GetValueOrDefault(t, 0))</span>
                     </li>
                 }
@@ -135,7 +135,7 @@
                 @foreach (var s in Enum.GetValues<PaymentStatus>())
                 {
                     <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@s</span>
+                        <span>@s.Humanize()</span>
                         <span class="badge badge-gray">@(Model.IntentsByStatus.GetValueOrDefault(s, 0))</span>
                     </li>
                 }
@@ -147,8 +147,8 @@
 <div class="grid grid-cols-12 gap-4">
     <div class="col-span-12 lg:col-span-6">
         <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent orders</h2>
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-            <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+            <table data-admin-table data-order-col="5" data-order-dir="desc" data-empty="No orders yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
                 <thead class="text-secondary/60 dark:text-accent/60">
                     <tr class="border-b border-stroke-1 dark:border-stroke-8">
                         <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Owner</th><th class="px-3 py-2 font-medium">Tier</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th>
@@ -157,12 +157,12 @@
                 <tbody>
                 @foreach (var o in Model.RecentOrders)
                 {
-                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", "Orders", new { id = o.Id })">
                         <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Id</a></td>
                         <td class="px-3 py-2">@o.Name <span class="text-secondary/60 dark:text-accent/60">(@o.Ticker)</span></td>
                         <td class="px-3 py-2 text-tagline-3">@o.OwnerEmail</td>
-                        <td class="px-3 py-2">@o.Tier</td>
-                        <td class="px-3 py-2"><span class="badge badge-gray">@o.Status</span></td>
+                        <td class="px-3 py-2">@o.Tier.Humanize()</td>
+                        <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span></td>
                         <td class="px-3 py-2 text-tagline-3">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     </tr>
                 }
@@ -176,8 +176,8 @@
     </div>
     <div class="col-span-12 lg:col-span-6">
         <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent payments</h2>
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
-            <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+            <table data-admin-table data-order-col="4" data-order-dir="desc" data-empty="No payments yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
                 <thead class="text-secondary/60 dark:text-accent/60">
                     <tr class="border-b border-stroke-1 dark:border-stroke-8">
                         <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th>
@@ -186,11 +186,11 @@
                 <tbody>
                 @foreach (var p in Model.RecentPayments)
                 {
-                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", "Payments", new { id = p.Id })">
                         <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Payments" asp-action="Details" asp-route-id="@p.Id">@p.Id</a></td>
                         <td class="px-3 py-2">#@p.CoinRequestId <span class="text-secondary/60 dark:text-accent/60">@p.Ticker</span></td>
                         <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ReceivedSatoshis) / @Sats.ToBtc(p.ExpectedSatoshis)</td>
-                        <td class="px-3 py-2"><span class="badge badge-gray">@p.Status</span></td>
+                        <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(p.Status)">@p.Status.Humanize()</span></td>
                         <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     </tr>
                 }

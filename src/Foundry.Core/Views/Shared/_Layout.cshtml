@@ -492,19 +492,24 @@
          Crypto ticker — infinite marquee (theme main.js auto-inits .logos-marquee-container)
     ========================== -->
     @{
+        // A broad sweep of the crypto landscape (majors + the families you can fork here) — general
+        // crypto marketing, logos vendored under wwwroot/assets/coins (cryptocurrency-icons).
         var tickerCoins = new (string Sym, string Name)[]
         {
-            ("BTC", "Bitcoin"),   ("ETH", "Ethereum"),   ("LTC", "Litecoin"),   ("XMR", "Monero"),
-            ("DASH", "Dash"),     ("DOGE", "Dogecoin"),  ("BCH", "Bitcoin Cash"),("ZEC", "Zcash"),
-            ("RVN", "Ravencoin"), ("PIVX", "PIVX"),      ("DCR", "Decred"),      ("DGB", "DigiByte"),
-            ("VTC", "Vertcoin"),  ("GRS", "Groestlcoin"),("PPC", "Peercoin"),    ("NMC", "Namecoin")
+            ("BTC", "Bitcoin"),   ("ETH", "Ethereum"),   ("USDT", "Tether"),    ("BNB", "BNB"),
+            ("XRP", "XRP"),       ("SOL", "Solana"),     ("ADA", "Cardano"),    ("DOGE", "Dogecoin"),
+            ("LTC", "Litecoin"),  ("DOT", "Polkadot"),   ("XMR", "Monero"),     ("BCH", "Bitcoin Cash"),
+            ("DASH", "Dash"),     ("ZEC", "Zcash"),      ("RVN", "Ravencoin"),  ("PIVX", "PIVX"),
+            ("DCR", "Decred"),    ("DGB", "DigiByte"),   ("VTC", "Vertcoin"),   ("GRS", "Groestlcoin"),
+            ("PPC", "Peercoin"),  ("NMC", "Namecoin")
         };
     }
     <section class="border-t border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 overflow-hidden py-5">
         <div class="logos-marquee-container flex items-center">
             @foreach (var c in tickerCoins)
             {
-                <div class="inline-flex items-center gap-2 whitespace-nowrap px-5">
+                <div class="inline-flex items-center gap-2.5 whitespace-nowrap px-5">
+                    <img src="~/assets/coins/@(c.Sym.ToLowerInvariant()).svg" alt="" width="24" height="24" class="size-6 shrink-0" loading="lazy" decoding="async" />
                     <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@c.Sym</span>
                     <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">@c.Name</span>
                 </div>

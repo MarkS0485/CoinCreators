@@ -182,10 +182,24 @@ public sealed class FleetReaper(
             }
             try
             {
-                logger.LogWarning(
-                    "FleetReaper: RECONCILE — enabled cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no "
-                    + "matching provider box (deleted out-of-band); marking it terminated.",
-                    row.Id, row.CloudBoxId, row.AgentId);
+                // A SPOT box can be reclaimed by the provider WITHOUT notice, so its disappearance is EXPECTED —
+                // log it at INFO (not the WARNING/alarm path used for an out-of-band deletion of an on-demand box).
+                // Either way the reconcile is IDENTICAL: mark terminated + invalidate secret + requeue backfill.
+                if (row.IsSpot)
+                {
+                    logger.LogInformation(
+                        "FleetReaper: RECLAIM — spot cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no matching "
+                        + "provider box; this is an EXPECTED spot reclamation. Reconciling (terminate + requeue backfill); "
+                        + "a new box resumes the requeued work.",
+                        row.Id, row.CloudBoxId, row.AgentId);
+                }
+                else
+                {
+                    logger.LogWarning(
+                        "FleetReaper: RECONCILE — enabled cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no "
+                        + "matching provider box (deleted out-of-band); marking it terminated.",
+                        row.Id, row.CloudBoxId, row.AgentId);
+                }
                 // No provider delete (the box is already gone), but mirror the rest of the teardown so the DB
                 // stops counting phantom capacity and the per-box secret + any held backfill are released.
                 await InvalidateSecretAsync(row.AgentId, ct);

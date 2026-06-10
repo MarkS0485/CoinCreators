@@ -130,6 +130,13 @@ public class RemoteServer
     [StringLength(64)]
     public string? Region { get; set; }
 
+    /// <summary>
+    /// True when this cloud box was provisioned on a SPOT (reclaimable) flavour — the provider may reclaim it
+    /// WITHOUT notice. Lets the reaper treat a vanished spot box as an EXPECTED reclamation (INFO, not an alarm)
+    /// rather than an out-of-band deletion. Defaults false; only set on a spot cloud box.
+    /// </summary>
+    public bool IsSpot { get; set; }
+
     // ---- Computed (not mapped) ----
 
     /// <summary>

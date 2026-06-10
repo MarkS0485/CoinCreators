@@ -49,6 +49,9 @@ public enum AllocationSkipReason
 
     /// <summary>Some other transient error during provisioning — recorded and fell through.</summary>
     TransientError,
+
+    /// <summary>The candidate is a SPOT (reclaimable) flavour and the job class is Paid — spot is never used for paid builds.</summary>
+    SpotNotAllowedForPaid,
 }
 
 /// <summary>The outcome of an allocation attempt: success (with chosen candidate + cost) or exhaustion (with reasons).</summary>
@@ -126,6 +129,17 @@ public sealed class HyperstackBuildBoxAllocator(
 
         foreach (var candidate in candidates)
         {
+            // a0. SPOT SAFETY GATE. Spot boxes are reclaimable WITHOUT notice, so they are NEVER used for a Paid
+            //     customer build — only for interruption-tolerant classes (Testing et al). Skip + record the reason.
+            if (candidate.IsSpot && !jobClass.AllowsSpot())
+            {
+                logger.LogInformation(
+                    "Allocator: skipped SPOT candidate {Flavor} ({Region}) — spot-not-allowed-for-paid ({JobClass}).",
+                    candidate.FlavorName, candidate.Region, jobClass);
+                outcomes.Add(new CandidateOutcome(candidate.FlavorName, candidate.Region, 0m, AllocationSkipReason.SpotNotAllowedForPaid, "spot-not-allowed-for-paid"));
+                continue;
+            }
+
             // a. Cost / budget gate. The price book applies the right model (per-GPU for GPU flavours; metered
             //    vCPU/RAM/disk for CPU-only flavours).
             var hourlyCost = await priceBook.HourlyCostAsync(candidate, ct);
@@ -169,7 +183,7 @@ public sealed class HyperstackBuildBoxAllocator(
 
             // c. Attempt to provision. Create is still racy even when stock said yes.
             var spec = new CloudBoxSpec(Name: agentId, FlavorName: candidate.FlavorName, Region: candidate.Region);
-            var labels = BuildLabels(tier, jobClass, candidate.IsCpuOnly ? "cpu-only" : candidate.Gpu);
+            var labels = BuildLabels(tier, jobClass, candidate.IsCpuOnly ? "cpu-only" : candidate.Gpu, candidate.IsSpot);
             try
             {
                 var box = await provisioner.ProvisionAsync(spec, userData, labels, ct);
@@ -200,16 +214,26 @@ public sealed class HyperstackBuildBoxAllocator(
         return AllocationResult.Exhausted(tier, jobClass, outcomes);
     }
 
-    /// <summary>Provider labels (≤ 10) the orchestrator/reaper key off. UTC <c>created</c> stamp for the TTL sweep.</summary>
-    private IReadOnlyList<string> BuildLabels(string tier, BuildJobClass jobClass, string gpu)
-        =>
-        [
+    /// <summary>
+    /// Provider labels (≤ 10) the orchestrator/reaper key off. UTC <c>created</c> stamp for the TTL sweep. A
+    /// <c>spot=true</c> label is added for a SPOT box so the reaper can recognise an expected reclamation.
+    /// </summary>
+    private IReadOnlyList<string> BuildLabels(string tier, BuildJobClass jobClass, string gpu, bool isSpot)
+    {
+        var labels = new List<string>
+        {
             "role=forge-build",
             $"tier={tier.ToLowerInvariant()}",
             $"jobclass={(jobClass == BuildJobClass.Paid ? "paid" : "testing")}",
             $"gpu={gpu}",
             $"created={clock.GetUtcNow().UtcDateTime:O}",
-        ];
+        };
+        if (isSpot)
+        {
+            labels.Add("spot=true");
+        }
+        return labels;
+    }
 
     /// <summary>Heuristic: does a provisioning failure look like a stock/quota/conflict race (vs a hard error)?</summary>
     private static bool IsStockRace(string? message)

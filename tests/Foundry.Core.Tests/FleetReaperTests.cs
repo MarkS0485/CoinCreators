@@ -159,7 +159,8 @@ public class FleetReaperTests : IDisposable
     }
 
     private async Task SeedRowAsync(
-        string agentId, string cloudBoxId, string tier, bool enabled, RemoteServerStatus status, int ageMinutes)
+        string agentId, string cloudBoxId, string tier, bool enabled, RemoteServerStatus status, int ageMinutes,
+        bool isSpot = false)
     {
         using var scope = _provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -175,11 +176,31 @@ public class FleetReaperTests : IDisposable
             RamGb = 16,
             Enabled = enabled,
             Status = status,
+            IsSpot = isSpot,
             CloudProvisionedUtc = provisioned,
             CreatedUtc = provisioned,
             UpdatedUtc = provisioned,
         });
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Enqueue a backfill task and lease it to <paramref name="agentId"/> (Running), returning its id.</summary>
+    private async Task<int> SeedLeasedBackfillAsync(string agentId)
+    {
+        using var scope = _provider.CreateScope();
+        var queue = scope.ServiceProvider.GetRequiredService<IBackfillQueue>();
+        await queue.EnqueueAsync(BackfillKind.BaseBundlePublish, ct: CancellationToken.None);
+        var claimed = await queue.ClaimNextAsync(agentId, TimeSpan.FromMinutes(30), CancellationToken.None);
+        Assert.NotNull(claimed);
+        return claimed!.Id;
+    }
+
+    private async Task<BackfillStatus> GetBackfillStatusAsync(int taskId)
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var task = await db.BackfillTasks.AsNoTracking().FirstAsync(t => t.Id == taskId);
+        return task.Status;
     }
 
     private async Task<RemoteServer?> GetRowAsync(string cloudBoxId)
@@ -285,6 +306,54 @@ public class FleetReaperTests : IDisposable
         Assert.NotNull(row);
         Assert.False(row!.Enabled);
         Assert.Equal(RemoteServerStatus.Offline, row.Status);
+    }
+
+    [Fact]
+    public async Task Vanished_Spot_Box_Is_Reconciled_And_Backfill_Requeued()
+    {
+        // A SPOT box vanished from the provider (reclaimed without notice). It is reconciled IDENTICALLY to an
+        // on-demand vanish (terminated + secret invalidated, no provider delete) and any backfill it leased is
+        // requeued so a fresh box resumes the work. The spot flag only changes the log SEVERITY (INFO, not alarm).
+        await SeedRowAsync("agent-spot", "vm-spot", "cpu", enabled: true, RemoteServerStatus.Online, ageMinutes: 20, isSpot: true);
+        var taskId = await SeedLeasedBackfillAsync("agent-spot");
+        Assert.Equal(BackfillStatus.Running, await GetBackfillStatusAsync(taskId)); // leased to the spot box
+
+        var cloud = new FakeCloudProvisioner(); // empty Live ⇒ the box has vanished (reclaimed)
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(0.40m));
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted); // no provider delete — the box is already gone
+        Assert.Contains("agent-spot", secrets.Invalidated);
+        var row = await GetRowAsync("vm-spot");
+        Assert.NotNull(row);
+        Assert.False(row!.Enabled);
+        Assert.Equal(RemoteServerStatus.Offline, row.Status);
+        // The reclaimed box's leased backfill is requeued/resumable (the existing RequeueLeasedFor path).
+        Assert.Equal(BackfillStatus.Queued, await GetBackfillStatusAsync(taskId));
+    }
+
+    [Fact]
+    public async Task Vanished_OnDemand_Box_Reconcile_Is_Unchanged_And_Backfill_Requeued()
+    {
+        // Control: a NON-spot box vanishing follows the original reconcile path unchanged — terminated, secret
+        // invalidated, no provider delete, and its leased backfill requeued.
+        await SeedRowAsync("agent-od", "vm-od", "small", enabled: true, RemoteServerStatus.Online, ageMinutes: 20, isSpot: false);
+        var taskId = await SeedLeasedBackfillAsync("agent-od");
+
+        var cloud = new FakeCloudProvisioner(); // empty Live
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m));
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);
+        Assert.Contains("agent-od", secrets.Invalidated);
+        var row = await GetRowAsync("vm-od");
+        Assert.False(row!.Enabled);
+        Assert.Equal(RemoteServerStatus.Offline, row.Status);
+        Assert.Equal(BackfillStatus.Queued, await GetBackfillStatusAsync(taskId));
     }
 
     [Fact]

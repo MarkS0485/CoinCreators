@@ -94,6 +94,7 @@ public class BuildBoxAllocatorTests
                 Capacity = 2,
                 Candidates =
                 {
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x1-spot", Region = "CANADA-1", Gpu = "RTX-A6000-spot", GpuCount = 1, Cores = 28, RamGb = 112 },
                     new TierCandidate { FlavorName = "n3-RTX-A4000x1", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 1, Cores = 4, RamGb = 16 },
                     new TierCandidate { FlavorName = "n1-cpu-small", Region = "NORWAY-1", GpuCount = 0, Cores = 4, RamGb = 4, DiskGb = 100 },
                     new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1, Cores = 28, RamGb = 112 },
@@ -274,8 +275,9 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Testing_Cap_Allows_CpuSmall_But_Excludes_CpuMedium()
     {
-        // Testing (≤ $0.50): on the 'cpu' tier, GPU primary out of stock → n1-cpu-small ($0.348) is in budget + always in stock.
+        // Testing (≤ $0.50): on the 'cpu' tier, spot + GPU primary out of stock → n1-cpu-small ($0.348) is in budget + always in stock.
         var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.OutOfStock;
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
         prov.Stock["n1-cpu-small"] = FlavorAvailability.InStock;
         var (allocator, _) = Build(LockedOptions(), prov);
@@ -339,5 +341,107 @@ public class BuildBoxAllocatorTests
         // The CPU-only candidate still went through the normal stock check (not hardcoded in-stock).
         Assert.Contains("n1-cpu-small", prov.StockChecks);
         Assert.Equal(["n1-cpu-small"], prov.Provisioned);
+    }
+
+    // ---- P10: spot (reclaimable) environments ----
+
+    [Theory]
+    // IsSpot is inferred from the flavour name ending in -spot OR the gpu name containing "spot" (case-insensitive).
+    [InlineData("n3-RTX-A6000x1-spot", "RTX-A6000", true)]
+    [InlineData("n3-RTX-A6000x1", "RTX-A6000-spot", true)]
+    [InlineData("n3-RTX-A6000X1-SPOT", "RTX-A6000", true)]
+    [InlineData("n3-RTX-A6000x1", "RTX-A6000", false)]
+    [InlineData("n1-cpu-small", "", false)]
+    public void IsSpot_Inferred_From_Flavor_Or_Gpu(string flavor, string gpu, bool expected)
+    {
+        var candidate = new TierCandidate { FlavorName = flavor, Gpu = gpu, GpuCount = 1, Region = "CANADA-1" };
+        Assert.Equal(expected, candidate.IsSpot);
+    }
+
+    [Fact]
+    public async Task Spot_A6000_Priced_At_040_PerGpu()
+    {
+        // The spot flavour prices at $0.40/GPU/hr via its gpu name (per-GPU model), straight off the fallback map.
+        var candidate = new TierCandidate { FlavorName = "n3-RTX-A6000x1-spot", Region = "CANADA-1", Gpu = "RTX-A6000-spot", GpuCount = 1, Cores = 28, RamGb = 112 };
+        Assert.True(candidate.IsSpot);
+        Assert.False(candidate.IsCpuOnly);
+
+        var cost = await PriceBook(LockedOptions()).HourlyCostAsync(candidate, CancellationToken.None);
+
+        Assert.Equal(0.40m, cost);
+    }
+
+    [Fact]
+    public async Task Testing_Uses_Spot_As_Cheapest_Primary()
+    {
+        // Testing is interruption-tolerant ⇒ spot is allowed AND is the cheapest primary of the 'cpu' chain.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var result = await allocator.AllocateAsync("cpu", BuildJobClass.Testing, AgentId, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("n3-RTX-A6000x1-spot", result.Candidate!.FlavorName);
+        Assert.True(result.Candidate.IsSpot);
+        Assert.Equal(0.40m, result.HourlyCost);
+        Assert.Equal(["n3-RTX-A6000x1-spot"], prov.Provisioned);
+    }
+
+    [Fact]
+    public async Task Paid_Skips_Spot_With_Reason_And_Uses_Next_OnDemand()
+    {
+        // Paid is NEVER interruption-tolerant ⇒ the spot primary is SKIPPED (spot-not-allowed-for-paid) and the
+        // allocator falls to the next ON-DEMAND candidate. The spot candidate is never even stock-checked.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.InStock; // would be chosen if spot were allowed
+        prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var result = await allocator.AllocateAsync("cpu", BuildJobClass.Paid, AgentId, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("n3-RTX-A4000x1", result.Candidate!.FlavorName); // next on-demand candidate
+        Assert.False(result.Candidate.IsSpot);
+        Assert.Contains(result.CandidateOutcomes, o => o.FlavorName == "n3-RTX-A6000x1-spot"
+            && o.Reason == AllocationSkipReason.SpotNotAllowedForPaid
+            && o.Detail == "spot-not-allowed-for-paid");
+        Assert.DoesNotContain("n3-RTX-A6000x1-spot", prov.StockChecks); // skipped BEFORE the stock check
+        Assert.DoesNotContain("n3-RTX-A6000x1-spot", prov.Provisioned);
+    }
+
+    [Fact]
+    public async Task Spot_Still_Subject_To_Stock_Check()
+    {
+        // Spot is allowed for Testing, but if it is out of stock the allocator falls through to the next candidate.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var result = await allocator.AllocateAsync("cpu", BuildJobClass.Testing, AgentId, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("n3-RTX-A4000x1", result.Candidate!.FlavorName);
+        Assert.Contains(result.CandidateOutcomes, o => o.FlavorName == "n3-RTX-A6000x1-spot" && o.Reason == AllocationSkipReason.OutOfStock);
+        Assert.Contains("n3-RTX-A6000x1-spot", prov.StockChecks); // it WAS stock-checked (allowed for Testing)
+    }
+
+    [Fact]
+    public async Task Spot_Still_Subject_To_Budget_Check()
+    {
+        // A pricey spot flavour ($1.00) must still be rejected over the Testing $0.50 cap even though spot is allowed.
+        var opts = LockedOptions();
+        opts.FallbackGpuPrices["RTX-A6000-spot"] = 1.00m; // force the spot primary over the testing cap
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.InStock;
+        prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(opts, prov);
+
+        var result = await allocator.AllocateAsync("cpu", BuildJobClass.Testing, AgentId, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("n3-RTX-A4000x1", result.Candidate!.FlavorName);
+        Assert.Contains(result.CandidateOutcomes, o => o.FlavorName == "n3-RTX-A6000x1-spot" && o.Reason == AllocationSkipReason.OverBudget);
     }
 }

@@ -709,6 +709,9 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<int>("InFlight")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsSpot")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("TEXT");

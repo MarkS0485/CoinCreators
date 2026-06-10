@@ -145,7 +145,8 @@ public sealed class RemoteServerService(
         string agentId, string cloudBoxId, string tier, int cores, int ramGb,
         DateTime provisionedUtc, CancellationToken ct = default,
         string? flavorName = null, string? region = null,
-        BuildJobClass jobClass = BuildJobClass.Testing, decimal hourlyRate = 0m, bool isCpuOnly = false)
+        BuildJobClass jobClass = BuildJobClass.Testing, decimal hourlyRate = 0m, bool isCpuOnly = false,
+        bool isSpot = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
 
@@ -171,6 +172,7 @@ public sealed class RemoteServerService(
         server.Tier = string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
         server.FlavorName = string.IsNullOrWhiteSpace(flavorName) ? null : flavorName.Trim();
         server.Region = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
+        server.IsSpot = isSpot;
         server.CloudProvisionedUtc = provisionedUtc;
         server.UpdatedUtc = now;
 

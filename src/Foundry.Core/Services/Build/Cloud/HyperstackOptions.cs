@@ -142,12 +142,13 @@ public sealed class HyperstackOptions
     /// <summary>
     /// Fallback GPU prices ($/GPU/hr), keyed by GPU name (case-insensitive). Used when the provider is
     /// disabled or the live pricebook call fails, so cost maths is ALWAYS available (incl. under test).
-    /// Defaults to the locked figures: RTX-A4000=$0.15, RTX-A6000=$0.50.
+    /// Defaults to the locked figures: RTX-A4000=$0.15, RTX-A6000=$0.50, RTX-A6000-spot=$0.40 (reclaimable).
     /// </summary>
     public Dictionary<string, decimal> FallbackGpuPrices { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
         ["RTX-A4000"] = 0.15m,
         ["RTX-A6000"] = 0.50m,
+        ["RTX-A6000-spot"] = 0.40m,
     };
 
     /// <summary>
@@ -328,6 +329,16 @@ public sealed class TierCandidate
     /// than per GPU. These flavours are ALWAYS in stock in both regions, so they form the never-fails fallback tail.
     /// </summary>
     public bool IsCpuOnly => string.IsNullOrWhiteSpace(Gpu);
+
+    /// <summary>
+    /// True when this is a SPOT (reclaimable) flavour — the provider may reclaim the box WITHOUT notice. Computed:
+    /// the <see cref="FlavorName"/> ends with <c>-spot</c> OR the <see cref="Gpu"/> contains <c>spot</c>
+    /// (case-insensitive). Spot is cheaper but interruption-prone, so the allocator allows it ONLY for
+    /// interruption-tolerant job classes (never a Paid customer build — see <see cref="BuildJobClass"/>).
+    /// </summary>
+    public bool IsSpot
+        => FlavorName.EndsWith("-spot", StringComparison.OrdinalIgnoreCase)
+           || Gpu.Contains("spot", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -341,6 +352,17 @@ public enum BuildJobClass
 
     /// <summary>Everything else (testing, non-paid, the weekly fat-box) — the lower cap (≤ $0.50/hr per box).</summary>
     Testing,
+}
+
+/// <summary>Job-class policy helpers.</summary>
+public static class BuildJobClassExtensions
+{
+    /// <summary>
+    /// Whether SPOT (reclaimable) boxes may serve this job class. SPOT boxes can be reclaimed by the provider
+    /// WITHOUT notice, so they are allowed ONLY for interruption-tolerant work: <see cref="BuildJobClass.Testing"/>
+    /// (and anything else non-paid) ⇒ true; a <see cref="BuildJobClass.Paid"/> customer build ⇒ false.
+    /// </summary>
+    public static bool AllowsSpot(this BuildJobClass jobClass) => jobClass != BuildJobClass.Paid;
 }
 
 /// <summary>Hard hourly cost ceilings per box, by job class. Money is <c>decimal</c>.</summary>

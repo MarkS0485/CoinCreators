@@ -126,7 +126,8 @@ public sealed class BuildBoxProvisioner(
                     region: candidate.Region,
                     jobClass: jobClass,
                     hourlyRate: allocation.HourlyCost,
-                    isCpuOnly: candidate.IsCpuOnly);
+                    isCpuOnly: candidate.IsCpuOnly,
+                    isSpot: candidate.IsSpot);
             }
 
             logger.LogInformation(

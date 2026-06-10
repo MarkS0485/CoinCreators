@@ -49,11 +49,25 @@ public sealed record CheckpointSpec(int Height, string Hash);
 /// <summary>
 /// Optional checkpointing (recipe <c>checkpointing</c> block): a list of static checkpoints and/or a
 /// maximum reorganisation depth beyond which blocks are treated as final (Dash/PIVX expose
-/// <c>nMaxReorganizationDepth</c>). Auto/sync-checkpoints are a separate Tier-2 item.
+/// <c>nMaxReorganizationDepth</c>).
 /// </summary>
+/// <remarks>
+/// <para>
+/// <see cref="AutoAnchor"/> is a build-time DIRECTIVE, not a chainparams value the engine itself can
+/// emit: a freshly generated coin has no chain yet, so there are no real block hashes to pin. When set,
+/// the engine surfaces the directive (and <see cref="AutoAnchorCount"/>) to the build box via
+/// <c>forge-build.json</c> in the generated tree; the build box mines a throwaway chain with the real
+/// compiled daemon, captures real <c>height→hash</c> pairs, merges them into the recipe's
+/// <see cref="Static"/> list and re-generates so this same emitter bakes them in. Mining a fake chain in
+/// C# would diverge from the daemon's consensus and brick the coin, so it MUST happen on the real daemon.
+/// </para>
+/// <para>Backward-compatible: a recipe with no <c>autoAnchor</c> key parses to <c>false</c>/<c>3</c>.</para>
+/// </remarks>
 public sealed record CheckpointingSpec(
     IReadOnlyList<CheckpointSpec> Static,
-    int? MaxReorgDepth = null);
+    int? MaxReorgDepth = null,
+    bool AutoAnchor = false,
+    int AutoAnchorCount = 3);
 
 /// <summary>
 /// Tier-2 "lottery"/"bingo" blocks (recipe <c>rewards.lottery</c>): a deterministic bonus applied when

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Forge.Core;
 using Forge.Generators.Masternode;
 using Forge.Generators.Pos;
@@ -62,6 +64,12 @@ internal static class Program
 
             return 1;
         }
+
+        // Emit build-hints (forge-build.json) into the generated tree so the build box knows whether
+        // post-compile auto-anchoring was requested. Written here (not per-generator) so it is
+        // base-agnostic — every base's output gets the same hints file. Absent/false directive still
+        // writes the file with autoAnchor=false so the build script has a single, predictable contract.
+        WriteBuildHints(spec, outPath);
 
         // Optional: emit the coin's patch set (Forge's changes vs the base), scoped to the touched files.
         string? patchOut = GetOption(args, "--patchset");
@@ -236,6 +244,46 @@ internal static class Program
 
         Console.WriteLine(r.Success ? "Patch applied cleanly." : "Patch did NOT apply cleanly (blocked on upstream).");
         return r.Success ? 0 : 3;
+    }
+
+    /// <summary>
+    /// Writes <c>forge-build.json</c> into the generated tree — a small machine-readable hints file the
+    /// remote build box reads to decide whether to run the (opt-in) post-compile auto-anchor step.
+    /// </summary>
+    /// <remarks>
+    /// The shape is deliberately minimal and stable:
+    /// <code>
+    /// { "schema": "forge-build/v1",
+    ///   "autoAnchor": true,            // the recipe's checkpointing.autoAnchor directive
+    ///   "autoAnchorCount": 3,          // 1..3 checkpoints to bake in
+    ///   "networkForMining": "regtest", // network the build box mines + smoke-tests on
+    ///   "binaryName": "mooncoin" }     // daemon basename (build box derives ${binaryName}d / -cli)
+    /// </code>
+    /// It is ALWAYS written (autoAnchor=false when not requested) so the build script has a single,
+    /// predictable file to read rather than having to branch on its presence. Mining the chain to capture
+    /// real hashes happens on the real daemon on the build box — never in C# — so this file only carries
+    /// the directive; it does not contain any (yet-unknown) checkpoint hashes.
+    /// </remarks>
+    private static void WriteBuildHints(CoinSpec spec, string outPath)
+    {
+        bool autoAnchor = spec.Checkpointing?.AutoAnchor ?? false;
+        int count = Math.Clamp(spec.Checkpointing?.AutoAnchorCount ?? 3, 1, 3);
+
+        var hints = new JsonObject
+        {
+            ["schema"] = "forge-build/v1",
+            ["autoAnchor"] = autoAnchor,
+            ["autoAnchorCount"] = count,
+
+            // The build box mines + smoke-tests on regtest (instant PoW, no real difficulty), so anchoring
+            // mines there too. The build script bakes the captured checkpoints into the regtest network's
+            // checkpointData (the only network whose chain it actually produces and can verify here).
+            ["networkForMining"] = "regtest",
+            ["binaryName"] = spec.ResolveBranding().BinaryName,
+        };
+
+        string json = hints.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(Path.Combine(outPath, "forge-build.json"), json + Environment.NewLine);
     }
 
     /// <summary>Builds the standard generation pipeline (all registered coin generators).</summary>

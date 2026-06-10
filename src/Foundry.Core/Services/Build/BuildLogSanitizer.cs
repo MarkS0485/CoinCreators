@@ -38,7 +38,11 @@ public static class BuildLogSanitizer
     private static readonly Regex WorkDirToken = new(@"req-\d+-[0-9a-fA-F]{32}", RegexOptions.Compiled);
     // URLs and bare host:port references that survive line-dropping.
     private static readonly Regex Url = new(@"\b[a-z]+://[^\s""'<>|]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex HostPort = new(@"\b(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?::\d+)?\b", RegexOptions.Compiled);
+    // Bare hostnames that survive line-dropping. Anchored to a known TLD/host-suffix set so it does NOT
+    // swallow customer-meaningful dotted filenames like "mycoin.zip" / "wallet.tar.gz" / "coin.json".
+    private static readonly Regex HostPort = new(
+        @"\b(?:[a-zA-Z0-9-]+\.)+(?:com|net|org|io|co|uk|dev|app|cloud|local|internal|lan|host)(?::\d+)?\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>Sanitise a full build log for owner display. Null/empty in → null out.</summary>
     public static string? Sanitize(string? rawLog)

@@ -146,13 +146,23 @@ public sealed class BuildScheduler(
                 // Queued→Building transition is owned by the executor (BuildWorker for Internal, the agent
                 // dispatch path for Remote). This keeps exactly one component performing that transition.
                 var kind = server.Kind == RemoteServerKind.Internal ? "Internal" : "Remote";
-                await db.CoinRequests
+                var assigned = await db.CoinRequests
                     .Where(r => r.Id == request.Id
                                 && r.Status == CoinRequestStatus.Queued
                                 && r.AssignedServerId == null)
                     .ExecuteUpdateAsync(r => r
                         .SetProperty(x => x.AssignedServerId, server.Id)
                         .SetProperty(x => x.AssignmentKind, kind), ct);
+
+                if (assigned == 0)
+                {
+                    // Lost the race: the executor (BuildWorker) already flipped this request to Building,
+                    // or another cycle assigned it. Roll the slot back so InFlight doesn't leak, and stop
+                    // trying to place THIS request (it's no longer Queued+unassigned).
+                    await servers.DecrementInFlightAsync(server.Id, ct);
+                    server.InFlight -= 1;
+                    break;
+                }
 
                 logger.LogInformation("Assigned request {RequestId} to server {Server} (#{ServerId}, {Kind})",
                     request.Id, server.Name, server.Id, kind);

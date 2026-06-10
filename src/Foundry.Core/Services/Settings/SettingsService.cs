@@ -62,7 +62,10 @@ public sealed class SettingsService(
             {
                 cache.Remove(CacheKey + ":cts");
                 cts.Cancel();   // trips the snapshot's CancellationChangeToken + every options change token
-                cts.Dispose();
+                // NB: do NOT Dispose() here. A consumer may be between reading .Token and registering a
+                // callback; disposing would throw ObjectDisposedException into the options-bind path. A
+                // cancelled-but-undisposed source registers callbacks safely (fires immediately) and is
+                // reclaimed by GC once unreferenced.
             }
         }
     }

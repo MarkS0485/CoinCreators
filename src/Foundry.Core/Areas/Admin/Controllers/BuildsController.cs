@@ -167,6 +167,10 @@ public class BuildsController(
         request.LastBuildError = null;
         request.BuildStartedUtc = null;
         request.BuildFinishedUtc = null;
+        // Re-enter as a fresh, unassigned job so the scheduler re-places it cleanly and the
+        // slot accounting can't carry stale assignment state from the previous (failed) run.
+        request.AssignedServerId = null;
+        request.AssignmentKind = null;
         await db.SaveChangesAsync();
 
         logger.LogInformation("Admin re-queued request {RequestId}", id);

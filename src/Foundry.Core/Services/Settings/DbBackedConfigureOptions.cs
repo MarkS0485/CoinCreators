@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Foundry.Core.Services.Email;
 using Foundry.Core.Services.Github;
 using Microsoft.Extensions.Options;
@@ -40,6 +41,10 @@ public sealed class EmailSettingsDbOverlay(IServiceScopeFactory scopeFactory)
 public sealed class GitHubOptionsDbOverlay(IServiceScopeFactory scopeFactory)
     : IConfigureOptions<GitHubOptions>
 {
+    // The process env value captured the very first time we configure (i.e. the real startup GH_TOKEN),
+    // so clearing the DB override can revert to it instead of leaving a stale override until restart.
+    private static readonly ConcurrentDictionary<string, string?> OriginalEnv = new();
+
     public void Configure(GitHubOptions options)
     {
         using var scope = scopeFactory.CreateScope();
@@ -48,16 +53,22 @@ public sealed class GitHubOptionsDbOverlay(IServiceScopeFactory scopeFactory)
         if (settings.HasDbValue("GitHub:Enabled")) options.Enabled = settings.GetBool("GitHub:Enabled", options.Enabled);
         if (settings.HasDbValue("GitHub:Org")) options.Org = settings.Get("GitHub:Org")!;
         if (settings.HasDbValue("GitHub:Visibility")) options.Visibility = settings.Get("GitHub:Visibility")!;
-        // GitHub:Token is an OPTIONAL encrypted override. When the admin sets it, expose it via the env var
-        // GitHubOptions.TokenEnvVar names (default GH_TOKEN), so the gh CLI / validator pick it up for this
-        // process. When unset, the live environment token is left untouched (env-resolved).
-        if (settings.HasDbValue("GitHub:Token"))
+
+        // GitHub:Token is an OPTIONAL encrypted override. Capture the startup env value once, BEFORE any
+        // override is applied, so a later "clear" can restore it.
+        var envName = options.TokenEnvVar;
+        OriginalEnv.GetOrAdd(envName, Environment.GetEnvironmentVariable);
+
+        var token = settings.HasDbValue("GitHub:Token") ? settings.GetSecret("GitHub:Token") : null;
+        if (!string.IsNullOrEmpty(token))
         {
-            var token = settings.GetSecret("GitHub:Token");
-            if (!string.IsNullOrEmpty(token))
-            {
-                Environment.SetEnvironmentVariable(options.TokenEnvVar, token);
-            }
+            // Set the override so the gh CLI / validator pick it up for this process.
+            Environment.SetEnvironmentVariable(envName, token);
+        }
+        else
+        {
+            // No (or cleared) override → revert to the original startup token (may be null = unset).
+            Environment.SetEnvironmentVariable(envName, OriginalEnv.GetValueOrDefault(envName));
         }
     }
 }

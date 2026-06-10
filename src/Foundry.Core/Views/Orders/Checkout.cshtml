@@ -27,9 +27,9 @@
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Demo" />
                             <span class="text-secondary dark:text-accent">
-                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0)
+                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0) build <span class="text-secondary/60 dark:text-accent/60">+ @Pricing.Gbp(Pricing.WalletMirrorGbp) mandatory wallet mirror</span>
                                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                    Free evaluation build, expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
+                                    Free evaluation build (the @Pricing.Gbp(Pricing.WalletMirrorGbp) wallet mirror applies to every build), expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
                                 </span>
                             </span>
                         </label>

@@ -559,10 +559,12 @@ public sealed class BuildWorker(
 
         await db.SaveChangesAsync(ct);
 
-        // Apply the same Failed-build compensation (token refund + free retry) to parked builds.
+        // Apply the same Failed-build compensation (token refund + free retry) to parked builds,
+        // and release the Internal scheduler slot they were holding (parked = terminal Failed).
         foreach (var id in parkedFailed)
         {
             await CompensateIfFailedAsync(id, ct);
+            await ReleaseInternalSlotAsync(id, ct);
         }
     }
 

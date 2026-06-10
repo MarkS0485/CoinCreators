@@ -221,7 +221,9 @@ public sealed class BuildsApiController(
             })
             .ToListAsync(ct);
 
-        var log = build.BuildLog ?? string.Empty;
+        // Owner-facing channel: sanitise the operator-internal log exactly like the web Details view,
+        // so resellers never receive absolute paths / host / server / provisioning detail via the API.
+        var log = Foundry.Core.Services.Build.BuildLogSanitizer.Sanitize(build.BuildLog) ?? string.Empty;
         // Default to a tail of the log (last 4 KB); ?full=true returns the whole thing.
         const int tail = 4096;
         var body = full || log.Length <= tail ? log : log[^tail..];
@@ -230,7 +232,7 @@ public sealed class BuildsApiController(
         {
             id = build.Id,
             status = build.Status.ToString(),
-            lastBuildError = build.LastBuildError,
+            lastBuildError = Foundry.Core.Services.Build.BuildLogSanitizer.Sanitize(build.LastBuildError),
             runs,
             log = body,
         });

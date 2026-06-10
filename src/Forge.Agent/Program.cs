@@ -1,0 +1,135 @@
+using System.Globalization;
+using Forge.Core;
+using Forge.Generators.Masternode;
+using Forge.Generators.Pos;
+using Forge.Generators.Pow;
+using Forge.Generators.Token;
+
+namespace Forge.Agent;
+
+/// <summary>
+/// The Forge build agent. Runs on powerful build hardware, dials out to the portal over WSS, and serves
+/// typed jobs (build/update/patchset/publish). Configuration is environment-only (no secrets on the
+/// command line):
+/// <list type="bullet">
+/// <item><c>FORGE_PORTAL_URL</c> — the portal endpoint, must be <c>wss://…</c>.</item>
+/// <item><c>FORGE_AGENT_SECRET</c> — shared HMAC key, base64 or hex, ≥ 32 bytes.</item>
+/// <item><c>FORGE_AGENT_ID</c> — this agent's id (defaults to the machine name).</item>
+/// <item><c>FORGE_BASES</c> — directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
+/// <item><c>FORGE_WORK</c> — scratch root for job outputs.</item>
+/// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c> — operator-set compile/publish scripts (optional).</item>
+/// </list>
+/// </summary>
+internal static class Program
+{
+    private static async Task<int> Main()
+    {
+        string? url = Env("FORGE_PORTAL_URL");
+        string? secret = Env("FORGE_AGENT_SECRET");
+        if (url is null || secret is null)
+        {
+            Console.Error.WriteLine("forge-agent: set FORGE_PORTAL_URL (wss://…) and FORGE_AGENT_SECRET (base64/hex ≥32 bytes).");
+            return 2;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? portal) ||
+            !string.Equals(portal.Scheme, "wss", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("forge-agent: FORGE_PORTAL_URL must be an absolute wss:// URL (TLS is required).");
+            return 2;
+        }
+
+        byte[] key;
+        try { key = DecodeSecret(secret); }
+        catch (FormatException ex) { Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET — {ex.Message}"); return 2; }
+
+        string agentId = Env("FORGE_AGENT_ID") ?? Environment.MachineName;
+        string work = Env("FORGE_WORK") ?? Path.Combine(Path.GetTempPath(), "forge-agent");
+        Directory.CreateDirectory(work);
+
+        var pipeline = new GenerationPipeline(BuildGenerators(), new AlgorithmCatalogue());
+        var runner = new JobRunner(
+            pipeline, new BaseTreeResolver(Env("FORGE_BASES")), work,
+            buildHook: Env("FORGE_BUILD_HOOK"), publishHook: Env("FORGE_PUBLISH_HOOK"));
+
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+
+        Console.WriteLine($"forge-agent {agentId} → {portal} (verbs: build, update, patchset, publish, status)");
+
+        // Dial-and-serve with capped exponential backoff; the agent keeps trying to reach the portal.
+        int backoff = 1;
+        while (!cts.IsCancellationRequested)
+        {
+            bool cleanExit = false;
+            try
+            {
+                await new PortalConnection(portal, key, agentId, runner).RunAsync(cts.Token).ConfigureAwait(false);
+                backoff = 1; // clean disconnect — reconnect promptly
+            }
+            catch (OperationCanceledException)
+            {
+                cleanExit = true;
+            }
+            catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException or HttpRequestException)
+            {
+                Console.Error.WriteLine($"forge-agent: connection error — {ex.Message}");
+            }
+
+            if (cleanExit || cts.IsCancellationRequested) { break; }
+            try { await Task.Delay(TimeSpan.FromSeconds(backoff), cts.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+            backoff = Math.Min(backoff * 2, 60);
+        }
+
+        return 0;
+    }
+
+    private static string? Env(string name)
+    {
+        string? v = Environment.GetEnvironmentVariable(name);
+        return string.IsNullOrWhiteSpace(v) ? null : v;
+    }
+
+    /// <summary>Decodes the shared secret from base64 or hex and enforces a minimum key length.</summary>
+    private static byte[] DecodeSecret(string secret)
+    {
+        byte[] key = TryHex(secret, out byte[]? hex) ? hex! : Convert.FromBase64String(secret);
+        if (key.Length < 32)
+        {
+            throw new FormatException("key must be at least 32 bytes (256 bits).");
+        }
+
+        return key;
+    }
+
+    private static bool TryHex(string s, out byte[]? bytes)
+    {
+        bytes = null;
+        if (s.Length % 2 != 0 || !s.All(Uri.IsHexDigit))
+        {
+            return false;
+        }
+
+        var b = new byte[s.Length / 2];
+        for (int i = 0; i < b.Length; i++)
+        {
+            b[i] = byte.Parse(s.AsSpan(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        }
+
+        bytes = b;
+        return true;
+    }
+
+    private static ICoinGenerator[] BuildGenerators() =>
+    [
+        new BitcoinPowGenerator(), new NamecoinPowGenerator(), new GroestlcoinPowGenerator(),
+        new LitecoinPowGenerator(), new MonacoinPowGenerator(), new DigiBytePowGenerator(),
+        new DogecoinPowGenerator(), new FlorincoinPowGenerator(), new VertcoinPowGenerator(),
+        new FeathercoinPowGenerator(), new PepecoinPowGenerator(), new VergePowGenerator(),
+        new MyriadcoinPowGenerator(), new EcashPowGenerator(), new BitcoinGoldPowGenerator(),
+        new KomodoPowGenerator(), new DashMasternodeGenerator(), new SyscoinMasternodeGenerator(),
+        new PivxPosGenerator(), new ParticlPosGenerator(), new PeercoinPosGenerator(),
+        new RavencoinTokenGenerator(),
+    ];
+}

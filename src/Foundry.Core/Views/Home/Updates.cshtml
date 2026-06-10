@@ -70,6 +70,72 @@
 </section>
 
 <!-- =========================
+     Cadence tiers
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Pick a cadence</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[660px] mx-auto">How often we rebuild is up to you</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
+                Every paid build includes monthly refresh builds. If you want them more often, weekly and
+                daily are paid cadence tiers &mdash; the prices below come straight from our pricing.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @foreach (var tier in Pricing.MaintenanceTiers)
+            {
+                <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">@tier.Name</h3>
+                        @if (tier.IsIncluded)
+                        {
+                            <span class="badge badge-green">Included</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-cyan">@tier.GbpDisplay @tier.Suffix</span>
+                        }
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">@tier.Detail</p>
+                </div>
+            }
+        </div>
+        <p data-ns-animate data-delay="0.2" class="mt-8 text-center text-tagline-2 text-secondary/60 dark:text-accent/60">
+            @Pricing.MaintenanceCaveat
+        </p>
+    </div>
+</section>
+
+<!-- =========================
+     What's in an update
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <h3 class="text-heading-5 text-secondary dark:text-accent">A rebuild only lands if it works</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Every refresh re-runs the generation from your original settings against the updated
+                    codebase. It only updates your repo if it actually builds and the on-disk chain is
+                    accepted &mdash; if anything fails the check, nothing changes and your last good version
+                    stays put. You never get pushed a broken tree.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <h3 class="text-heading-5 text-secondary dark:text-accent">Clients come with it</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Updated clients are always included &mdash; freshly rebuilt Windows (CLI + Qt), Linux
+                    (GUI + Qt) and macOS wallets &mdash; not just a source diff. You stay current with a plain
+                    <code>git pull</code>, or generate a patch set from the source if you'd rather apply
+                    changes selectively to a fork you've already taken your own way.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
      In Mark's words
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">

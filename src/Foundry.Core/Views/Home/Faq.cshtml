@@ -84,6 +84,59 @@
                 </div>
             </div>
 
+            <!-- Which bases -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        Which coin bases can I fork?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            There are nine build-proven bases today: Bitcoin, Litecoin, Monacoin, Groestlcoin,
+                            Namecoin and DigiByte on proof-of-work, plus Dash, PIVX and Ravencoin for
+                            masternode and staking families &mdash; across a range of algorithms, including
+                            CPU-only ones. You pick a base, then customise it; the generator tells you up front
+                            if a particular combination won't build, and more bases are in the pipeline.
+                            <a asp-controller="Home" asp-action="Features" class="underline">See the full list and options</a>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Determinism -->
+            <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
+                <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">
+                    <span class="flex-1 text-left text-heading-6 font-normal text-secondary dark:text-accent">
+                        Is the build deterministic &mdash; can I reproduce it?
+                    </span>
+                    <span class="accordion-arrow ml-2.5 block sm:ml-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16">
+                            <path stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" class="stroke-secondary dark:stroke-accent" />
+                        </svg>
+                    </span>
+                </button>
+                <div class="accordion-content">
+                    <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
+                        <p>
+                            Yes. The same recipe generates the same source, and the same source builds to the
+                            same binary &mdash; nothing depends on the time of day, the machine, or who ran it.
+                            The genesis block is mined for real and its constants written into the generated
+                            <code>chainparams.cpp</code>; the daemon asserts on startup if they're wrong by a
+                            single bit, so a broken chain can't quietly ship. You can rebuild what you were
+                            given and check it matches.
+                            <a asp-controller="Home" asp-action="Security" class="underline">More on builds and security</a>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Platforms / what you get -->
             <div class="accordion-item bg-background-1 dark:bg-background-6 rounded-[20px] px-8">
                 <button class="accordion-action flex items-center cursor-pointer justify-between pt-8 pb-8 w-full">

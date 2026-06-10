@@ -124,6 +124,53 @@
 </section>
 
 <!-- =========================
+     Web hardening — transport, headers, accounts
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The website itself</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[660px] mx-auto">The site is locked down too</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
+                The foundry holds no funds, but it still handles your account and your build specs &mdash; so
+                the website carries the usual web-hardening you'd expect, and a bit more.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 lg:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">HTTPS &amp; HSTS</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Everything is served over HTTPS, and HSTS tells the browser to refuse plain HTTP for next
+                    time &mdash; so traffic can't be quietly downgraded or intercepted in transit.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 lg:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Content Security Policy</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    A strict CSP, sent with secure response headers, tells the browser exactly what's allowed
+                    to load and run. It shrinks the room a content-injection or cross-site-scripting attempt
+                    has to work in.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 lg:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Two-factor accounts</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Accounts support two-factor authentication, so a leaked password alone isn't enough to get
+                    in. Sign-in, antiforgery tokens and session handling use the framework's hardened defaults.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 lg:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Validated everywhere</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Every form, every API call and every recipe is validated server-side before it's acted on.
+                    Bad input is rejected at the door, not patched up deep inside.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
      Defensive programming, in detail
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
@@ -199,6 +246,25 @@
                     Shipped binaries are stripped of debug symbols and build artefacts and cleaned of stray
                     paths and leftovers. The result is smaller, gives away nothing about the machine that
                     built it, and leaves less for anyone poking at it to work with. Tidy is part of secure.
+                </p>
+            </div>
+
+            <!-- Genesis correctness -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-heading-4 text-secondary dark:text-accent">Genesis correctness, checked by the chain itself</h2>
+                    <span class="badge badge-green">Correct by construction</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The genesis block is the root every other block hangs from, so getting it exactly right
+                    matters more than anything else. Forge mines a genuine proof-of-work genesis block &mdash;
+                    it really searches the nonce space until the hash beats the target &mdash; and writes the
+                    resulting constants into the generated <code>chainparams.cpp</code>. It's the single most
+                    correctness-critical path in the foundry, and it doesn't rely on us being careful: the
+                    daemon <strong class="text-secondary dark:text-accent">asserts on startup if those
+                    constants are wrong by a single bit</strong>, so a bad genesis can never quietly ship. You
+                    can see the miner itself on the
+                    <a asp-controller="Home" asp-action="Features" class="underline">features page</a>.
                 </p>
             </div>
         </div>

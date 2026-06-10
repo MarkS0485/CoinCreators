@@ -50,11 +50,18 @@
                 <p class="text-secondary/80 dark:text-accent/80">
                     The website you're on right now &mdash; the front end of the coin foundry. You describe
                     the coin you want, customise the economics and consensus, pay, and it orchestrates the
-                    build: Windows, Linux and macOS wallets plus your own private repo.
+                    build end to end: Windows, Linux and macOS wallets plus your own private repo.
+                </p>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    It does the unglamorous work too &mdash; validating your spec, turning your choices into a
+                    <code>coincreators-recipe/v1</code> document, queuing the build, confirming payment from public
+                    block-explorer data (it holds no wallets), and publishing the result back to your account.
+                    There's no human in the loop on a standard build, which is how delivery lands within a day.
                 </p>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">Self-serve</strong> &mdash; no tickets, no waiting on a human.</li>
                     <li><strong class="text-secondary dark:text-accent">Deterministic</strong> &mdash; the same spec builds the same coin every time.</li>
+                    <li><strong class="text-secondary dark:text-accent">Live today</strong> &mdash; running at v0.9.98, with a free demo to try first.</li>
                 </ul>
             </div>
 
@@ -67,13 +74,22 @@
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     The engine underneath CoinGenerators &mdash; the library that actually emits the coin.
-                    Given a spec it generates complete, forkable daemon source across proof-of-work,
-                    proof-of-stake, masternode, token and contract families, mines the genesis block and
-                    wires up the network parameters.
+                    Given a recipe it forks a proven base, applies your customisations, mines a genuine
+                    proof-of-work genesis block, wires up the network parameters and emits complete, forkable
+                    daemon source across proof-of-work, proof-of-stake, masternode, token and contract
+                    families.
+                </p>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    It forks nine buildable bases today &mdash; Bitcoin, Litecoin, Monacoin, Groestlcoin,
+                    Namecoin and DigiByte on proof-of-work, plus Dash, PIVX and Ravencoin &mdash; across a
+                    range of algorithms including CPU-only ones. The genesis miner is the most
+                    correctness-critical part: the generated daemon asserts on startup if its constants are
+                    off by a single bit, so a broken chain can't quietly ship.
                 </p>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">From scratch</strong> &mdash; real, buildable C++ daemon source, not a template fill-in.</li>
                     <li><strong class="text-secondary dark:text-accent">Multi-family</strong> &mdash; PoW, PoS, masternode, token and contract coins.</li>
+                    <li><strong class="text-secondary dark:text-accent">Nine bases</strong> &mdash; build-proven, multi-algorithm, including CPU-only.</li>
                 </ul>
             </div>
         </div>
@@ -105,9 +121,16 @@
                     <span class="badge badge-gray">Soon</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    JACK.Core is the headless authority &mdash; security, ledger, identity, RPC and the rest.
-                    JACK.FrontEnd is one universal surface that locks to a mode at startup. Together they
-                    become any one of the apps below, branded as your coin.
+                    JACK.Core is the headless authority &mdash; it owns the security and HMAC layer,
+                    hash-chained auditing, the ledger, the identity and auth stack, RPC and the wallet channel,
+                    with no UI of its own. JACK.FrontEnd is one universal surface that locks to a single mode
+                    at startup &mdash; wallet, exchange, masternode, stake or markets &mdash; and stays locked
+                    for the life of the process, so each surface only ever exposes its own mode.
+                </p>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The split is deliberate: one audited backend does the sensitive work, one front end wears
+                    whichever face you need, and the two together become any one of the apps below &mdash;
+                    branded as your coin rather than a generic tool.
                 </p>
             </div>
 

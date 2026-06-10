@@ -398,7 +398,8 @@ public sealed class HyperstackProvisioner(
             BoxId: vm.Id ?? string.Empty,
             Ip: FirstIp(vm),
             Status: MapStatus(vm.Status ?? vm.PowerState),
-            Name: vm.Name);
+            Name: vm.Name,
+            Labels: vm.Labels is { Count: > 0 } ? vm.Labels.ToList() : null);
 
     private static string? FirstIp(VmDto vm)
     {

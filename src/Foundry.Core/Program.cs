@@ -350,6 +350,17 @@ builder.Services.Configure<Foundry.Core.Services.Build.Cloud.AutoScalingOptions>
     builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.AutoScalingOptions.SectionName));
 builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FarmScaler>();
 
+// INDEPENDENT reaper + cost guard (P4): the cost-leak backstop that works even when the FarmScaler or the DB
+// state is wrong, because its source of truth is the cloud PROVIDER's live fleet (what is ACTUALLY billing),
+// not the DB. Each cycle it reaps orphaned / past-hard-cap / stale-row boxes, reconciles DB rows whose box
+// vanished out-of-band, and ALARMS when the live fleet $/hr exceeds the spend ceiling (without killing healthy
+// paid boxes). GATED: it makes provider API calls, so a cycle is a NO-OP unless BOTH Reaper:Enabled AND
+// Hyperstack:Enabled are true — and Hyperstack ships off, so it is registered but inert by default. Always
+// SAFE to register: it gates at the top of every cycle and resolves a fresh DB scope per cycle.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.ReaperOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.ReaperOptions.SectionName));
+builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FleetReaper>();
+
 // Opportunistic BACKFILL scheduler (P3b): rides a PAID box's idle, already-paid-for time to run best-effort
 // maintenance (publish base bundle, …). INERT BY DEFAULT — with Backfill:Enabled=false the hosted service is
 // registered but every cycle is a no-op: it claims no task, calls no executor, and NEVER provisions or

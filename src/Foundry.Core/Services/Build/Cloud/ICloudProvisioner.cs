@@ -41,16 +41,21 @@ public sealed record CloudBoxSpec(
     IReadOnlyList<string>? Labels = null,
     string? Region = null);
 
-/// <summary>The result of a provision/get call: the provider box id, its first public IP (if assigned), and status.</summary>
+/// <summary>The result of a provision/get/list call: the provider box id, its first public IP (if assigned), status, and labels.</summary>
 /// <param name="BoxId">The provider's box id (Hyperstack virtual-machine id).</param>
 /// <param name="Ip">The box's public/floating IP once assigned, or null while still pending.</param>
 /// <param name="Status">The box's mapped liveness.</param>
 /// <param name="Name">The provider box name, when known.</param>
+/// <param name="Labels">
+/// The box's provider labels, when the provider returned them (always on list/get). The reaper reads the
+/// <c>created=&lt;utc ISO&gt;</c> label off this to compute a box's age independently of the DB.
+/// </param>
 public sealed record CloudBoxResult(
     string BoxId,
     string? Ip,
     CloudBoxStatus Status,
-    string? Name = null);
+    string? Name = null,
+    IReadOnlyList<string>? Labels = null);
 
 /// <summary>A provider flavour (instance size) the orchestrator can map a tier onto.</summary>
 /// <param name="Name">The flavour name passed back as <see cref="CloudBoxSpec.FlavorName"/>.</param>

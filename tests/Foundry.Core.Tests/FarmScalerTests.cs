@@ -79,6 +79,7 @@ public class FarmScalerTests : IDisposable
         public Task<CloudBoxResult?> GetAsync(string boxId, CancellationToken ct) => Task.FromResult<CloudBoxResult?>(null);
         public Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<CloudBoxResult>>([]);
+        public Task<bool> AddSshIngressRuleAsync(string boxId, string cidr, CancellationToken ct) => Task.FromResult(false);
         public Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<CloudFlavor>> ListFlavorsAsync(CancellationToken ct)
             => Task.FromResult<IReadOnlyList<CloudFlavor>>([]);

@@ -79,6 +79,15 @@ public interface ICloudProvisioner
     /// <summary>Terminate a box. Idempotent: deleting an already-gone box succeeds.</summary>
     Task DeleteAsync(string boxId, CancellationToken ct);
 
+    /// <summary>
+    /// Break-glass only: add a single port-22 (tcp) INGRESS security-group rule to <paramref name="boxId"/>
+    /// scoped to <paramref name="cidr"/>. BEST-EFFORT — a failure is logged and swallowed (the box is already
+    /// up), never thrown, so it cannot fail a provision. Returns true when a rule was posted, false when it
+    /// was skipped (blank/refused CIDR) or the post failed. The caller (<see cref="ProvisionAsync"/>) invokes
+    /// this when break-glass SSH is effective; it never opens 22 to <c>0.0.0.0/0</c> unless explicitly allowed.
+    /// </summary>
+    Task<bool> AddSshIngressRuleAsync(string boxId, string cidr, CancellationToken ct);
+
     /// <summary>Replace a box's labels with <paramref name="labels"/> (≤ 10).</summary>
     Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct);
 

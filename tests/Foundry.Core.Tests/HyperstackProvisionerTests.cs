@@ -23,13 +23,23 @@ public class HyperstackProvisionerTests
         public string? LastBody { get; private set; }
         public int CallCount { get; private set; }
 
+        /// <summary>Every request seen, in order: (method, absolute path, body) — lets a test inspect a sg-rule POST.</summary>
+        public List<(HttpMethod Method, string Path, string? Body)> Requests { get; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             CallCount++;
             LastRequest = request;
             LastBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            Requests.Add((request.Method, request.RequestUri!.AbsolutePath, LastBody));
             return responder(request);
         }
+
+        /// <summary>The body of the POST to .../sg-rules, or null if no such request was made.</summary>
+        public string? SgRulePostBody => Requests
+            .Where(r => r.Method == HttpMethod.Post && r.Path.EndsWith("/sg-rules", StringComparison.Ordinal))
+            .Select(r => r.Body)
+            .FirstOrDefault();
     }
 
     private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
@@ -41,7 +51,8 @@ public class HyperstackProvisionerTests
         => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private static (HyperstackProvisioner provisioner, StubHandler handler) Build(
-        bool enabled, Func<HttpRequestMessage, HttpResponseMessage> responder, bool setKey = true)
+        bool enabled, Func<HttpRequestMessage, HttpResponseMessage> responder, bool setKey = true,
+        BreakGlassSshOptions? breakGlass = null, bool assignFloatingIp = false)
     {
         Environment.SetEnvironmentVariable(ApiKeyVar, setKey ? "test-api-key-value" : null);
 
@@ -53,7 +64,8 @@ public class HyperstackProvisionerTests
             EnvironmentName = "norway-1",
             ImageName = "ubuntu-24.04",
             KeyName = "forge-key",
-            AssignFloatingIp = true,
+            AssignFloatingIp = assignFloatingIp,
+            BreakGlassSsh = breakGlass ?? new BreakGlassSshOptions(),
             Tiers =
             {
                 ["small"] = new HyperstackTier { FlavorName = "n1.cpu.2", Capacity = 2 },
@@ -116,14 +128,156 @@ public class HyperstackProvisionerTests
         Assert.Contains("\"image_name\":\"ubuntu-24.04\"", handler.LastBody);
         Assert.Contains("\"flavor_name\":\"n1.cpu.2\"", handler.LastBody);
         Assert.Contains("\"key_name\":\"forge-key\"", handler.LastBody);
-        Assert.Contains("\"assign_floating_ip\":true", handler.LastBody);
+        // NAT-only by default: no floating IP and no sg-rule POST.
+        Assert.Contains("\"assign_floating_ip\":false", handler.LastBody);
         Assert.Contains("\"user_data\":", handler.LastBody);
         Assert.Contains("role=forge-build", handler.LastBody);
+
+        // Default options ⇒ exactly one call (the create) and NO sg-rule POST.
+        Assert.Null(handler.SgRulePostBody);
 
         // Response parsing (id returned as a number is normalised to a string).
         Assert.Equal("4242", result.BoxId);
         Assert.Equal(CloudBoxStatus.Provisioning, result.Status);
         Assert.Null(result.Ip);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_Enabled_WithCidr_ForcesFloatingIp_And_PostsScopedSgRule()
+    {
+        const string response = """
+            { "instances": [ { "id": 7, "name": "box-ssh", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = Build(
+            enabled: true,
+            _ => Json(HttpStatusCode.Created, response),
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "1.2.3.4/32" });
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-ssh", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        // Break-glass SSH forces a floating IP on even though AssignFloatingIp defaults false.
+        var createBody = handler.Requests[0].Body;
+        Assert.Contains("\"assign_floating_ip\":true", createBody);
+
+        // A scoped port-22 ingress rule was posted to .../sg-rules for that exact CIDR.
+        var sg = handler.SgRulePostBody;
+        Assert.NotNull(sg);
+        Assert.Contains("\"direction\":\"ingress\"", sg);
+        Assert.Contains("\"ethertype\":\"IPv4\"", sg);
+        Assert.Contains("\"protocol\":\"tcp\"", sg);
+        Assert.Contains("\"remote_ip_prefix\":\"1.2.3.4/32\"", sg);
+        Assert.Contains("\"port_range_min\":22", sg);
+        Assert.Contains("\"port_range_max\":22", sg);
+
+        Assert.EndsWith("/core/virtual-machines/7/sg-rules",
+            handler.Requests.Single(r => r.Method == HttpMethod.Post && r.Path.EndsWith("/sg-rules", StringComparison.Ordinal)).Path);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_Enabled_BlankCidr_TreatedAsDisabled_NoFloatingIp_NoSgRule()
+    {
+        const string response = """
+            { "instances": [ { "id": 8, "name": "box-x", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = Build(
+            enabled: true,
+            _ => Json(HttpStatusCode.Created, response),
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "" },
+            assignFloatingIp: false);
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-x", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        // Blank CIDR ⇒ SSH disabled: floating IP follows AssignFloatingIp (false here), no sg-rule.
+        Assert.Contains("\"assign_floating_ip\":false", handler.Requests[0].Body);
+        Assert.Null(handler.SgRulePostBody);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_Enabled_BlankCidr_StillForcesFloatingIp_WhenAssignFloatingIpTrue()
+    {
+        const string response = """
+            { "instances": [ { "id": 9, "name": "box-y", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = Build(
+            enabled: true,
+            _ => Json(HttpStatusCode.Created, response),
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "" },
+            assignFloatingIp: true);
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-y", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        // Floating IP follows AssignFloatingIp (true), but still no sg-rule because the CIDR is blank.
+        Assert.Contains("\"assign_floating_ip\":true", handler.Requests[0].Body);
+        Assert.Null(handler.SgRulePostBody);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_AnyCidr_Refused_WithoutAllowAnySshSource()
+    {
+        const string response = """
+            { "instances": [ { "id": 10, "name": "box-z", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = Build(
+            enabled: true,
+            _ => Json(HttpStatusCode.Created, response),
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "0.0.0.0/0", AllowAnySshSource = false });
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-z", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        // Wildcard refused: floating IP is still forced (the CIDR is non-blank) but no rule is posted.
+        Assert.Contains("\"assign_floating_ip\":true", handler.Requests[0].Body);
+        Assert.Null(handler.SgRulePostBody);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_AnyCidr_Posted_WhenAllowAnySshSource()
+    {
+        const string response = """
+            { "instances": [ { "id": 11, "name": "box-w", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = Build(
+            enabled: true,
+            _ => Json(HttpStatusCode.Created, response),
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "0.0.0.0/0", AllowAnySshSource = true });
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-w", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        var sg = handler.SgRulePostBody;
+        Assert.NotNull(sg);
+        Assert.Contains("\"remote_ip_prefix\":\"0.0.0.0/0\"", sg);
+    }
+
+    [Fact]
+    public async Task BreakGlassSsh_SgRuleFails_ProvisionStillSucceeds()
+    {
+        // Create succeeds; the subsequent sg-rule POST returns 500. ProvisionAsync must still return the box.
+        HttpResponseMessage Responder(HttpRequestMessage req)
+        {
+            if (req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.EndsWith("/sg-rules", StringComparison.Ordinal))
+            {
+                return Json(HttpStatusCode.InternalServerError, "{\"message\":\"boom\"}");
+            }
+            return Json(HttpStatusCode.Created, """
+                { "instances": [ { "id": 12, "name": "box-bg", "status": "BUILD" } ] }
+                """);
+        }
+
+        var (provisioner, handler) = Build(
+            enabled: true,
+            Responder,
+            breakGlass: new BreakGlassSshOptions { Enabled = true, AllowedCidr = "1.2.3.4/32" });
+
+        var result = await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-bg", "n1.cpu.2"), null, null, CancellationToken.None);
+
+        // Best-effort sg-rule: the 500 did not throw; the provision returned the created box.
+        Assert.Equal("12", result.BoxId);
+        Assert.NotNull(handler.SgRulePostBody); // the POST was attempted
     }
 
     [Fact]

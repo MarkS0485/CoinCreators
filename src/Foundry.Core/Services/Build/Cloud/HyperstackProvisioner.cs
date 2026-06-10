@@ -22,6 +22,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <item><c>GET  core/virtual-machines</c> / <c>core/virtual-machines/{id}</c> — list / get</item>
 /// <item><c>DELETE core/virtual-machines/{id}</c> — terminate</item>
 /// <item><c>PUT  core/virtual-machines/{id}/label</c> — replace labels</item>
+/// <item><c>POST core/virtual-machines/{id}/sg-rules</c> — add a port-22 ingress rule (break-glass SSH)</item>
 /// <item><c>GET  core/flavors</c> — flavours</item>
 /// </list>
 /// </summary>
@@ -56,7 +57,9 @@ public sealed class HyperstackProvisioner(
             FlavorName = spec.FlavorName,
             KeyName = key,
             UserData = userData ?? spec.UserData,
-            AssignFloatingIp = opts.AssignFloatingIp,
+            // NAT-only by default: a public IP is only forced when break-glass SSH needs inbound (or the
+            // operator set AssignFloatingIp because the provider lacks default egress for private VMs).
+            AssignFloatingIp = opts.EffectiveAssignFloatingIp,
             Count = 1,
             Labels = (labels ?? spec.Labels)?.ToList(),
         };
@@ -70,7 +73,74 @@ public sealed class HyperstackProvisioner(
         {
             throw new CloudProvisioningException("Hyperstack create returned no virtual-machine in the response.");
         }
-        return Map(vm);
+
+        var result = Map(vm);
+
+        // Break-glass SSH (best-effort, after create): if enabled with a valid CIDR, open ONLY port 22 to that
+        // single source. A sg-rule failure must NOT fail the provision — the box is already up — so this is
+        // logged and swallowed inside AddSshIngressRuleAsync.
+        if (opts.BreakGlassSsh is { Enabled: true } bg
+            && !string.IsNullOrWhiteSpace(bg.AllowedCidr)
+            && !string.IsNullOrWhiteSpace(result.BoxId))
+        {
+            await AddSshIngressRuleAsync(result.BoxId, bg.AllowedCidr, ct);
+        }
+
+        return result;
+    }
+
+    public async Task<bool> AddSshIngressRuleAsync(string boxId, string cidr, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(boxId);
+        var opts = Ready();
+
+        var trimmed = cidr?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            // Defensive: enabling break-glass SSH with no CIDR is treated as disabled upstream; never open
+            // anything when the source is unknown.
+            logger.LogWarning(
+                "Break-glass SSH: no AllowedCidr for box {BoxId}; refusing to add any port-22 rule.", boxId);
+            return false;
+        }
+
+        // Never open 22 to the whole internet unless an operator explicitly opted in.
+        if (trimmed == "0.0.0.0/0" && !opts.BreakGlassSsh.AllowAnySshSource)
+        {
+            logger.LogWarning(
+                "Break-glass SSH: AllowedCidr is 0.0.0.0/0 (the whole internet) but AllowAnySshSource is false "
+                + "for box {BoxId}; REFUSING to open port 22 to the world. Set a specific CIDR (e.g. x.x.x.x/32).",
+                boxId);
+            return false;
+        }
+        if (trimmed == "0.0.0.0/0")
+        {
+            logger.LogWarning(
+                "Break-glass SSH: opening port 22 to 0.0.0.0/0 (the WHOLE INTERNET) on box {BoxId} because "
+                + "AllowAnySshSource is set. This box is knowingly internet-exposed on SSH.", boxId);
+        }
+
+        var ruleBody = new SgRuleRequest { RemoteIpPrefix = trimmed };
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Post, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}/sg-rules", ruleBody, ct);
+            logger.LogInformation(
+                "Break-glass SSH: opened port 22 ingress on box {BoxId} from {Cidr}.", boxId, trimmed);
+            return true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (CloudProvisioningException ex)
+        {
+            // Best-effort: the box is already up; a failed rule must not fail the provision. Surface a warning.
+            logger.LogWarning(ex,
+                "Break-glass SSH: failed to add port-22 ingress rule to box {BoxId} from {Cidr}; the box is up "
+                + "but not reachable over SSH. Add the rule manually if needed.", boxId, trimmed);
+            return false;
+        }
     }
 
     public async Task<CloudBoxResult?> GetAsync(string boxId, CancellationToken ct)
@@ -390,6 +460,17 @@ public sealed class HyperstackProvisioner(
     private sealed class UpdateLabelsRequest
     {
         [JsonPropertyName("labels")] public List<string> Labels { get; set; } = [];
+    }
+
+    /// <summary>A single port-22 (tcp) ingress security-group rule scoped to one source CIDR (break-glass SSH).</summary>
+    private sealed class SgRuleRequest
+    {
+        [JsonPropertyName("direction")] public string Direction { get; set; } = "ingress";
+        [JsonPropertyName("ethertype")] public string Ethertype { get; set; } = "IPv4";
+        [JsonPropertyName("protocol")] public string Protocol { get; set; } = "tcp";
+        [JsonPropertyName("remote_ip_prefix")] public string RemoteIpPrefix { get; set; } = string.Empty;
+        [JsonPropertyName("port_range_min")] public int PortRangeMin { get; set; } = 22;
+        [JsonPropertyName("port_range_max")] public int PortRangeMax { get; set; } = 22;
     }
 
     private sealed class VmListEnvelope

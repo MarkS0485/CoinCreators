@@ -95,8 +95,33 @@ public sealed class HyperstackOptions
         return (environment, key, image);
     }
 
-    /// <summary>Whether to assign a floating (public) IP so the box can dial the portal. Default true.</summary>
-    public bool AssignFloatingIp { get; set; } = true;
+    /// <summary>
+    /// Whether to FORCE a floating (public) IP on every box. Default <c>false</c> — boxes are NAT-only: the
+    /// agent only needs OUTBOUND connectivity (dial the portal WSS, fetch signed artifacts, clone repos) and
+    /// needs no inbound in steady state. A floating IP is only required for break-glass SSH (see
+    /// <see cref="BreakGlassSsh"/>) — enabling that forces a floating IP on regardless of this flag.
+    /// NOTE: flip this to <c>true</c> if the provider/region lacks default egress for private VMs (i.e. a
+    /// NAT-only box cannot reach the internet) — then every box needs a public IP merely to dial out.
+    /// See <see cref="EffectiveAssignFloatingIp"/> for the value actually sent on create.
+    /// </summary>
+    public bool AssignFloatingIp { get; set; }
+
+    /// <summary>
+    /// Locked-down break-glass SSH: OFF by default. When enabled with a valid <see cref="BreakGlassSshOptions.AllowedCidr"/>
+    /// the provisioner forces a floating IP on the box and, after create, posts a single port-22 ingress
+    /// security-group rule scoped to that CIDR. NEVER opens 22 to the world unless
+    /// <see cref="BreakGlassSshOptions.AllowAnySshSource"/> is explicitly set.
+    /// </summary>
+    public BreakGlassSshOptions BreakGlassSsh { get; set; } = new();
+
+    /// <summary>
+    /// The floating-IP value actually sent as <c>assign_floating_ip</c> on create: <see cref="AssignFloatingIp"/>
+    /// OR (break-glass SSH enabled AND a non-blank <see cref="BreakGlassSshOptions.AllowedCidr"/>). Enabling
+    /// break-glass SSH forces a floating IP on, because inbound SSH needs a public IP to reach.
+    /// </summary>
+    public bool EffectiveAssignFloatingIp
+        => AssignFloatingIp
+           || (BreakGlassSsh is { Enabled: true } bg && !string.IsNullOrWhiteSpace(bg.AllowedCidr));
 
     /// <summary>
     /// The capacity tiers, keyed by tier name (<c>small</c>/<c>medium</c>/<c>large</c>). Each maps a
@@ -203,6 +228,38 @@ public sealed class HyperstackRegionDefault
 
     /// <summary>Optional region-specific OS image; blank ⇒ use the global <see cref="HyperstackOptions.ImageName"/>.</summary>
     public string ImageName { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Locked-down break-glass SSH for a provisioned box. OFF by default; even when on it does the MINIMUM:
+/// it forces a floating IP and adds ONE port-22 ingress rule scoped to a single source CIDR. There is no
+/// path here that opens SSH to the world by default — <see cref="AllowedCidr"/> is REQUIRED when
+/// <see cref="Enabled"/> is set (a blank CIDR is treated as SSH disabled, with a warning), and the wildcard
+/// <c>0.0.0.0/0</c> is refused unless <see cref="AllowAnySshSource"/> is explicitly set.
+/// </summary>
+public sealed class BreakGlassSshOptions
+{
+    /// <summary>
+    /// Master switch for break-glass SSH. Default <c>false</c>. When true a valid <see cref="AllowedCidr"/>
+    /// is REQUIRED; with it the provisioner forces a floating IP and posts a port-22 ingress rule scoped to
+    /// that CIDR after the box is created. A blank CIDR while enabled ⇒ SSH stays disabled (logged warning).
+    /// </summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// The SINGLE source CIDR allowed to reach port 22 (e.g. <c>203.0.113.4/32</c>). REQUIRED when
+    /// <see cref="Enabled"/> — if blank, SSH is treated as disabled and a warning is logged; the provisioner
+    /// NEVER falls back to <c>0.0.0.0/0</c>. The wildcard <c>0.0.0.0/0</c> is refused unless
+    /// <see cref="AllowAnySshSource"/> is also set.
+    /// </summary>
+    public string AllowedCidr { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Explicit, deliberate opt-in to allow <see cref="AllowedCidr"/> = <c>0.0.0.0/0</c> (SSH open to the
+    /// whole internet). Default <c>false</c>: with the wildcard CIDR and this flag false, the rule is REFUSED
+    /// (logged prominently) and never posted. Set true ONLY for a transient, knowingly-exposed break-glass box.
+    /// </summary>
+    public bool AllowAnySshSource { get; set; }
 }
 
 /// <summary>One capacity tier: a concurrency capacity with an ordered candidate chain (primary → fallbacks).</summary>

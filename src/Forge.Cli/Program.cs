@@ -3,6 +3,8 @@ using Forge.Generators.Masternode;
 using Forge.Generators.Pos;
 using Forge.Generators.Pow;
 using Forge.Generators.Token;
+using Forge.Patches;
+using Forge.Update;
 
 namespace Forge.Cli;
 
@@ -21,6 +23,9 @@ internal static class Program
             return args[0] switch
             {
                 "new" => CmdNew(args),
+                "update" => CmdUpdate(args),
+                "patchset" => CmdPatchset(args),
+                "apply" => CmdApply(args),
                 "validate" => CmdValidate(args),
                 "algos" => CmdAlgos(),
                 "address-prefix" => CmdAddressPrefix(args),
@@ -45,33 +50,7 @@ internal static class Program
         }
 
         CoinSpec spec = RecipeLoader.Load(recipe);
-        ICoinGenerator[] generators =
-        [
-            new BitcoinPowGenerator(),
-            new NamecoinPowGenerator(),
-            new GroestlcoinPowGenerator(),
-            new LitecoinPowGenerator(),
-            new MonacoinPowGenerator(),
-            new DigiBytePowGenerator(),
-            new DogecoinPowGenerator(),
-            new FlorincoinPowGenerator(),
-            new VertcoinPowGenerator(),
-            new FeathercoinPowGenerator(),
-            new PepecoinPowGenerator(),
-            new VergePowGenerator(),
-            new MyriadcoinPowGenerator(),
-            new EcashPowGenerator(),
-            new BitcoinGoldPowGenerator(),
-            new KomodoPowGenerator(),
-            new DashMasternodeGenerator(),
-            new SyscoinMasternodeGenerator(),
-            new PivxPosGenerator(),
-            new ParticlPosGenerator(),
-            new PeercoinPosGenerator(),
-            new RavencoinTokenGenerator(),
-        ];
-        var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());
-        GenerationResult result = pipeline.Run(spec, basePath, outPath);
+        GenerationResult result = BuildPipeline().Run(spec, basePath, outPath);
 
         if (!result.Success)
         {
@@ -82,6 +61,15 @@ internal static class Program
             }
 
             return 1;
+        }
+
+        // Optional: emit the coin's patch set (Forge's changes vs the base), scoped to the touched files.
+        string? patchOut = GetOption(args, "--patchset");
+        if (patchOut is not null)
+        {
+            string patch = TreePatchSet.Create(basePath, outPath, ToPatchEntries(result.Files, basePath));
+            File.WriteAllText(patchOut, patch);
+            Console.WriteLine($"  patch set written to {patchOut} ({patch.Length} bytes).");
         }
 
         Console.WriteLine($"Generated {spec.Identity.Name} ({spec.Identity.Ticker}) into {outPath}");
@@ -168,6 +156,127 @@ internal static class Program
         return 0;
     }
 
+    private static int CmdUpdate(string[] args)
+    {
+        string? recipe = GetOption(args, "--recipe");
+        string? newBase = GetOption(args, "--base");
+        string? outPath = GetOption(args, "--out");
+        if (recipe is null || newBase is null || outPath is null)
+        {
+            return Fail("update requires --recipe <f> --base <new-upstream-tree> --out <dir> [--prev-base <dir>] [--patchset <f>]");
+        }
+
+        CoinSpec spec = RecipeLoader.Load(recipe);
+        var updater = new CoinUpdater(BuildPipeline());
+        UpdateOutcome o = updater.Update(spec, newBase, outPath, GetOption(args, "--prev-base"));
+
+        Console.WriteLine($"{spec.Identity.Name}: {o.Status}");
+        foreach (string f in o.UpstreamChangedFiles)
+        {
+            Console.WriteLine($"  upstream changed: {f}");
+        }
+
+        string? patchOut = GetOption(args, "--patchset");
+        if (patchOut is not null && o.Producible)
+        {
+            File.WriteAllText(patchOut, o.Patch);
+            Console.WriteLine($"  patch set written to {patchOut} ({o.Patch.Length} bytes).");
+        }
+
+        if (!o.Producible)
+        {
+            foreach (string d in o.Diagnostics)
+            {
+                Console.Error.WriteLine("  " + d);
+            }
+        }
+
+        // 0 = produced (Updated/UpToDate); 3 = blocked on upstream; 1 = other failure.
+        return o.Status switch
+        {
+            UpdateStatus.Updated or UpdateStatus.UpToDate => 0,
+            UpdateStatus.BlockedOnUpstream => 3,
+            _ => 1,
+        };
+    }
+
+    private static int CmdPatchset(string[] args)
+    {
+        string? basePath = GetOption(args, "--base");
+        string? coinPath = GetOption(args, "--coin");
+        string? outPath = GetOption(args, "--out");
+        if (basePath is null || coinPath is null || outPath is null)
+        {
+            return Fail("patchset requires --base <upstream-tree> --coin <generated-tree> --out <file>");
+        }
+
+        string patch = TreePatchSet.CreateFullTree(basePath, coinPath);
+        File.WriteAllText(outPath, patch);
+        Console.WriteLine(patch.Length == 0
+            ? "No differences between the trees."
+            : $"Patch set written to {outPath} ({patch.Length} bytes).");
+        return 0;
+    }
+
+    private static int CmdApply(string[] args)
+    {
+        string? patchFile = GetOption(args, "--patch");
+        string? onto = GetOption(args, "--onto");
+        if (patchFile is null || onto is null)
+        {
+            return Fail("apply requires --patch <file> --onto <upstream-tree>");
+        }
+
+        ApplyResult r = PatchApplier.Apply(File.ReadAllText(patchFile), onto);
+        foreach (FileApply f in r.Files)
+        {
+            string state = f.Applied ? "ok" : $"REJECTED ({f.Reason})";
+            Console.WriteLine($"  {f.Path}: {state} [{f.HunksApplied} applied, {f.HunksRejected} rejected]");
+        }
+
+        Console.WriteLine(r.Success ? "Patch applied cleanly." : "Patch did NOT apply cleanly (blocked on upstream).");
+        return r.Success ? 0 : 3;
+    }
+
+    /// <summary>Builds the standard generation pipeline (all registered coin generators).</summary>
+    private static GenerationPipeline BuildPipeline()
+    {
+        ICoinGenerator[] generators =
+        [
+            new BitcoinPowGenerator(),
+            new NamecoinPowGenerator(),
+            new GroestlcoinPowGenerator(),
+            new LitecoinPowGenerator(),
+            new MonacoinPowGenerator(),
+            new DigiBytePowGenerator(),
+            new DogecoinPowGenerator(),
+            new FlorincoinPowGenerator(),
+            new VertcoinPowGenerator(),
+            new FeathercoinPowGenerator(),
+            new PepecoinPowGenerator(),
+            new VergePowGenerator(),
+            new MyriadcoinPowGenerator(),
+            new EcashPowGenerator(),
+            new BitcoinGoldPowGenerator(),
+            new KomodoPowGenerator(),
+            new DashMasternodeGenerator(),
+            new SyscoinMasternodeGenerator(),
+            new PivxPosGenerator(),
+            new ParticlPosGenerator(),
+            new PeercoinPosGenerator(),
+            new RavencoinTokenGenerator(),
+        ];
+        return new GenerationPipeline(generators, new AlgorithmCatalogue());
+    }
+
+    /// <summary>Maps a generation's <see cref="GeneratedFile"/> list to patch entries (Added when the file is absent from the base).</summary>
+    private static IReadOnlyList<PatchEntry> ToPatchEntries(IReadOnlyList<GeneratedFile> files, string baseTreeRoot) =>
+        [.. files.Select(f => new PatchEntry(
+            f.RelativePath,
+            File.Exists(Path.Combine(baseTreeRoot, f.RelativePath.Replace('/', Path.DirectorySeparatorChar)))
+                ? PatchEntryKind.Modified
+                : PatchEntryKind.Added))];
+
     private static string? GetOption(string[] args, string name)
     {
         for (int i = 0; i < args.Length - 1; i++)
@@ -193,7 +302,10 @@ internal static class Program
             forge — a from-scratch coin foundry
 
             Usage:
-              forge new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
+              forge new --recipe <recipe.json> --base <source-tree> --out <dir> [--patchset <file>]
+              forge update --recipe <recipe.json> --base <new-upstream-tree> --out <dir> [--prev-base <dir>] [--patchset <file>]
+              forge patchset --base <upstream-tree> --coin <generated-tree> --out <file>
+              forge apply --patch <file> --onto <upstream-tree>
               forge validate --recipe <recipe.json>
               forge algos
               forge address-prefix <char>   (e.g. M — solves the base58 version byte)

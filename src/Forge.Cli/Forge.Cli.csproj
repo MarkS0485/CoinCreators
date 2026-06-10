@@ -14,6 +14,8 @@
     <ProjectReference Include="..\Forge.Generators.Masternode\Forge.Generators.Masternode.csproj" />
     <ProjectReference Include="..\Forge.Generators.Pos\Forge.Generators.Pos.csproj" />
     <ProjectReference Include="..\Forge.Generators.Token\Forge.Generators.Token.csproj" />
+    <ProjectReference Include="..\Forge.Patches\Forge.Patches.csproj" />
+    <ProjectReference Include="..\Forge.Update\Forge.Update.csproj" />
   </ItemGroup>
 
 </Project>

@@ -9,7 +9,9 @@
     <Project Path="src/Forge.Generators.Pow/Forge.Generators.Pow.csproj" />
     <Project Path="src/Forge.Generators.Token/Forge.Generators.Token.csproj" />
     <Project Path="src/Forge.Genesis/Forge.Genesis.csproj" />
+    <Project Path="src/Forge.Patches/Forge.Patches.csproj" />
     <Project Path="src/Forge.Templates/Forge.Templates.csproj" />
+    <Project Path="src/Forge.Update/Forge.Update.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Forge.Core.Tests/Forge.Core.Tests.csproj" />
@@ -18,6 +20,7 @@
     <Project Path="tests/Forge.Generators.Tests/Forge.Generators.Tests.csproj" />
     <Project Path="tests/Forge.Generators.Token.Tests/Forge.Generators.Token.Tests.csproj" />
     <Project Path="tests/Forge.Genesis.Tests/Forge.Genesis.Tests.csproj" />
+    <Project Path="tests/Forge.Patches.Tests/Forge.Patches.Tests.csproj" />
     <Project Path="tests/Forge.Templates.Tests/Forge.Templates.Tests.csproj" />
   </Folder>
 </Solution>

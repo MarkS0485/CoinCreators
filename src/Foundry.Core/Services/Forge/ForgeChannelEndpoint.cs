@@ -24,8 +24,9 @@ public sealed class ForgeChannelEndpoint(
     ForgeAgentRegistry registry,
     IOptionsMonitor<ForgeAgentOptions> options,
     TimeProvider clock,
-#pragma warning disable CS9113 // scopeFactory is only consumed under FORGE_LIB (agent-row upsert).
+#pragma warning disable CS9113 // scopeFactory + cloudSecrets are only consumed under FORGE_LIB.
     IServiceScopeFactory scopeFactory,
+    ICloudAgentSecretStore cloudSecrets,
 #pragma warning restore CS9113
     ILogger<ForgeChannelEndpoint> logger)
 {
@@ -172,28 +173,58 @@ public sealed class ForgeChannelEndpoint(
         }
 
         var agentId = hello?.AgentId;
+
+        // STATIC path first (unchanged): a configured ForgeAgents agent resolves its secret from the env.
         var cfg = opts.Find(agentId);
-        if (cfg is null)
+        if (cfg is not null)
         {
-            // Unknown agent id — reject. (Do not reveal which part failed.)
+            var staticSecret = cfg.ResolveSecret(out var secretError);
+            if (staticSecret is null)
+            {
+                // Secret missing/short — config problem, but never reveal detail to the client. Log only the reason (no secret).
+                logger.LogError("Forge Hello rejected for agent '{Agent}': {Reason}.", cfg.AgentId, secretError);
+                await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
+                return null;
+            }
+
+            return await FinishHelloAsync(
+                socket, envelope, replay, hello!, cfg.AgentId, staticSecret, cfg.AllowsVerb);
+        }
+
+        // DYNAMIC path: a freshly provisioned cloud box presents a per-box secret minted by the
+        // orchestrator and persisted (encrypted) in the cloud secret store. Consulted only AFTER the
+        // static lookup misses, so behaviour is identical to today when the store is empty.
+        var resolution = await cloudSecrets.ResolveAsync(agentId!, CancellationToken.None);
+        if (resolution is null)
+        {
+            // Unknown agent id (neither static nor dynamic) — reject. (Do not reveal which part failed.)
             logger.LogWarning("Forge Hello rejected: unknown agentId '{Agent}'.", agentId);
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
             return null;
         }
 
-        var secret = cfg.ResolveSecret(out var secretError);
-        if (secret is null)
-        {
-            // Secret missing/short — config problem, but never reveal detail to the client. Log only the reason (no secret).
-            logger.LogError("Forge Hello rejected for agent '{Agent}': {Reason}.", cfg.AgentId, secretError);
-            await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
-            return null;
-        }
+        var allowedVerbs = resolution.AllowedVerbs;
+        bool AllowsDynamicVerb(string v) => allowedVerbs.Any(a => string.Equals(a, v, StringComparison.OrdinalIgnoreCase));
 
+        // The connection owns + zeroes its secret on dispose; hand it a CLONE so the store's cached copy
+        // (shared across reconnects of the same box) is never corrupted.
+        return await FinishHelloAsync(
+            socket, envelope, replay, hello!, agentId!, (byte[])resolution.Secret.Clone(), AllowsDynamicVerb);
+    }
+
+    /// <summary>
+    /// Shared tail of Hello authentication once a secret (static or dynamic) has been resolved: HMAC-verify
+    /// → replay-guard → intersect declared verbs with the allow-list → build the authenticated connection.
+    /// Zeroes the secret and closes the socket on any failure. Identical verification flow for both paths.
+    /// </summary>
+    private async Task<HelloAuth?> FinishHelloAsync(
+        WebSocket socket, SignedEnvelope envelope, ReplayGuard replay, ForgeHello hello,
+        string agentId, byte[] secret, Func<string, bool> allowsVerb)
+    {
         if (!envelope.VerifyMac(secret))
         {
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);
-            logger.LogWarning("Forge Hello rejected: bad HMAC for agent '{Agent}'.", cfg.AgentId);
+            logger.LogWarning("Forge Hello rejected: bad HMAC for agent '{Agent}'.", agentId);
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
             return null;
         }
@@ -202,20 +233,20 @@ public sealed class ForgeChannelEndpoint(
         if (!replay.Accept(envelope.Nonce, envelope.TimestampUnix, now))
         {
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);
-            logger.LogWarning("Forge Hello rejected: stale/replayed frame for agent '{Agent}'.", cfg.AgentId);
+            logger.LogWarning("Forge Hello rejected: stale/replayed frame for agent '{Agent}'.", agentId);
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
             return null;
         }
 
-        // Declared verbs are intersected with the config allow-list — an agent can only advertise what
-        // its secret is permitted to drive.
-        var declared = (hello!.Verbs ?? [])
-            .Where(v => cfg.AllowsVerb(v))
+        // Declared verbs are intersected with the allow-list — an agent can only advertise what its
+        // secret is permitted to drive.
+        var declared = (hello.Verbs ?? [])
+            .Where(allowsVerb)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         return new HelloAuth(
-            new ForgeAgentConnection(cfg.AgentId, declared, socket, secret, clock),
+            new ForgeAgentConnection(agentId, declared, socket, secret, clock),
             hello.Cores,
             hello.RamGb);
     }

@@ -1,0 +1,378 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
+
+namespace Foundry.Core.Services.Build.Cloud;
+
+/// <summary>
+/// <see cref="ICloudProvisioner"/> over the NexGen Cloud / Hyperstack infrahub REST API. A THIN wrapper:
+/// it builds the documented request bodies, sends them with the <c>api_key</c> header, and parses the
+/// responses defensively (every endpoint wraps its payload in a typed envelope so a missing/extra field
+/// never throws). It holds no state beyond the injected options + factory.
+///
+/// INERT BY DEFAULT: when <see cref="HyperstackOptions.Enabled"/> is false (or the API-key env var is
+/// unset) every method throws <see cref="CloudProvisioningException"/> WITHOUT making an HTTP call — so a
+/// default deployment behaves exactly as it does today and can never accidentally provision a box.
+///
+/// Endpoints used (base <c>https://infrahub-api.nexgencloud.com/v1/</c>):
+/// <list type="bullet">
+/// <item><c>POST core/virtual-machines</c> — create</item>
+/// <item><c>GET  core/virtual-machines</c> / <c>core/virtual-machines/{id}</c> — list / get</item>
+/// <item><c>DELETE core/virtual-machines/{id}</c> — terminate</item>
+/// <item><c>PUT  core/virtual-machines/{id}/label</c> — replace labels</item>
+/// <item><c>GET  core/flavors</c> — flavours</item>
+/// </list>
+/// </summary>
+public sealed class HyperstackProvisioner(
+    IHttpClientFactory httpClientFactory,
+    IOptionsMonitor<HyperstackOptions> options,
+    ILogger<HyperstackProvisioner> logger) : ICloudProvisioner
+{
+    /// <summary>Named <see cref="HttpClient"/> registered in <c>Program.cs</c> for the Hyperstack API.</summary>
+    public const string HttpClientName = "hyperstack-api";
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public async Task<CloudBoxResult> ProvisionAsync(
+        CloudBoxSpec spec, string? userData, IReadOnlyList<string>? labels, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var opts = Ready();
+
+        var body = new CreateVmRequest
+        {
+            Name = spec.Name,
+            EnvironmentName = opts.EnvironmentName,
+            ImageName = opts.ImageName,
+            FlavorName = spec.FlavorName,
+            KeyName = opts.KeyName,
+            UserData = userData ?? spec.UserData,
+            AssignFloatingIp = opts.AssignFloatingIp,
+            Count = 1,
+            Labels = (labels ?? spec.Labels)?.ToList(),
+        };
+
+        using var response = await SendAsync(HttpMethod.Post, "core/virtual-machines", body, ct);
+        var envelope = await ReadAsync<VmListEnvelope>(response, ct);
+
+        // Create returns the new instance(s); take the first. Be defensive about which field the API uses.
+        var vm = envelope.Instances?.FirstOrDefault() ?? envelope.Instance;
+        if (vm is null)
+        {
+            throw new CloudProvisioningException("Hyperstack create returned no virtual-machine in the response.");
+        }
+        return Map(vm);
+    }
+
+    public async Task<CloudBoxResult?> GetAsync(string boxId, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(boxId);
+        Ready();
+
+        using var response = await SendAsync(
+            HttpMethod.Get, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}", null, ct, allowNotFound: true);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        var envelope = await ReadAsync<VmListEnvelope>(response, ct);
+        var vm = envelope.Instance ?? envelope.Instances?.FirstOrDefault();
+        return vm is null ? null : Map(vm);
+    }
+
+    public async Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct)
+    {
+        Ready();
+
+        var path = "core/virtual-machines";
+        if (!string.IsNullOrWhiteSpace(labelFilter))
+        {
+            path += $"?search={Uri.EscapeDataString(labelFilter)}";
+        }
+
+        using var response = await SendAsync(HttpMethod.Get, path, null, ct);
+        var envelope = await ReadAsync<VmListEnvelope>(response, ct);
+        var all = (envelope.Instances ?? (envelope.Instance is null ? [] : [envelope.Instance]))
+            .Select(Map)
+            .ToList();
+
+        // The API's search is best-effort; filter client-side too so the label contract is exact.
+        if (string.IsNullOrWhiteSpace(labelFilter))
+        {
+            return all;
+        }
+        return all
+            .Where(b => MatchesLabel(envelope, b.BoxId, labelFilter))
+            .ToList();
+    }
+
+    public async Task DeleteAsync(string boxId, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(boxId);
+        Ready();
+
+        using var response = await SendAsync(
+            HttpMethod.Delete, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}", null, ct, allowNotFound: true);
+        // 404 ⇒ already gone: deletion is idempotent, so a missing box is success.
+    }
+
+    public async Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(boxId);
+        ArgumentNullException.ThrowIfNull(labels);
+        Ready();
+
+        var body = new UpdateLabelsRequest { Labels = labels.ToList() };
+        using var response = await SendAsync(
+            HttpMethod.Put, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}/label", body, ct);
+    }
+
+    public async Task<IReadOnlyList<CloudFlavor>> ListFlavorsAsync(CancellationToken ct)
+    {
+        Ready();
+
+        using var response = await SendAsync(HttpMethod.Get, "core/flavors", null, ct);
+        var envelope = await ReadAsync<FlavorListEnvelope>(response, ct);
+
+        // Flavors come back either as a flat list or grouped by region (data[].flavors[]). Flatten both.
+        var flat = new List<CloudFlavor>();
+        if (envelope.Flavors is { Count: > 0 })
+        {
+            flat.AddRange(envelope.Flavors.Select(MapFlavor));
+        }
+        if (envelope.Data is { Count: > 0 })
+        {
+            foreach (var group in envelope.Data)
+            {
+                if (group.Flavors is { Count: > 0 })
+                {
+                    flat.AddRange(group.Flavors.Select(MapFlavor));
+                }
+            }
+        }
+        return flat;
+    }
+
+    // ---- internals ----
+
+    /// <summary>
+    /// Guard every public method: confirm the provider is enabled and the API key is present BEFORE any
+    /// HTTP work. Throws <see cref="CloudProvisioningException"/> when off — the inert default.
+    /// </summary>
+    private HyperstackOptions Ready()
+    {
+        var opts = options.CurrentValue;
+        if (!opts.Enabled)
+        {
+            throw new CloudProvisioningException(
+                "Hyperstack provisioning is disabled (Hyperstack:Enabled is false). No cloud call was made.");
+        }
+        if (opts.ResolveApiKey(out var error) is null)
+        {
+            throw new CloudProvisioningException($"Hyperstack provisioning is misconfigured: {error}.");
+        }
+        return opts;
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string path, object? body, CancellationToken ct, bool allowNotFound = false)
+    {
+        var opts = options.CurrentValue;
+        var apiKey = opts.ResolveApiKey(out _)!; // already validated by Ready()
+
+        var baseUrl = string.IsNullOrWhiteSpace(opts.BaseUrl) ? HyperstackOptions.DefaultBaseUrl : opts.BaseUrl;
+        if (!baseUrl.EndsWith('/'))
+        {
+            baseUrl += "/";
+        }
+
+        using var request = new HttpRequestMessage(method, new Uri(new Uri(baseUrl), path));
+        // The API key authenticates the request only; it is never logged.
+        request.Headers.TryAddWithoutValidation("api_key", apiKey);
+        if (body is not null)
+        {
+            var jsonBody = JsonSerializer.Serialize(body, Json);
+            request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+        }
+
+        HttpResponseMessage response;
+        try
+        {
+            var client = httpClientFactory.CreateClient(HttpClientName);
+            response = await client.SendAsync(request, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hyperstack {Method} {Path} could not reach the API.", method, path);
+            throw new CloudProvisioningException($"Hyperstack {method} {path} failed to reach the API.", ex);
+        }
+
+        if (allowNotFound && response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return response;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = await SafeReadBodyAsync(response, ct);
+            response.Dispose();
+            logger.LogWarning("Hyperstack {Method} {Path} returned {Status}.", method, path, (int)response.StatusCode);
+            throw new CloudProvisioningException(
+                $"Hyperstack {method} {path} returned {(int)response.StatusCode}: {detail}");
+        }
+
+        return response;
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : new()
+    {
+        var stream = await response.Content.ReadAsStreamAsync(ct);
+        try
+        {
+            var parsed = await JsonSerializer.DeserializeAsync<T>(stream, Json, ct);
+            return parsed ?? new T();
+        }
+        catch (JsonException ex)
+        {
+            throw new CloudProvisioningException("Hyperstack returned a response that could not be parsed.", ex);
+        }
+    }
+
+    private static async Task<string> SafeReadBodyAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            var text = await response.Content.ReadAsStringAsync(ct);
+            return text.Length > 500 ? text[..500] : text;
+        }
+        catch
+        {
+            return "(no body)";
+        }
+    }
+
+    private static CloudBoxResult Map(VmDto vm)
+        => new(
+            BoxId: vm.Id ?? string.Empty,
+            Ip: FirstIp(vm),
+            Status: MapStatus(vm.Status ?? vm.PowerState),
+            Name: vm.Name);
+
+    private static string? FirstIp(VmDto vm)
+    {
+        if (!string.IsNullOrWhiteSpace(vm.FloatingIp))
+        {
+            return vm.FloatingIp;
+        }
+        if (!string.IsNullOrWhiteSpace(vm.FixedIp))
+        {
+            return vm.FixedIp;
+        }
+        return null;
+    }
+
+    private static CloudBoxStatus MapStatus(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return CloudBoxStatus.Unknown;
+        }
+        return raw.Trim().ToUpperInvariant() switch
+        {
+            "ACTIVE" or "RUNNING" => CloudBoxStatus.Running,
+            "BUILD" or "BUILDING" or "CREATING" or "PROVISIONING" or "REBUILD" => CloudBoxStatus.Provisioning,
+            "SHUTOFF" or "STOPPED" or "SUSPENDED" => CloudBoxStatus.Stopped,
+            "DELETING" or "DELETED" or "SOFT_DELETED" => CloudBoxStatus.Deleting,
+            "ERROR" or "FAILED" => CloudBoxStatus.Error,
+            _ => CloudBoxStatus.Unknown,
+        };
+    }
+
+    private static CloudFlavor MapFlavor(FlavorDto f)
+        => new(f.Name ?? string.Empty, f.Cpu ?? f.Vcpus, f.RamGb ?? f.Ram);
+
+    private static bool MatchesLabel(VmListEnvelope envelope, string boxId, string labelFilter)
+    {
+        var vm = envelope.Instances?.FirstOrDefault(v =>
+                     string.Equals(v.Id, boxId, StringComparison.Ordinal))
+                 ?? envelope.Instance;
+        return vm?.Labels is { Count: > 0 } labels
+            && labels.Any(l => string.Equals(l, labelFilter, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ---- wire DTOs (defensive: optional/forward-compatible fields, multiple known shapes) ----
+
+    private sealed class CreateVmRequest
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+        [JsonPropertyName("environment_name")] public string EnvironmentName { get; set; } = string.Empty;
+        [JsonPropertyName("image_name")] public string ImageName { get; set; } = string.Empty;
+        [JsonPropertyName("flavor_name")] public string FlavorName { get; set; } = string.Empty;
+        [JsonPropertyName("key_name")] public string KeyName { get; set; } = string.Empty;
+        [JsonPropertyName("user_data")] public string? UserData { get; set; }
+        [JsonPropertyName("assign_floating_ip")] public bool AssignFloatingIp { get; set; }
+        [JsonPropertyName("count")] public int Count { get; set; } = 1;
+        [JsonPropertyName("labels")] public List<string>? Labels { get; set; }
+    }
+
+    private sealed class UpdateLabelsRequest
+    {
+        [JsonPropertyName("labels")] public List<string> Labels { get; set; } = [];
+    }
+
+    private sealed class VmListEnvelope
+    {
+        [JsonPropertyName("instances")] public List<VmDto>? Instances { get; set; }
+        [JsonPropertyName("instance")] public VmDto? Instance { get; set; }
+    }
+
+    private sealed class VmDto
+    {
+        [JsonPropertyName("id")] public JsonElement? IdRaw { get; set; }
+        [JsonPropertyName("name")] public string? Name { get; set; }
+        [JsonPropertyName("status")] public string? Status { get; set; }
+        [JsonPropertyName("power_state")] public string? PowerState { get; set; }
+        [JsonPropertyName("floating_ip")] public string? FloatingIp { get; set; }
+        [JsonPropertyName("fixed_ip")] public string? FixedIp { get; set; }
+        [JsonPropertyName("labels")] public List<string>? Labels { get; set; }
+
+        /// <summary>The id as a normalised string — the API has returned it as either a number or a string.</summary>
+        [JsonIgnore]
+        public string? Id => IdRaw switch
+        {
+            { ValueKind: JsonValueKind.Number } e when e.TryGetInt64(out var n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            { ValueKind: JsonValueKind.String } e => e.GetString(),
+            _ => null,
+        };
+    }
+
+    private sealed class FlavorListEnvelope
+    {
+        [JsonPropertyName("flavors")] public List<FlavorDto>? Flavors { get; set; }
+        [JsonPropertyName("data")] public List<FlavorGroup>? Data { get; set; }
+    }
+
+    private sealed class FlavorGroup
+    {
+        [JsonPropertyName("flavors")] public List<FlavorDto>? Flavors { get; set; }
+    }
+
+    private sealed class FlavorDto
+    {
+        [JsonPropertyName("name")] public string? Name { get; set; }
+        [JsonPropertyName("cpu")] public int? Cpu { get; set; }
+        [JsonPropertyName("vcpus")] public int? Vcpus { get; set; }
+        [JsonPropertyName("ram")] public int? Ram { get; set; }
+        [JsonPropertyName("ram_gb")] public int? RamGb { get; set; }
+    }
+}

@@ -519,6 +519,40 @@ namespace Foundry.Core.Data.Migrations
                     b.ToTable("BuildRuns");
                 });
 
+            modelBuilder.Entity("Foundry.Core.Models.Build.CloudAgentSecret", b =>
+                {
+                    b.Property<string>("AgentId")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AllowedBasesCsv")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AllowedVerbsCsv")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CloudBoxId")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedSecret")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AgentId");
+
+                    b.HasIndex("CloudBoxId");
+
+                    b.ToTable("CloudAgentSecrets");
+                });
+
             modelBuilder.Entity("Foundry.Core.Models.Build.RemoteServer", b =>
                 {
                     b.Property<int>("Id")
@@ -537,6 +571,13 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<string>("AllowedVerbsCsv")
                         .IsRequired()
                         .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CloudBoxId")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CloudProvisionedUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Cores")
@@ -572,6 +613,10 @@ namespace Foundry.Core.Data.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Tier")
+                        .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedUtc")

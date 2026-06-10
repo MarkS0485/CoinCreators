@@ -307,6 +307,23 @@ builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeAgentRegistry>(
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeDispatcher, Foundry.Core.Services.Forge.ForgeDispatcher>();
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeChannelEndpoint>();
 
+// ---- On-demand cloud build farm (Hyperstack provisioner + dynamic per-box agent secret) ----
+// DISABLED by default: with Hyperstack:Enabled=false the provisioner makes NO HTTP calls (every method
+// throws CloudProvisioningException before touching the network), and with no per-box secrets minted the
+// cloud secret store always misses — so the Forge Hello resolves exactly as today (static agents only).
+// Both are always SAFE to register: the typed HttpClient is created but never used while disabled, and
+// the secret store is a singleton that resolves the scoped DbContext through a fresh scope per call.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.HyperstackOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.HyperstackOptions.SectionName));
+builder.Services.AddHttpClient(Foundry.Core.Services.Build.Cloud.HyperstackProvisioner.HttpClientName, http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(60);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Foundry.Core/1.0 (+https://foundry; build-farm)");
+    http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.ICloudProvisioner, Foundry.Core.Services.Build.Cloud.HyperstackProvisioner>();
+builder.Services.AddSingleton<Foundry.Core.Services.Forge.ICloudAgentSecretStore, Foundry.Core.Services.Forge.CloudAgentSecretStore>();
+
 // ---- Scheduled "continuous update" jobs (clockwork plan-cadence rebuilds, task #35) ----
 // Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
 // upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are

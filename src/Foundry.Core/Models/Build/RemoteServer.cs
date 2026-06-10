@@ -99,6 +99,25 @@ public class RemoteServer
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 
+    // ---- Cloud build-farm (on-demand Hyperstack box) — all null on a static/admin-entered or Internal row ----
+
+    /// <summary>
+    /// The cloud provider's box id (Hyperstack virtual-machine id) for an on-demand build box, or null
+    /// for the Internal row and statically-configured agents. Set when the orchestrator provisions a box.
+    /// </summary>
+    [StringLength(120)]
+    public string? CloudBoxId { get; set; }
+
+    /// <summary>
+    /// The capacity tier this box was provisioned at (<c>small</c>/<c>medium</c>/<c>large</c>), or null
+    /// when the box is not cloud-provisioned. Informational; <see cref="Capacity"/> stays hardware-derived.
+    /// </summary>
+    [StringLength(32)]
+    public string? Tier { get; set; }
+
+    /// <summary>When the cloud box was provisioned (drives the 60-minute minimum-lifetime floor), or null.</summary>
+    public DateTime? CloudProvisionedUtc { get; set; }
+
     // ---- Computed (not mapped) ----
 
     /// <summary>

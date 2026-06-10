@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<BuildArtifact> BuildArtifacts => Set<BuildArtifact>();
     public DbSet<BuildRun> BuildRuns => Set<BuildRun>();
     public DbSet<RemoteServer> RemoteServers => Set<RemoteServer>();
+    public DbSet<CloudAgentSecret> CloudAgentSecrets => Set<CloudAgentSecret>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
@@ -82,6 +83,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(s => s.Status).HasConversion<string>();
             e.HasIndex(s => s.Name).IsUnique();
             e.HasIndex(s => s.AgentId);
+        });
+
+        builder.Entity<CloudAgentSecret>(e =>
+        {
+            // AgentId is the string PK (the Hello-frame identity); the box id is indexed for the reaper's
+            // teardown-by-box lookup.
+            e.HasKey(s => s.AgentId);
+            e.HasIndex(s => s.CloudBoxId);
         });
 
         builder.Entity<PaymentRecord>(e =>

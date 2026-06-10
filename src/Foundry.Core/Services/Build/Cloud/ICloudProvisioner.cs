@@ -1,0 +1,90 @@
+namespace Foundry.Core.Services.Build.Cloud;
+
+/// <summary>Liveness of a cloud build box as reported by the provider.</summary>
+public enum CloudBoxStatus
+{
+    /// <summary>The provider reported a state this client does not recognise (or none).</summary>
+    Unknown,
+
+    /// <summary>The box is being created / booting.</summary>
+    Provisioning,
+
+    /// <summary>The box is up and running.</summary>
+    Running,
+
+    /// <summary>The box is stopped/shut off but not deleted.</summary>
+    Stopped,
+
+    /// <summary>The box is being torn down.</summary>
+    Deleting,
+
+    /// <summary>The provider reported an error state for the box.</summary>
+    Error,
+}
+
+/// <summary>
+/// What to provision: the tier (resolved by the caller to a provider flavour), the cloud-init
+/// <see cref="UserData"/> the box runs on first boot, and the <see cref="Labels"/> the reaper sweeps by.
+/// </summary>
+/// <param name="Name">Operator-facing box name (also the provider VM name).</param>
+/// <param name="FlavorName">Provider flavour (instance size) to launch.</param>
+/// <param name="UserData">cloud-init script run on first boot (carries the per-box agent secret); may be null.</param>
+/// <param name="Labels">Provider labels (≤ 10) — the orchestrator/reaper key off these (e.g. <c>role=forge-build</c>).</param>
+public sealed record CloudBoxSpec(
+    string Name,
+    string FlavorName,
+    string? UserData = null,
+    IReadOnlyList<string>? Labels = null);
+
+/// <summary>The result of a provision/get call: the provider box id, its first public IP (if assigned), and status.</summary>
+/// <param name="BoxId">The provider's box id (Hyperstack virtual-machine id).</param>
+/// <param name="Ip">The box's public/floating IP once assigned, or null while still pending.</param>
+/// <param name="Status">The box's mapped liveness.</param>
+/// <param name="Name">The provider box name, when known.</param>
+public sealed record CloudBoxResult(
+    string BoxId,
+    string? Ip,
+    CloudBoxStatus Status,
+    string? Name = null);
+
+/// <summary>A provider flavour (instance size) the orchestrator can map a tier onto.</summary>
+/// <param name="Name">The flavour name passed back as <see cref="CloudBoxSpec.FlavorName"/>.</param>
+/// <param name="Cpu">vCPU count, when reported.</param>
+/// <param name="RamGb">RAM in GB, when reported.</param>
+public sealed record CloudFlavor(string Name, int? Cpu, int? RamGb);
+
+/// <summary>
+/// Provider-agnostic on-demand build-box lifecycle: create, get, list (by label), delete, relabel, and
+/// enumerate flavours. The Hyperstack implementation is a thin REST wrapper; the orchestrator
+/// (<c>FarmScaler</c>, later phases) drives it. INERT until the provider is enabled — every call throws
+/// <see cref="CloudProvisioningException"/> when the feature is off, so no accidental live calls occur.
+/// </summary>
+public interface ICloudProvisioner
+{
+    /// <summary>Provision a single box. <paramref name="userData"/> is the cloud-init; <paramref name="labels"/> are provider labels (≤ 10).</summary>
+    Task<CloudBoxResult> ProvisionAsync(
+        CloudBoxSpec spec, string? userData, IReadOnlyList<string>? labels, CancellationToken ct);
+
+    /// <summary>Fetch a box's current state, or null if the provider no longer knows it.</summary>
+    Task<CloudBoxResult?> GetAsync(string boxId, CancellationToken ct);
+
+    /// <summary>List boxes, optionally filtered to those carrying <paramref name="labelFilter"/> (e.g. <c>role=forge-build</c>).</summary>
+    Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct);
+
+    /// <summary>Terminate a box. Idempotent: deleting an already-gone box succeeds.</summary>
+    Task DeleteAsync(string boxId, CancellationToken ct);
+
+    /// <summary>Replace a box's labels with <paramref name="labels"/> (≤ 10).</summary>
+    Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct);
+
+    /// <summary>Enumerate the provider's flavours so the orchestrator can map a tier to a concrete size.</summary>
+    Task<IReadOnlyList<CloudFlavor>> ListFlavorsAsync(CancellationToken ct);
+}
+
+/// <summary>Raised when a cloud provisioning call fails or is attempted while the provider is disabled.</summary>
+public sealed class CloudProvisioningException : Exception
+{
+    public CloudProvisioningException(string message) : base(message) { }
+
+    public CloudProvisioningException(string message, Exception inner) : base(message, inner) { }
+}

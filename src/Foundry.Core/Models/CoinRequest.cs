@@ -153,4 +153,10 @@ public class CoinRequest
 
     public ICollection<BuildArtifact> Artifacts { get; set; } = new List<BuildArtifact>();
     public ICollection<PaymentRecord> Payments { get; set; } = new List<PaymentRecord>();
+
+    /// <summary>
+    /// Per-attempt terminal build history (one <see cref="Build.BuildRun"/> per finished attempt).
+    /// Additive to the latest-run snapshot fields above; written by the <c>BuildWorker</c>.
+    /// </summary>
+    public ICollection<Build.BuildRun> Runs { get; set; } = new List<Build.BuildRun>();
 }

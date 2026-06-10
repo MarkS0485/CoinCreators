@@ -34,6 +34,48 @@ public class BuildsController(
     private static readonly CoinRequestStatus[] FinishedStates =
         [CoinRequestStatus.Ready, CoinRequestStatus.Failed];
 
+    /// <summary>
+    /// Operator detail for one build: the latest-run snapshot, its full per-attempt history (newest
+    /// first), and the latest artifact. Admins see the full, unsanitised logs.
+    /// </summary>
+    public async Task<IActionResult> Details(int id)
+    {
+        var row = await db.CoinRequests
+            .AsNoTracking()
+            .Where(r => r.Id == id)
+            .Select(r => new
+            {
+                r.Id, r.Name, r.Ticker, r.Tier, r.Status, r.CreatedUtc,
+                r.BuildAttempts, r.BuildStartedUtc, r.BuildFinishedUtc,
+                r.BuildLog, r.LastBuildError,
+                Runs = r.Runs
+                    .OrderByDescending(b => b.Attempt)
+                    .ThenByDescending(b => b.Id)
+                    .Select(b => new Foundry.Core.Areas.Admin.Models.BuildAttemptRow(
+                        b.Id, b.Attempt, b.Outcome, b.StartedUtc, b.FinishedUtc,
+                        b.AssignedServerId, b.ServerName, b.Log, b.Error))
+                    .ToList(),
+                Artifact = r.Artifacts
+                    .OrderByDescending(a => a.CreatedUtc)
+                    .Select(a => new { a.Id, a.FileName, a.SizeBytes })
+                    .FirstOrDefault(),
+            })
+            .FirstOrDefaultAsync();
+
+        if (row is null)
+        {
+            return NotFound();
+        }
+
+        var vm = new Foundry.Core.Areas.Admin.Models.BuildDetailViewModel(
+            row.Id, row.Name, row.Ticker, row.Tier, row.Status, row.CreatedUtc,
+            row.BuildAttempts, row.BuildStartedUtc, row.BuildFinishedUtc,
+            row.BuildLog, row.LastBuildError, row.Runs,
+            row.Artifact?.Id, row.Artifact?.FileName, row.Artifact?.SizeBytes);
+
+        return View(vm);
+    }
+
     public async Task<IActionResult> Index()
     {
         var active = await Project(db.CoinRequests

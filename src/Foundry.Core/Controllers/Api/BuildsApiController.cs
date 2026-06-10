@@ -191,6 +191,51 @@ public sealed class BuildsApiController(
             : Ok(ToDto(build));
     }
 
+    /// <summary>
+    /// Build log + per-attempt history for one of this reseller's builds. Owner-gated exactly like
+    /// <see cref="GetById"/>. Returns metadata plus a TAIL of the latest log by default; pass
+    /// <c>?full=true</c> to include the whole log text.
+    /// </summary>
+    [HttpGet("{id:int}/log")]
+    public async Task<IActionResult> Log(int id, [FromQuery] bool full, CancellationToken ct)
+    {
+        var build = await Db.CoinRequests
+            .FirstOrDefaultAsync(r => r.Id == id && r.OwnerUserId == OwnerUserId, ct);
+        if (build is null)
+        {
+            return Problem(404, "build.not-found", "No such build for this reseller.");
+        }
+
+        var runs = await Db.BuildRuns
+            .Where(b => b.CoinRequestId == build.Id)
+            .OrderByDescending(b => b.Attempt)
+            .ThenByDescending(b => b.Id)
+            .Select(b => new
+            {
+                attempt = b.Attempt,
+                outcome = b.Outcome.ToString(),
+                startedUtc = b.StartedUtc,
+                finishedUtc = b.FinishedUtc,
+                error = b.Error,
+                logLength = b.Log == null ? 0 : b.Log.Length,
+            })
+            .ToListAsync(ct);
+
+        var log = build.BuildLog ?? string.Empty;
+        // Default to a tail of the log (last 4 KB); ?full=true returns the whole thing.
+        const int tail = 4096;
+        var body = full || log.Length <= tail ? log : log[^tail..];
+
+        return Ok(new
+        {
+            id = build.Id,
+            status = build.Status.ToString(),
+            lastBuildError = build.LastBuildError,
+            runs,
+            log = body,
+        });
+    }
+
     /// <summary>Download the build artifact (zip) when the build is Ready.</summary>
     [HttpGet("{id:int}/download")]
     public async Task<IActionResult> Download(int id, CancellationToken ct)
@@ -235,6 +280,7 @@ public sealed class BuildsApiController(
         buildStartedUtc = r.BuildStartedUtc,
         buildFinishedUtc = r.BuildFinishedUtc,
         lastBuildError = r.LastBuildError,
+        logUrl = $"/api/v1/builds/{r.Id}/log",
         artifacts = r.Artifacts.Select(a => new
         {
             a.Id,

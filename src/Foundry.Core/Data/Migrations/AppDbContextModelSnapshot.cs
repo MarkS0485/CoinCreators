@@ -17,6 +17,47 @@ namespace Foundry.Core.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.7");
 
+            modelBuilder.Entity("Foundry.Core.Models.Build.BuildRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AssignedServerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CoinRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("FinishedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Log")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ServerName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoinRequestId");
+
+                    b.ToTable("BuildRuns");
+                });
+
             modelBuilder.Entity("Foundry.Core.Models.BuildArtifact", b =>
                 {
                     b.Property<int>("Id")
@@ -979,6 +1020,15 @@ namespace Foundry.Core.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Foundry.Core.Models.Build.BuildRun", b =>
+                {
+                    b.HasOne("Foundry.Core.Models.CoinRequest", null)
+                        .WithMany("Runs")
+                        .HasForeignKey("CoinRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Foundry.Core.Models.BuildArtifact", b =>
                 {
                     b.HasOne("Foundry.Core.Models.CoinRequest", "CoinRequest")
@@ -1106,6 +1156,8 @@ namespace Foundry.Core.Data.Migrations
                     b.Navigation("Artifacts");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Runs");
                 });
 
             modelBuilder.Entity("Foundry.Core.Models.Support.Ticket", b =>

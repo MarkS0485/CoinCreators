@@ -71,7 +71,13 @@
                             <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@r.Ticker</td>
                             <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@r.Tier</td>
                             <td class="py-4 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</td>
-                            <td class="py-4 px-3"><span class="badge @BadgeClass(r.Status)">@r.Status</span></td>
+                            <td class="py-4 px-3">
+                                <span class="badge @BadgeClass(r.Status)">@r.Status</span>
+                                <div class="mt-1">
+                                    <a class="footer-link-v2 text-tagline-3 text-secondary/70 dark:text-accent/70"
+                                       asp-action="Details" asp-route-id="@r.Id">View build / log</a>
+                                </div>
+                            </td>
                             <td class="py-4 px-3">
                                 @if (r.Status == CoinRequestStatus.Submitted)
                                 {

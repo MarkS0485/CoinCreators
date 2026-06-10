@@ -4,6 +4,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Services;
+using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Payments;
 using Foundry.Core.Services.Recipe;
 using Microsoft.AspNetCore.Authorization;
@@ -48,6 +49,53 @@ public class CoinsController(
             .ToListAsync();
 
         return View(requests);
+    }
+
+    // ---- Build status + log for one of MY coins (owner-gated) ----
+    public async Task<IActionResult> Details(int id)
+    {
+        // OWNER-GATED: a customer only ever sees their own build (never trust the id alone).
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var runs = await db.BuildRuns
+            .AsNoTracking()
+            .Where(b => b.CoinRequestId == request.Id)
+            .OrderByDescending(b => b.Attempt)
+            .ThenByDescending(b => b.Id)
+            .Select(b => new BuildAttemptSummary(b.Attempt, b.Outcome, b.FinishedUtc))
+            .ToListAsync();
+
+        var artifact = await db.BuildArtifacts
+            .AsNoTracking()
+            .Where(a => a.CoinRequestId == request.Id)
+            .OrderByDescending(a => a.CreatedUtc)
+            .Select(a => new { a.Id, a.FileName, a.SizeBytes, a.ExpiresUtc })
+            .FirstOrDefaultAsync();
+
+        var vm = new BuildStatusViewModel(
+            request.Id,
+            request.Name,
+            request.Ticker,
+            request.Tier,
+            request.Status,
+            request.CreatedUtc,
+            request.BuildStartedUtc,
+            request.BuildFinishedUtc,
+            request.BuildAttempts,
+            // SANITISED for the customer — strips paths, host/server names, GitHub/git/gh/work-dir lines.
+            BuildLogSanitizer.Sanitize(request.BuildLog),
+            request.RetryAllowedFree,
+            runs,
+            artifact?.Id,
+            artifact?.FileName,
+            artifact?.SizeBytes,
+            artifact?.ExpiresUtc);
+
+        return View(vm);
     }
 
     // ---- Submit a coin spec ----

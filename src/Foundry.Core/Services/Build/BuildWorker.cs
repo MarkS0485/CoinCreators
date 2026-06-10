@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Models.WhiteLabel;
 using Foundry.Core.Services.Recipe;
@@ -335,6 +336,8 @@ public sealed class BuildWorker(
             request.LastBuildError = null;
             request.BuildFinishedUtc = DateTime.UtcNow;
             request.BuildLog = Truncate(log.ToString());
+            // Per-attempt history: record this successful attempt (additive to the snapshot).
+            RecordRun(request, CoinRequestStatus.Ready, log, error: null);
             await db.SaveChangesAsync(ct);
 
             // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
@@ -361,6 +364,12 @@ public sealed class BuildWorker(
                     }
                 }
                 request.BuildLog = Truncate(log.ToString());
+                // Keep this attempt's recorded log in sync with the post-build-augmented snapshot.
+                var readyRun = request.Runs.LastOrDefault(r => r.Outcome == CoinRequestStatus.Ready);
+                if (readyRun is not null)
+                {
+                    readyRun.Log = Truncate(log.ToString());
+                }
                 await db.SaveChangesAsync(ct);
             }
 
@@ -377,6 +386,8 @@ public sealed class BuildWorker(
             request.LastBuildError = ex.Message;
             request.BuildFinishedUtc = DateTime.UtcNow;
             request.BuildLog = Truncate(log.ToString());
+            // Per-attempt history: record this failed attempt (additive to the snapshot).
+            RecordRun(request, CoinRequestStatus.Failed, log, ex.Message);
             if (workTree is not null)
             {
                 TryDelete(workTree);
@@ -399,7 +410,32 @@ public sealed class BuildWorker(
         request.LastBuildError = error;
         request.BuildFinishedUtc = DateTime.UtcNow;
         request.BuildLog = Truncate(log.ToString());
+        // Per-attempt history: record this failed attempt (additive to the snapshot). The run is
+        // attached to the tracked request and persists on the SaveChangesAsync that follows each Fail.
+        RecordRun(request, CoinRequestStatus.Failed, log, error);
         logger.LogWarning("Request {RequestId} failed: {Error}", request.Id, error);
+    }
+
+    /// <summary>
+    /// Append a terminal <see cref="BuildRun"/> to the request's history for the current attempt.
+    /// Captures the attempt number, outcome, this run's timings, the (same-truncation) log and error.
+    /// Server fields stay null until a later stage wires build servers. The row is attached to the
+    /// tracked request graph and saved by the same <c>db.SaveChangesAsync</c> the worker already issues.
+    /// </summary>
+    private static void RecordRun(CoinRequest request, CoinRequestStatus outcome, StringBuilder log, string? error)
+    {
+        request.Runs.Add(new BuildRun
+        {
+            CoinRequestId = request.Id,
+            Attempt = request.BuildAttempts,
+            Outcome = outcome,
+            StartedUtc = request.BuildStartedUtc ?? request.BuildFinishedUtc ?? DateTime.UtcNow,
+            FinishedUtc = request.BuildFinishedUtc ?? DateTime.UtcNow,
+            Log = Truncate(log.ToString()),
+            Error = error,
+            AssignedServerId = null,
+            ServerName = null,
+        });
     }
 
     /// <summary>Reclaim builds stuck in Building past the threshold; park as Failed once attempts are exhausted.</summary>
@@ -426,9 +462,19 @@ public sealed class BuildWorker(
         {
             if (r.BuildAttempts >= engine.MaxAttempts)
             {
+                var parkError = $"build exceeded {engine.MaxAttempts} attempts and was parked as Failed";
                 r.Status = CoinRequestStatus.Failed;
-                r.LastBuildError = $"build exceeded {engine.MaxAttempts} attempts and was parked as Failed";
+                r.LastBuildError = parkError;
                 r.BuildFinishedUtc = DateTime.UtcNow;
+                // Per-attempt history: record the parked-failed attempt. No live StringBuilder here, so
+                // seed the run log from the latest snapshot plus the park note (additive to the snapshot).
+                var parkLog = new StringBuilder();
+                if (!string.IsNullOrWhiteSpace(r.BuildLog))
+                {
+                    parkLog.AppendLine(r.BuildLog);
+                }
+                parkLog.AppendLine("PARKED: " + parkError);
+                RecordRun(r, CoinRequestStatus.Failed, parkLog, parkError);
                 parkedFailed.Add(r.Id);
                 logger.LogWarning("Request {RequestId} parked Failed after {Attempts} attempts", r.Id, r.BuildAttempts);
             }

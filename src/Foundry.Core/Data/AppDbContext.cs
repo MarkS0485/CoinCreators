@@ -1,4 +1,5 @@
 using Foundry.Core.Models;
+using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Catalog;
 using Foundry.Core.Models.Settings;
 using Foundry.Core.Models.Support;
@@ -17,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 {
     public DbSet<CoinRequest> CoinRequests => Set<CoinRequest>();
     public DbSet<BuildArtifact> BuildArtifacts => Set<BuildArtifact>();
+    public DbSet<BuildRun> BuildRuns => Set<BuildRun>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
@@ -49,6 +51,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithOne(p => p.CoinRequest!)
                 .HasForeignKey(p => p.CoinRequestId)
                 .OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(c => c.Runs)
+                .WithOne()
+                .HasForeignKey(b => b.CoinRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<BuildRun>(e =>
+        {
+            // Match how CoinRequest.Status is stored — enum as string for readable rows.
+            e.Property(b => b.Outcome).HasConversion<string>();
+            e.HasIndex(b => b.CoinRequestId);
         });
 
         builder.Entity<PaymentRecord>(e =>

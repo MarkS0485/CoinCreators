@@ -1,0 +1,147 @@
+@model BuildStatusViewModel
+@{
+    ViewData["Title"] = $"Build status — {Model.Name}";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm") + " UTC";
+
+    string BadgeClass(CoinRequestStatus s) => s switch
+    {
+        CoinRequestStatus.Ready => "badge-green",
+        CoinRequestStatus.Failed => "badge-secondary",
+        CoinRequestStatus.Expired => "badge-gray",
+        CoinRequestStatus.Building => "badge-cyan",
+        CoinRequestStatus.Queued => "badge-primary",
+        CoinRequestStatus.AwaitingPayment => "badge-yellow",
+        _ => "badge-gray",
+    };
+
+    string StatusBlurb(CoinRequestStatus s) => s switch
+    {
+        CoinRequestStatus.Submitted => "Your spec is saved. Complete checkout to start your build.",
+        CoinRequestStatus.AwaitingPayment => "We're waiting for your payment to clear before building.",
+        CoinRequestStatus.Queued => "Your coin is in the build queue and will start shortly.",
+        CoinRequestStatus.Building => "Your coin is being built right now. This page updates as it progresses.",
+        CoinRequestStatus.Ready => "Your build finished successfully — your downloads are ready below.",
+        CoinRequestStatus.Failed => "This build didn't finish. You can try again for free with the same spec.",
+        CoinRequestStatus.Expired => "This demo download has passed its 90-day window.",
+        _ => string.Empty,
+    };
+
+    var liveArtifact = Model.ArtifactId is { } && !(Model.ArtifactExpiresUtc is { } e && e < DateTime.UtcNow);
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[760px] mx-auto w-full">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
+                <div>
+                    <h1 class="text-secondary dark:text-accent">@Model.Name <span class="text-secondary/60 dark:text-accent/60">(@Model.Ticker)</span></h1>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2">
+                        <span class="badge @BadgeClass(Model.Status)">@Model.Status</span>
+                        <span class="ml-2">@StatusBlurb(Model.Status)</span>
+                    </p>
+                </div>
+                <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-action="Index"><span>Back to My Coins</span></a>
+            </div>
+
+            @if (TempData["Error"] is string err)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-red-500/40 rounded-[16px] p-4 mb-6 text-red-500 text-tagline-2">@err</div>
+            }
+            @if (TempData["Message"] is string msg)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 text-secondary dark:text-accent text-tagline-2">@msg</div>
+            }
+
+            @* ---- At-a-glance ---- *@
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-tagline-2 text-secondary dark:text-accent">
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Submitted</div>
+                        <div>@Fmt(Model.CreatedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Started</div>
+                        <div>@Fmt(Model.StartedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Finished</div>
+                        <div>@Fmt(Model.FinishedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Attempts</div>
+                        <div>@Model.Attempts</div>
+                    </div>
+                </div>
+            </div>
+
+            @* ---- Download (when Ready) ---- *@
+            @if (Model.Status == CoinRequestStatus.Ready && liveArtifact)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                    <h2 class="text-secondary dark:text-accent mb-3">Download</h2>
+                    <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"
+                       asp-action="Download" asp-route-id="@Model.ArtifactId"><span>@Model.ArtifactFileName</span></a>
+                    @if (Model.ArtifactExpiresUtc is { } exp)
+                    {
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2">Available until @Fmt(exp) (90-day demo window).</p>
+                    }
+                </div>
+            }
+
+            @* ---- Free retry (when Failed) ---- *@
+            @if (Model.Status == CoinRequestStatus.Failed && Model.RetryAllowedFree)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <p class="text-secondary/70 dark:text-accent/70 flex-1">We won't charge you again for this attempt.</p>
+                    <form asp-action="Retry" asp-route-id="@Model.Id" method="post" class="inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Try again (free)</span></button>
+                    </form>
+                    <a class="footer-link-v2 font-medium text-secondary dark:text-accent self-center" href="/Support/New?coinRequestId=@Model.Id">Raise a ticket</a>
+                </div>
+            }
+
+            @* ---- Attempt history ---- *@
+            @if (Model.History.Any())
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6 overflow-x-auto">
+                    <h2 class="text-secondary dark:text-accent mb-3">Build history</h2>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">
+                                <th class="py-2 px-3">Attempt</th>
+                                <th class="py-2 px-3">Outcome</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Finished</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var h in Model.History)
+                        {
+                            <tr class="border-b border-stroke-1 dark:border-stroke-8 last:border-0">
+                                <td class="py-3 px-3 text-secondary dark:text-accent">#@h.Attempt</td>
+                                <td class="py-3 px-3"><span class="badge @BadgeClass(h.Outcome)">@h.Outcome</span></td>
+                                <td class="py-3 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@Fmt(h.FinishedUtc)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @* ---- Build log (sanitised) ---- *@
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-secondary dark:text-accent mb-1">Build log</h2>
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">A summary of the steps your build went through.</p>
+                @if (!string.IsNullOrWhiteSpace(Model.SanitisedLog))
+                {
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 440px;">@Model.SanitisedLog</pre>
+                }
+                else
+                {
+                    <p class="text-secondary/60 dark:text-accent/70 text-tagline-2">No build log yet — check back once your build has started.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>

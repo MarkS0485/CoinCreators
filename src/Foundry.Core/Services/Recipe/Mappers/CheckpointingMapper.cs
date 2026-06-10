@@ -44,8 +44,14 @@ public sealed class CheckpointingMapper : IRecipeSectionMapper
         bool hasReorgDepth = section.MaxReorgDepth is not null
             && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.MaxReorgDepth);
 
+        // Auto-anchoring is a build-pipeline directive, not a chainparams patch: a brand-new coin has no
+        // chain to checkpoint, so the build box mines the chain and bakes real checkpoints in. We emit the
+        // directive whenever the user opted in; the count is clamped to the form's 1..3 contract.
+        bool hasAutoAnchor = section.EnableAutoAnchor;
+        int autoAnchorCount = Math.Clamp(section.AutoAnchorCount, 1, 3);
+
         // Nothing to add: leave the recipe untouched.
-        if (!hasStatic && !hasReorgDepth)
+        if (!hasStatic && !hasReorgDepth && !hasAutoAnchor)
         {
             return;
         }
@@ -60,6 +66,12 @@ public sealed class CheckpointingMapper : IRecipeSectionMapper
         if (hasReorgDepth)
         {
             checkpointing["maxReorgDepth"] = section.MaxReorgDepth!.Value;
+        }
+
+        if (hasAutoAnchor)
+        {
+            checkpointing["autoAnchor"] = true;
+            checkpointing["autoAnchorCount"] = autoAnchorCount;
         }
 
         recipe["checkpointing"] = checkpointing;

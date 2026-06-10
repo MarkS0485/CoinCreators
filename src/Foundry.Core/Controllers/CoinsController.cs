@@ -105,6 +105,9 @@ public class CoinsController(
         // Embed the full policy map (every base -> its BasePolicy) so the form can gate fields
         // client-side without round-trips. camelCase + string enums match the catalog's wire keys.
         ViewData["PolicyJson"] = JsonSerializer.Serialize(BuildPolicyMap(), PolicyJson);
+        // Per-base metadata for the wizard's step-1 live base panel (name/version/algorithm/family/
+        // hook/status). Read by submit-wizard.js to render the selected base's settings on the right.
+        ViewData["BaseMetaJson"] = JsonSerializer.Serialize(BuildBaseMeta(), PolicyJson);
         return View(BuildDefaultForm());
     }
 
@@ -116,6 +119,25 @@ public class CoinsController(
     [HttpGet]
     public IActionResult Policy(string @base)
         => Json(PolicyCatalog.GetPolicy(@base ?? string.Empty), PolicyJson);
+
+    /// <summary>
+    /// Per-base display metadata for the wizard's step-1 live base panel: pinned version, primary
+    /// algorithm, family, marketing hook and availability. Keyed by base name (case-insensitive on
+    /// the client). Available bases only — those are the orderable ones the picker offers.
+    /// </summary>
+    private static object BuildBaseMeta()
+        => BaseCatalog.All
+            .Where(b => b.IsAvailable)
+            .Select(b => new
+            {
+                name = b.Name,
+                family = b.Family.ToString(),
+                baseVersion = b.BaseVersion,
+                algorithm = b.Algorithm,
+                hook = b.UniqueHook,
+                status = b.Status.ToString(),
+            })
+            .ToArray();
 
     /// <summary>Every base name -> its <see cref="BasePolicy"/>, for the embedded #policy-data blob.</summary>
     private static Dictionary<string, BasePolicy> BuildPolicyMap()

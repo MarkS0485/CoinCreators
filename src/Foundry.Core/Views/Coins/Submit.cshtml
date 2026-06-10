@@ -4,7 +4,7 @@
 @using Foundry.Core.Models.Recipe
 @model CoinRecipeForm
 @{
-    ViewData["Title"] = "Submit a coin spec";
+    ViewData["Title"] = "Create a coin";
 
     // ---- Authoritative pricing constants emitted for the LIVE client-side estimate ----
     // Built straight from Models.Pricing so the figures the browser computes are the SAME numbers
@@ -12,15 +12,11 @@
     // display-only estimate; the server stays authoritative at checkout.
     var pricingData = new
     {
-        // The build itself is £0; cost is driven entirely by the modification tier.
         basePriceGbp = 0m,
-        // The value the Tier <select> posts for the free/demo tier.
         demoTierValue = nameof(CoinTier.Demo),
-        // The real tier table (count -> GBP), camelCased to match the JS.
         modificationTiers = Pricing.ModificationTiers
             .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
             .ToArray(),
-        // £10 per unsafe (out-of-safe-range) knob value, paid tiers only (Stage 3).
         unsafeOverrideGbp = Pricing.UnsafeOverrideGbp,
     };
     var pricingJson = JsonSerializer.Serialize(pricingData);
@@ -34,177 +30,346 @@
         return vd;
     };
 
-    // Shared label class so every field label in this view stays visually identical.
+    // Shared label classes (kept identical across the inline steps and the section partials).
     const string LblCls = "text-tagline-2 font-medium text-secondary dark:text-accent";
-
-    // Shared label+tip row layout. Pure Tailwind utilities (no dependency on a custom CSS class)
-    // so the label and its info icon sit on one aligned row everywhere this is used.
     const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
-}
 
-@* Field tooltips reuse the Sections/_FieldTip partial via the <partial> tag helper inline next
-   to each label (model = the help text). Purely presentational — nothing here binds or posts. *@
+    // The seven wizard steps: id, short title, longer subtitle. Drives the progress rail + headings.
+    var steps = new[]
+    {
+        new { N = 1, Title = "Base & algorithm", Sub = "Pick the coin family and the proven chain you fork from." },
+        new { N = 2, Title = "Branding", Sub = "Name your coin and the files its daemon uses." },
+        new { N = 3, Title = "Genesis key", Sub = "The key that owns the first block's coins." },
+        new { N = 4, Title = "Economics", Sub = "Money supply and block-reward timing." },
+        new { N = 5, Title = "Difficulty", Sub = "Retargeting and difficulty behaviour." },
+        new { N = 6, Title = "Checkpointing", Sub = "Pin known blocks and opt into auto-anchoring." },
+        new { N = 7, Title = "Review & submit", Sub = "Networks, lottery and a final check." },
+    };
+}
 
 <section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
     <div class="main-container">
-        <div class="max-w-[920px] mx-auto w-full">
-            <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
-                <h1 class="text-secondary dark:text-accent">Submit a coin spec</h1>
-                <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">Describe the coin you want. Only the name and ticker are required &mdash;
-                    everything else is optional, and sensible defaults are applied for anything you leave blank.</p>
+        <div class="max-w-[1180px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
+                <h1 class="text-secondary dark:text-accent">Create a coin</h1>
+                <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">A guided, seven-step build. Each step only asks for what it needs &mdash;
+                    sensible, build-proven defaults are applied to anything you leave alone.</p>
             </div>
 
-            <form id="submit-form" asp-action="Submit" method="post">
-                <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4" role="alert"></div>
+            @* ---- Progress rail: step 1..7 with titles; the active step is highlighted. ---- *@
+            <div id="wizard-progress" class="mb-8" data-ns-animate data-delay="0.15">
+                <ol class="flex flex-wrap items-stretch gap-2 lg:gap-3 justify-center">
+                    @foreach (var s in steps)
+                    {
+                        <li class="wizard-step-pill flex-1 min-w-[120px] max-w-[170px]" data-step-pill="@s.N">
+                            <button type="button" class="w-full text-left rounded-[14px] px-3 py-2.5 border transition-colors
+                                       border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6"
+                                    data-step-goto="@s.N" aria-label="Go to step @s.N: @s.Title">
+                                <span class="flex items-center gap-2">
+                                    <span class="wizard-step-num inline-flex items-center justify-center w-6 h-6 rounded-full text-tagline-3 font-semibold
+                                                 bg-background-3 dark:bg-background-7 text-secondary dark:text-accent shrink-0">@s.N</span>
+                                    <span class="text-tagline-3 font-medium text-secondary dark:text-accent leading-tight">@s.Title</span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </div>
 
-                @* ---- Identity (spine-owned) ---- *@
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
-                    <h2 class="text-secondary dark:text-accent mb-6">Identity</h2>
-                    <div class="grid grid-cols-12 gap-x-6 gap-y-5">
-                        <fieldset class="col-span-12 sm:col-span-6 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Identity.Name" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("The full, human-readable name of your coin (e.g. \"Acme Coin\"). Required. Up to 64 characters. Most other names are derived from this if you leave Branding blank.")" />
-                            </div>
-                            <input asp-for="Identity.Name" class="auth-form-input" placeholder="e.g. Acme Coin" />
-                            <span asp-validation-for="Identity.Name" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
-                        <fieldset class="col-span-6 sm:col-span-3 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Identity.Ticker" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Short trading symbol for the coin (e.g. \"ACME\"). Required. Up to 12 characters; uppercase letters are conventional.")" />
-                            </div>
-                            <input asp-for="Identity.Ticker" class="auth-form-input" placeholder="e.g. ACME" />
-                            <span asp-validation-for="Identity.Ticker" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
-                        <fieldset class="col-span-6 sm:col-span-3 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Tier" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Commercial tier for the build. \"Demo\" is the free, no-payment option built on the next daily run; paid tiers unlock more features and a faster build.")" />
-                            </div>
-                            <select asp-for="Tier" asp-items="Html.GetEnumSelectList<CoinTier>()" class="auth-form-input"></select>
-                            <span asp-validation-for="Tier" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
-                        <fieldset class="col-span-12 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Identity.PszTimestamp" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("A short message baked permanently into the genesis (first) block — traditionally a news headline that proves the chain was not pre-mined before that date. Up to 256 characters. Optional.")" />
-                            </div>
-                            <input asp-for="Identity.PszTimestamp" class="auth-form-input" placeholder="Genesis block headline / message" />
-                            <span asp-validation-for="Identity.PszTimestamp" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
-                        <fieldset class="col-span-12 md:col-span-8 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Identity.GenesisPubKeyHex" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("The uncompressed public key that receives the genesis block's coinbase output. 130 hex characters, prefixed with \"04\". A safe default is provided — only change it if you control the matching private key.")" />
-                            </div>
-                            <input asp-for="Identity.GenesisPubKeyHex" class="auth-form-input font-mono" />
-                            <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
-                        <fieldset class="col-span-12 md:col-span-4 space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="GenesisRewardSatoshis" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Coinbase reward paid in the genesis block, in satoshis (100,000,000 satoshis = 1 coin). On most chains this genesis output is unspendable; the default 5,000,000,000 = 50 coins.")" />
-                            </div>
-                            <input asp-for="GenesisRewardSatoshis" class="auth-form-input" inputmode="numeric" />
-                            <span asp-validation-for="GenesisRewardSatoshis" class="text-red-500 text-tagline-3"></span>
-                        </fieldset>
+            @* `wizard-nojs` is rendered by the server and REMOVED by submit-wizard.js on load. With
+               JS disabled it stays, and the fallback CSS below reveals every step + the Submit button
+               so the long form is fully usable (progressive enhancement). *@
+            <form id="submit-form" asp-action="Submit" method="post" class="wizard-nojs grid grid-cols-12 gap-6 lg:gap-8 items-start">
+                <div asp-validation-summary="ModelOnly" class="col-span-12 text-red-500 text-tagline-2 mb-1" role="alert"></div>
+
+                @* =========================== LEFT: the stepped form =========================== *@
+                <div class="col-span-12 lg:col-span-8">
+
+                    @* The hidden Tier input keeps the demo/free default flowing to the server and feeds
+                       the pricing panel. (Tier selection itself happens later at checkout.) *@
+                    <input type="hidden" asp-for="Tier" />
+
+                    @* ----------------------------- STEP 1: Base & algorithm ----------------------------- *@
+                    <div class="wizard-step" data-step="1">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                            @await Html.PartialAsync("Sections/_CoinType", Model.CoinType, Section("CoinType"))
+                        </div>
                     </div>
-                </div>
 
-                @* ---- Feature sections (each owned by its feature agent) ----                       *@
-                @* Each partial is rendered with the matching HtmlFieldPrefix so a feature agent can  *@
-                @* write asp-for="Base" inside _CoinType and have it post back as CoinType.Base, etc.  *@
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
-                    @await Html.PartialAsync("Sections/_CoinType", Model.CoinType, Section("CoinType"))
-                </div>
+                    @* ----------------------------- STEP 2: Branding ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="2">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                            <div class="space-y-2 mb-6">
+                                <h2 class="text-secondary dark:text-accent">Branding</h2>
+                                <p class="text-secondary/70 dark:text-accent/70">Name your coin. As you type the name and ticker we pre-fill the binary, brand,
+                                    config-file and data-directory names &mdash; edit any of them, but none may be left blank.</p>
+                            </div>
+                            <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                                <fieldset class="col-span-12 sm:col-span-6 space-y-2">
+                                    <div class="@LblRow">
+                                        <label asp-for="Identity.Name" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("The full, human-readable name of your coin (e.g. \"Acme Coin\"). Required. Up to 64 characters. The branding names below are derived from this.")" />
+                                    </div>
+                                    <input asp-for="Identity.Name" class="auth-form-input" placeholder="e.g. Acme Coin" autocomplete="off" />
+                                    <span asp-validation-for="Identity.Name" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
+                                <fieldset class="col-span-12 sm:col-span-6 space-y-2">
+                                    <div class="@LblRow">
+                                        <label asp-for="Identity.Ticker" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("Short trading symbol for the coin (e.g. \"ACME\"). Required. Up to 12 characters; uppercase letters are conventional.")" />
+                                    </div>
+                                    <input asp-for="Identity.Ticker" class="auth-form-input" placeholder="e.g. ACME" autocomplete="off" />
+                                    <span asp-validation-for="Identity.Ticker" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
+                                <fieldset class="col-span-12 space-y-2">
+                                    <div class="@LblRow">
+                                        <label asp-for="Identity.PszTimestamp" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("A short message baked permanently into the genesis (first) block — traditionally a news headline that proves the chain was not pre-mined before that date. Up to 256 characters. Optional.")" />
+                                    </div>
+                                    <input asp-for="Identity.PszTimestamp" class="auth-form-input" placeholder="Genesis block headline / message" />
+                                    <span asp-validation-for="Identity.PszTimestamp" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
 
-                @* ---- Branding (optional overrides; spine-owned, part of the coin-type feature) ---- *@
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
-                    <h2 class="text-secondary dark:text-accent mb-2">Branding <span class="text-tagline-2 text-secondary/50 dark:text-accent/70 font-normal">(optional)</span></h2>
-                    <p class="text-secondary/70 dark:text-accent/70 mb-6">Override the file and binary names the daemon uses. Anything left blank is
-                        derived automatically from the coin name above.</p>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
-                        <fieldset class="space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Branding.BinaryName" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Filename of the compiled daemon/CLI executables (e.g. \"acmecoind\" / \"acmecoin-cli\"). Up to 64 characters. Blank = derived from the coin name.")" />
-                            </div>
-                            <input asp-for="Branding.BinaryName" class="auth-form-input" />
-                        </fieldset>
-                        <fieldset class="space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Branding.BrandName" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Display/brand name used in user-facing strings and the GUI title. Up to 64 characters. Blank = the coin name.")" />
-                            </div>
-                            <input asp-for="Branding.BrandName" class="auth-form-input" />
-                        </fieldset>
-                        <fieldset class="space-y-2">
-                            <div class="@LblRow">
-                                <label asp-for="Branding.ConfFileName" class="@LblCls"></label>
-                                <partial name="Sections/_FieldTip" model="@("Name of the daemon's config file (e.g. \"acmecoin.conf\"). Up to 64 characters. Blank = derived from the coin name.")" />
-                            </div>
-                            <input asp-for="Branding.ConfFileName" class="auth-form-input" />
-                        </fieldset>
-                        <fieldset class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 p-0 m-0 border-0">
-                            <div class="space-y-2">
-                                <div class="@LblRow">
-                                    <label asp-for="Branding.DataDirUnix" class="@LblCls"></label>
-                                    <partial name="Sections/_FieldTip" model="@("Default data-directory name on Linux/macOS (under ~/.<name>). Up to 64 characters. Blank = derived from the coin name.")" />
+                                <div class="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5 pt-2 border-t border-stroke-1 dark:border-stroke-8">
+                                    <fieldset class="space-y-2">
+                                        <div class="@LblRow">
+                                            <label asp-for="Branding.BinaryName" class="@LblCls"></label>
+                                            <partial name="Sections/_FieldTip" model="@("Filename of the compiled daemon/CLI executables (e.g. \"acmecoind\" / \"acmecoin-cli\"). Pre-filled from the coin name; required.")" />
+                                        </div>
+                                        <input asp-for="Branding.BinaryName" class="auth-form-input" data-brand-from="binary" autocomplete="off" />
+                                        <span asp-validation-for="Branding.BinaryName" class="text-red-500 text-tagline-3"></span>
+                                    </fieldset>
+                                    <fieldset class="space-y-2">
+                                        <div class="@LblRow">
+                                            <label asp-for="Branding.BrandName" class="@LblCls"></label>
+                                            <partial name="Sections/_FieldTip" model="@("Display/brand name used in user-facing strings and the GUI title. Pre-filled from the coin name; required.")" />
+                                        </div>
+                                        <input asp-for="Branding.BrandName" class="auth-form-input" data-brand-from="brand" autocomplete="off" />
+                                        <span asp-validation-for="Branding.BrandName" class="text-red-500 text-tagline-3"></span>
+                                    </fieldset>
+                                    <fieldset class="space-y-2">
+                                        <div class="@LblRow">
+                                            <label asp-for="Branding.ConfFileName" class="@LblCls"></label>
+                                            <partial name="Sections/_FieldTip" model="@("Name of the daemon's config file (e.g. \"acmecoin.conf\"). Pre-filled from the coin name; required.")" />
+                                        </div>
+                                        <input asp-for="Branding.ConfFileName" class="auth-form-input" data-brand-from="conf" autocomplete="off" />
+                                        <span asp-validation-for="Branding.ConfFileName" class="text-red-500 text-tagline-3"></span>
+                                    </fieldset>
+                                    <fieldset class="space-y-2">
+                                        <div class="@LblRow">
+                                            <label asp-for="Branding.DataDirUnix" class="@LblCls"></label>
+                                            <partial name="Sections/_FieldTip" model="@("Default data-directory name on Linux/macOS (under ~/.<name>). Pre-filled from the coin name; required.")" />
+                                        </div>
+                                        <input asp-for="Branding.DataDirUnix" class="auth-form-input" data-brand-from="dirUnix" autocomplete="off" />
+                                        <span asp-validation-for="Branding.DataDirUnix" class="text-red-500 text-tagline-3"></span>
+                                    </fieldset>
+                                    <fieldset class="space-y-2 md:col-span-2">
+                                        <div class="@LblRow">
+                                            <label asp-for="Branding.DataDirOther" class="@LblCls"></label>
+                                            <partial name="Sections/_FieldTip" model="@("Default data-directory name on Windows (Application Data). Pre-filled from the coin name; required.")" />
+                                        </div>
+                                        <input asp-for="Branding.DataDirOther" class="auth-form-input" data-brand-from="dirOther" autocomplete="off" />
+                                        <span asp-validation-for="Branding.DataDirOther" class="text-red-500 text-tagline-3"></span>
+                                    </fieldset>
                                 </div>
-                                <input asp-for="Branding.DataDirUnix" class="auth-form-input" />
                             </div>
-                            <div class="space-y-2">
-                                <div class="@LblRow">
-                                    <label asp-for="Branding.DataDirOther" class="@LblCls"></label>
-                                    <partial name="Sections/_FieldTip" model="@("Default data-directory name on Windows (Application Data). Up to 64 characters. Blank = derived from the coin name.")" />
-                                </div>
-                                <input asp-for="Branding.DataDirOther" class="auth-form-input" />
-                            </div>
-                        </fieldset>
+                        </div>
                     </div>
+
+                    @* ----------------------------- STEP 3: Genesis key ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="3">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                            <div class="space-y-2 mb-6">
+                                <h2 class="text-secondary dark:text-accent">Genesis key</h2>
+                                <p class="text-secondary/70 dark:text-accent/70">The genesis (first) block pays its coinbase to one public key. On most chains this
+                                    output is unspendable, but if you ever want to spend it you must own the matching private key. Generate a fresh keypair below
+                                    (your private key never leaves this browser), or paste an existing public key.</p>
+                            </div>
+
+                            @* Generate-in-browser. The private key/WIF is shown to the user and copied into NOTHING that posts. *@
+                            <div class="bg-background-3 dark:bg-background-7 rounded-[16px] p-5 sm:p-6 mb-6">
+                                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                    <h3 class="text-heading-6 text-secondary dark:text-accent">Generate a keypair</h3>
+                                    <button type="button" id="gen-keypair" class="btn btn-primary btn-sm">
+                                        <span>Generate keypair</span>
+                                    </button>
+                                </div>
+
+                                <div id="gen-keypair-result" class="hidden space-y-4">
+                                    <div class="rounded-[12px] border border-amber-500/60 bg-amber-500/10 p-4">
+                                        <p class="text-tagline-2 font-semibold text-amber-700 dark:text-amber-300 mb-1">Save your private key now.</p>
+                                        <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">This WIF is the <strong>only</strong> way to ever spend
+                                            the genesis coins. It is generated in your browser and is <strong>never sent to the server</strong>. We cannot recover it for you.</p>
+                                    </div>
+                                    <fieldset class="space-y-2">
+                                        <div class="@LblRow">
+                                            <label class="@LblCls">Private key (WIF)</label>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="gen-wif" class="auth-form-input font-mono" readonly />
+                                            <button type="button" class="btn btn-secondary dark:btn-accent btn-sm shrink-0" data-copy-target="gen-wif"><span>Copy</span></button>
+                                        </div>
+                                    </fieldset>
+                                </div>
+                                <p id="gen-keypair-error" class="hidden text-tagline-3 text-red-500 mt-2"></p>
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                                <fieldset class="col-span-12 md:col-span-8 space-y-2">
+                                    <div class="@LblRow">
+                                        <label asp-for="Identity.GenesisPubKeyHex" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("The uncompressed public key that receives the genesis block's coinbase output. 130 hex characters, prefixed with \"04\". Generate one above, or paste your own.")" />
+                                    </div>
+                                    <input asp-for="Identity.GenesisPubKeyHex" class="auth-form-input font-mono" autocomplete="off"
+                                           data-step3-required data-genesis-pubkey />
+                                    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55" id="genesis-pubkey-hint">
+                                        Must be 130 hex characters beginning with <code>04</code> (uncompressed key).
+                                    </p>
+                                    <p class="text-tagline-3 text-red-500 hidden" id="genesis-pubkey-error">That doesn't look like a valid uncompressed public key (expected 130 hex chars starting with 04).</p>
+                                    <span asp-validation-for="Identity.GenesisPubKeyHex" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
+                                <fieldset class="col-span-12 md:col-span-4 space-y-2">
+                                    <div class="@LblRow">
+                                        <label asp-for="GenesisRewardSatoshis" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("Coinbase reward paid in the genesis block, in satoshis (100,000,000 satoshis = 1 coin). On most chains this genesis output is unspendable; the default 5,000,000,000 = 50 coins.")" />
+                                    </div>
+                                    <input asp-for="GenesisRewardSatoshis" class="auth-form-input" inputmode="numeric" data-step3-required />
+                                    <span asp-validation-for="GenesisRewardSatoshis" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* ----------------------------- STEP 4: Economics (+ masternode split) ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="4">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mb-6" data-policy-card>
+                            @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
+                        </div>
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8" data-policy-card>
+                            @await Html.PartialAsync("Sections/_Masternode", Model.Masternode, Section("Masternode"))
+                        </div>
+                    </div>
+
+                    @* ----------------------------- STEP 5: Difficulty ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="5">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8" data-policy-card>
+                            @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
+                        </div>
+                    </div>
+
+                    @* ----------------------------- STEP 6: Checkpointing ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="6">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8" data-policy-card>
+                            <div class="rounded-[12px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-4 mb-6">
+                                <p class="text-tagline-3 text-secondary/75 dark:text-accent/75">
+                                    Your coin is brand new, so it has <strong>no chain to checkpoint yet</strong>. The static rows below are for later,
+                                    once your chain has history. If you'd like checkpoints baked in from day one, opt into <strong>auto-anchoring</strong> at the bottom.
+                                </p>
+                            </div>
+
+                            @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
+
+                            @* NEW opt-in: auto-anchored checkpoints. HtmlFieldPrefix here is the form root, so
+                               bind the full Checkpointing.* path explicitly. *@
+                            <div class="mt-8 pt-6 border-t border-stroke-1 dark:border-stroke-8">
+                                <label class="flex items-start gap-3 cursor-pointer select-none">
+                                    <input asp-for="Checkpointing.EnableAutoAnchor" type="checkbox" id="auto-anchor-toggle"
+                                           class="mt-1 h-5 w-5 rounded border-stroke-3 dark:border-stroke-7 text-primary-500 accent-primary-500" />
+                                    <span>
+                                        <label asp-for="Checkpointing.EnableAutoAnchor" class="block text-tagline-2 font-medium text-secondary dark:text-accent cursor-pointer"></label>
+                                        <span class="block text-tagline-3 text-secondary/65 dark:text-accent/65 mt-1">
+                                            Mine the new chain to ~1000 blocks (plus coinbase maturity), then bake in up to
+                                            <strong>N auto-anchored checkpoints</strong> at random heights so early nodes agree on the same history.
+                                            This <strong>adds time to your build</strong>.
+                                        </span>
+                                    </span>
+                                </label>
+
+                                <fieldset class="space-y-2 max-w-[20rem] mt-4 hidden" id="auto-anchor-count-wrap">
+                                    <div class="@LblRow">
+                                        <label asp-for="Checkpointing.AutoAnchorCount" class="@LblCls"></label>
+                                        <partial name="Sections/_FieldTip" model="@("How many checkpoints to auto-anchor (1–3). They are placed at random heights within the first ~1000 mined blocks.")" />
+                                    </div>
+                                    <select asp-for="Checkpointing.AutoAnchorCount" class="auth-form-input">
+                                        <option value="1">1 checkpoint</option>
+                                        <option value="2">2 checkpoints</option>
+                                        <option value="3">3 checkpoints</option>
+                                    </select>
+                                    <span asp-validation-for="Checkpointing.AutoAnchorCount" class="text-red-500 text-tagline-3"></span>
+                                </fieldset>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* ----------------------------- STEP 7: Networks + Lottery + Review ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="7">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mb-6">
+                            @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
+                        </div>
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mb-6" data-policy-card>
+                            @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
+                        </div>
+
+                        @* Final review summary. Populated client-side from the form's current values. *@
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                            <h2 class="text-secondary dark:text-accent mb-2">Review</h2>
+                            <p class="text-secondary/70 dark:text-accent/70 mb-6">A quick recap of your spec. You can jump back to any step to change it.</p>
+                            <dl id="wizard-review" class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-tagline-2"></dl>
+                        </div>
+                    </div>
+
+                    @* ----------------------------- Step navigation ----------------------------- *@
+                    <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <button type="button" id="wizard-back" class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" disabled>
+                            <span>Back</span>
+                        </button>
+                        <div class="flex flex-col sm:flex-row items-center gap-3 sm:w-auto w-full">
+                            <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full order-2 sm:order-1" asp-controller="Coins" asp-action="Index">
+                                <span>Cancel</span>
+                            </a>
+                            <button type="button" id="wizard-next" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full order-1 sm:order-2">
+                                <span>Next</span>
+                            </button>
+                            <button type="submit" id="wizard-submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full order-1 sm:order-2 hidden">
+                                <span>Continue to confirm</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p id="wizard-gate-note" class="mt-3 text-tagline-3 text-amber-600 dark:text-amber-400 hidden" role="alert"></p>
                 </div>
 
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
-                    @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
-                </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
-                    @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
-                </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
-                    @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
-                </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
-                    @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
-                </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
-                    @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
-                </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
-                    @await Html.PartialAsync("Sections/_Masternode", Model.Masternode, Section("Masternode"))
-                </div>
+                @* =========================== RIGHT: live base panel + pricing =========================== *@
+                <aside class="col-span-12 lg:col-span-4 space-y-6 lg:sticky lg:top-28">
+                    @* LIVE base detail — driven by the step-1 base <select> via #base-meta. *@
+                    <div id="base-panel" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 shadow-sm">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <span class="badge badge-primary">Selected base</span>
+                            <span id="base-panel-status" class="badge badge-green">Available</span>
+                        </div>
+                        <h3 id="base-panel-name" class="text-heading-5 text-secondary dark:text-accent mb-1">&mdash;</h3>
+                        <p id="base-panel-hook" class="text-tagline-3 text-secondary/65 dark:text-accent/65 mb-4">&mdash;</p>
+                        <dl class="space-y-2 text-tagline-2">
+                            <div class="flex items-center justify-between gap-3">
+                                <dt class="text-secondary/65 dark:text-accent/65">Family</dt>
+                                <dd id="base-panel-family" class="text-secondary dark:text-accent font-medium">&mdash;</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <dt class="text-secondary/65 dark:text-accent/65">Pinned version</dt>
+                                <dd id="base-panel-version" class="text-secondary dark:text-accent font-medium font-mono">&mdash;</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <dt class="text-secondary/65 dark:text-accent/65">PoW algorithm</dt>
+                                <dd id="base-panel-algo" class="text-secondary dark:text-accent font-medium font-mono">&mdash;</dd>
+                            </div>
+                        </dl>
+                        <p class="text-tagline-3 text-secondary/50 dark:text-accent/60 mt-4">
+                            Version &amp; algorithm are fixed to a build-proven reference and can't be changed.
+                        </p>
+                    </div>
 
-                @* ---------------------------------------------------------------------- *@
-                @* LIVE price estimate. Updates client-side as options change — the cost  *@
-                @* of a coin can climb quickly with many changes, so the running total is  *@
-                @* always in view. Server stays authoritative at checkout; this is an      *@
-                @* estimate. Figures marked data-strike get struck through on the free tier. *@
-                @* The constants come from #pricing-data (emitted from Models.Pricing).     *@
-                @* ---------------------------------------------------------------------- *@
-                <script type="application/json" id="pricing-data">@Html.Raw(pricingJson)</script>
-
-                @* ---------------------------------------------------------------------- *@
-                @* POLICY DATA. The full per-base policy map (capability / compatibility / *@
-                @* safe bounds), emitted by CoinsController.Submit and read by              *@
-                @* policy-gating.js to gate fields client-side. camelCase keys + string    *@
-                @* enums match PolicyCatalog. With JS disabled this is simply ignored and   *@
-                @* the form still submits (server stays authoritative — Stage 4).           *@
-                @* ---------------------------------------------------------------------- *@
-                <script type="application/json" id="policy-data">@Html.Raw((string?)ViewData["PolicyJson"] ?? "{}")</script>
-
-                <div class="my-12">
+                    @* LIVE price estimate (kept working inside the stepped layout). *@
                     <div id="submit-pricing"
-                         class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 max-w-[36rem] mx-auto space-y-4 lg:sticky lg:bottom-6 shadow-sm">
+                         class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 space-y-4 shadow-sm">
                         <div class="flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
                                 <span class="badge badge-primary">Live estimate</span>
@@ -222,7 +387,6 @@
                                 <dt class="text-secondary/70 dark:text-accent/70">Modifications</dt>
                                 <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-mods">@Pricing.Gbp(0)</dd>
                             </div>
-                            @* Unsafe value override — hidden until at least one out-of-safe-range knob value. *@
                             <div class="flex items-center justify-between hidden" id="pricing-unsafe-row">
                                 <dt class="text-secondary/70 dark:text-accent/70" id="pricing-unsafe-label">Unsafe value override (&pound;0)</dt>
                                 <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-unsafe">@Pricing.Gbp(0)</dd>
@@ -242,136 +406,103 @@
                             On the <strong>Demo</strong> tier this is <strong>free</strong>. The exact price is confirmed at checkout.
                         </p>
                     </div>
-                </div>
+                </aside>
 
-                <div class="text-center mb-5 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
-                        <span>Continue to confirm</span>
-                    </button>
-                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Coins" asp-action="Index">
-                        <span>Cancel</span>
-                    </a>
-                </div>
+                @* ---------------------------------------------------------------------- *@
+                @* Data blobs read by the client scripts. With JS disabled these are       *@
+                @* simply ignored and the form still submits (server stays authoritative). *@
+                @* ---------------------------------------------------------------------- *@
+                <script type="application/json" id="pricing-data">@Html.Raw(pricingJson)</script>
+                <script type="application/json" id="policy-data">@Html.Raw((string?)ViewData["PolicyJson"] ?? "{}")</script>
+                <script type="application/json" id="base-meta">@Html.Raw((string?)ViewData["BaseMetaJson"] ?? "[]")</script>
             </form>
         </div>
     </div>
 </section>
 
 @section Styles {
-    @* Scoped, dependency-free field tooltips. Themed for light/dark, sits above siblings,
-       and is allowed to escape its rounded card so the bubble is never clipped. Works on
-       hover AND keyboard focus (the trigger is a real <button> in the tab order). *@
     <style>
-        .field-tip {
-            position: relative;
-            display: inline-flex;
-            line-height: 0;
-        }
+        /* ---- Field tooltips (unchanged behaviour) ---- */
+        .field-tip { position: relative; display: inline-flex; line-height: 0; }
 
         .field-tip-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 1.05rem;
-            height: 1.05rem;
-            padding: 0;
-            border: 0;
-            border-radius: 9999px;
-            background: transparent;
-            color: var(--color-secondary);
-            opacity: 0.55;
-            cursor: help;
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 1.05rem; height: 1.05rem; padding: 0; border: 0; border-radius: 9999px;
+            background: transparent; color: var(--color-secondary); opacity: 0.55; cursor: help;
             transition: opacity 0.15s ease, color 0.15s ease;
         }
 
-        .field-tip-btn:hover,
-        .field-tip-btn:focus-visible {
-            opacity: 1;
-            color: var(--color-primary-500);
-        }
+        .field-tip-btn:hover, .field-tip-btn:focus-visible { opacity: 1; color: var(--color-primary-500); }
+        .field-tip-btn:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: 2px; }
+        .dark .field-tip-btn { color: var(--color-accent); }
 
-        .field-tip-btn:focus-visible {
-            outline: 2px solid var(--color-primary-500);
-            outline-offset: 2px;
-        }
-
-        .dark .field-tip-btn {
-            color: var(--color-accent);
-        }
-
-        /* The bubble: hidden until hover/focus, positioned above the icon, never clipped. */
         .field-tip-bubble {
-            position: absolute;
-            bottom: calc(100% + 0.5rem);
-            left: 50%;
-            transform: translateX(-50%) translateY(0.25rem);
-            z-index: 50;
-            width: max-content;
-            max-width: 18rem;
-            padding: 0.5rem 0.7rem;
-            border-radius: 0.625rem;
-            background: var(--color-background-6);
-            color: var(--color-accent);
-            border: 1px solid var(--color-stroke-7);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-            font-size: var(--text-tagline-3);
-            line-height: 1.45;
-            font-weight: 400;
-            text-align: left;
-            white-space: normal;
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
+            position: absolute; bottom: calc(100% + 0.5rem); left: 50%;
+            transform: translateX(-50%) translateY(0.25rem); z-index: 50; width: max-content;
+            max-width: 18rem; padding: 0.5rem 0.7rem; border-radius: 0.625rem;
+            background: var(--color-background-6); color: var(--color-accent);
+            border: 1px solid var(--color-stroke-7); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            font-size: var(--text-tagline-3); line-height: 1.45; font-weight: 400; text-align: left;
+            white-space: normal; opacity: 0; visibility: hidden; pointer-events: none;
             transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
         }
 
-        /* Light mode: dark-on-light bubble for contrast against light cards. */
-        .light .field-tip-bubble,
-        html:not(.dark) .field-tip-bubble {
-            background: var(--color-secondary);
-            color: var(--color-accent);
-            border-color: var(--color-secondary);
+        .light .field-tip-bubble, html:not(.dark) .field-tip-bubble {
+            background: var(--color-secondary); color: var(--color-accent); border-color: var(--color-secondary);
         }
 
-        /* Little pointer arrow under the bubble. */
         .field-tip-bubble::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            border: 5px solid transparent;
-            border-top-color: var(--color-background-6);
+            content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            border: 5px solid transparent; border-top-color: var(--color-background-6);
         }
 
-        .light .field-tip-bubble::after,
-        html:not(.dark) .field-tip-bubble::after {
+        .light .field-tip-bubble::after, html:not(.dark) .field-tip-bubble::after {
             border-top-color: var(--color-secondary);
         }
 
-        .field-tip:hover .field-tip-bubble,
-        .field-tip:focus-within .field-tip-bubble {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(-50%) translateY(0);
+        .field-tip:hover .field-tip-bubble, .field-tip:focus-within .field-tip-bubble {
+            opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
         }
 
-        /* On small screens keep wide bubbles from overflowing the viewport. */
-        @@media (max-width: 480px) {
-            .field-tip-bubble {
-                max-width: 14rem;
-            }
+        @@media (max-width: 480px) { .field-tip-bubble { max-width: 14rem; } }
+
+        /* ---- Wizard progress rail ---- */
+        /* The active step pill: primary border + filled number badge. Completed steps get a subtle
+           tinted number badge. Driven by data-state on the <li> set by submit-wizard.js. */
+        .wizard-step-pill[data-state="active"] > button {
+            border-color: var(--color-primary-500);
+            box-shadow: 0 0 0 1px var(--color-primary-500) inset;
         }
+
+        .wizard-step-pill[data-state="active"] .wizard-step-num {
+            background: var(--color-primary-500); color: #fff;
+        }
+
+        .wizard-step-pill[data-state="done"] .wizard-step-num {
+            background: var(--color-primary-500); color: #fff; opacity: 0.65;
+        }
+
+        .wizard-step-pill > button { cursor: pointer; }
+
+        /* When JS is OFF the wizard-nojs class survives; show every step + Submit and hide the
+           Back/Next controls (the inert rail above is harmless). submit-wizard.js removes the class. */
+        .wizard-nojs .wizard-step.hidden { display: block !important; }
+        .wizard-nojs #wizard-back, .wizard-nojs #wizard-next { display: none; }
+        .wizard-nojs #wizard-submit { display: inline-flex !important; }
     </style>
 }
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @* bitcore-lib is loaded ONLY on this page (never globally). It exposes a browserify `require`,
+       used for client-side genesis-keypair generation in step 3. *@
+    <script src="~/lib/bitcore/bitcore-lib.js"></script>
+    @* WIZARD: step navigation + gating, live base panel, client-side keypair generation, review.
+       Loads BEFORE the gating/pricing scripts so the form structure is ready. *@
+    <script src="~/assets/submit-wizard.js" defer></script>
     @* FORM GATING: reads #policy-data, gates fields by capability/compatibility for the selected
-       base, surfaces safe-range hints + unsafe badges, and the reward-split sum hint. Progressive
-       enhancement — must load BEFORE submit-pricing so the pricing pass sees the gated state. *@
+       base. Progressive enhancement — must load BEFORE submit-pricing. *@
     <script src="~/assets/policy-gating.js" defer></script>
-    @* LIVE price estimate: reads #pricing-data (emitted from Models.Pricing), watches the priced
-       recipe fields + the Tier select, and renders the running cost. Display-only. *@
+    @* LIVE price estimate: reads #pricing-data, watches priced fields + Tier. Display-only. *@
     <script src="~/assets/submit-pricing.js" defer></script>
 }

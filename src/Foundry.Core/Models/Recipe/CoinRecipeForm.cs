@@ -109,25 +109,33 @@ public sealed class CoinTypeSection
     public string Algorithm { get; set; } = "sha256d";
 }
 
-/// <summary>Optional branding overrides. Anything left blank is derived from the identity name.</summary>
+/// <summary>
+/// Branding. In the wizard these are step 2 and ALL mandatory (the client pre-fills sensible
+/// defaults from the coin name, which the user can edit, but none may be left blank).
+/// </summary>
 public sealed class BrandingSection
 {
+    [Required]
     [Display(Name = "Binary name")]
     [StringLength(64)]
     public string? BinaryName { get; set; }
 
+    [Required]
     [Display(Name = "Brand name")]
     [StringLength(64)]
     public string? BrandName { get; set; }
 
+    [Required]
     [Display(Name = "Config file name")]
     [StringLength(64)]
     public string? ConfFileName { get; set; }
 
+    [Required]
     [Display(Name = "Data directory (Unix)")]
     [StringLength(64)]
     public string? DataDirUnix { get; set; }
 
+    [Required]
     [Display(Name = "Data directory (other)")]
     [StringLength(64)]
     public string? DataDirOther { get; set; }
@@ -246,6 +254,19 @@ public sealed class CheckpointingSection
 
     [Display(Name = "Max reorg depth")]
     public int? MaxReorgDepth { get; set; }
+
+    /// <summary>
+    /// Opt-in auto-anchoring. A brand-new coin has no chain to checkpoint yet, so when enabled the
+    /// build mines the chain to ~1000 blocks (plus coinbase maturity), then bakes up to
+    /// <see cref="AutoAnchorCount"/> checkpoints at random heights into the generated daemon. Honoured
+    /// by the build pipeline (recipe directive <c>checkpointing.autoAnchor</c>); implies a longer build.
+    /// </summary>
+    [Display(Name = "Auto-anchor checkpoints after 1000 blocks")]
+    public bool EnableAutoAnchor { get; set; }
+
+    [Display(Name = "Number of auto-anchored checkpoints")]
+    [Range(1, 3)]
+    public int AutoAnchorCount { get; set; } = 3;
 }
 
 /// <summary>One hardcoded checkpoint: a height pinned to a known block hash.</summary>

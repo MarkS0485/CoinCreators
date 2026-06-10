@@ -342,6 +342,14 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.CloudInitBuilder
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IAgentIdentityFactory, Foundry.Core.Services.Build.Cloud.AgentIdentityFactory>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxProvisioner, Foundry.Core.Services.Build.Cloud.BuildBoxProvisioner>();
 
+// Autoscaling state machine (FarmScaler): grows/shrinks the on-demand cloud farm in response to the queued
+// build backlog. INERT BY DEFAULT — it provisions/terminates NOTHING unless BOTH AutoScaling:Enabled AND
+// Hyperstack:Enabled are true; with the defaults it is registered but every cycle is a no-op. Always SAFE to
+// register: it gates on the two flags at the top of every cycle and resolves a fresh DB scope per cycle.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.AutoScalingOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.AutoScalingOptions.SectionName));
+builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FarmScaler>();
+
 // Artifact serving: a booting box fetches its self-contained forge-agent + base bundle from
 // GET /forge/artifacts/{name}, gated by a SHORT-LIVED HMAC-signed bearer token the provisioner mints. This
 // is INDEPENDENT of Hyperstack:Enabled (a box boots and fetches regardless) but useless without a valid

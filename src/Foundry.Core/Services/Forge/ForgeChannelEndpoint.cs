@@ -49,9 +49,12 @@ public sealed class ForgeChannelEndpoint(
             return;
         }
 
-        if (!opts.IsConfigured)
+        // Open the channel on the master switch alone: ephemeral cloud boxes authenticate via the
+        // dynamic per-box secret store (resolved at the Hello stage), so the endpoint must NOT require
+        // a non-empty static ForgeAgents list. Unknown ids / bad MAC are still rejected at Hello.
+        if (!opts.Enabled)
         {
-            logger.LogWarning("Forge channel upgrade refused: no agents configured (channel disabled).");
+            logger.LogWarning("Forge channel upgrade refused: channel disabled (ForgeAgents:Enabled is false).");
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             return;
         }

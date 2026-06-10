@@ -87,6 +87,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasIndex(o => o.Status);
             e.HasIndex(o => o.OrderNumber).IsUnique();
             e.HasIndex(o => o.CoinRequestId);
+            // Supports the CoinUpdateScheduler claim: filter due scheduled-update orders cheaply.
+            e.HasIndex(o => new { o.Status, o.MaintenancePlan, o.NextUpdateDueUtc });
             e.HasOne(o => o.CoinRequest)
                 .WithMany()
                 .HasForeignKey(o => o.CoinRequestId)

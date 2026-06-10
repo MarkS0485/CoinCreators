@@ -25,7 +25,29 @@ public sealed class BuildsViewModel
 
     /// <summary>Connected (and recently-connected) Forge build agents — read-only, no secrets.</summary>
     public IReadOnlyList<ForgeAgentRow> ForgeAgents { get; set; } = [];
+
+    // ---- Scheduled continuous updates (clockwork plan-cadence rebuilds, task #35) ----
+    /// <summary>True when the CoinUpdateScheduler is enabled (CoinUpdate:Enabled).</summary>
+    public bool UpdateSchedulerEnabled { get; set; }
+
+    /// <summary>How often (seconds) the scheduler scans for due updates.</summary>
+    public int UpdateScanIntervalSeconds { get; set; }
+
+    /// <summary>Paid orders on a maintenance plan, with their last/next update and last status.</summary>
+    public IReadOnlyList<UpdateRow> Updates { get; set; } = [];
 }
+
+/// <summary>One maintenance-plan order's continuous-update schedule, as shown to the operator.</summary>
+public sealed record UpdateRow(
+    int OrderId,
+    string OrderNumber,
+    string? CoinName,
+    string? Ticker,
+    MaintenancePlan Plan,
+    DateTime? NextUpdateDueUtc,
+    DateTime? LastUpdateUtc,
+    string? LastUpdateStatus,
+    bool Claimed);
 
 /// <summary>A connected Forge build agent as shown to the operator (no secret material).</summary>
 public sealed record ForgeAgentRow(

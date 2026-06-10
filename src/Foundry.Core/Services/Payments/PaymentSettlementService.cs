@@ -1,5 +1,6 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Models.Recipe;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Payments;
@@ -59,6 +60,8 @@ public sealed class PaymentSettlementService(
                 order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
                 // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
                 order.SetRefundFromIntent(intent);
+                // Seed the continuous-update schedule (clockwork) anchored to the paid time-of-day.
+                SeedUpdateSchedule(order, request, now);
                 order.Flags = order.BuildFlags();
                 logger.LogInformation(
                     "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
@@ -86,6 +89,67 @@ public sealed class PaymentSettlementService(
                 intent.Id, request.Id, request.Status);
         }
     }
+
+    /// <summary>
+    /// Seed the continuous-update schedule on the first paid build of a maintenance-plan order. The
+    /// schedule is CLOCKWORK: the first run is due one cadence after the paid moment, so every run
+    /// thereafter lands at the same time-of-day each period (the scheduler advances by whole cadences,
+    /// never "now + cadence"). Also records the upstream ref the coin was just built against
+    /// (<see cref="Order.LastUpdateBaseRef"/>) so the first Update job can tell <c>updated</c> from
+    /// <c>uptodate</c>. No-op when the plan is None or the schedule is already seeded (idempotent).
+    /// </summary>
+    private static void SeedUpdateSchedule(Order order, CoinRequest request, DateTime paidUtc)
+    {
+        if (!order.MaintenancePlan.SchedulesUpdates())
+        {
+            return;
+        }
+        if (order.NextUpdateDueUtc is not null)
+        {
+            return; // already seeded (idempotent against a re-settlement)
+        }
+
+        order.NextUpdateDueUtc = order.MaintenancePlan.AddCadence(paidUtc);
+        order.LastUpdateBaseRef ??= ResolveBuiltBaseRef(request);
+    }
+
+    /// <summary>
+    /// The upstream ref the request was built against: the recipe's base resolved through the
+    /// <see cref="BaseCatalog"/> (pinned commit, else the base version/tag). Null when it can't be
+    /// resolved — the engine then falls back to a plain regenerate without a prev-base comparison.
+    /// </summary>
+    private static string? ResolveBuiltBaseRef(CoinRequest request)
+    {
+        if (ResolveBaseInfo(request) is not { } info)
+        {
+            return null;
+        }
+        return !string.IsNullOrWhiteSpace(info.Commit) ? info.Commit : info.BaseVersion;
+    }
+
+    /// <summary>Resolve the request's base chain from its stored recipe JSON (the <c>coinType.base</c> field).</summary>
+    private static BaseInfo? ResolveBaseInfo(CoinRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.RecipeJson))
+        {
+            return null;
+        }
+        try
+        {
+            var form = System.Text.Json.JsonSerializer.Deserialize<Models.Recipe.CoinRecipeForm>(
+                request.RecipeJson, RecipeFormJson);
+            return BaseCatalog.Find(form?.CoinType.Base);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions RecipeFormJson = new()
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+    };
 
     /// <summary>
     /// Settles a paid order that carries no buildable <see cref="CoinRequest"/> — a white-label

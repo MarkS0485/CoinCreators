@@ -115,6 +115,73 @@
     </table>
 </div>
 
+@{
+    static string UpdateBadge(string? status) => (status ?? "").ToLowerInvariant() switch
+    {
+        "updated" => "badge-green",
+        "uptodate" => "badge-cyan",
+        "blocked-on-upstream" => "badge-yellow",
+        "failed" => "badge-yellow",
+        _ => "badge-gray",
+    };
+}
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">
+    Scheduled updates (clockwork rebuilds)
+    @if (Model.UpdateSchedulerEnabled)
+    {
+        <span class="badge badge-green">enabled</span>
+    }
+    else
+    {
+        <span class="badge badge-gray">disabled</span>
+    }
+</h2>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">
+    Each paid order on a maintenance plan has its coin re-derived against newer upstream on its cadence —
+    monthly monthly, weekly weekly, daily daily — at the same time each period. The scheduler scans every
+    @Model.UpdateScanIntervalSeconds s, dispatches a Forge <code>Update</code> job per due order, and
+    republishes on success. Disabled by default and a graceful no-op when off or when no agent is connected.
+</p>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Plan</th><th class="px-3 py-2 font-medium">Next due</th><th class="px-3 py-2 font-medium">Last run</th><th class="px-3 py-2 font-medium">Last status</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var u in Model.Updates)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@u.OrderId">@u.OrderNumber</a></td>
+                <td class="px-3 py-2">@(u.CoinName ?? "—") <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(string.IsNullOrEmpty(u.Ticker) ? "" : $"({u.Ticker})")</span></td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@u.Plan</span></td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @Fmt(u.NextUpdateDueUtc)
+                    @if (u.Claimed) { <span class="badge badge-primary">running</span> }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(u.LastUpdateUtc)</td>
+                <td class="px-3 py-2">
+                    @if (string.IsNullOrEmpty(u.LastUpdateStatus))
+                    {
+                        <span class="text-secondary/60 dark:text-accent/60">—</span>
+                    }
+                    else
+                    {
+                        <span class="badge @UpdateBadge(u.LastUpdateStatus)">@u.LastUpdateStatus</span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Updates.Any())
+        {
+            <tr><td colspan="6" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No paid maintenance-plan orders yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
 <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Queue (Queued / Building)</h2>
 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
     <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">

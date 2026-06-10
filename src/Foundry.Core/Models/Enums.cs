@@ -107,6 +107,39 @@ public enum MaintenancePlan
 }
 
 /// <summary>
+/// Cadence helpers for the <see cref="MaintenancePlan"/> the continuous-update scheduler runs on.
+/// Mapping: Monthly → 1 calendar month, Weekly → 7 days, Daily → 1 day, None → never.
+/// </summary>
+public static class MaintenancePlanExtensions
+{
+    /// <summary>True when this plan schedules recurring updates (anything but <see cref="MaintenancePlan.None"/>).</summary>
+    public static bool SchedulesUpdates(this MaintenancePlan plan) => plan != MaintenancePlan.None;
+
+    /// <summary>
+    /// Advance <paramref name="from"/> by exactly one cadence period for this plan — a calendar month
+    /// for Monthly (so the same day-of-month/time recurs), 7 days for Weekly, 1 day for Daily. Returns
+    /// <paramref name="from"/> unchanged for <see cref="MaintenancePlan.None"/>. Used to step
+    /// <c>NextUpdateDueUtc</c> to the next clockwork slot (advance the slot, never "now + cadence").
+    /// </summary>
+    public static DateTime AddCadence(this MaintenancePlan plan, DateTime from) => plan switch
+    {
+        MaintenancePlan.Monthly => from.AddMonths(1),
+        MaintenancePlan.Weekly => from.AddDays(7),
+        MaintenancePlan.Daily => from.AddDays(1),
+        _ => from,
+    };
+
+    /// <summary>A short human label for the cadence (admin display).</summary>
+    public static string CadenceLabel(this MaintenancePlan plan) => plan switch
+    {
+        MaintenancePlan.Monthly => "monthly",
+        MaintenancePlan.Weekly => "weekly",
+        MaintenancePlan.Daily => "daily",
+        _ => "none",
+    };
+}
+
+/// <summary>
 /// The cryptocurrency a customer settles a paid order in. Both use 1e8 smallest-units
 /// (Bitcoin = satoshis, Litecoin = litoshi) and native-segwit (bech32) receive addresses
 /// (<c>bc1…</c> / <c>ltc1…</c>). The server holds NO private keys — only public addresses.

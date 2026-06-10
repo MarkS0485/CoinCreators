@@ -272,6 +272,15 @@ builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeAgentRegistry>(
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeDispatcher, Foundry.Core.Services.Forge.ForgeDispatcher>();
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeChannelEndpoint>();
 
+// ---- Scheduled "continuous update" jobs (clockwork plan-cadence rebuilds, task #35) ----
+// Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
+// upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are
+// wired; degrades gracefully (no-op) when off or when no agent is connected (Update dispatch returns
+// Failed → recorded + retried later). Mirrors the BuildWorker scoped-DbContext + idempotent-claim pattern.
+builder.Services.Configure<Foundry.Core.Services.Update.CoinUpdateOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Update.CoinUpdateOptions.SectionName));
+builder.Services.AddHostedService<Foundry.Core.Services.Update.CoinUpdateScheduler>();
+
 // ---- Live GBP/crypto rates (BTC + LTC) + dynamic per-product pricing ----
 builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection(PricingOptions.SectionName));
 builder.Services.AddHttpClient(CryptoRateRefresher.HttpClientName, http =>

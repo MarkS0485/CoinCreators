@@ -343,6 +343,17 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<bool>("IsCustom")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("LastUpdateBaseRef")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastUpdateStatus")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUpdateUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LinesJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -353,6 +364,9 @@ namespace Foundry.Core.Data.Migrations
 
                     b.Property<int>("ModificationCount")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("NextUpdateDueUtc")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()
@@ -417,6 +431,9 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<string>("TxId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("UpdateClaimedUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("UpdateSessionsTotal")
                         .HasColumnType("INTEGER");
 
@@ -433,6 +450,8 @@ namespace Foundry.Core.Data.Migrations
                     b.HasIndex("OwnerUserId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("Status", "MaintenancePlan", "NextUpdateDueUtc");
 
                     b.ToTable("Orders");
                 });

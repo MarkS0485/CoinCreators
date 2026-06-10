@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -120,6 +121,44 @@ public class Order
 
     /// <summary>The end of the support / updates window for a custom order (e.g. +90 days from payment).</summary>
     public DateTime? SupportUntilUtc { get; set; }
+
+    // ---- Continuous update schedule (CoinUpdateScheduler, task #35) ----
+
+    /// <summary>
+    /// When the scheduled "continuous update" job for this order is next due (UTC). Seeded on the
+    /// first paid build to the next clockwork slot for the <see cref="MaintenancePlan"/> cadence
+    /// (anchored to the paid time-of-day) and advanced one cadence each successful run, so updates
+    /// fire at the same time each period. Null when the plan is <see cref="MaintenancePlan.None"/>
+    /// (never scheduled) or before the first paid build has seeded it.
+    /// </summary>
+    public DateTime? NextUpdateDueUtc { get; set; }
+
+    /// <summary>When the most recent scheduled update run finished (Updated/UpToDate/blocked/failed), UTC.</summary>
+    public DateTime? LastUpdateUtc { get; set; }
+
+    /// <summary>
+    /// The classified outcome of the most recent scheduled update run — the engine status
+    /// (<c>updated</c>|<c>uptodate</c>|<c>blocked-on-upstream</c>|<c>failed</c>), or a short
+    /// portal-side reason (e.g. <c>no-agent</c>, <c>disabled</c>). Surfaced in the admin Updates view.
+    /// </summary>
+    [StringLength(64)]
+    public string? LastUpdateStatus { get; set; }
+
+    /// <summary>
+    /// The upstream base ref the coin was last (re)built against — the <c>PreviousBaseRef</c> the next
+    /// Update job hands the engine to distinguish <c>updated</c> from <c>uptodate</c>. Seeded from the
+    /// catalog's pinned commit on the first paid build; advanced to the resolved current ref on each
+    /// successful update.
+    /// </summary>
+    [StringLength(128)]
+    public string? LastUpdateBaseRef { get; set; }
+
+    /// <summary>
+    /// Optimistic claim/lock: when the scheduler claims this order for an update run it stamps the
+    /// claim time here and clears it when the run finishes. A non-null value older than the claim
+    /// timeout means a crashed run that may be reclaimed; this stops two scans double-running one order.
+    /// </summary>
+    public DateTime? UpdateClaimedUtc { get; set; }
 
     // ---- Delivery / GitHub (a later wave) ----
 

@@ -23,6 +23,7 @@ public class BuildsController(
     IGenerationRunner runner,
     BaseTreeProvider baseTrees,
     IOptionsMonitor<BuildEngineOptions> engineOptions,
+    IOptionsMonitor<Foundry.Core.Services.Update.CoinUpdateOptions> updateOptions,
     Foundry.Core.Services.Forge.IForgeAgentRegistry forgeAgents,
     Foundry.Core.Services.Forge.IForgeDispatcher forgeDispatcher,
     ILogger<BuildsController> logger) : Controller
@@ -63,6 +64,26 @@ public class BuildsController(
             .Select(s => new ForgeAgentRow(s.AgentId, s.Verbs, s.ConnectedUtc, s.LastSeenUtc, s.Connected))
             .ToList();
 
+        // Scheduled continuous updates: paid orders on a maintenance plan, soonest-due first.
+        var updateRows = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.Status == OrderStatus.Paid && o.MaintenancePlan != MaintenancePlan.None)
+            .OrderBy(o => o.NextUpdateDueUtc ?? DateTime.MaxValue)
+            .Take(60)
+            .Select(o => new UpdateRow(
+                o.Id,
+                o.OrderNumber,
+                o.CoinRequest!.Name,
+                o.CoinRequest!.Ticker,
+                o.MaintenancePlan,
+                o.NextUpdateDueUtc,
+                o.LastUpdateUtc,
+                o.LastUpdateStatus,
+                o.UpdateClaimedUtc != null))
+            .ToListAsync();
+
+        var updateOpts = updateOptions.CurrentValue;
+
         var vm = new BuildsViewModel
         {
             EngineAvailable = runner.EngineAvailable,
@@ -75,6 +96,9 @@ public class BuildsController(
             PollIntervalSeconds = engine.PollIntervalSeconds,
             ForgeChannelEnabled = forgeDispatcher.ChannelEnabled,
             ForgeAgents = forgeRows,
+            UpdateSchedulerEnabled = updateOpts.Enabled,
+            UpdateScanIntervalSeconds = updateOpts.ScanIntervalSeconds,
+            Updates = updateRows,
         };
 
         return View(vm);

@@ -99,8 +99,14 @@ public class HomeController(
         return View();
     }
 
-    // Public release notes / changelog — versioned entries, current RC = v0.9.998.
+    // Public release notes / changelog — versioned entries, current version = v0.9.98.
     public IActionResult Changelog()
+    {
+        return View();
+    }
+
+    // Forward-looking roadmap — where CoinGenerators (powered by Forge) is now and what's next.
+    public IActionResult Roadmap()
     {
         return View();
     }

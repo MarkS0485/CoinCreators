@@ -3,10 +3,9 @@
 }
 @*
     Changelog / release-notes page — versioned entries, newest first.
-    Current state is the v0.9.998 Release Candidate; v1.0 is the planned 1 July 2026
-    launch, gated on a successful test of at least 10 builds. Content view only;
-    header/footer/scripts live in _Layout. Theme classes per THEME-CONVENTIONS.md;
-    dark-mode-safe throughout (dark cards use text-accent in both modes).
+    Current version is v0.9.98 (CoinGenerators, powered by Forge); what's next lives on
+    the Roadmap. Content view only; header/footer/scripts live in _Layout. Theme classes
+    per THEME-CONVENTIONS.md; dark-mode-safe throughout (dark cards use text-accent in both modes).
 *@
 
 <!-- =========================
@@ -16,30 +15,29 @@
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <span data-ns-animate data-delay="0.1" class="badge badge-primary">v0.9.998</span>
-                <span data-ns-animate data-delay="0.15" class="badge badge-gray">Release Candidate</span>
+                <span data-ns-animate data-delay="0.1" class="badge badge-primary">v0.9.98</span>
+                <span data-ns-animate data-delay="0.15" class="badge badge-gray">powered by Forge</span>
             </div>
             <h1 data-ns-animate data-delay="0.2">Changelog</h1>
             <p data-ns-animate data-delay="0.3">
                 Where the foundry and this site stand today, version by version. We're at
-                <strong class="text-secondary dark:text-accent">v0.9.998 &mdash; a release candidate</strong>.
-                The planned launch is <strong class="text-secondary dark:text-accent">1 July 2026 as v1.0</strong>,
-                subject to a successful test of <strong class="text-secondary dark:text-accent">at least 10 builds</strong>.
+                <strong class="text-secondary dark:text-accent">v0.9.98</strong>, with nine coin bases buildable.
+                What's next lives on the <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
             </p>
         </div>
     </div>
 </section>
 
 <!-- =========================
-     v0.9.998 — current (full categorised feature list)
+     v0.9.98 — current (full categorised feature list)
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
-            <span class="badge badge-primary">v0.9.998</span>
+            <span class="badge badge-primary">v0.9.98</span>
             <span class="badge badge-green">Current</span>
         </div>
-        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Release candidate &mdash; everything shipped to date</h2>
+        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">v0.9.98 &mdash; everything shipped to date</h2>
         <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
             This is the full, deployed feature set: in-app coin generation over the CoinCreators
             foundry library, end-to-end commerce with crypto checkout, a white-label reseller API,
@@ -58,10 +56,10 @@
                     <li>In-app, in-process generation over the CoinCreators foundry library &mdash; no external CLI.</li>
                     <li>Full coin-spec form: coin type &amp; economics, supply, rewards, dynamic rewards, halvings, difficulty &amp; retarget, checkpointing, lottery blocks, networks and branding.</li>
                     <li>Live recipe validation against <code>CoinCreators.Core</code> via the on-disk dev-switch before a build is queued.</li>
-                    <li>Base-tree provider with auto-clone &mdash; Bitcoin / PoW (sha256d) fully wired; Dash, PIVX and Ravencoin recognised and gated until a base tree is configured.</li>
+                    <li>Base-tree provider with auto-clone &mdash; nine build-proven bases: Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin and DigiByte (PoW), Dash (masternode), PIVX (PoS) and Ravencoin (token), with more on the roadmap.</li>
                     <li>Background build worker: queue, genesis mining, source zip, retry of stuck jobs, and a full step log.</li>
                     <li>Wallet compile pipeline delivering Windows (CLI + Qt), Linux (GUI + Qt) and macOS clients.</li>
-                    <li>Themed multi-coin catalogue &mdash; 62 seeded coin variants &mdash; with a free demo tier (self-terminating builds).</li>
+                    <li>Themed multi-coin catalogue &mdash; 67 seeded coin variants &mdash; with a free demo tier (self-terminating builds).</li>
                 </ul>
             </div>
 
@@ -105,7 +103,7 @@
                     <li>Operator area: Dashboard, Orders, Payments / accounting, Wallets, Builds, Users, Catalog, Resellers and Tickets.</li>
                     <li>Builds console &mdash; queue, recent jobs with view-log, per-base tree status, Retry / Re-queue and Prefetch.</li>
                     <li>Support-ticket system with crypto refunds and customer correspondence.</li>
-                    <li>Catalogue admin over the seeded price-book and 62 coin variants.</li>
+                    <li>Catalogue admin over the seeded price-book and 67 coin variants.</li>
                     <li>Wallets table contained with DataTables; manual payment review tooling.</li>
                 </ul>
             </div>
@@ -152,14 +150,14 @@
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How we got here</span>
             <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[640px] mx-auto">Earlier milestones</h2>
             <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto text-secondary/80 dark:text-accent/80">
-                A short, honest trail of the release candidates that led to where we are now.
+                A short, honest trail of the versions that led to where we are now.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-6 text-secondary dark:text-accent">v0.9.9 &mdash; RC2</h3>
-                    <span class="badge badge-gray">Earlier RC</span>
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">v0.9.9 &mdash; hardening</h3>
+                    <span class="badge badge-gray">Earlier release</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     Production hardening and the public-site polish pass &mdash; navigation overhaul, the
@@ -171,7 +169,7 @@
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 class="text-heading-6 text-secondary dark:text-accent">v0.9.0 &mdash; foundation</h3>
-                    <span class="badge badge-gray">Earlier RC</span>
+                    <span class="badge badge-gray">Earlier release</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     The first working platform: the sales site and customer portal scaffold, in-app coin
@@ -200,8 +198,9 @@
                     <strong class="text-secondary dark:text-accent">1 July 2026</strong>, and it's gated on a
                     successful test of <strong class="text-secondary dark:text-accent">at least 10 builds</strong>
                     back to back &mdash; the same way the 62-coin suite proved the engine, but as the final
-                    pre-launch gate. Clear that gate and v0.9.998 becomes v1.0; if it doesn't, we hold and fix
-                    rather than ship.
+                    pre-launch gate. Clear that gate and v0.9.98 becomes v1.0; if it doesn't, we hold and fix
+                    rather than ship. The full picture lives on the
+                    <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">

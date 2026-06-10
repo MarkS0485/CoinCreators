@@ -10,19 +10,46 @@
     <a asp-action="ExportCsv" class="btn btn-sm btn-white dark:btn-accent"><span>Export CSV</span></a>
 </div>
 
-<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-5 py-3 mb-3 flex flex-wrap items-center justify-between gap-2">
-    <span class="text-tagline-2 text-secondary dark:text-accent">
-        <strong>Live BTC rate:</strong> @Model.LiveRateGbpPerBtc.ToString("£#,##0.00") / BTC
-        <span class="badge @(Model.RateIsLive ? "badge-green" : "badge-yellow") ml-2">@(Model.RateIsLive ? "live" : "fallback")</span>
-    </span>
-    <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(Model.RateUpdatedUtc.HasValue ? "updated " + Model.RateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
+@* Live-rate marquee: one chip per coin, looped from Model.RateChips so adding a coin needs no
+   relayout. The vendored vanilla-infinite-marquee (loaded globally) auto-inits .logos-marquee-container
+   via the theme's main.js; the rates-marquee-track wrapper provides a CSS fallback if the lib is absent. *@
+<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-1 py-3 mb-4 overflow-hidden">
+    <div class="logos-marquee-container rates-marquee-track flex items-center">
+        @foreach (var chip in Model.RateChips)
+        {
+            <div class="inline-flex items-center gap-2 whitespace-nowrap px-4">
+                <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@chip.Ticker</span>
+                <span class="text-tagline-2 text-secondary dark:text-accent">@chip.GbpPerCoin.ToString("£#,##0.00") / @chip.Ticker</span>
+                <span class="badge @(chip.IsLive ? "badge-green" : "badge-yellow")">@(chip.IsLive ? "live" : "fallback")</span>
+                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(chip.UpdatedUtc.HasValue ? "updated " + chip.UpdatedUtc.Value.ToString("HH:mm") + " UTC" : "never fetched")</span>
+            </div>
+        }
+    </div>
 </div>
-<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-5 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
-    <span class="text-tagline-2 text-secondary dark:text-accent">
-        <strong>Live LTC rate:</strong> @Model.LiveRateGbpPerLtc.ToString("£#,##0.00") / LTC
-        <span class="badge @(Model.LtcRateIsLive ? "badge-green" : "badge-yellow") ml-2">@(Model.LtcRateIsLive ? "live" : "fallback")</span>
-    </span>
-    <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(Model.LtcRateUpdatedUtc.HasValue ? "updated " + Model.LtcRateUpdatedUtc.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "never fetched")</span>
+
+@{
+    // By-status breakdown for the donut, coloured per the AdminCharts rule.
+    string StatusColour(PaymentStatus s) => s switch
+    {
+        PaymentStatus.Paid => "green",
+        PaymentStatus.Expired or PaymentStatus.Cancelled => "red",
+        _ => "yellow",
+    };
+    var statusPts = acc.ByStatus
+        .Select(st => new { name = st.Status.Humanize(), y = st.Count, color = StatusColour(st.Status) })
+        .ToArray();
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-5">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+        <div id="pay-revenue-gbp" class="admin-chart"></div>
+        <div id="pay-revenue-btc" class="admin-chart mt-2"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Intents by status</h2>
+        <div id="pay-status" class="admin-chart"></div>
+    </div>
 </div>
 
 <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Accounting</h2>
@@ -118,3 +145,55 @@
         </tbody>
     </table>
 </div>
+
+@section Scripts {
+    <style>
+        /* CSS marquee fallback: if the vendored InfiniteMarquee lib doesn't transform the track,
+           a CSS keyframe scrolls a duplicated row for a seamless loop. The lib (when present)
+           replaces the track's children, so this animation simply never engages. */
+        .rates-marquee-track { gap: 0; }
+        .no-marquee-lib .rates-marquee-track {
+            width: max-content;
+            animation: rates-marquee 30s linear infinite;
+        }
+        .no-marquee-lib .rates-marquee-track:hover { animation-play-state: paused; }
+        @@keyframes rates-marquee {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+    </style>
+    <script>
+        (function () {
+            // If the vendored marquee library is unavailable, fall back to a CSS scroller by
+            // duplicating the chips (for a seamless -50% loop) and flagging the page.
+            if (typeof InfiniteMarquee === 'undefined') {
+                var track = document.querySelector('.rates-marquee-track');
+                if (track) {
+                    document.documentElement.classList.add('no-marquee-lib');
+                    track.innerHTML += track.innerHTML;
+                }
+            }
+
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueDays));
+            var statusPts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusPts));
+            var days = revenue.map(function (r) { return r.Date; });
+
+            AdminCharts.line('pay-revenue-gbp', {
+                categories: days,
+                series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
+            }, { yTitle: '£', area: true, height: 200 });
+
+            AdminCharts.line('pay-revenue-btc', {
+                categories: days,
+                series: [{ name: 'BTC (paid intents)', data: revenue.map(function (r) { return r.Satoshis / 1e8; }), color: C.cyan }]
+            }, { yTitle: 'BTC', area: true, height: 160 });
+
+            AdminCharts.donut('pay-status', statusPts
+                .filter(function (p) { return p.y > 0; })
+                .map(function (p) { return { name: p.name, y: p.y, color: C[p.color] }; }),
+                { name: 'Intents' });
+        })();
+    </script>
+}

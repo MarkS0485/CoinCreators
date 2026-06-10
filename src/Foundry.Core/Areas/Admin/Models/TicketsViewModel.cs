@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Support;
 
@@ -49,3 +50,43 @@ public sealed class TicketDetailsViewModel
         Order is { Status: OrderStatus.Paid } &&
         Order.RefundStatus is RefundStatus.None or RefundStatus.Requested;
 }
+
+/// <summary>
+/// Staff-initiated ticket form: an admin opens a ticket ADDRESSED TO a customer, with an optional
+/// linked order/coin-request, a subject and the first (staff-authored) message. Posting creates the
+/// ticket owned by the chosen customer and emails them via the same notification path as a reply.
+/// </summary>
+public sealed class OpenTicketViewModel
+{
+    /// <summary>The customer's identity user id (selected from the picker, keyed by email).</summary>
+    [Required(ErrorMessage = "Pick a customer to address this ticket to.")]
+    [Display(Name = "Customer")]
+    public string OwnerUserId { get; set; } = string.Empty;
+
+    [Display(Name = "Ticket type")]
+    public TicketType Type { get; set; } = TicketType.General;
+
+    [Display(Name = "Initial status")]
+    public TicketStatus Status { get; set; } = TicketStatus.AwaitingCustomer;
+
+    [Required(ErrorMessage = "Enter a subject.")]
+    [StringLength(200)]
+    public string Subject { get; set; } = string.Empty;
+
+    [Display(Name = "Linked order")]
+    public int? OrderId { get; set; }
+
+    [Display(Name = "Linked coin request")]
+    public int? CoinRequestId { get; set; }
+
+    [Required(ErrorMessage = "Write the first message to the customer.")]
+    [StringLength(8000)]
+    [Display(Name = "First message")]
+    public string Body { get; set; } = string.Empty;
+
+    /// <summary>Customer choices for the picker: (user id, email), sorted by email.</summary>
+    public IReadOnlyList<CustomerOption> Customers { get; set; } = [];
+}
+
+/// <summary>One selectable customer in the staff-ticket picker.</summary>
+public sealed record CustomerOption(string UserId, string Email);

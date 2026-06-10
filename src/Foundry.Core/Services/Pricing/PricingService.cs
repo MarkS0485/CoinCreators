@@ -108,7 +108,42 @@ public sealed class PricingService
 
         var subtotal = lines.Sum(l => l.LineGbp);
         var total = ApplyDiscount(lines, subtotal, discountPercent);
-        return new Quote(lines, subtotal, total);
+        // Mandatory, never-waived wallet.mirror line — added AFTER discount so it is never reduced.
+        // For a Mirror order the core line already carries this £25, so it is not added twice.
+        var mirror = AddMandatoryWalletMirror(lines, alreadyIncluded: product == ProductCode.Mirror);
+        return new Quote(lines, subtotal + mirror, total + mirror);
+    }
+
+    /// <summary>
+    /// The fixed GBP price of the mandatory <c>wallet.mirror</c> product (single-sourced from
+    /// <see cref="Models.Pricing.WalletMirrorGbp"/> = £25). It is added to EVERY coin-build order —
+    /// paid or unpaid — and is never free and never waived.
+    /// </summary>
+    public const decimal MandatoryWalletMirrorGbp = Models.Pricing.WalletMirrorGbp;
+
+    /// <summary>
+    /// Appends the mandatory, non-removable <c>wallet.mirror</c> £25 line to a build quote and returns
+    /// the GBP amount added (£25, or £0 when already included). The £25 is added unconditionally and is
+    /// NOT subject to the white-label discount, so callers add the return value to BOTH the subtotal and
+    /// the total. When <paramref name="alreadyIncluded"/> is true (a <see cref="ProductCode.Mirror"/>
+    /// order, whose core line already IS the £25 mirror) the line is not added a second time, so the
+    /// customer is never charged £25 twice. The price is single-sourced from <see cref="MandatoryWalletMirrorGbp"/>.
+    /// </summary>
+    private static decimal AddMandatoryWalletMirror(List<OrderLine> lines, bool alreadyIncluded)
+    {
+        if (alreadyIncluded)
+        {
+            return 0m;
+        }
+
+        lines.Add(new OrderLine
+        {
+            Description = Models.Pricing.WalletMirrorLineDescription,
+            UnitGbp = MandatoryWalletMirrorGbp,
+            Qty = 1,
+            LineGbp = MandatoryWalletMirrorGbp,
+        });
+        return MandatoryWalletMirrorGbp;
     }
 
     /// <summary>The custom-build flavour's base GBP price (Wallet £1,000 / Full Suite £2,000).</summary>
@@ -155,7 +190,10 @@ public sealed class PricingService
 
         var subtotal = lines.Sum(l => l.LineGbp);
         var total = ApplyDiscount(lines, subtotal, discountPercent);
-        return new Quote(lines, subtotal, total);
+        // Bespoke custom builds are full coin builds, so they carry the mandatory wallet.mirror £25 too
+        // (a bespoke order is never a Mirror SKU, so it is always added). Added after discount.
+        var mirror = AddMandatoryWalletMirror(lines, alreadyIncluded: false);
+        return new Quote(lines, subtotal + mirror, total + mirror);
     }
 
     /// <summary>Resolves add-on display names to the matching <see cref="AddonProduct"/> entries (order preserved, unknowns dropped).</summary>

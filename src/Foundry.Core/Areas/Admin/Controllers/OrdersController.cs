@@ -1,12 +1,15 @@
+using System.Globalization;
 using System.Text.Json;
 using Foundry.Core.Areas.Admin.Models;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Models.Business;
 using Foundry.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Areas.Admin.Controllers;
 
@@ -16,9 +19,12 @@ public class OrdersController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
     IBuildHandoff handoff,
+    IOptions<BusinessOptions> businessOptions,
     ILogger<OrdersController> logger) : Controller
 {
     private const int PageSize = 25;
+
+    private readonly BusinessOptions _business = businessOptions.Value;
 
     private static readonly JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
 
@@ -137,9 +143,104 @@ public class OrdersController(
             LatestIntent = latestIntent,
             Artifacts = request.Artifacts.OrderByDescending(a => a.CreatedUtc).ToList(),
             Order = order,
+            SpecSummary = BuildSpecSummary(request),
         };
 
         return View(vm);
+    }
+
+    /// <summary>
+    /// A structured, readable summary of the coin's headline spec knobs — the scalar columns
+    /// captured on the request at submit. Only populated fields are surfaced, above the raw recipe JSON.
+    /// </summary>
+    private static IReadOnlyList<SpecField> BuildSpecSummary(CoinRequest r)
+    {
+        var fields = new List<SpecField>
+        {
+            new("Name", r.Name),
+            new("Ticker", r.Ticker),
+            new("Tier", r.Tier.Humanize()),
+        };
+
+        void Add(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                fields.Add(new SpecField(label, value));
+            }
+        }
+
+        Add("Algorithm", r.Algorithm);
+        Add("Difficulty algorithm", r.DifficultyAlgo);
+        if (r.GenesisRewardSatoshis is { } reward)
+        {
+            Add("Block reward", reward.ToString("N0", CultureInfo.InvariantCulture) + " sat");
+        }
+        if (r.BlockSpacingSeconds is { } spacing)
+        {
+            Add("Block spacing", spacing.ToString("N0", CultureInfo.InvariantCulture) + " s");
+        }
+        if (r.MaxSupply is { } supply)
+        {
+            Add("Maximum supply", supply.ToString("N0", CultureInfo.InvariantCulture));
+        }
+        Add("Genesis message", r.PszTimestamp);
+        Add("Network ports", r.NetworkPortsJson);
+        Add("Special / scheduled rewards", r.SpecialRewards);
+        Add("Random-reward blocks", r.RandomBlocks ? "Enabled" : null);
+        Add("Extra spec notes", r.ExtraSpecNotes);
+        if (r.UnsafeValueCount > 0)
+        {
+            Add("Unsafe values", $"{r.UnsafeValueCount} (override accepted: {(r.UnsafeDisclaimerAccepted ? "yes" : "no")})");
+        }
+
+        return fields;
+    }
+
+    // ---- Admin invoice / receipt (any customer's order; printable) ----
+
+    /// <summary>
+    /// Admin-scoped invoice for any customer's <see cref="Order"/> (no owner check). Loads the order
+    /// with its coin spec and settling payment intent, resolves the owner email, and renders the
+    /// printable <c>Invoice.cshtml</c>. The route id is the Order id.
+    /// </summary>
+    public Task<IActionResult> Invoice(int id) => RenderDocumentAsync(id, isReceipt: false);
+
+    /// <summary>Admin-scoped receipt for a paid order (reuses the invoice document, receipt-styled).</summary>
+    public Task<IActionResult> Receipt(int id) => RenderDocumentAsync(id, isReceipt: true);
+
+    private async Task<IActionResult> RenderDocumentAsync(int id, bool isReceipt)
+    {
+        var order = await db.Orders
+            .AsNoTracking()
+            .Include(o => o.CoinRequest)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        var intent = await db.PaymentIntents
+            .AsNoTracking()
+            .Where(i => i.OrderId == order.Id)
+            .OrderByDescending(i => i.ConfirmedUtc ?? i.CreatedUtc)
+            .FirstOrDefaultAsync();
+
+        var ownerEmail = (await userManager.FindByIdAsync(order.OwnerUserId))?.Email ?? "(unknown)";
+
+        var vm = new OrderDocumentAdminViewModel
+        {
+            IsReceipt = isReceipt,
+            Order = order,
+            Request = order.CoinRequest,
+            Intent = intent,
+            OwnerEmail = ownerEmail,
+            Business = _business,
+        };
+
+        // One view renders both documents; the flag flips the heading + paid emphasis.
+        return View("Invoice", vm);
     }
 
     [HttpPost]

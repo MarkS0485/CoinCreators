@@ -42,7 +42,12 @@
             <div class="px-6 py-4">
                 <form asp-action="Reply" asp-route-id="@t.Id" method="post" class="space-y-3">
                     @Html.AntiForgeryToken()
-                    <textarea name="body" rows="4" class="auth-form-input" placeholder="Type your reply…" required></textarea>
+                    @* Inline styles override .auth-form-input's fixed 45px height + pill radius so the
+                       textarea is a genuine multi-line box (resizable, monospace). Line breaks are
+                       preserved on submit and rendered via whitespace-pre-line in the thread above. *@
+                    <textarea name="body" rows="6" required placeholder="Type your reply… (line breaks are preserved)"
+                              class="auth-form-input w-full text-tagline-2"
+                              style="height:auto; min-height:9rem; border-radius:16px; resize:vertical; line-height:1.6; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;"></textarea>
                     <div class="flex flex-wrap items-center gap-3">
                         <label class="text-tagline-3 text-secondary/60 dark:text-accent/60">Set status</label>
                         <select name="newStatus" class="auth-form-input !h-10 !py-1 min-w-[180px]">

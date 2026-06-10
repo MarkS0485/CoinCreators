@@ -68,7 +68,7 @@
                     <a class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" asp-action="Details" asp-route-id="@o.Id"><span>Details</span></a>
                     @if (o.OrderId is { } oid)
                     {
-                        <a class="btn btn-sm btn-white dark:btn-accent" asp-area="" asp-controller="Orders" asp-action="Invoice" asp-route-id="@oid" target="_blank"><span>Invoice</span></a>
+                        <a class="btn btn-sm btn-white dark:btn-accent" asp-area="Admin" asp-controller="Orders" asp-action="Invoice" asp-route-id="@oid" target="_blank"><span>Invoice</span></a>
                     }
                 </td>
             </tr>

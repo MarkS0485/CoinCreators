@@ -1,0 +1,92 @@
+@using Foundry.Core.Models.Support
+@model OpenTicketViewModel
+@{
+    ViewData["Title"] = "Open ticket";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Open a ticket</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All tickets</span></a>
+</div>
+
+<div class="max-w-[760px]">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+        <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">
+            New ticket addressed to a customer
+        </div>
+        <div class="px-6 py-5">
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+                This opens a ticket <strong>owned by the chosen customer</strong> with your message as the first
+                (staff) reply, then emails the customer through the usual notification path.
+            </p>
+
+            <form asp-action="Open" method="post" class="space-y-5">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-tagline-3 text-red-500"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label asp-for="OwnerUserId" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Customer</label>
+                        <select asp-for="OwnerUserId" class="auth-form-input !h-10 !py-1">
+                            <option value="">— pick a customer —</option>
+                            @foreach (var c in Model.Customers)
+                            {
+                                <option value="@c.UserId" selected="@(c.UserId == Model.OwnerUserId)">@c.Email</option>
+                            }
+                        </select>
+                        <span asp-validation-for="OwnerUserId" class="text-tagline-3 text-red-500"></span>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label asp-for="Type" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Ticket type</label>
+                        <select asp-for="Type" class="auth-form-input !h-10 !py-1">
+                            @foreach (var ty in Enum.GetValues<TicketType>())
+                            {
+                                <option value="@ty" selected="@(ty == Model.Type)">@ty.Humanize()</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label asp-for="Status" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Initial status</label>
+                        <select asp-for="Status" class="auth-form-input !h-10 !py-1">
+                            @foreach (var s in Enum.GetValues<TicketStatus>())
+                            {
+                                <option value="@s" selected="@(s == Model.Status)">@s.Humanize()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label asp-for="OrderId" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Linked order id (optional)</label>
+                        <input asp-for="OrderId" type="number" min="1" class="auth-form-input !h-10 !py-1" placeholder="e.g. 42" />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label asp-for="CoinRequestId" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Linked coin request id (optional)</label>
+                        <input asp-for="CoinRequestId" type="number" min="1" class="auth-form-input !h-10 !py-1" placeholder="e.g. 7" />
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label asp-for="Subject" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Subject</label>
+                    <input asp-for="Subject" class="auth-form-input" placeholder="What is this ticket about?" />
+                    <span asp-validation-for="Subject" class="text-tagline-3 text-red-500"></span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label asp-for="Body" class="text-tagline-3 text-secondary/60 dark:text-accent/60">First message</label>
+                    <textarea asp-for="Body" rows="6" placeholder="Write your message to the customer… (line breaks are preserved)"
+                              class="auth-form-input w-full text-tagline-2"
+                              style="height:auto; min-height:9rem; border-radius:16px; resize:vertical; line-height:1.6; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;"></textarea>
+                    <span asp-validation-for="Body" class="text-tagline-3 text-red-500"></span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Open ticket &amp; notify</span></button>
+                    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Cancel</span></a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

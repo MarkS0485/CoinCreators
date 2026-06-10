@@ -39,6 +39,12 @@ public class PaymentsController(
                 i.CreatedUtc, i.ExpiresUtc, i.ConfirmedUtc, i.ConfirmedTxId))
             .ToListAsync();
 
+        // Live-rate chips: one per coin, looped so adding a coin needs no relayout.
+        var rateChips = Enum.GetValues<PaymentCoin>()
+            .Select(c => new CoinRateChip(
+                CoinMeta.Ticker(c), rate.GbpPer(c), rate.IsLive(c), rate.UpdatedUtc(c)))
+            .ToList();
+
         var vm = new PaymentsIndexViewModel
         {
             Payments = rows,
@@ -50,6 +56,8 @@ public class PaymentsController(
             LiveRateGbpPerLtc = rate.GbpPer(PaymentCoin.Litecoin),
             LtcRateIsLive = rate.IsLive(PaymentCoin.Litecoin),
             LtcRateUpdatedUtc = rate.UpdatedUtc(PaymentCoin.Litecoin),
+            RevenueDays = await BuildRevenueDaysAsync(),
+            RateChips = rateChips,
         };
 
         return View(vm);
@@ -162,6 +170,42 @@ public class PaymentsController(
         var fileName = $"payment-intents-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv";
         var bytes = Encoding.UTF8.GetBytes(sb.ToString());
         return File(bytes, "text/csv", fileName);
+    }
+
+    /// <summary>
+    /// Daily revenue for the last 30 days (oldest → newest): GBP from paid orders (by PaidUtc) and
+    /// satoshis from paid intents (by ConfirmedUtc). Grouped in the DB, then gap-filled in memory so
+    /// the chart always shows a continuous 30-day axis even on days with no receipts.
+    /// </summary>
+    private async Task<List<PaymentRevenueDay>> BuildRevenueDaysAsync()
+    {
+        var today = DateTime.UtcNow.Date;
+        var windowStart = today.AddDays(-29);
+
+        var gbpByDay = await db.Orders
+            .Where(o => o.Status == OrderStatus.Paid && o.PaidUtc != null && o.PaidUtc >= windowStart)
+            .GroupBy(o => o.PaidUtc!.Value.Date)
+            .Select(g => new { Day = g.Key, Gbp = g.Sum(o => o.TotalGbp) })
+            .ToListAsync();
+
+        var satsByDay = await db.PaymentIntents
+            .Where(i => i.Status == PaymentStatus.Paid && i.ConfirmedUtc != null && i.ConfirmedUtc >= windowStart)
+            .GroupBy(i => i.ConfirmedUtc!.Value.Date)
+            .Select(g => new { Day = g.Key, Sats = g.Sum(x => (long?)x.ReceivedSatoshis) ?? 0L })
+            .ToListAsync();
+
+        var gbpMap = gbpByDay.ToDictionary(x => x.Day, x => x.Gbp);
+        var satsMap = satsByDay.ToDictionary(x => x.Day, x => x.Sats);
+
+        var days = new List<PaymentRevenueDay>(30);
+        for (var d = windowStart; d <= today; d = d.AddDays(1))
+        {
+            days.Add(new PaymentRevenueDay(
+                d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                gbpMap.GetValueOrDefault(d, 0m),
+                satsMap.GetValueOrDefault(d, 0L)));
+        }
+        return days;
     }
 
     private async Task<AccountingSummary> BuildAccountingAsync()

@@ -1,11 +1,15 @@
 using System.Security.Claims;
+using System.Text;
+using System.Text.Encodings.Web;
 using Foundry.Core.Areas.Admin.Models;
 using Foundry.Core.Areas.Admin.Services;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Services.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Areas.Admin.Controllers;
@@ -15,14 +19,20 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 public class UsersController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
+    IEmailService email,
     ILogger<UsersController> logger) : Controller
 {
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+    // A ban is modelled as Identity lockout pushed to the far future. We treat any
+    // lockout end strictly in the future as "banned" so a manual far-future end reads correctly.
+    private static bool IsBanned(IdentityUser u)
+        => u.LockoutEnd is { } end && end > DateTimeOffset.UtcNow;
+
     public async Task<IActionResult> Index()
     {
         var users = await userManager.Users
-            .Select(u => new { u.Id, u.Email, u.EmailConfirmed })
+            .Select(u => new { u.Id, u.Email, u.EmailConfirmed, u.LockoutEnd })
             .ToListAsync();
 
         // Order rollups per owner, in one grouped pass over CoinRequests.
@@ -60,6 +70,7 @@ public class UsersController(
                     Email: u.Email ?? "(no email)",
                     EmailConfirmed: u.EmailConfirmed,
                     IsAdmin: adminIds.Contains(u.Id),
+                    IsBanned: u.LockoutEnd is { } end && end > DateTimeOffset.UtcNow,
                     OrderCount: orderStats.GetValueOrDefault(u.Id, 0),
                     PaidOrderCount: paid?.PaidCount ?? 0,
                     TotalSpentSatoshis: paid?.Spent ?? 0L,
@@ -70,6 +81,58 @@ public class UsersController(
             .ToList();
 
         return View(new UsersViewModel { Users = rows });
+    }
+
+    public async Task<IActionResult> Details(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return NotFound();
+        }
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var isAdmin = await userManager.IsInRoleAsync(user, AdminOptions.RoleName);
+
+        // This user's coin-request orders (newest first).
+        var orders = await db.CoinRequests
+            .Where(r => r.OwnerUserId == id)
+            .OrderByDescending(r => r.CreatedUtc)
+            .Select(r => new UserOrderRow(r.Id, r.Name, r.Ticker, r.Status.ToString(), r.CreatedUtc))
+            .ToListAsync();
+
+        // Paid-order count + spend, mirroring the Index rollup but for this one owner.
+        var paid = await db.PaymentIntents
+            .Where(i => i.OwnerUserId == id && i.Status == PaymentStatus.Paid)
+            .ToListAsync();
+        var paidCount = paid.Select(i => i.CoinRequestId).Distinct().Count();
+        var spent = paid.Sum(i => i.ReceivedSatoshis);
+
+        var ticketCount = await db.Tickets.CountAsync(t => t.OwnerUserId == id);
+
+        var vm = new UserDetailsViewModel
+        {
+            Id = user.Id,
+            Email = user.Email ?? "(no email)",
+            EmailConfirmed = user.EmailConfirmed,
+            IsAdmin = isAdmin,
+            IsBanned = IsBanned(user),
+            IsSelf = string.Equals(user.Id, CurrentUserId, StringComparison.Ordinal),
+            LockoutEnabled = user.LockoutEnabled,
+            LockoutEnd = user.LockoutEnd,
+            AccessFailedCount = user.AccessFailedCount,
+            OrderCount = orders.Count,
+            PaidOrderCount = paidCount,
+            TotalSpentSatoshis = spent,
+            TicketCount = ticketCount,
+            Orders = orders,
+        };
+
+        return View(vm);
     }
 
     [HttpPost]
@@ -126,5 +189,162 @@ public class UsersController(
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Generate a password-reset token and email the user a themed reset link. The link
+    /// targets the Identity <c>/Account/ResetPassword</c> page with a base64url-encoded
+    /// <c>code</c> — exactly the shape that page (and the public ForgotPassword flow) expects.
+    /// In LogOnly email mode the send is logged, not transmitted, so this never breaks.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return NotFound();
+        }
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(user.Email))
+        {
+            TempData["Error"] = "This user has no email address, so a reset link cannot be sent.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var callbackUrl = Url.Page(
+            "/Account/ResetPassword",
+            pageHandler: null,
+            values: new { area = "Identity", code },
+            protocol: Request.Scheme);
+
+        await email.SendAsync(
+            user.Email!,
+            "Reset your password",
+            $"An administrator has initiated a password reset for your account. " +
+            $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl ?? string.Empty)}'>clicking here</a>. " +
+            $"If you did not expect this, you can ignore this email.");
+
+        logger.LogInformation("Admin {Admin} initiated a password reset for {Email}",
+            User.Identity?.Name, user.Email);
+        TempData["Message"] = $"Password-reset link sent to {user.Email}.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>
+    /// Ban a user by enabling Identity lockout and setting the lockout end to the far future.
+    /// An admin cannot ban themselves (mirrors the self-admin guard).
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ban(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return NotFound();
+        }
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        if (string.Equals(user.Id, CurrentUserId, StringComparison.Ordinal))
+        {
+            TempData["Error"] = "You cannot ban your own account.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        await userManager.SetLockoutEnabledAsync(user, true);
+        var result = await userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        if (result.Succeeded)
+        {
+            logger.LogInformation("Admin {Admin} banned {Email}", User.Identity?.Name, user.Email);
+            TempData["Message"] = $"Banned {user.Email}.";
+        }
+        else
+        {
+            TempData["Error"] = $"Could not ban user: {string.Join("; ", result.Errors.Select(e => e.Description))}";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Lift a ban by clearing the lockout end date.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unban(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return NotFound();
+        }
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var result = await userManager.SetLockoutEndDateAsync(user, null);
+        if (result.Succeeded)
+        {
+            // Also clear any accrued failed-access count so the unban is a clean slate.
+            await userManager.ResetAccessFailedCountAsync(user);
+            logger.LogInformation("Admin {Admin} unbanned {Email}", User.Identity?.Name, user.Email);
+            TempData["Message"] = $"Unbanned {user.Email}.";
+        }
+        else
+        {
+            TempData["Error"] = $"Could not unban user: {string.Join("; ", result.Errors.Select(e => e.Description))}";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>
+    /// Flip the user's email-confirmed flag. Useful to unstick a user whose confirmation
+    /// email never arrived, or to revoke a wrongly-confirmed address.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleEmailConfirmed(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return NotFound();
+        }
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        user.EmailConfirmed = !user.EmailConfirmed;
+        var result = await userManager.UpdateAsync(user);
+        if (result.Succeeded)
+        {
+            logger.LogInformation("Admin {Admin} set EmailConfirmed={Confirmed} for {Email}",
+                User.Identity?.Name, user.EmailConfirmed, user.Email);
+            TempData["Message"] = user.EmailConfirmed
+                ? $"Marked {user.Email} as confirmed."
+                : $"Marked {user.Email} as unconfirmed.";
+        }
+        else
+        {
+            TempData["Error"] = $"Could not update email-confirmed state: {string.Join("; ", result.Errors.Select(e => e.Description))}";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 }

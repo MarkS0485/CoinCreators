@@ -1,4 +1,5 @@
 using Foundry.Core.Models;
+using Foundry.Core.Models.Business;
 
 namespace Foundry.Core.Areas.Admin.Models;
 
@@ -35,4 +36,37 @@ public sealed class OrderDetailsViewModel
 
     /// <summary>The commercial order tied to this spec, if any.</summary>
     public Order? Order { get; set; }
+
+    /// <summary>
+    /// The structured, human-readable summary of the coin's key spec knobs, surfaced above the
+    /// raw recipe JSON. Each entry is a (label, value) pair; only populated fields are added.
+    /// </summary>
+    public IReadOnlyList<SpecField> SpecSummary { get; set; } = [];
+}
+
+/// <summary>One labelled coin-spec value for the structured summary panel.</summary>
+public sealed record SpecField(string Label, string Value);
+
+/// <summary>
+/// Admin-side printable invoice / receipt for any customer's order. Carries the order (with its
+/// coin spec + payment intent), the owner's email, the business identity, and the coin's display
+/// metadata so the document renders standalone (no owner-scoped lookups in the view).
+/// </summary>
+public sealed class OrderDocumentAdminViewModel
+{
+    /// <summary>True when this document is a receipt (paid order); false for an invoice.</summary>
+    public bool IsReceipt { get; init; }
+
+    public Order Order { get; init; } = null!;
+    public CoinRequest? Request { get; init; }
+
+    /// <summary>The settling/most-recent payment intent for this order, if any (rate + tx + paid info).</summary>
+    public PaymentIntent? Intent { get; init; }
+
+    public string OwnerEmail { get; init; } = "(unknown)";
+
+    public BusinessOptions Business { get; init; } = new();
+
+    /// <summary>The crypto coin the order was settled (or is to be settled) in.</summary>
+    public PaymentCoin Coin => Order.Coin;
 }

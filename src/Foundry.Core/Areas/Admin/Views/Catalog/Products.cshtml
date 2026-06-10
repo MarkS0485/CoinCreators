@@ -30,7 +30,13 @@
             {
                 <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
                     <td class="px-3 py-2"><code>@p.Code</code></td>
-                    <td class="px-3 py-2">@p.Name</td>
+                    <td class="px-3 py-2">
+                        @p.Name
+                        @if (p.Code == Pricing.WalletMirrorCode)
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Info)" title="Added to every coin build at £25 — never free, never waived.">mandatory on every build</span>
+                        }
+                    </td>
                     <td class="px-3 py-2 text-tagline-3 text-secondary/60 dark:text-accent/60">@p.Description</td>
                     <td class="px-3 py-2 text-right">@Pricing.Gbp(p.PriceGbp)</td>
                     <td class="px-3 py-2 text-tagline-3">

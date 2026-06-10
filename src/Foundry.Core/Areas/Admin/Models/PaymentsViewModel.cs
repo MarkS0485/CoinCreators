@@ -24,7 +24,19 @@ public sealed class PaymentsIndexViewModel
     public bool LtcRateIsLive { get; set; }
 
     public DateTime? LtcRateUpdatedUtc { get; set; }
+
+    /// <summary>Daily revenue points for the last 30 days (oldest → newest): GBP + sats.</summary>
+    public IReadOnlyList<PaymentRevenueDay> RevenueDays { get; set; } = [];
+
+    /// <summary>Live-rate chips for the marquee, one per coin — trivially extensible to N coins.</summary>
+    public IReadOnlyList<CoinRateChip> RateChips { get; set; } = [];
 }
+
+/// <summary>One day of payment revenue for the finance trend chart.</summary>
+public sealed record PaymentRevenueDay(string Date, decimal Gbp, long Satoshis);
+
+/// <summary>A single coin's live-rate panel rendered as a marquee chip.</summary>
+public sealed record CoinRateChip(string Ticker, decimal GbpPerCoin, bool IsLive, DateTime? UpdatedUtc);
 
 public sealed record PaymentRow(
     int Id, int CoinRequestId, string Ticker, PaymentCoin Coin, string Address,

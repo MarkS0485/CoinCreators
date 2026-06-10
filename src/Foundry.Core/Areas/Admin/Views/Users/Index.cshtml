@@ -10,13 +10,13 @@
     <table data-admin-table data-order-col="0" data-order-dir="asc" data-empty="No users registered." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                <th class="px-3 py-2 font-medium">Email</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium">Admin</th><th class="px-3 py-2 font-medium">Orders</th><th class="px-3 py-2 font-medium">Paid</th><th class="px-3 py-2 font-medium">Total spent</th><th class="px-3 py-2 font-medium dt-nosort"></th>
+                <th class="px-3 py-2 font-medium">Email</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium">Admin</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Orders</th><th class="px-3 py-2 font-medium">Paid</th><th class="px-3 py-2 font-medium">Total spent</th><th class="px-3 py-2 font-medium dt-nosort"></th>
             </tr>
         </thead>
         <tbody>
         @foreach (var u in Model.Users)
         {
-            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = u.Id })">
                 <td class="px-3 py-2">@u.Email @if (u.IsSelf) { <span class="badge badge-cyan">you</span> }</td>
                 <td class="px-3 py-2">
                     @if (u.EmailConfirmed)
@@ -38,10 +38,21 @@
                         <span class="text-secondary/60 dark:text-accent/60">—</span>
                     }
                 </td>
+                <td class="px-3 py-2">
+                    @if (u.IsBanned)
+                    {
+                        <span class="badge badge-red">Banned</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-green">Active</span>
+                    }
+                </td>
                 <td class="px-3 py-2">@u.OrderCount</td>
                 <td class="px-3 py-2">@u.PaidOrderCount</td>
                 <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(u.TotalSpentSatoshis) BTC</td>
-                <td class="px-3 py-2">
+                <td class="px-3 py-2 whitespace-nowrap">
+                    <a class="@AdminUi.ButtonClass(UiIntent.Info)" asp-action="Details" asp-route-id="@u.Id"><span>Manage</span></a>
                     @if (u.IsSelf && u.IsAdmin)
                     {
                         <button class="btn btn-sm btn-white dark:btn-accent opacity-50 cursor-not-allowed" disabled title="You cannot remove your own Admin role"><span>Toggle Admin</span></button>
@@ -51,10 +62,10 @@
                         var confirmMsg = u.IsAdmin
                             ? $"Remove Admin from {u.Email}?"
                             : $"Grant Admin to {u.Email}?";
-                        <form asp-action="ToggleAdmin" asp-route-id="@u.Id" method="post" onsubmit="return confirm('@confirmMsg');">
+                        <form asp-action="ToggleAdmin" asp-route-id="@u.Id" method="post" class="inline" onsubmit="return confirm('@confirmMsg');">
                             @Html.AntiForgeryToken()
-                            <button class="btn btn-sm @(u.IsAdmin ? "btn-white dark:btn-accent" : "btn-primary hover:btn-secondary dark:hover:btn-accent")" type="submit">
-                                <span class="@(u.IsAdmin ? "text-red-500" : "")">@(u.IsAdmin ? "Remove Admin" : "Make Admin")</span>
+                            <button class="@AdminUi.ButtonClass(u.IsAdmin ? UiIntent.Danger : UiIntent.Info)" type="submit">
+                                <span>@(u.IsAdmin ? "Remove Admin" : "Make Admin")</span>
                             </button>
                         </form>
                     }
@@ -63,7 +74,7 @@
         }
         @if (!Model.Users.Any())
         {
-            <tr><td colspan="7" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No users registered.</td></tr>
+            <tr><td colspan="8" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No users registered.</td></tr>
         }
         </tbody>
     </table>

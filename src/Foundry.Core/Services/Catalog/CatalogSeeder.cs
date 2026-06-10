@@ -126,17 +126,18 @@ public sealed class CatalogSeeder(
 
         list.Add(new Product
         {
-            Code = "wallet.mirror",
+            Code = PriceBook.WalletMirrorCode,
             Category = ProductCategory.Wallet,
-            Name = "Mirror native spec",
-            Description = "Faithful clone of an existing coin's native spec.",
-            PriceGbp = PriceBook.MirrorGbp,
+            Name = "Wallet mirror (mandatory)",
+            Description = "Faithful clone of an existing coin's native spec. Mandatory on every coin build — " +
+                          "paid or unpaid — at a fixed £25; never free and never waived.",
+            PriceGbp = PriceBook.WalletMirrorGbp,
             Recurring = false,
             BillingPeriod = BillingPeriod.None,
             ComingSoon = false,
             Active = true,
             SortOrder = sort++,
-            MetadataJson = """{"tier":"mirror"}""",
+            MetadataJson = """{"tier":"mirror","mandatory":true}""",
         });
 
         foreach (var tier in PriceBook.ModificationTiers)

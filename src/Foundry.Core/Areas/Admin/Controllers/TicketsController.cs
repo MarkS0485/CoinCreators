@@ -120,6 +120,87 @@ public class TicketsController(
         return View(vm);
     }
 
+    // ---- Staff-initiated ticket (admin opens a ticket addressed to a customer) ----
+
+    [HttpGet]
+    public async Task<IActionResult> Open(string? ownerUserId, int? orderId, int? coinRequestId, CancellationToken ct)
+    {
+        var vm = new OpenTicketViewModel
+        {
+            OwnerUserId = ownerUserId ?? string.Empty,
+            OrderId = orderId,
+            CoinRequestId = coinRequestId,
+            Customers = await LoadCustomersAsync(ct),
+        };
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Open(OpenTicketViewModel vm, CancellationToken ct)
+    {
+        // Validate the chosen customer actually exists before trusting the posted id.
+        if (!string.IsNullOrWhiteSpace(vm.OwnerUserId) && await userManager.FindByIdAsync(vm.OwnerUserId) is null)
+        {
+            ModelState.AddModelError(nameof(vm.OwnerUserId), "That customer no longer exists.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            vm.Customers = await LoadCustomersAsync(ct);
+            return View(vm);
+        }
+
+        var now = DateTime.UtcNow;
+        var ticket = new Ticket
+        {
+            OwnerUserId = vm.OwnerUserId,
+            Type = vm.Type,
+            // A staff-opened ticket starts with the ball in the customer's court by default.
+            Status = vm.Status,
+            Subject = vm.Subject.Trim(),
+            OrderId = vm.OrderId,
+            CoinRequestId = vm.CoinRequestId,
+            CreatedUtc = now,
+            UpdatedUtc = now,
+        };
+        if (ticket.Status == TicketStatus.Resolved)
+        {
+            ticket.ResolvedUtc = now;
+        }
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync(ct);
+
+        // First message is authored by staff (mirrors the staff-author shape used in Reply/ApproveRefund).
+        db.TicketMessages.Add(new TicketMessage
+        {
+            TicketId = ticket.Id,
+            AuthorUserId = userManager.GetUserId(User) ?? string.Empty,
+            AuthorIsStaff = true,
+            Body = vm.Body.Trim(),
+            CreatedUtc = now,
+        });
+        await db.SaveChangesAsync(ct);
+
+        // Same notification path Reply uses (TicketService → IEmailService), so the customer is emailed.
+        await tickets.NotifyReplyAsync(ticket, vm.Body.Trim(), fromStaff: true, ct);
+
+        logger.LogInformation(
+            "Admin {Admin} opened staff ticket {TicketId} ({Type}) for customer {Owner}",
+            User.Identity?.Name, ticket.Id, ticket.Type, ticket.OwnerUserId);
+
+        TempData["Message"] = $"Ticket #{ticket.Id} opened and the customer has been notified.";
+        return RedirectToAction(nameof(Details), new { id = ticket.Id });
+    }
+
+    /// <summary>All customers with an email on file, for the staff-ticket picker (sorted by email).</summary>
+    private async Task<IReadOnlyList<CustomerOption>> LoadCustomersAsync(CancellationToken ct)
+        => await userManager.Users
+            .Where(u => u.Email != null)
+            .OrderBy(u => u.Email)
+            .Select(u => new CustomerOption(u.Id, u.Email!))
+            .ToListAsync(ct);
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int id, string body, TicketStatus? newStatus, CancellationToken ct)

@@ -26,6 +26,19 @@ public sealed class DashboardViewModel
     public IReadOnlyList<RecentOrderRow> RecentOrders { get; set; } = [];
     public IReadOnlyList<RecentPaymentRow> RecentPayments { get; set; } = [];
 
+    // ---- Chart series (last 30 days, computed in the controller) ----
+
+    /// <summary>Daily revenue points for the last 30 days (oldest → newest), GBP + sats.</summary>
+    public IReadOnlyList<RevenueDay> RevenueDays { get; set; } = [];
+
+    /// <summary>Daily build outcomes for the last 30 days (oldest → newest) by BuildFinishedUtc.</summary>
+    public IReadOnlyList<BuildDay> BuildDays { get; set; } = [];
+
+    /// <summary>Roll-up build counts by current status (drives the Ready/Failed/Queued figures).</summary>
+    public int BuildsReady { get; set; }
+    public int BuildsFailed { get; set; }
+    public int BuildsQueued { get; set; }
+
     /// <summary>
     /// Read-only status of the operator's GitHub PAT scope check, shown when the GitHub feature is enabled.
     /// Null when GitHub:Enabled=false (the card is hidden). The token value is never carried here.
@@ -40,3 +53,10 @@ public sealed record RecentOrderRow(
 public sealed record RecentPaymentRow(
     int Id, int CoinRequestId, string Ticker, string Address,
     long ExpectedSatoshis, long ReceivedSatoshis, PaymentStatus Status, DateTime CreatedUtc);
+
+/// <summary>One day of revenue: GBP from paid Orders and satoshis from paid PaymentIntents.</summary>
+/// <param name="Date">The calendar day (yyyy-MM-dd, UTC).</param>
+public sealed record RevenueDay(string Date, decimal Gbp, long Satoshis);
+
+/// <summary>One day of build outcomes by <c>BuildFinishedUtc</c>.</summary>
+public sealed record BuildDay(string Date, int Ready, int Failed);

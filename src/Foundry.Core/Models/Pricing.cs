@@ -27,6 +27,22 @@ public static class Pricing
     public const decimal MirrorGbp = 25m;
 
     /// <summary>
+    /// The <c>wallet.mirror</c> product is MANDATORY on every coin build — paid or unpaid — and is
+    /// never free and never waived. This is the single source of its £25 price (kept equal to
+    /// <see cref="MirrorGbp"/> so the catalogue, pricing and checkout can never diverge). The
+    /// pricing service adds a non-removable wallet.mirror line to every build quote; for a
+    /// <see cref="ProductCode.Mirror"/> order the core line already carries this £25, so it is not
+    /// added twice.
+    /// </summary>
+    public const decimal WalletMirrorGbp = MirrorGbp;
+
+    /// <summary>Stable catalogue/business key for the mandatory wallet-mirror product.</summary>
+    public const string WalletMirrorCode = "wallet.mirror";
+
+    /// <summary>Invoice/receipt description for the mandatory wallet-mirror line.</summary>
+    public const string WalletMirrorLineDescription = "Wallet mirror (mandatory on every build)";
+
+    /// <summary>
     /// Per-knob surcharge for an "unsafe" value — a capable numeric knob set outside its policy
     /// safe range (<see cref="Recipe.PolicyCatalog"/>). £10 each, applied on paid tiers only; the
     /// free Demo tier previews the badge but is never charged. Stage 4 supplies the authoritative

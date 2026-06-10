@@ -6,7 +6,10 @@
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Support tickets</h1>
-    <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">@Model.TotalCount total</span>
+    <div class="flex items-center gap-3">
+        <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">@Model.TotalCount total</span>
+        <a asp-action="Open" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Open ticket</span></a>
+    </div>
 </div>
 
 @* ---- Filters ---- *@

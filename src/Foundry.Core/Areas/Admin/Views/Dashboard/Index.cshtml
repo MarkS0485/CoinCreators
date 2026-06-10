@@ -48,6 +48,42 @@
     </div>
 </div>
 
+@{
+    // Status counts in a fixed display order, coloured per the AdminCharts rule (green=good, red=bad, yellow=pending).
+    var statusDonut = new[]
+    {
+        new { name = "Submitted", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Submitted, 0), color = "yellow" },
+        new { name = "Awaiting payment", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.AwaitingPayment, 0), color = "yellow" },
+        new { name = "Queued", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Queued, 0), color = "yellow" },
+        new { name = "Building", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Building, 0), color = "yellow" },
+        new { name = "Ready", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Ready, 0), color = "green" },
+        new { name = "Failed", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Failed, 0), color = "red" },
+        new { name = "Expired", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Expired, 0), color = "red" },
+    };
+    var tierLabels = Enum.GetValues<CoinTier>().Select(t => t.Humanize()).ToArray();
+    var tierData = Enum.GetValues<CoinTier>().Select(t => Model.OrdersByTier.GetValueOrDefault(t, 0)).ToArray();
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+        <div id="dash-revenue-gbp" class="admin-chart"></div>
+        <div id="dash-revenue-btc" class="admin-chart mt-2"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h2>
+        <div id="dash-status" class="admin-chart"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h2>
+        <div id="dash-tier" class="admin-chart"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed — last 30 days</h2>
+        <div id="dash-builds" class="admin-chart"></div>
+    </div>
+</div>
+
 @if (Model.GitHubToken is { } gh)
 {
     var (ghBadge, ghLabel) = GitHubBadge(gh.Classification);
@@ -203,3 +239,51 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueDays));
+            var builds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BuildDays));
+            var statusPts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusDonut));
+            var tierLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tierLabels));
+            var tierData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tierData));
+
+            var days = revenue.map(function (r) { return r.Date; });
+
+            // Revenue: GBP line (primary axis) + a second BTC area chart (sats → BTC) below it,
+            // since GBP and BTC live on very different scales.
+            AdminCharts.line('dash-revenue-gbp', {
+                categories: days,
+                series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
+            }, { yTitle: '£', area: true, height: 200 });
+
+            AdminCharts.line('dash-revenue-btc', {
+                categories: days,
+                series: [{ name: 'BTC (paid intents)', data: revenue.map(function (r) { return r.Satoshis / 1e8; }), color: C.cyan }]
+            }, { yTitle: 'BTC', area: true, height: 160 });
+
+            // Orders by status donut, coloured by the named bucket.
+            AdminCharts.donut('dash-status', statusPts
+                .filter(function (p) { return p.y > 0; })
+                .map(function (p) { return { name: p.name, y: p.y, color: C[p.color] }; }),
+                { name: 'Orders' });
+
+            AdminCharts.column('dash-tier', {
+                categories: tierLabels,
+                series: [{ name: 'Orders', data: tierData, color: C.primary }]
+            }, { yTitle: 'Orders' });
+
+            // Builds Ready vs Failed per day, grouped columns (green good / red bad).
+            AdminCharts.column('dash-builds', {
+                categories: builds.map(function (b) { return b.Date; }),
+                series: [
+                    { name: 'Ready', data: builds.map(function (b) { return b.Ready; }), color: C.green },
+                    { name: 'Failed', data: builds.map(function (b) { return b.Failed; }), color: C.red }
+                ]
+            }, { yTitle: 'Builds' });
+        })();
+    </script>
+}

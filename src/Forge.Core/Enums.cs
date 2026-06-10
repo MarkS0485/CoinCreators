@@ -39,6 +39,11 @@ public enum BaseChain
     Florincoin,
     Komodo,
     Myriadcoin,
+
+    // Exotic-coins expansion — Ravencoin-lineage ProgPoW forks (asset/token family).
+    // Generator + compile verification pending on the build box (see base-roadmap.md).
+    Meowcoin,
+    Evrmore,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

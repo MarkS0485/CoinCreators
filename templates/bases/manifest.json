@@ -411,6 +411,44 @@
       "genesis": "compile-and-mine",
       "uniqueHook": "The original multi-algo: five simultaneous independent PoW algorithms.",
       "note": "Bitcoin Core 0.14 lineage -> oldest base, most patch effort and old toolchain (container). Historic multi-algo pioneer."
+    },
+    "meowcoin": {
+      "status": "candidate",
+      "tier": "B",
+      "family": "Token",
+      "algorithm": "meowpow",
+      "repo": "https://github.com/Meowcoin-Foundation/Meowcoin.git",
+      "tag": null,
+      "tagNote": "default branch; best-known release tag to be resolved on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "container-ubuntu2004",
+      "license": "MIT",
+      "generator": "MeowcoinTokenGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Ravencoin-derived: genesis is mined X16R-style with MeowPoW forced off in the preamble (MeowPoW activates at height). Reuse the RavencoinTokenGenerator path; confirm the genesis grind + asset-activation height on box.",
+      "uniqueHook": "MeowPoW (ProgPoW variant) + Ravencoin asset layer + scrypt AuxPoW.",
+      "note": "Maintained Ravencoin fork. Old toolchain -> ubuntu:20.04 container, --without-miniupnpc. Generator + compile verification pending on box."
+    },
+    "evrmore": {
+      "status": "candidate",
+      "tier": "B",
+      "family": "Token",
+      "algorithm": "evrprogpow",
+      "repo": "https://github.com/EvrmoreOrg/Evrmore.git",
+      "tag": null,
+      "tagNote": "default branch; best-known release tag to be resolved on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "container-ubuntu2004",
+      "license": "MIT",
+      "generator": "EvrmoreTokenGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Ravencoin-derived: genesis is mined X16R-style with EvrProgPoW forced off in the preamble (EvrProgPoW activates at height). Reuse the RavencoinTokenGenerator path; confirm the genesis grind + asset-activation height on box.",
+      "uniqueHook": "EvrProgPoW (ProgPoW variant) + Ravencoin asset layer.",
+      "note": "Maintained Ravencoin fork. Old toolchain -> ubuntu:20.04 container, --without-miniupnpc. Generator + compile verification pending on box."
     }
   }
 }

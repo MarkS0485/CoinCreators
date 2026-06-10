@@ -90,6 +90,19 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
             ["x17"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "x17", "X17 (Verge multi-algo)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
                 "crypto/x17", "X17 chained-hash PoW; genesis mined by the daemon.")),
+
+            // ProgPoW family (Ethash-derived, programmatic per-block; GPU, FPGA/ASIC-resistant).
+            // Ravencoin-lineage bases launch on X16R and activate the ProgPoW algo at a height, so
+            // genesis is mined X16R-style with the ProgPoW algo forced off in the preamble.
+            ["kawpow"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "kawpow", "KawPoW (Ravencoin/Neoxa)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/kawpow", "KawPoW (ProgPoW/Ethash variant); genesis mined by the daemon.")),
+            ["meowpow"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "meowpow", "MeowPoW (Meowcoin)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/meowpow", "MeowPoW (ProgPoW variant); genesis mined by the daemon.")),
+            ["evrprogpow"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "evrprogpow", "EvrProgPoW (Evrmore)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/evrprogpow", "EvrProgPoW (ProgPoW variant); genesis mined by the daemon.")),
         };
     }
 

@@ -10,6 +10,7 @@ Output: recipes/<stem>-<NN>-<slug>.json  plus recipes/MANIFEST.md
 
 Re-run any time:  python _scripts/gen-variant-recipes.py
 """
+import copy
 import json
 import os
 
@@ -202,11 +203,116 @@ def make_recipe(base, variant, gidx):
     return binname, slug, recipe
 
 
+# ----------------------------------------------------------------------------
+# Candidate bases — the 18 already-built-and-box-verified bases that ship only a
+# sample today. We clone each base's proven sample (preserving its REAL network
+# params: base58 prefixes / bech32 hrp / nBits / nTime / leadingChar form / seed
+# nodes) and apply the same variant matrix, distributing variants across the bases
+# that share an algorithm so NO algorithm ever exceeds ALGO_CAP recipes.
+# ----------------------------------------------------------------------------
+ALGO_CAP = 20
+SAMPLES = os.path.join(ROOT, "samples")
+
+# Hand-maintained recipes the generator must NOT wipe or overwrite, but DOES count
+# toward the per-algorithm cap (e.g. the Dash masternode reward-split variant).
+MANUAL_RECIPES = ("moonmn-rewardsplit.json",)
+
+# family -> the flagship whose knob-capability set (SUP) that family shares
+FAMILY_SUP = {"Pow": "Bitcoin", "Masternode": "Dash", "Pos": "Pivx", "Token": "Ravencoin"}
+
+# (base-enum, sample file, family, stem, label, ticker). Order sets distribution
+# priority within an algorithm bucket (earliest bases get any remainder).
+CANDIDATES = [
+    ("Groestlcoin", "mvp-groestlcoin.json", "Pow",        "moongrs",  "MoonGRS",  "MG"),
+    ("Namecoin",    "mvp-namecoin.json",    "Pow",        "moonnmc",  "MoonNMC",  "MN"),
+    ("DigiByte",    "mvp-digibyte.json",    "Pow",        "moondgb",  "MoonDGB",  "MD"),
+    ("Syscoin",     "mvp-syscoin.json",     "Masternode", "moonsys",  "MoonSYS",  "MY"),
+    ("Particl",     "mvp-particl.json",     "Pos",        "moonpart", "MoonPART", "PA"),
+    ("Litecoin",    "mvp-litecoin.json",    "Pow",        "moonltc",  "MoonLTC",  "LT"),
+    ("Vertcoin",    "mvp-vertcoin.json",    "Pow",        "moonvtc",  "MoonVTC",  "VT"),
+    ("Monacoin",    "mvp-monacoin.json",    "Pow",        "moonmona", "MoonMONA", "MO"),
+    ("Dogecoin",    "mvp-dogecoin.json",    "Pow",        "moondoge", "MoonDOGE", "DG"),
+    ("Ecash",       "mvp-ecash.json",       "Pow",        "mooncash", "MoonCASH", "EC"),
+    ("BitcoinGold", "mvp-bitcoingold.json", "Pow",        "moongold", "MoonGOLD", "BG"),
+    ("Feathercoin", "mvp-feathercoin.json", "Pow",        "moonftc",  "MoonFTC",  "FT"),
+    ("Verge",       "mvp-verge.json",       "Pow",        "moonxvg",  "MoonXVG",  "VG"),
+    ("Pepecoin",    "mvp-pepecoin.json",    "Pow",        "moonpepe", "MoonPEPE", "PE"),
+    ("Peercoin",    "mvp-peercoin.json",    "Pos",        "moonppc",  "MoonPPC",  "PP"),
+    ("Florincoin",  "mvp-florincoin.json",  "Pow",        "moonflo",  "MoonFLO",  "FL"),
+    ("Komodo",      "mvp-komodo.json",      "Pow",        "moonkmd",  "MoonKMD",  "KM"),
+    ("Myriadcoin",  "mvp-myriadcoin.json",  "Pow",        "moonmyr",  "MoonMYR",  "MR"),
+]
+
+
+def load_sample(fname):
+    with open(os.path.join(SAMPLES, fname), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def applicable_variants(family):
+    """Variants this family's generator actually applies (per the flagship SUP)."""
+    sup_base = FAMILY_SUP[family]
+    return [v for v in VARIANTS if v["req"] is None or v["req"] in SUP[sup_base]]
+
+
+def distribute(budget, n):
+    """Split `budget` across n bases as evenly as possible; remainder to the earliest."""
+    if n <= 0:
+        return []
+    q, r = divmod(budget, n)
+    return [q + (1 if i < r else 0) for i in range(n)]
+
+
+def make_candidate_recipe(cand, sample, variant, gidx):
+    """Clone a base's proven sample into one variant with a unique chain identity.
+
+    Everything network-shaped (prefixes / hrp / nBits / nTime / leadingChar / seeds)
+    is preserved from the sample; only identity, branding, magic bytes and ports are
+    rewritten, then the variant's knob blocks are merged.
+    """
+    base_enum, _fname, family, stem, label, tk = cand
+    slug = variant["slug"]
+    binname = f"{stem}{gidx:02d}"
+    name = f"{label} {gidx:02d} {slug}"
+    recipe = copy.deepcopy(sample)
+    base_name = recipe.get("base", base_enum)
+
+    recipe.setdefault("identity", {})
+    recipe["identity"]["name"] = name
+    recipe["identity"]["ticker"] = f"{tk}{gidx:02d}"
+    recipe["identity"]["pszTimestamp"] = (
+        f"{name} | Forge variant '{slug}' on {base_name} "
+        f"{recipe.get('baseVersion', '')}".rstrip())
+    recipe.setdefault("branding", {})
+    recipe["branding"]["binaryName"] = binname
+    recipe["branding"]["brandName"] = name
+
+    # unique chain identity per variant (prefixes / hrp stay from the sample)
+    pbase = 20000 + gidx * 8
+    moff = {"main": (1, pbase, pbase + 1), "testnet": (2, pbase + 2, pbase + 3),
+            "regtest": (3, pbase + 4, pbase + 5)}
+    for net, params in recipe.get("networks", {}).items():
+        if net not in moff:
+            continue
+        magoff, p2p, rpc = moff[net]
+        params["magicBytes"] = format(0xC0000000 + gidx * 16 + magoff, "08x")
+        params["p2pPort"] = p2p
+        params["rpcPort"] = rpc
+
+    # drop any knobs the sample carried, then merge this variant's knobs
+    for blk in ("economics", "difficulty", "checkpointing", "rewards"):
+        recipe.pop(blk, None)
+    for block, body in variant["fn"](FAMILY_SUP[family]).items():
+        if body:
+            recipe[block] = body
+    return binname, slug, recipe
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    # clear any previously generated variant recipes (keep MANIFEST regenerated)
+    # clear previously generated variant recipes (keep hand-maintained ones + MANIFEST)
     for f in os.listdir(OUT):
-        if f.endswith(".json"):
+        if f.endswith(".json") and f not in MANUAL_RECIPES:
             os.remove(os.path.join(OUT, f))
 
     gidx = 0
@@ -218,42 +324,114 @@ def main():
             gidx += 1
             binname, slug, recipe = make_recipe(base, variant, gidx)
             fname = f"{recipe['branding']['binaryName']}-{slug}.json"
-            with open(os.path.join(OUT, fname), "w", encoding="utf-8") as fh:
+            with open(os.path.join(OUT, fname), "w", encoding="utf-8", newline="\n") as fh:
                 json.dump(recipe, fh, indent=2)
                 fh.write("\n")
             knobs = [k for k in ("economics", "difficulty", "checkpointing", "rewards") if k in recipe]
             rows.append((gidx, base, slug, fname, ",".join(knobs) or "-"))
 
+    # ---- candidate bases: clone each built base's proven sample and apply the same
+    #      variant matrix, distributing variants so no algorithm exceeds ALGO_CAP ----
+    cand_loaded = [(c, load_sample(c[1])) for c in CANDIDATES]
+    # base-name -> algorithm, for both flagships (via BASES) and candidates (via sample)
+    algo_of = {b: BASES[b]["algorithm"] for b in BASES}
+    for c, s in cand_loaded:
+        algo_of[s.get("base", c[0])] = s["algorithm"]
+
+    per_algo = {}
+    for _, base, *_ in rows:
+        per_algo[algo_of[base]] = per_algo.get(algo_of[base], 0) + 1
+
+    by_algo = {}
+    for c, s in cand_loaded:
+        by_algo.setdefault(s["algorithm"], []).append((c, s))
+
+    for algo in sorted(by_algo):
+        members = by_algo[algo]
+        budget = max(0, ALGO_CAP - per_algo.get(algo, 0))
+        for (cand, sample), allot in zip(members, distribute(budget, len(members))):
+            applic = applicable_variants(cand[2])
+            for variant in applic[:min(allot, len(applic))]:
+                gidx += 1
+                binname, slug, recipe = make_candidate_recipe(cand, sample, variant, gidx)
+                fname = f"{binname}-{slug}.json"
+                with open(os.path.join(OUT, fname), "w", encoding="utf-8", newline="\n") as fh:
+                    json.dump(recipe, fh, indent=2)
+                    fh.write("\n")
+                knobs = [k for k in ("economics", "difficulty", "checkpointing", "rewards") if k in recipe]
+                rows.append((gidx, recipe.get("base", cand[0]), slug, fname, ",".join(knobs) or "-"))
+                per_algo[algo] = per_algo.get(algo, 0) + 1
+
+    # ---- fold in hand-maintained recipes: keep their content/knobs, but re-stamp a
+    #      unique chain identity (magic + ports) so they never collide with the matrix
+    #      (the committed reward-split historically reused moonmn19's slot) ----
+    for mf in MANUAL_RECIPES:
+        path = os.path.join(OUT, mf)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        gidx += 1
+        pbase = 20000 + gidx * 8
+        moff = {"main": (1, pbase, pbase + 1), "testnet": (2, pbase + 2, pbase + 3),
+                "regtest": (3, pbase + 4, pbase + 5)}
+        for net, params in d.get("networks", {}).items():
+            if net not in moff:
+                continue
+            magoff, p2p_, rpc_ = moff[net]
+            params["magicBytes"] = format(0xC0000000 + gidx * 16 + magoff, "08x")
+            params["p2pPort"] = p2p_
+            params["rpcPort"] = rpc_
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(d, fh, indent=2)
+            fh.write("\n")
+        base = d.get("base")
+        algo_of.setdefault(base, d.get("algorithm"))
+        knobs = [k for k in ("economics", "difficulty", "checkpointing", "rewards") if k in d]
+        rows.append((gidx, base, "(hand-maintained)", mf, ",".join(knobs) or "-"))
+
+    # ---- HARD CAP GUARD: no algorithm may exceed ALGO_CAP recipes (fail the run) ----
+    counts = {}
+    for _, base, *_ in rows:
+        counts[algo_of[base]] = counts.get(algo_of[base], 0) + 1
+    over = {a: n for a, n in sorted(counts.items()) if n > ALGO_CAP}
+    if over:
+        raise SystemExit(f"ALGO CAP EXCEEDED (>{ALGO_CAP} per algorithm): {over}")
+
     # MANIFEST
     lines = [
         "# Variant recipe matrix",
         "",
-        f"Generated by `_scripts/gen-variant-recipes.py` — **{len(rows)} buildable variants** "
-        "across the four supported coin types. Each recipe is one (base x feature) variant using "
-        "only knobs that base actually applies (see `docs/RECIPE-REFERENCE.md` capability matrix). "
-        "Every recipe has a unique chain identity (magic bytes, ports, binary name, coinbase "
-        "message) so the whole set can be built and regtest-checked side by side.",
+        f"Generated by `_scripts/gen-variant-recipes.py` — **{len(rows)} buildable variants**, "
+        f"**hard-capped at {ALGO_CAP} recipes per algorithm**. Each recipe is one (base x feature) "
+        "variant using only knobs that base actually applies (see `docs/RECIPE-REFERENCE.md` "
+        "capability matrix). Every recipe has a unique chain identity (magic bytes, ports, binary "
+        "name, coinbase message) so the whole set can be built and regtest-checked side by side. "
+        "Flagship variants (Bitcoin/Dash/Pivx/Ravencoin, #1-63) keep their original identities; "
+        "candidate bases (#64+) clone each built base's proven sample.",
         "",
         "> **Lottery caveat:** `rewards.lottery` is parsed and validated but **no generator applies "
         "it yet** (Tier-2). The `lottery` and `kitchen-sink`/`economics-bundle` variants therefore "
         "BUILD, but currently produce a baseline-equivalent daemon until the lottery generator is "
         "wired. They are included so the recipe exists and the build is proven.",
         "",
-        "| # | Base | Variant | Knob blocks | File |",
-        "|---|------|---------|-------------|------|",
+        "| # | Base | Algorithm | Variant | Knob blocks | File |",
+        "|---|------|-----------|---------|-------------|------|",
     ]
-    for gidx, base, slug, fname, knobs in rows:
-        lines.append(f"| {gidx} | {base} | {slug} | {knobs} | `{fname}` |")
+    for gidx_, base, slug, fname, knobs in rows:
+        lines.append(f"| {gidx_} | {base} | {algo_of[base]} | {slug} | {knobs} | `{fname}` |")
     lines.append("")
-    with open(os.path.join(OUT, "MANIFEST.md"), "w", encoding="utf-8") as fh:
+    lines.append(f"## Recipes per algorithm (cap = {ALGO_CAP})")
+    lines.append("")
+    for a, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        lines.append(f"- `{a}`: {n}/{ALGO_CAP}")
+    lines.append("")
+    with open(os.path.join(OUT, "MANIFEST.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines))
 
     print(f"wrote {len(rows)} variant recipes to {OUT}")
-    per = {}
-    for _, base, *_ in rows:
-        per[base] = per.get(base, 0) + 1
-    for b, n in per.items():
-        print(f"  {b}: {n}")
+    for a, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        print(f"  {a}: {n}/{ALGO_CAP}")
 
 
 if __name__ == "__main__":

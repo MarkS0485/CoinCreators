@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFLO 153 fastest-blocks",
+    "ticker": "FL153",
+    "pszTimestamp": "MoonFLO 153 fastest-blocks | Forge variant 'fastest-blocks' on Florincoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Florincoin",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000991",
+      "p2pPort": 21224,
+      "rpcPort": 21225,
+      "bech32Hrp": "mfl",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 163
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000992",
+      "p2pPort": 21226,
+      "rpcPort": 21227,
+      "bech32Hrp": "tmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000993",
+      "p2pPort": 21228,
+      "rpcPort": 21229,
+      "bech32Hrp": "rmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonflo153",
+    "brandName": "MoonFLO 153 fastest-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 10
+  }
+}

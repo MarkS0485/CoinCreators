@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGOLD 66 slow-blocks",
+    "ticker": "BG66",
+    "pszTimestamp": "MoonGOLD 66 slow-blocks | Forge variant 'slow-blocks' on BitcoinGold v0.17.3",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "BitcoinGold",
+  "baseVersion": "v0.17.3",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000421",
+      "p2pPort": 20528,
+      "rpcPort": 20529,
+      "bech32Hrp": "mgd",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 23,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000422",
+      "p2pPort": 20530,
+      "rpcPort": 20531,
+      "bech32Hrp": "tmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000423",
+      "p2pPort": 20532,
+      "rpcPort": 20533,
+      "bech32Hrp": "rmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moongold66",
+    "brandName": "MoonGOLD 66 slow-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 600
+  }
+}

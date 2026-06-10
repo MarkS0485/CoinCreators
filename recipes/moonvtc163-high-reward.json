@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonVTC 163 high-reward",
+    "ticker": "VT163",
+    "pszTimestamp": "MoonVTC 163 high-reward | Forge variant 'high-reward' on Vertcoin v23.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Vertcoin",
+  "baseVersion": "v23.2",
+  "algorithm": "verthash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000a31",
+      "p2pPort": 21304,
+      "rpcPort": 21305,
+      "bech32Hrp": "mvt",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000a32",
+      "p2pPort": 21306,
+      "rpcPort": 21307,
+      "bech32Hrp": "tmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000a33",
+      "p2pPort": 21308,
+      "rpcPort": 21309,
+      "bech32Hrp": "rmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonvtc163",
+    "brandName": "MoonVTC 163 high-reward"
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 10000000000
+  }
+}

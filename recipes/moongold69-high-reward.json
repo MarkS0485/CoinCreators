@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGOLD 69 high-reward",
+    "ticker": "BG69",
+    "pszTimestamp": "MoonGOLD 69 high-reward | Forge variant 'high-reward' on BitcoinGold v0.17.3",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "BitcoinGold",
+  "baseVersion": "v0.17.3",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000451",
+      "p2pPort": 20552,
+      "rpcPort": 20553,
+      "bech32Hrp": "mgd",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 23,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000452",
+      "p2pPort": 20554,
+      "rpcPort": 20555,
+      "bech32Hrp": "tmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000453",
+      "p2pPort": 20556,
+      "rpcPort": 20557,
+      "bech32Hrp": "rmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moongold69",
+    "brandName": "MoonGOLD 69 high-reward"
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 10000000000
+  }
+}

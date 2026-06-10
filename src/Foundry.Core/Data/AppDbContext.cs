@@ -1,5 +1,6 @@
 using Foundry.Core.Models;
 using Foundry.Core.Models.Catalog;
+using Foundry.Core.Models.Settings;
 using Foundry.Core.Models.Support;
 using Foundry.Core.Models.WhiteLabel;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -27,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -156,6 +158,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             // Email is stored normalised to lower-case; the unique index stops double-subscribes.
             e.HasIndex(s => s.Email).IsUnique();
+        });
+
+        builder.Entity<AppSetting>(e =>
+        {
+            // One row per config key; the unique index makes upsert-by-key safe.
+            e.HasIndex(s => s.Key).IsUnique();
         });
     }
 }

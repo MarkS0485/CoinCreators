@@ -14,13 +14,15 @@ namespace Foundry.Core.Services.Email;
 // Wired for ProtonMail SMTP submission. The Bridge is NOT required.
 public class MailKitEmailService : IEmailService, IEmailSender
 {
-    private readonly EmailSettings _settings;
+    private readonly IOptionsMonitor<EmailSettings> _options;
     private readonly ILogger<MailKitEmailService> _logger;
 
-    public MailKitEmailService(IOptions<EmailSettings> options, ILogger<MailKitEmailService> logger)
+    // IOptionsMonitor (not IOptions) so runtime edits from /Admin/Settings apply without a restart:
+    // each send reads .CurrentValue, which re-binds when the DB overlay's change token fires.
+    public MailKitEmailService(IOptionsMonitor<EmailSettings> options, ILogger<MailKitEmailService> logger)
     {
-        _settings = options.Value;
-        _logger   = logger;
+        _options = options;
+        _logger  = logger;
     }
 
     public Task SendAsync(string to, string subject, string htmlBody, string? plainText = null, CancellationToken ct = default)
@@ -37,6 +39,8 @@ public class MailKitEmailService : IEmailService, IEmailSender
 
     public async Task SendAsync(EmailMessage msg, CancellationToken ct = default)
     {
+        // Snapshot the live settings once so a mid-send config edit can't split this send.
+        var settings = _options.CurrentValue;
         var recipients = msg.To.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().ToList();
         if (recipients.Count == 0)
         {
@@ -45,7 +49,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
         }
 
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+        message.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress));
         foreach (var addr in recipients) message.To.Add(MailboxAddress.Parse(addr));
         message.Subject = msg.Subject;
 
@@ -80,7 +84,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
             }
         }
 
-        if (_settings.LogOnly)
+        if (settings.LogOnly)
         {
             _logger.LogInformation("[LogOnly] would send to {Recipients} subject={Subject}",
                 string.Join(",", recipients), msg.Subject);
@@ -90,14 +94,14 @@ public class MailKitEmailService : IEmailService, IEmailSender
         using var client = new SmtpClient();
         try
         {
-            var socketOpts = _settings.UseStartTls
+            var socketOpts = settings.UseStartTls
                 ? SecureSocketOptions.StartTls
                 : SecureSocketOptions.SslOnConnect;
 
-            await client.ConnectAsync(_settings.Host, _settings.Port, socketOpts, ct);
+            await client.ConnectAsync(settings.Host, settings.Port, socketOpts, ct);
 
-            if (!string.IsNullOrEmpty(_settings.Username))
-                await client.AuthenticateAsync(_settings.Username, _settings.Password, ct);
+            if (!string.IsNullOrEmpty(settings.Username))
+                await client.AuthenticateAsync(settings.Username, settings.Password, ct);
 
             await client.SendAsync(message, ct);
             await client.DisconnectAsync(true, ct);
@@ -108,7 +112,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send email to {Recipients} via {Host}:{Port}",
-                string.Join(",", recipients), _settings.Host, _settings.Port);
+                string.Join(",", recipients), settings.Host, settings.Port);
             throw;
         }
     }

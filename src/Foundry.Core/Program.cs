@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 // ---- Bootstrap Serilog early so even startup failures are captured (console + rolling file). ----
@@ -137,6 +138,20 @@ builder.Services.AddScoped<IHmacKeyResolver, ResellerHmacKeyResolver>();
 builder.Services.AddScoped<HmacRequestValidator>();
 builder.Services.AddScoped<ResellerService>();
 builder.Services.AddHostedService<WhitelabelRoleSeeder>();
+
+// ---- DB-backed runtime settings (operator-editable at /Admin/Settings, applied live, no restart) ----
+// IMemoryCache + DataProtection are already registered above. The SettingsService is SCOPED (uses the
+// DbContext); the overlays/change-token-sources are singletons that resolve a fresh scope per call, so
+// they never capture the scoped service (no captive dependency). The two IConfigureOptions overlays run
+// AFTER the existing Configure<EmailSettings>/Configure<GitHubOptions> section binds (registered below),
+// overwriting only keys present in the DB; the IOptionsChangeTokenSources trip IOptionsMonitor on edit.
+builder.Services.AddSingleton<Foundry.Core.Services.Settings.SettingsSecretProtector>();
+builder.Services.AddScoped<Foundry.Core.Services.Settings.SettingsService>();
+builder.Services.AddSingleton<IConfigureOptions<EmailSettings>, Foundry.Core.Services.Settings.EmailSettingsDbOverlay>();
+builder.Services.AddSingleton<IConfigureOptions<Foundry.Core.Services.Github.GitHubOptions>, Foundry.Core.Services.Settings.GitHubOptionsDbOverlay>();
+builder.Services.AddSingleton<IOptionsChangeTokenSource<EmailSettings>, Foundry.Core.Services.Settings.EmailSettingsChangeTokenSource>();
+builder.Services.AddSingleton<IOptionsChangeTokenSource<Foundry.Core.Services.Github.GitHubOptions>, Foundry.Core.Services.Settings.GitHubOptionsChangeTokenSource>();
+builder.Services.AddHostedService<Foundry.Core.Services.Settings.SettingsSeeder>();
 
 // ---- DEVELOPMENT-ONLY demo-data seeder: top every domain table up to 100+ realistic fake rows ----
 // Registered ONLY in Development (and re-checks the environment internally) and LAST among the

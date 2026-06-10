@@ -497,6 +497,12 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DueUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("EarliestStartUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -506,6 +512,10 @@ namespace Foundry.Core.Data.Migrations
 
                     b.Property<int>("MaxAttempts")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("OccurrenceKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Payload")
                         .HasColumnType("TEXT");
@@ -520,6 +530,8 @@ namespace Foundry.Core.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClaimedByAgentId");
+
+                    b.HasIndex("OccurrenceKey");
 
                     b.HasIndex("Status", "CreatedUtc");
 

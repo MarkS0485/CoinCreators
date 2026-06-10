@@ -95,6 +95,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // Supports the BackfillQueue claim: filter runnable (Status) oldest-first, and release-by-agent.
             e.HasIndex(t => new { t.Status, t.CreatedUtc });
             e.HasIndex(t => t.ClaimedByAgentId);
+            // P11 day-ahead planner: idempotency lookup by stable occurrence key.
+            e.HasIndex(t => t.OccurrenceKey);
         });
 
         builder.Entity<BoxCostEntry>(e =>

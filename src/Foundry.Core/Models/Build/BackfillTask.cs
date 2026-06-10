@@ -82,4 +82,33 @@ public class BackfillTask
 
     /// <summary>When the current lease expires; null when unclaimed. A lapsed lease is reclaimable.</summary>
     public DateTime? LeaseUntilUtc { get; set; }
+
+    // ---- Day-ahead planner scheduling (P11) ----
+    // Populated only on PULLED-FORWARD tasks the DayAheadPlanner enqueues early so scheduled
+    // update/maintenance work rides idle/spot capacity ahead of its due time. Null on ordinary
+    // best-effort backfill (which is always immediately runnable).
+
+    /// <summary>
+    /// The HARD floor before which this task must NOT run — the never-run-more-than-24h-early guard. Set by
+    /// the <c>DayAheadPlanner</c> to <see cref="DueUtc"/> − LookAhead (≤ 24h) when it pulls a scheduled job
+    /// forward. <see cref="BackfillQueue.ClaimNextAsync"/> SKIPS any task whose <see cref="EarliestStartUtc"/>
+    /// is still in the future, so a pulled-forward task can sit Queued but never executes before its window.
+    /// Null ⇒ runnable as soon as claimed (ordinary opportunistic backfill).
+    /// </summary>
+    public DateTime? EarliestStartUtc { get; set; }
+
+    /// <summary>
+    /// The ORIGINAL due time of the scheduled occurrence this pulled-forward task services (the
+    /// <c>Order.NextUpdateDueUtc</c> slot, or a maintenance cadence slot). Recorded for telemetry and so the
+    /// pull-forward is auditable. Null on ordinary backfill (no scheduled due time).
+    /// </summary>
+    public DateTime? DueUtc { get; set; }
+
+    /// <summary>
+    /// A STABLE idempotency key for the scheduled occurrence (e.g. <c>jobtype:target:dueUtc</c>) so the planner
+    /// never enqueues the same occurrence twice: it skips creating a task when a Queued/Running/Completed task
+    /// already carries this key. Null on ordinary (non-pulled-forward) backfill.
+    /// </summary>
+    [StringLength(200)]
+    public string? OccurrenceKey { get; set; }
 }

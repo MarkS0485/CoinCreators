@@ -17,6 +17,24 @@ public interface IBackfillQueue
     Task<BackfillTask> EnqueueAsync(BackfillKind kind, string? payload = null, int maxAttempts = 3, CancellationToken ct = default);
 
     /// <summary>
+    /// Enqueue a PULLED-FORWARD scheduled task (P11 day-ahead planner): a scheduled update/maintenance
+    /// occurrence brought forward to ride idle/spot capacity ahead of its <paramref name="dueUtc"/>. The
+    /// <paramref name="earliestStartUtc"/> is the HARD never-run-before floor (DueUtc − LookAhead, ≤ 24h
+    /// early) the claim enforces; <paramref name="occurrenceKey"/> is the stable idempotency key. Returns the
+    /// created task. Identical to <see cref="EnqueueAsync"/> in every other respect.
+    /// </summary>
+    Task<BackfillTask> EnqueueScheduledAsync(
+        BackfillKind kind, string occurrenceKey, DateTime dueUtc, DateTime earliestStartUtc,
+        string? payload = null, int maxAttempts = 3, CancellationToken ct = default);
+
+    /// <summary>
+    /// True when a runnable (Queued/Running) or already-Completed task exists for <paramref name="occurrenceKey"/>.
+    /// Used by the planner to avoid double-enqueuing the same scheduled occurrence; a Failed task is NOT a
+    /// match (it may be re-pulled-forward on a later cycle).
+    /// </summary>
+    Task<bool> HasActiveOccurrenceAsync(string occurrenceKey, CancellationToken ct = default);
+
+    /// <summary>
     /// Atomically claim the next runnable task (Queued, or Running with a lapsed lease) for
     /// <paramref name="agentId"/> under a lease of <paramref name="leaseFor"/>, flipping it to Running.
     /// Returns the claimed task, or null when nothing is runnable. The claim is a guarded compare-and-set:
@@ -69,6 +87,42 @@ public sealed class BackfillQueue(AppDbContext db, TimeProvider clock) : IBackfi
         return task;
     }
 
+    public async Task<BackfillTask> EnqueueScheduledAsync(
+        BackfillKind kind, string occurrenceKey, DateTime dueUtc, DateTime earliestStartUtc,
+        string? payload = null, int maxAttempts = 3, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var task = new BackfillTask
+        {
+            Kind = kind,
+            Payload = payload,
+            Status = BackfillStatus.Queued,
+            MaxAttempts = Math.Max(1, maxAttempts),
+            OccurrenceKey = occurrenceKey,
+            DueUtc = dueUtc,
+            EarliestStartUtc = earliestStartUtc,
+            CreatedUtc = now,
+            UpdatedUtc = now,
+        };
+        db.BackfillTasks.Add(task);
+        await db.SaveChangesAsync(ct);
+        return task;
+    }
+
+    public async Task<bool> HasActiveOccurrenceAsync(string occurrenceKey, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(occurrenceKey))
+        {
+            return false;
+        }
+        return await db.BackfillTasks.AnyAsync(
+            t => t.OccurrenceKey == occurrenceKey
+                 && (t.Status == BackfillStatus.Queued
+                     || t.Status == BackfillStatus.Running
+                     || t.Status == BackfillStatus.Completed),
+            ct);
+    }
+
     public async Task<BackfillTask?> ClaimNextAsync(string agentId, TimeSpan leaseFor, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(agentId))
@@ -78,12 +132,16 @@ public sealed class BackfillQueue(AppDbContext db, TimeProvider clock) : IBackfi
 
         var now = clock.GetUtcNow().UtcDateTime;
 
-        // Runnable = Queued, OR Running with a lapsed lease (its box went away mid-run — reclaimable and resumable).
+        // Runnable = Queued, OR Running with a lapsed lease (its box went away mid-run — reclaimable and
+        // resumable). PLUS the P11 24h-early guard: a pulled-forward task with a future EarliestStartUtc is
+        // NOT yet runnable — it stays Queued until its window opens, so nothing ever runs >24h early even if
+        // the planner enqueued it ahead of time (belt and suspenders on the never-run-early rule).
         var candidate = await db.BackfillTasks
             .Where(t => (t.Status == BackfillStatus.Queued
                          || (t.Status == BackfillStatus.Running
                              && (t.LeaseUntilUtc == null || t.LeaseUntilUtc < now)))
-                        && t.Attempts < t.MaxAttempts)
+                        && t.Attempts < t.MaxAttempts
+                        && (t.EarliestStartUtc == null || t.EarliestStartUtc <= now))
             .OrderBy(t => t.CreatedUtc)
             .Select(t => new { t.Id })
             .FirstOrDefaultAsync(ct);
@@ -95,13 +153,15 @@ public sealed class BackfillQueue(AppDbContext db, TimeProvider clock) : IBackfi
 
         var leaseUntil = now.Add(leaseFor);
 
-        // Guarded compare-and-set: only claim while it is STILL runnable. A second box racing us fails here.
+        // Guarded compare-and-set: only claim while it is STILL runnable (incl. the 24h-early guard). A
+        // second box racing us fails here.
         var claimed = await db.BackfillTasks
             .Where(t => t.Id == candidate.Id
                         && (t.Status == BackfillStatus.Queued
                             || (t.Status == BackfillStatus.Running
                                 && (t.LeaseUntilUtc == null || t.LeaseUntilUtc < now)))
-                        && t.Attempts < t.MaxAttempts)
+                        && t.Attempts < t.MaxAttempts
+                        && (t.EarliestStartUtc == null || t.EarliestStartUtc <= now))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.Status, BackfillStatus.Running)
                 .SetProperty(x => x.ClaimedByAgentId, agentId)

@@ -402,6 +402,19 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecuto
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutorRegistry, Foundry.Core.Services.Build.Cloud.BackfillExecutorRegistry>();
 builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.BackfillScheduler>();
 
+// ---- Day-ahead capacity planner (P11) ----
+// Forecasts the next day's expected build/update volume, PULLS scheduled update/maintenance jobs FORWARD
+// onto idle/spot capacity (NEVER more than 24h early — enforced on enqueue AND in the BackfillQueue claim),
+// and emits ADVISORY peak-capacity sizing (it does NOT override the reactive FarmScaler). INERT BY DEFAULT —
+// with Planner:Enabled=false the hosted service is registered but every cycle is a no-op (no forecast, no
+// enqueue, no change). Pulled-forward work rides the opportunistic backfill path: best-effort, spot/idle, and
+// preempted by paid demand. Registered as a singleton so an admin view can read its CurrentPlan forecast.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.PlannerOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.PlannerOptions.SectionName));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.DayAheadPlanner>();
+builder.Services.AddHostedService(sp =>
+    sp.GetRequiredService<Foundry.Core.Services.Build.Cloud.DayAheadPlanner>());
+
 // Artifact serving: a booting box fetches its self-contained forge-agent + base bundle from
 // GET /forge/artifacts/{name}, gated by a SHORT-LIVED HMAC-signed bearer token the provisioner mints. This
 // is INDEPENDENT of Hyperstack:Enabled (a box boots and fetches regardless) but useless without a valid

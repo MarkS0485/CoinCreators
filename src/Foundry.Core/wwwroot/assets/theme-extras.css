@@ -290,3 +290,21 @@
 .btn-xl { padding-inline: calc(var(--spacing) * 9); }   /* 32px -> 36px */
 .btn:hover:before { --tw-translate-x: calc(var(--spacing) * -3); }  /* chevron lands ~12-24px from the edge */
 .btn:hover span   { --tw-translate-x: calc(var(--spacing) * -2); }  /* label clears the chevron */
+
+/* ============================================================================
+   Pass 4 — utility classes used in views but absent from main.css.
+   (!important height/padding for admin ticket controls; the Error page's big
+   number; the home hero 2xl cap; the Technology detail bottom padding.)
+   ============================================================================ */
+.\!h-10 { height: 2.5rem !important; }
+.\!py-1 { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+
+@media (min-width: 64rem) { /* lg */
+  .lg\:\!text-\[160px\] { font-size: 160px !important; line-height: 1; }
+}
+@media (min-width: 80rem) { /* xl */
+  .xl\:pb-\[70px\] { padding-bottom: 70px; }
+}
+@media (min-width: 96rem) { /* 2xl */
+  .\32xl\:max-w-\[1440px\] { max-width: 1440px; }
+}

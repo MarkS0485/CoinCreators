@@ -40,7 +40,11 @@
   <!-- Core/Genesis/Algorithms/Templates/Common.                             -->
   <!-- ===================================================================== -->
   <PropertyGroup>
-    <ForgeSrcRoot>$(MSBuildThisFileDirectory)..\..\..\Forge\src\</ForgeSrcRoot>
+    <!-- Engine source on disk: prefer the renamed Forge\ repo folder; fall back to the
+         pre-rename CoinCreators\ folder (the GitHub repo + projects are already Forge.*,
+         only the local folder rename is pending) so the dev-switch resolves either way. -->
+    <ForgeSrcRoot Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\Forge\src\')">$(MSBuildThisFileDirectory)..\..\..\Forge\src\</ForgeSrcRoot>
+    <ForgeSrcRoot Condition="'$(ForgeSrcRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\')">$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\</ForgeSrcRoot>
     <ForgeCorePath>$(ForgeSrcRoot)Forge.Core\Forge.Core.csproj</ForgeCorePath>
     <ForgePowPath>$(ForgeSrcRoot)Forge.Generators.Pow\Forge.Generators.Pow.csproj</ForgePowPath>
     <ForgeMasternodePath>$(ForgeSrcRoot)Forge.Generators.Masternode\Forge.Generators.Masternode.csproj</ForgeMasternodePath>

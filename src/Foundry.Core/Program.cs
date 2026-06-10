@@ -415,6 +415,22 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.DayAheadPlanner>
 builder.Services.AddHostedService(sp =>
     sp.GetRequiredService<Foundry.Core.Services.Build.Cloud.DayAheadPlanner>());
 
+// ---- Maintenance-fallback guard (P5) ----
+// Most base maintenance (base-tree refresh + base-bundle publish) runs FREE via the day-ahead planner (P11) →
+// backfill (P3b) on idle/spot capacity. P5 covers the gap on a BUSY farm where backfill never gets idle
+// capacity: when the base bundle is overdue it (1) re-enqueues the maintenance Backfill task (idempotent per
+// day) so an idle farm runs it for free, and (2) ONLY as a last resort — gated by Hyperstack:Enabled AND a
+// positive Maintenance:ProvisionWhenBusyMinutes — provisions ONE cheap spot box (tier cpu + Testing ⇒ ≤$0.50
+// cap) via the BuildBoxProvisioner so the backfill executors have somewhere to run; the FleetReaper tears it
+// down once idle past the floor. It NEVER builds its own provisioning/termination and never interferes with
+// paid capacity. INERT BY DEFAULT (Maintenance:Enabled=false). Registered as a singleton so an admin view can
+// read its IsMaintenanceOverdue getter.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.MaintenanceOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.MaintenanceOptions.SectionName));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.MaintenanceFallback>();
+builder.Services.AddHostedService(sp =>
+    sp.GetRequiredService<Foundry.Core.Services.Build.Cloud.MaintenanceFallback>());
+
 // Artifact serving: a booting box fetches its self-contained forge-agent + base bundle from
 // GET /forge/artifacts/{name}, gated by a SHORT-LIVED HMAC-signed bearer token the provisioner mints. This
 // is INDEPENDENT of Hyperstack:Enabled (a box boots and fetches regardless) but useless without a valid

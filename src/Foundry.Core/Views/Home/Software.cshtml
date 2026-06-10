@@ -4,7 +4,7 @@
 @*
     Software page — the stack behind the platform, listed by name (internal codenames are
     fine to show publicly). Two groups:
-      1. The foundry: Forge (this website) + Forge (the generator library).
+      1. The foundry: CoinGenerators (this website / Foundry.Core) + Forge (the engine / Forge.Core).
       2. The JACK suite: JACK.FrontEnd over JACK.Core, providing five mode-locked surfaces.
     JACK is forthcoming ("available soon"). Content view only; _Layout owns chrome.
 *@
@@ -27,7 +27,7 @@
 </section>
 
 <!-- =========================
-     The foundry — Forge + Forge
+     The foundry — CoinGenerators + Forge
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
@@ -40,11 +40,12 @@
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">
 
-            <!-- Forge -->
+            <!-- CoinGenerators (the website / Foundry.Core) -->
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-4 text-secondary dark:text-accent">Forge</h3>
+                    <h3 class="text-heading-4 text-secondary dark:text-accent">CoinGenerators</h3>
                     <span class="badge badge-green">Live</span>
+                    <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">Foundry.Core</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     The website you're on right now &mdash; the front end of the coin foundry. You describe
@@ -57,14 +58,15 @@
                 </ul>
             </div>
 
-            <!-- Forge -->
+            <!-- Forge (the engine / Forge.Core) -->
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 class="text-heading-4 text-secondary dark:text-accent">Forge</h3>
                     <span class="badge badge-green">Live</span>
+                    <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">Forge.Core</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    The library underneath Forge &mdash; the engine that actually emits the coin.
+                    The engine underneath CoinGenerators &mdash; the library that actually emits the coin.
                     Given a spec it generates complete, forkable daemon source across proof-of-work,
                     proof-of-stake, masternode, token and contract families, mines the genesis block and
                     wires up the network parameters.
@@ -90,7 +92,7 @@
                 Everything around a coin once it exists. <strong class="text-secondary dark:text-accent">JACK.FrontEnd</strong>
                 is a universal front-end surface that sits over <strong class="text-secondary dark:text-accent">JACK.Core</strong>;
                 in combination they provide the five mode-locked applications below. The JACK suite is in
-                development &mdash; it lands alongside the public demos.
+                development &mdash; it's on the roadmap.
             </p>
         </div>
 
@@ -165,8 +167,7 @@
         <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
             <span class="badge badge-gray">Available soon</span>
             <p class="text-secondary/80 dark:text-accent/80">
-                The foundry is live at release-candidate stage today; the JACK suite lands alongside the
-                public demos, roughly three months out. Want a heads-up when one ships?
+                The foundry is live today at v0.9.98; the JACK suite is on the roadmap. Want a heads-up when one ships?
                 <a asp-controller="Home" asp-action="Contact" class="underline text-secondary dark:text-accent">Drop us a line</a>.
             </p>
         </div>

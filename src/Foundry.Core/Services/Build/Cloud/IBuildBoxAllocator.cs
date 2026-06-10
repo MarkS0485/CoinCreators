@@ -101,7 +101,7 @@ public enum AllocationOutcome
 /// </summary>
 public sealed class HyperstackBuildBoxAllocator(
     ICloudProvisioner provisioner,
-    IGpuPriceBook priceBook,
+    IFlavorPriceBook priceBook,
     IOptionsMonitor<HyperstackOptions> options,
     TimeProvider clock,
     ILogger<HyperstackBuildBoxAllocator> logger) : IBuildBoxAllocator
@@ -126,9 +126,9 @@ public sealed class HyperstackBuildBoxAllocator(
 
         foreach (var candidate in candidates)
         {
-            // a. Cost / budget gate.
-            var pricePerGpu = await priceBook.PricePerGpuHourAsync(candidate.Gpu, ct);
-            var hourlyCost = pricePerGpu * candidate.GpuCount;
+            // a. Cost / budget gate. The price book applies the right model (per-GPU for GPU flavours; metered
+            //    vCPU/RAM/disk for CPU-only flavours).
+            var hourlyCost = await priceBook.HourlyCostAsync(candidate, ct);
             if (hourlyCost > cap)
             {
                 logger.LogInformation(
@@ -169,7 +169,7 @@ public sealed class HyperstackBuildBoxAllocator(
 
             // c. Attempt to provision. Create is still racy even when stock said yes.
             var spec = new CloudBoxSpec(Name: agentId, FlavorName: candidate.FlavorName, Region: candidate.Region);
-            var labels = BuildLabels(tier, jobClass, candidate.Gpu);
+            var labels = BuildLabels(tier, jobClass, candidate.IsCpuOnly ? "cpu-only" : candidate.Gpu);
             try
             {
                 var box = await provisioner.ProvisionAsync(spec, userData, labels, ct);

@@ -107,8 +107,10 @@ public sealed class HyperstackOptions
     public Dictionary<string, HyperstackTier> Tiers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Hard hourly cost ceiling per box, keyed by job class. The allocator REJECTS any candidate whose
-    /// <c>gpuCount × pricePerGpuHour</c> exceeds the cap for the job class (Paid ≤ $2.00, Testing ≤ $0.50).
+    /// Hard hourly cost ceiling per box, keyed by job class. The allocator REJECTS any candidate whose computed
+    /// hourly cost exceeds the cap for the job class (Paid ≤ $2.00, Testing ≤ $0.50). The cost is computed by the
+    /// two-model calc: a GPU flavour costs <c>gpuCount × pricePerGpuHour</c>; a CPU-only flavour costs
+    /// <c>cpu × vCPU-rate + ram × RAM-rate + disk × storage-rate</c>.
     /// </summary>
     public BudgetCapsPerHour BudgetCapsPerHour { get; set; } = new();
 
@@ -122,6 +124,14 @@ public sealed class HyperstackOptions
         ["RTX-A4000"] = 0.15m,
         ["RTX-A6000"] = 0.50m,
     };
+
+    /// <summary>
+    /// Fallback CPU-only metered rates, used when the provider is disabled or the live pricebook call fails so the
+    /// two-model cost maths is ALWAYS available offline/inert (incl. under test). On the live pricebook these come
+    /// from the entries named <c>vCPU (cpu-only-flavors)</c> / <c>RAM (cpu-only-flavors)</c> /
+    /// <c>hypervisor-local-storage (cpu-only-flavors)</c>. Defaults to the locked figures.
+    /// </summary>
+    public CpuOnlyRatesPerHour FallbackCpuOnlyRates { get; set; } = new();
 
     /// <summary>How long (seconds) a fetched pricebook is cached in-memory before it is re-fetched.</summary>
     public int PriceBookCacheSeconds { get; set; } = 300;
@@ -237,17 +247,32 @@ public sealed class TierCandidate
     /// <summary>The region this flavour lives in (implied by the GPU: A4000 ⇒ NORWAY-1, A6000 ⇒ CANADA-1).</summary>
     public string Region { get; set; } = string.Empty;
 
-    /// <summary>The GPU model (pricebook key), e.g. <c>RTX-A4000</c> / <c>RTX-A6000</c>.</summary>
+    /// <summary>
+    /// The GPU model (pricebook key), e.g. <c>RTX-A4000</c> / <c>RTX-A6000</c>. BLANK for a CPU-only flavour
+    /// (<c>n1-cpu-*</c>) — which switches the cost model from per-GPU to the metered vCPU/RAM/disk rates.
+    /// </summary>
     public string Gpu { get; set; } = string.Empty;
 
-    /// <summary>How many GPUs the flavour carries; box hourly cost = <c>GpuCount × pricePerGpuHour</c>.</summary>
+    /// <summary>How many GPUs the flavour carries; for a GPU flavour box hourly cost = <c>GpuCount × pricePerGpuHour</c>.</summary>
     public int GpuCount { get; set; } = 1;
 
-    /// <summary>vCPU the flavour carries (e.g. A4000x1=4, A6000x2=60). Sizes the provisioned RemoteServer row.</summary>
+    /// <summary>vCPU the flavour carries (e.g. A4000x1=4, A6000x2=60). Sizes the provisioned RemoteServer row, and
+    /// for a CPU-only flavour also drives the metered cost (<c>Cpu × vCPU-rate</c>).</summary>
     public int Cores { get; set; }
 
-    /// <summary>RAM (GB) the flavour carries. Sizes the provisioned RemoteServer row; 0 ⇒ let capacity follow the tier.</summary>
+    /// <summary>RAM (GB) the flavour carries. Sizes the provisioned RemoteServer row (0 ⇒ let capacity follow the
+    /// tier), and for a CPU-only flavour also drives the metered cost (<c>RamGb × RAM-rate</c>).</summary>
     public int RamGb { get; set; }
+
+    /// <summary>Hypervisor-local disk (GB) the flavour carries. Only billed for a CPU-only flavour
+    /// (<c>DiskGb × storage-rate</c>); irrelevant on a GPU flavour (vCPU/RAM/disk are free there).</summary>
+    public int DiskGb { get; set; }
+
+    /// <summary>
+    /// True when this is a CPU-only flavour (no GPU model set) — priced by the metered vCPU/RAM/disk rates rather
+    /// than per GPU. These flavours are ALWAYS in stock in both regions, so they form the never-fails fallback tail.
+    /// </summary>
+    public bool IsCpuOnly => string.IsNullOrWhiteSpace(Gpu);
 }
 
 /// <summary>
@@ -278,4 +303,21 @@ public sealed class BudgetCapsPerHour
         BuildJobClass.Paid => Paid,
         _ => Testing,
     };
+}
+
+/// <summary>
+/// The metered hourly rates a CPU-only flavour is billed at (vCPU/RAM/disk), the second of the two cost models.
+/// Locked figures: vCPU $0.05/vCPU/hr, RAM $0.025/GB/hr, hypervisor-local storage $0.000483871/GB-disk/hr.
+/// Money is <c>decimal</c>. (GPU flavours bill per GPU instead; their vCPU/RAM/disk are free.)
+/// </summary>
+public sealed class CpuOnlyRatesPerHour
+{
+    /// <summary>$ per vCPU per hour (pricebook <c>vCPU (cpu-only-flavors)</c>). Default $0.05.</summary>
+    public decimal VCpu { get; set; } = 0.05m;
+
+    /// <summary>$ per GB of RAM per hour (pricebook <c>RAM (cpu-only-flavors)</c>). Default $0.025.</summary>
+    public decimal RamGb { get; set; } = 0.025m;
+
+    /// <summary>$ per GB of hypervisor-local disk per hour (pricebook <c>hypervisor-local-storage (cpu-only-flavors)</c>). Default $0.000483871.</summary>
+    public decimal DiskGb { get; set; } = 0.000483871m;
 }

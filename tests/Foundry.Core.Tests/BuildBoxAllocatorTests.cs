@@ -50,7 +50,8 @@ public class BuildBoxAllocatorTests
             => Task.FromResult<IReadOnlyList<CloudFlavor>>([]);
     }
 
-    /// <summary>The locked tier chains, mirroring appsettings.json. Enabled stays false (no live HTTP anywhere).</summary>
+    /// <summary>The locked tier chains, mirroring appsettings.json (incl. the always-in-stock CPU-only fallback
+    /// tail + the dedicated 'cpu'/testing tier). Enabled stays false (no live HTTP anywhere).</summary>
     private static HyperstackOptions LockedOptions() => new()
     {
         Enabled = false,
@@ -61,8 +62,9 @@ public class BuildBoxAllocatorTests
                 Capacity = 2,
                 Candidates =
                 {
-                    new TierCandidate { FlavorName = "n3-RTX-A4000x1", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 1 },
-                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1 },
+                    new TierCandidate { FlavorName = "n3-RTX-A4000x1", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 1, Cores = 4, RamGb = 16 },
+                    new TierCandidate { FlavorName = "n1-cpu-small", Region = "NORWAY-1", GpuCount = 0, Cores = 4, RamGb = 4, DiskGb = 100 },
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1, Cores = 28, RamGb = 112 },
                 },
             },
             ["medium"] = new HyperstackTier
@@ -70,8 +72,9 @@ public class BuildBoxAllocatorTests
                 Capacity = 6,
                 Candidates =
                 {
-                    new TierCandidate { FlavorName = "n3-RTX-A4000x2", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 2 },
-                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1 },
+                    new TierCandidate { FlavorName = "n3-RTX-A4000x2", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 2, Cores = 8, RamGb = 32 },
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1, Cores = 28, RamGb = 112 },
+                    new TierCandidate { FlavorName = "n1-cpu-medium", Region = "NORWAY-1", GpuCount = 0, Cores = 8, RamGb = 8, DiskGb = 100 },
                 },
             },
             ["large"] = new HyperstackTier
@@ -79,9 +82,20 @@ public class BuildBoxAllocatorTests
                 Capacity = 12,
                 Candidates =
                 {
-                    new TierCandidate { FlavorName = "n3-RTX-A6000x2", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 2 },
-                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1 },
-                    new TierCandidate { FlavorName = "n3-RTX-A4000x4", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 4 },
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x2", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 2, Cores = 60, RamGb = 240 },
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1, Cores = 28, RamGb = 112 },
+                    new TierCandidate { FlavorName = "n3-RTX-A4000x4", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 4, Cores = 16, RamGb = 64 },
+                    new TierCandidate { FlavorName = "n1-cpu-xlarge", Region = "CANADA-1", GpuCount = 0, Cores = 16, RamGb = 32, DiskGb = 100 },
+                },
+            },
+            ["cpu"] = new HyperstackTier
+            {
+                Capacity = 2,
+                Candidates =
+                {
+                    new TierCandidate { FlavorName = "n3-RTX-A4000x1", Region = "NORWAY-1", Gpu = "RTX-A4000", GpuCount = 1, Cores = 4, RamGb = 16 },
+                    new TierCandidate { FlavorName = "n1-cpu-small", Region = "NORWAY-1", GpuCount = 0, Cores = 4, RamGb = 4, DiskGb = 100 },
+                    new TierCandidate { FlavorName = "n3-RTX-A6000x1", Region = "CANADA-1", Gpu = "RTX-A6000", GpuCount = 1, Cores = 28, RamGb = 112 },
                 },
             },
         },
@@ -126,6 +140,7 @@ public class BuildBoxAllocatorTests
     {
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n1-cpu-small"] = FlavorAvailability.OutOfStock; // force past the CPU-only tail to the GPU fallback
         prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.InStock;
         var (allocator, _) = Build(LockedOptions(), prov);
 
@@ -171,6 +186,7 @@ public class BuildBoxAllocatorTests
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.InStock; // stock said yes...
         prov.ProvisionFailure["n3-RTX-A4000x1"] = "out of stock for this flavor"; // ...but the create lost the race
+        prov.Stock["n1-cpu-small"] = FlavorAvailability.OutOfStock; // skip the CPU-only tail to reach the GPU fallback
         prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.InStock;
         var (allocator, _) = Build(LockedOptions(), prov);
 
@@ -185,8 +201,10 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Whole_Chain_Exhausted_Returns_Exhausted_Throws_Nothing()
     {
+        // Force the whole small chain — incl. the normally-always-in-stock CPU-only tail — out of stock.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n1-cpu-small"] = FlavorAvailability.OutOfStock;
         prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.OutOfStock;
         var (allocator, _) = Build(LockedOptions(), prov);
 
@@ -195,7 +213,7 @@ public class BuildBoxAllocatorTests
         Assert.False(result.Succeeded);
         Assert.Equal(AllocationOutcome.Exhausted, result.Outcome);
         Assert.Empty(prov.Provisioned);
-        Assert.Equal(2, result.CandidateOutcomes.Count);
+        Assert.Equal(3, result.CandidateOutcomes.Count);
         Assert.All(result.CandidateOutcomes, o => Assert.Equal(AllocationSkipReason.OutOfStock, o.Reason));
     }
 
@@ -213,5 +231,112 @@ public class BuildBoxAllocatorTests
         Assert.True(result.Succeeded);
         Assert.Equal(expectedFlavor, result.Candidate!.FlavorName);
         Assert.Equal((decimal)expectedCost, result.HourlyCost);
+    }
+
+    /// <summary>Builds a price book over the locked options (provider disabled ⇒ uses the config fallback rates).</summary>
+    private static IFlavorPriceBook PriceBook(HyperstackOptions opts)
+        => new HyperstackGpuPriceBook(
+            new ThrowingHttpClientFactory(),
+            new StaticOptionsMonitor<HyperstackOptions>(opts),
+            TimeProvider.System,
+            NullLogger<HyperstackGpuPriceBook>.Instance);
+
+    [Theory]
+    // CPU-only metered cost = Cores×$0.05 + RamGb×$0.025 + DiskGb×$0.000483871.
+    [InlineData("n1-cpu-small", 4, 4, 100, 0.348)]
+    [InlineData("n1-cpu-medium", 8, 8, 100, 0.648)]
+    [InlineData("n1-cpu-xxlarge", 32, 64, 100, 3.248)]
+    public async Task CpuOnly_Cost_Maths_Is_Metered(string flavor, int cores, int ramGb, int diskGb, double expected)
+    {
+        var candidate = new TierCandidate { FlavorName = flavor, Region = "NORWAY-1", GpuCount = 0, Cores = cores, RamGb = ramGb, DiskGb = diskGb };
+        Assert.True(candidate.IsCpuOnly);
+
+        var cost = await PriceBook(LockedOptions()).HourlyCostAsync(candidate, CancellationToken.None);
+
+        Assert.Equal((decimal)expected, cost, precision: 3);
+    }
+
+    [Theory]
+    // GPU cost is unchanged: per-GPU price × count.
+    [InlineData("RTX-A6000", 2, 1.00)]
+    [InlineData("RTX-A4000", 1, 0.15)]
+    public async Task Gpu_Cost_Maths_Unchanged(string gpu, int count, double expected)
+    {
+        var candidate = new TierCandidate { FlavorName = $"flavor-{gpu}x{count}", Region = "X", Gpu = gpu, GpuCount = count, Cores = 99, RamGb = 99, DiskGb = 99 };
+        Assert.False(candidate.IsCpuOnly);
+
+        var cost = await PriceBook(LockedOptions()).HourlyCostAsync(candidate, CancellationToken.None);
+
+        Assert.Equal((decimal)expected, cost);
+    }
+
+    [Fact]
+    public async Task Testing_Cap_Allows_CpuSmall_But_Excludes_CpuMedium()
+    {
+        // Testing (≤ $0.50): on the 'cpu' tier, GPU primary out of stock → n1-cpu-small ($0.348) is in budget + always in stock.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n1-cpu-small"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var small = await allocator.AllocateAsync("cpu", BuildJobClass.Testing, AgentId, null, CancellationToken.None);
+        Assert.True(small.Succeeded);
+        Assert.Equal("n1-cpu-small", small.Candidate!.FlavorName);
+        Assert.Equal(0.348m, small.HourlyCost, precision: 3);
+
+        // Testing on 'medium': n1-cpu-medium ($0.648) exceeds the $0.50 cap → excluded. With both GPU entries
+        // out of stock the chain exhausts (never the over-budget CPU box).
+        var provMed = new FakeProvisioner();
+        provMed.Stock["n3-RTX-A4000x2"] = FlavorAvailability.OutOfStock;
+        provMed.Stock["n3-RTX-A6000x1"] = FlavorAvailability.OutOfStock;
+        provMed.Stock["n1-cpu-medium"] = FlavorAvailability.InStock;
+        var (allocMed, _) = Build(LockedOptions(), provMed);
+
+        var med = await allocMed.AllocateAsync("medium", BuildJobClass.Testing, AgentId, null, CancellationToken.None);
+        Assert.False(med.Succeeded);
+        Assert.Equal(AllocationOutcome.Exhausted, med.Outcome);
+        Assert.Contains(med.CandidateOutcomes, o => o.FlavorName == "n1-cpu-medium" && o.Reason == AllocationSkipReason.OverBudget);
+    }
+
+    [Fact]
+    public async Task Paid_Cap_Allows_CpuMedium_But_Excludes_CpuXxlarge()
+    {
+        // Paid (≤ $2.00): n1-cpu-medium ($0.648) is the always-in-stock tail and is in budget → chosen when GPUs are gone.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A4000x2"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n1-cpu-medium"] = FlavorAvailability.InStock;
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var paid = await allocator.AllocateAsync("medium", BuildJobClass.Paid, AgentId, null, CancellationToken.None);
+        Assert.True(paid.Succeeded);
+        Assert.Equal("n1-cpu-medium", paid.Candidate!.FlavorName);
+        Assert.Equal(0.648m, paid.HourlyCost, precision: 3);
+
+        // n1-cpu-xxlarge ($3.248) exceeds even the $2.00 paid cap — verified directly against the price book.
+        var xxl = new TierCandidate { FlavorName = "n1-cpu-xxlarge", Region = "CANADA-1", GpuCount = 0, Cores = 32, RamGb = 64, DiskGb = 100 };
+        var xxlCost = await PriceBook(LockedOptions()).HourlyCostAsync(xxl, CancellationToken.None);
+        Assert.True(xxlCost > LockedOptions().BudgetCapsPerHour.Paid, $"expected {xxlCost} > $2.00 cap");
+    }
+
+    [Fact]
+    public async Task FallsThrough_GpuOutOfStock_To_CpuOnly_Tail_And_Succeeds()
+    {
+        // Every GPU flavour out of stock; the CPU-only tail is the always-in-stock backstop.
+        var prov = new FakeProvisioner();
+        prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.OutOfStock;
+        prov.Stock["n1-cpu-small"] = FlavorAvailability.InStock; // CPU-only: reliably in stock
+        var (allocator, _) = Build(LockedOptions(), prov);
+
+        var result = await allocator.AllocateAsync("small", BuildJobClass.Paid, AgentId, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("n1-cpu-small", result.Candidate!.FlavorName);
+        Assert.True(result.Candidate.IsCpuOnly);
+        Assert.Equal(0.348m, result.HourlyCost, precision: 3);
+        // The CPU-only candidate still went through the normal stock check (not hardcoded in-stock).
+        Assert.Contains("n1-cpu-small", prov.StockChecks);
+        Assert.Equal(["n1-cpu-small"], prov.Provisioned);
     }
 }

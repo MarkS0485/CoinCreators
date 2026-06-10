@@ -5,30 +5,53 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Core.Services.Build.Cloud;
 
 /// <summary>
-/// Looks up the per-GPU-per-hour price for a GPU model. On Hyperstack the rest of the box (vCPU/RAM/disk)
-/// is free, so a box's hourly cost is simply <c>gpuCount × PricePerGpuHour(gpu)</c>. Money is <c>decimal</c>.
+/// Prices a build-box candidate by one of TWO Hyperstack cost models:
+/// <list type="bullet">
+/// <item>A GPU flavour is priced per GPU — its vCPU/RAM/disk are free — so its hourly cost is
+/// <c>gpuCount × PricePerGpuHour(gpu)</c>.</item>
+/// <item>A CPU-only flavour (<c>n1-cpu-*</c>, no GPU) is metered: <c>cpu × vCPU-rate + ram × RAM-rate +
+/// disk × storage-rate</c>.</item>
+/// </list>
+/// <see cref="HourlyCostAsync"/> dispatches on <see cref="TierCandidate.IsCpuOnly"/> so callers do not have to
+/// know which model applies. Money is <c>decimal</c>. (The name keeps the historical file; the abstraction is
+/// the broader <see cref="IFlavorPriceBook"/>.)
 /// </summary>
-public interface IGpuPriceBook
+public interface IFlavorPriceBook
 {
     /// <summary>The price ($/GPU/hr) for <paramref name="gpu"/> (e.g. <c>RTX-A4000</c>). Never throws — falls back to config.</summary>
     Task<decimal> PricePerGpuHourAsync(string gpu, CancellationToken ct);
+
+    /// <summary>
+    /// The total hourly cost ($/hr) for <paramref name="candidate"/>, using the GPU model when it carries a GPU
+    /// and the metered CPU-only model otherwise. Never throws — falls back to config rates so cost maths is
+    /// always available (incl. offline / under test).
+    /// </summary>
+    Task<decimal> HourlyCostAsync(TierCandidate candidate, CancellationToken ct);
 }
 
 /// <summary>
-/// <see cref="IGpuPriceBook"/> over the Hyperstack <c>GET /pricebook</c> endpoint, cached in-memory with a
-/// short TTL. The pricebook lists entries of <c>name</c> + <c>value</c>; this maps a GPU name → value.
+/// <see cref="IFlavorPriceBook"/> over the Hyperstack <c>GET /pricebook</c> endpoint, cached in-memory with a
+/// short TTL. The pricebook lists entries of <c>name</c> + <c>value</c>; this maps GPU names → per-GPU price and
+/// the three CPU-only rate names (<c>vCPU (cpu-only-flavors)</c>, <c>RAM (cpu-only-flavors)</c>,
+/// <c>hypervisor-local-storage (cpu-only-flavors)</c>) → metered rates.
 ///
-/// ALWAYS SAFE: when the provider is disabled, the API key is missing, or the live call fails, it falls back
-/// to <see cref="HyperstackOptions.FallbackGpuPrices"/> (A4000=$0.15, A6000=$0.50) so cost maths is always
+/// ALWAYS SAFE: when the provider is disabled, the API key is missing, or the live call fails, it falls back to
+/// <see cref="HyperstackOptions.FallbackGpuPrices"/> / <see cref="HyperstackOptions.FallbackCpuOnlyRates"/>
+/// (A4000=$0.15, A6000=$0.50; vCPU=$0.05, RAM=$0.025/GB, disk=$0.000483871/GB) so cost maths is always
 /// available — including under test, where the provider is off. No live HTTP happens while disabled.
 /// </summary>
 public sealed class HyperstackGpuPriceBook(
     IHttpClientFactory httpClientFactory,
     IOptionsMonitor<HyperstackOptions> options,
     TimeProvider clock,
-    ILogger<HyperstackGpuPriceBook> logger) : IGpuPriceBook
+    ILogger<HyperstackGpuPriceBook> logger) : IFlavorPriceBook
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    // Live pricebook entry names for the CPU-only metered rates.
+    private const string VCpuRateKey = "vCPU (cpu-only-flavors)";
+    private const string RamRateKey = "RAM (cpu-only-flavors)";
+    private const string DiskRateKey = "hypervisor-local-storage (cpu-only-flavors)";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Dictionary<string, decimal>? _cache;
@@ -55,18 +78,48 @@ public sealed class HyperstackGpuPriceBook(
         return 0m;
     }
 
-    private static bool TryLookup(IReadOnlyDictionary<string, decimal> prices, string gpu, out decimal price)
+    public async Task<decimal> HourlyCostAsync(TierCandidate candidate, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+
+        // GPU model: per-GPU price × count (vCPU/RAM/disk are free on a GPU flavour).
+        if (!candidate.IsCpuOnly)
+        {
+            var pricePerGpu = await PricePerGpuHourAsync(candidate.Gpu, ct);
+            return pricePerGpu * candidate.GpuCount;
+        }
+
+        // CPU-only model: metered vCPU + RAM + disk.
+        var (vcpuRate, ramRate, diskRate) = await ResolveCpuOnlyRatesAsync(options.CurrentValue, ct);
+        return candidate.Cores * vcpuRate
+            + candidate.RamGb * ramRate
+            + candidate.DiskGb * diskRate;
+    }
+
+    /// <summary>The three CPU-only metered rates, preferring live pricebook values and falling back to config.</summary>
+    private async Task<(decimal VCpu, decimal Ram, decimal Disk)> ResolveCpuOnlyRatesAsync(HyperstackOptions opts, CancellationToken ct)
+    {
+        var fallback = opts.FallbackCpuOnlyRates;
+        var live = await TryGetLivePricesAsync(opts, ct);
+
+        var vcpu = live is not null && TryLookup(live, VCpuRateKey, out var v) ? v : fallback.VCpu;
+        var ram = live is not null && TryLookup(live, RamRateKey, out var r) ? r : fallback.RamGb;
+        var disk = live is not null && TryLookup(live, DiskRateKey, out var d) ? d : fallback.DiskGb;
+        return (vcpu, ram, disk);
+    }
+
+    private static bool TryLookup(IReadOnlyDictionary<string, decimal> prices, string key, out decimal price)
     {
         // Exact, then case-insensitive, then a contains-match (pricebook names sometimes carry a suffix).
-        if (prices.TryGetValue(gpu, out price))
+        if (prices.TryGetValue(key, out price))
         {
             return true;
         }
         foreach (var (name, value) in prices)
         {
-            if (string.Equals(name, gpu, StringComparison.OrdinalIgnoreCase)
-                || name.Contains(gpu, StringComparison.OrdinalIgnoreCase)
-                || gpu.Contains(name, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(name, key, StringComparison.OrdinalIgnoreCase)
+                || name.Contains(key, StringComparison.OrdinalIgnoreCase)
+                || key.Contains(name, StringComparison.OrdinalIgnoreCase))
             {
                 price = value;
                 return true;

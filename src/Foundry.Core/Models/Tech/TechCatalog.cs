@@ -7,7 +7,7 @@ namespace Foundry.Core.Models.Tech;
 /// </summary>
 /// <remarks>
 /// Tone: plain, factual, engineering-honest — concept and capability, not implementation
-/// secrets. Facts to keep in sync: current version v0.9.98; nine buildable bases; the recipe
+/// secrets. Facts to keep in sync: current version v0.9.98; 22 build-proven bases; the recipe
 /// schema id is <c>coincreators-recipe/v1</c> (frozen). Pricing is owned by Pricing.cs, not here.
 /// </remarks>
 public static class TechCatalog
@@ -47,6 +47,7 @@ public static class TechCatalog
                 "Takes payment receive-only, reading confirmations from public block-explorer data; it holds no wallets and custodies no funds.",
                 "Queues the build and runs it through the Forge engine without manual intervention.",
                 "Publishes the results — Windows, Linux and macOS wallets — plus a private repository you own.",
+                "Keeps your coin current: on your cadence it re-runs your recipe against the newer upstream base, and if the patch re-applies and the rebuilt chain is accepted, it republishes the source, the patch as a changelog, and rebuilt wallets.",
             ],
             HowItWorks:
             [
@@ -79,11 +80,12 @@ public static class TechCatalog
             ],
             WhatItDoes:
             [
-                "Forks one of nine build-proven bases — Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin and DigiByte on proof-of-work, plus Dash, PIVX and Ravencoin.",
+                "Forks one of 22 build-proven bases — sixteen proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin), two masternode (Dash, Syscoin), three proof-of-stake (PIVX, Particl, Peercoin) and a token base (Ravencoin).",
                 "Applies your customisations: supply and emission, block timing, network parameters, address prefixes, branding.",
                 "Mines a genuine proof-of-work genesis block — a real chain origin, not a placeholder.",
                 "Emits buildable daemon source across the proof-of-work, proof-of-stake, masternode, token and contract families.",
-                "Supports a range of algorithms, including CPU-only ones.",
+                "Supports a wide range of algorithms — sha256d, scrypt, X11, X16R, Quark, Groestl, Lyra2REv2, NeoScrypt, Verthash, Equihash and multi-algorithm chains — including CPU-only ones.",
+                "Keeps a coin current with upstream: re-runs your recipe against the newer base and patches by exact anchors, so an update re-applies cleanly or fails loudly.",
             ],
             HowItWorks:
             [
@@ -97,7 +99,14 @@ public static class TechCatalog
 
                 "Forge is organised into clear parts: a genesis miner, an algorithm catalogue, per-family code " +
                 "generators, and a command-line interface for running generation directly. The website drives " +
-                "those same parts in process; the CLI is the engine on its own."
+                "those same parts in process; the CLI is the engine on its own.",
+
+                "Updating a coin is the same machinery in reverse. A generated coin is a fork of its upstream base " +
+                "with Forge's chain-identity changes patched in by exact anchors — never a brittle line diff. When " +
+                "upstream releases a newer version, Forge re-runs the recipe against that newer base: the patch " +
+                "either re-applies cleanly or fails loudly on a moved anchor, so a coin's buildability depends only " +
+                "on upstream. A clean update recompiles and republishes — source, the patch as a changelog, and " +
+                "freshly compiled wallets."
             ],
             PartOf: "The foundry — the engine powering CoinGenerators.",
             RelatedIds: ["coingenerators"]),

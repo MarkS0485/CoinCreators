@@ -153,29 +153,50 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
             </div>
         </div>
 
-        <!-- Coming soon -->
-        <div>
-            <div class="flex flex-wrap items-center gap-3 mb-5">
-                <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Coming soon</h3>
-                <span class="badge badge-yellow">In the pipeline</span>
-            </div>
-            <div class="grid grid-cols-12 gap-6 items-stretch">
-                @foreach (var b in comingSoonBases)
-                {
-                    <div data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-3 dark:bg-background-8 rounded-[20px] p-6 lg:p-8 space-y-3">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
-                            <span class="badge badge-yellow">Soon</span>
+        @if (comingSoonBases.Count > 0)
+        {
+            <!-- Coming soon -->
+            <div>
+                <div class="flex flex-wrap items-center gap-3 mb-5">
+                    <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Coming soon</h3>
+                    <span class="badge badge-yellow">In the pipeline</span>
+                </div>
+                <div class="grid grid-cols-12 gap-6 items-stretch">
+                    @foreach (var b in comingSoonBases)
+                    {
+                        <div data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-3 dark:bg-background-8 rounded-[20px] p-6 lg:p-8 space-y-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
+                                <span class="badge badge-yellow">Soon</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                <span class="badge badge-cyan">@FamilyTag(b.Family)</span>
+                                <span class="badge badge-gray">@b.Algorithm</span>
+                            </div>
+                            <p class="text-secondary/70 dark:text-accent/70">@b.UniqueHook</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
-                            <span class="badge badge-cyan">@FamilyTag(b.Family)</span>
-                            <span class="badge badge-gray">@b.Algorithm</span>
-                        </div>
-                        <p class="text-secondary/70 dark:text-accent/70">@b.UniqueHook</p>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
+        }
+        else
+        {
+            <!-- Every base is build-proven — the focus is keeping coins current -->
+            <div class="bg-background-3 dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Kept current with upstream</h3>
+                    <span class="badge badge-green">Build-proven</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Every base above is build-proven &mdash; there's no waiting list. A generated coin is a fork
+                    of its upstream base with your chain-identity changes patched in by exact anchors, not a
+                    brittle line diff. When upstream ships a newer version, an update re-runs your recipe against
+                    that newer base: the patch either re-applies cleanly or fails loudly on a moved anchor, then
+                    we recompile and republish &mdash; source, the patch as a changelog, and rebuilt wallets.
+                    See <a asp-controller="Home" asp-action="Updates" class="underline text-secondary dark:text-accent">how updates work</a>.
+                </p>
+            </div>
+        }
     </div>
 </section>
 
@@ -540,8 +561,10 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                     <span class="badge badge-green">Included</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    We rebuild from your original settings on your cadence and push to your private repo;
-                    you <code>git pull</code> or generate a patch set. Updated clients are always included.
+                    On your cadence we re-run your recipe against the newer upstream base, patching by exact
+                    anchors; if it re-applies and the rebuilt chain is accepted we push to your private repo
+                    with the patch as the changelog. You <code>git pull</code> or take the patch set, and
+                    rebuilt clients are always included.
                 </p>
             </div>
         </div>

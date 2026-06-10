@@ -50,11 +50,11 @@
             </div>
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <span class="badge badge-green">Step 3</span>
-                <h3 class="text-secondary dark:text-accent">We rebuild from your settings</h3>
+                <h3 class="text-secondary dark:text-accent">We re-run your recipe on the newer base</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    On your cadence we pull your original settings together with the updated codebase and
-                    rebuild. If it builds and the on-disk chain is accepted, the repo updates &mdash;
-                    otherwise nothing changes.
+                    On your cadence we re-run your original recipe against the newer upstream codebase,
+                    re-applying your changes by exact anchors. If they re-apply cleanly, it builds, and the
+                    on-disk chain is accepted, the repo updates &mdash; otherwise nothing changes and we flag it.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
@@ -116,10 +116,11 @@
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
                 <h3 class="text-heading-5 text-secondary dark:text-accent">A rebuild only lands if it works</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    Every refresh re-runs the generation from your original settings against the updated
-                    codebase. It only updates your repo if it actually builds and the on-disk chain is
-                    accepted &mdash; if anything fails the check, nothing changes and your last good version
-                    stays put. You never get pushed a broken tree.
+                    Every refresh re-runs the generation from your original recipe against the updated
+                    codebase, patching by exact anchors so it either re-applies cleanly or fails loudly. It
+                    only updates your repo if it re-applies, builds and the on-disk chain is accepted &mdash;
+                    if anything fails the check, nothing changes, your last good version stays put, and we tell
+                    you. You never get pushed a broken tree.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">

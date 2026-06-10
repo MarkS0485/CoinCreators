@@ -1,4 +1,5 @@
 using Foundry.Core.Models;
+using Foundry.Core.Services.Github;
 
 namespace Foundry.Core.Areas.Admin.Models;
 
@@ -24,6 +25,12 @@ public sealed class DashboardViewModel
 
     public IReadOnlyList<RecentOrderRow> RecentOrders { get; set; } = [];
     public IReadOnlyList<RecentPaymentRow> RecentPayments { get; set; } = [];
+
+    /// <summary>
+    /// Read-only status of the operator's GitHub PAT scope check, shown when the GitHub feature is enabled.
+    /// Null when GitHub:Enabled=false (the card is hidden). The token value is never carried here.
+    /// </summary>
+    public GitHubTokenStatus? GitHubToken { get; set; }
 }
 
 public sealed record RecentOrderRow(

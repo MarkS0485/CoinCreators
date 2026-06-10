@@ -239,6 +239,16 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Compile.ProcessRunner>
 builder.Services.AddSingleton<Foundry.Core.Services.Github.GitHubProvisioner>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Compile.WalletCompiler>();
 
+// Operator GitHub-PAT least-privilege scope validator (read-only check against the GitHub API). The
+// token is read from the env var (GH_TOKEN) at call time, never stored; only scope names are surfaced.
+builder.Services.AddHttpClient(Foundry.Core.Services.Github.GitHubTokenValidator.HttpClientName, http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(10);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Foundry.Core/1.0 (+https://foundry; token-scope-check)");
+    http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+});
+builder.Services.AddSingleton<Foundry.Core.Services.Github.GitHubTokenValidator>();
+
 // Post-build steps (GitHub repo provisioning, wallet compilation, …) — auto-discovered so new
 // steps register by simply implementing IPostBuildStep. Scoped (run inside the build's job scope).
 foreach (var stepType in typeof(Program).Assembly.GetTypes()

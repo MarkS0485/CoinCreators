@@ -30,6 +30,15 @@ public sealed class GitHubOptions
     /// <summary>
     /// Name of the environment variable holding the GitHub PAT used by <c>gh</c> / <c>git</c>
     /// (default <c>GH_TOKEN</c>). The token itself is never read from config.
+    ///
+    /// REQUIRED SCOPE (least privilege): a CLASSIC PAT with the <c>repo</c> scope ONLY. That is exactly
+    /// enough to create, update and push the private <c>{USERNAME}-{COINNAME}</c> coin repos — and nothing
+    /// destructive: classic <c>repo</c> does NOT permit repo deletion (that needs the separate
+    /// <c>delete_repo</c> scope, which must NOT be granted). Do NOT add <c>delete_repo</c>, any <c>admin:*</c>
+    /// scope, <c>workflow</c>, or the packages/user/gist scopes — the startup check and the admin dashboard
+    /// flag such a token as OVER-SCOPED. A fine-grained PAT cannot be scope-verified here (its scopes are not
+    /// reported by the API), so a classic <c>repo</c> PAT is preferred; the fine-grained equivalent is
+    /// Contents: read/write + Administration: write, but Administration also permits deletion.
     /// </summary>
     public string TokenEnvVar { get; set; } = "GH_TOKEN";
 

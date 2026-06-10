@@ -1,7 +1,20 @@
 @model DashboardViewModel
 @using Foundry.Core.Areas.Admin.Models
+@using Foundry.Core.Services.Github
 @{
     ViewData["Title"] = "Dashboard";
+
+    // Map the GitHub token classification to a badge style + short label (no red badge in theme, so
+    // problem states use the amber/yellow badge). The token value is never available to this view.
+    (string badge, string label) GitHubBadge(GitHubTokenClassification c) => c switch
+    {
+        GitHubTokenClassification.Ok => ("badge-green", "Least-privilege (OK)"),
+        GitHubTokenClassification.OverScoped => ("badge-yellow", "Over-scoped"),
+        GitHubTokenClassification.UnderScoped => ("badge-yellow", "Under-scoped"),
+        GitHubTokenClassification.Invalid => ("badge-yellow", "Invalid"),
+        GitHubTokenClassification.NoToken => ("badge-gray", "No token"),
+        _ => ("badge-gray", "Unverifiable"),
+    };
 }
 
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Dashboard</h1>
@@ -34,6 +47,57 @@
         </div>
     </div>
 </div>
+
+@if (Model.GitHubToken is { } gh)
+{
+    var (ghBadge, ghLabel) = GitHubBadge(gh.Classification);
+    <div class="grid grid-cols-12 gap-4 mb-6">
+        <div class="col-span-12">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent">GitHub repo token (operator PAT)</h2>
+                    <span class="badge @ghBadge">@ghLabel</span>
+                </div>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80 mb-4">@gh.Guidance</p>
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12 md:col-span-6">
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Granted scopes</div>
+                        @if (gh.GrantedScopes.Length > 0)
+                        {
+                            <div class="flex flex-wrap gap-1">
+                                @foreach (var s in gh.GrantedScopes)
+                                {
+                                    <span class="badge badge-gray">@s</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-tagline-2 text-secondary/60 dark:text-accent/60">None reported (fine-grained PAT or no token).</div>
+                        }
+                    </div>
+                    <div class="col-span-12 md:col-span-6">
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Offending scopes (must be removed)</div>
+                        @if (gh.OffendingScopes.Length > 0)
+                        {
+                            <div class="flex flex-wrap gap-1">
+                                @foreach (var s in gh.OffendingScopes)
+                                {
+                                    <span class="badge badge-yellow">@s</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-tagline-2 text-secondary/60 dark:text-accent/60">None.</div>
+                        }
+                    </div>
+                </div>
+                <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-4">Required: a classic PAT with the <code>repo</code> scope only — do NOT add <code>delete_repo</code>, <code>admin:*</code>, or <code>workflow</code>. The token is read from the environment and is never stored, logged, or displayed.</p>
+            </div>
+        </div>
+    </div>
+}
 
 <div class="grid grid-cols-12 gap-4 mb-6">
     <div class="col-span-12 md:col-span-4">

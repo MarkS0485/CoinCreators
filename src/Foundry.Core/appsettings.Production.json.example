@@ -66,7 +66,7 @@
     "Hmac": { "SkewSeconds": 90, "NonceTtlSeconds": 180 }
   },
 
-  "_GitHubNote": "Post-build GitHub repo automation (WS6a). Turn on by setting Enabled=true and Org to your real org; export the PAT as the GH_TOKEN environment variable (NEVER put the token in this file) and ensure the 'gh' CLI + 'git' are installed on PATH. On each successful paid build a PRIVATE repo {OrderNumber}-{CoinName} is created, the source is pushed on 'original-coinbase' + 'changelog', and the customer is added as a collaborator (Visibility permission) when their GitHub username is known.",
+  "_GitHubNote": "Post-build GitHub repo automation (WS6a). Turn on by setting Enabled=true and Org to your real org; export the PAT as the GH_TOKEN environment variable (NEVER put the token in this file) and ensure the 'gh' CLI + 'git' are installed on PATH. On each successful paid build a PRIVATE repo {OrderNumber}-{CoinName} is created, the source is pushed on 'original-coinbase' + 'changelog', and the customer is added as a collaborator (Visibility permission) when their GitHub username is known. REQUIRED TOKEN SCOPE (least privilege): a classic PAT with the 'repo' scope ONLY — do NOT add delete_repo, admin:*, or workflow. classic 'repo' allows create/update/push but NOT deletion. The app validates the token's scopes at startup and shows a read-only status card on the Admin Dashboard; the token is never stored, logged, or displayed.",
   "GitHub": {
     "Enabled": false,
     "Org": "REPLACE_WITH_ORG",

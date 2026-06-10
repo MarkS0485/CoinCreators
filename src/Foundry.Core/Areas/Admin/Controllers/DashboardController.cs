@@ -1,6 +1,7 @@
 using Foundry.Core.Areas.Admin.Models;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Services.Github;
 using Foundry.Core.Services.Payments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -15,9 +16,11 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 public class DashboardController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
-    PaymentPoolProvider pools) : Controller
+    PaymentPoolProvider pools,
+    IOptions<GitHubOptions> gitHubOptions,
+    GitHubTokenValidator gitHubTokenValidator) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
         var ordersByStatus = await db.CoinRequests
             .GroupBy(r => r.Status)
@@ -74,6 +77,16 @@ public class DashboardController(
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status, i.CreatedUtc))
             .ToListAsync();
 
+        // GitHub PAT least-privilege status (read-only) — only when the GitHub feature is on. The token is
+        // read from the env var inside the validator at call time and is never returned/displayed.
+        GitHubTokenStatus? gitHubToken = null;
+        var gh = gitHubOptions.Value;
+        if (gh.Enabled)
+        {
+            var token = Environment.GetEnvironmentVariable(gh.TokenEnvVar);
+            gitHubToken = await gitHubTokenValidator.ValidateAsync(token, gh.Private, ct);
+        }
+
         var vm = new DashboardViewModel
         {
             TotalOrders = ordersByStatus.Values.Sum(),
@@ -86,6 +99,7 @@ public class DashboardController(
             WalletSlotsInUse = inUse,
             RecentOrders = recentOrderRows,
             RecentPayments = recentPayments,
+            GitHubToken = gitHubToken,
         };
 
         return View(vm);

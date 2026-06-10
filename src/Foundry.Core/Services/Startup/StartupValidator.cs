@@ -2,6 +2,7 @@ using Foundry.Core.Areas.Admin.Services;
 using Foundry.Core.Models.Business;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Email;
+using Foundry.Core.Services.Github;
 using Foundry.Core.Services.Payments;
 using Microsoft.Extensions.Options;
 
@@ -19,11 +20,13 @@ public sealed class StartupValidator(
     IOptions<EmailSettings> emailOptions,
     IOptions<BusinessOptions> businessOptions,
     IOptions<BuildEngineOptions> buildOptions,
+    IOptions<GitHubOptions> gitHubOptions,
+    GitHubTokenValidator gitHubTokenValidator,
     PaymentPoolProvider paymentPools,
     IHostEnvironment env,
     ILogger<StartupValidator> logger) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -92,6 +95,9 @@ public sealed class StartupValidator(
                 }
             }
 
+            // --- GitHub PAT least-privilege scope check (only when the GitHub feature is enabled) ---
+            await ValidateGitHubTokenAsync(cancellationToken);
+
             if (warnings.Count == 0)
             {
                 logger.LogInformation("Startup config check passed: admin allowlist, email, business identity, " +
@@ -110,11 +116,67 @@ public sealed class StartupValidator(
         {
             logger.LogError(ex, "Startup config validation threw; the site will start regardless.");
         }
-
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>
+    /// When the GitHub feature is enabled, validate that the operator's PAT (from the configured env var)
+    /// is least-privilege (classic <c>repo</c> only). Logs the classification at the appropriate level —
+    /// WARN on OverScoped/UnderScoped/Invalid — and NEVER blocks startup. The token value is never read into
+    /// a log line; only the verdict and the public scope names are emitted.
+    /// </summary>
+    private async Task ValidateGitHubTokenAsync(CancellationToken ct)
+    {
+        try
+        {
+            var gh = gitHubOptions.Value;
+            if (!gh.Enabled)
+            {
+                return; // Feature off — nothing to validate (the provisioner no-ops cleanly too).
+            }
+
+            var token = Environment.GetEnvironmentVariable(gh.TokenEnvVar);
+            var status = await gitHubTokenValidator.ValidateAsync(token, gh.Private, ct);
+
+            var scopes = status.GrantedScopes.Length > 0 ? string.Join(", ", status.GrantedScopes) : "(none reported)";
+            switch (status.Classification)
+            {
+                case GitHubTokenClassification.Ok:
+                    logger.LogInformation(
+                        "GitHub PAT scope check: OK — least-privilege (granted: {Scopes}).", scopes);
+                    break;
+                case GitHubTokenClassification.OverScoped:
+                    logger.LogWarning(
+                        "GitHub PAT scope check: OVER-SCOPED — offending scopes: {Offending}. {Guidance}",
+                        string.Join(", ", status.OffendingScopes), status.Guidance);
+                    break;
+                case GitHubTokenClassification.UnderScoped:
+                    logger.LogWarning(
+                        "GitHub PAT scope check: UNDER-SCOPED (granted: {Scopes}). {Guidance}", scopes, status.Guidance);
+                    break;
+                case GitHubTokenClassification.Invalid:
+                    logger.LogWarning("GitHub PAT scope check: INVALID — {Guidance}", status.Guidance);
+                    break;
+                case GitHubTokenClassification.NoToken:
+                    logger.LogWarning(
+                        "GitHub PAT scope check: NO TOKEN in env var '{EnvVar}' while GitHub:Enabled=true — repo provisioning will be skipped. {Guidance}",
+                        gh.TokenEnvVar, status.Guidance);
+                    break;
+                default: // Unverifiable
+                    logger.LogInformation("GitHub PAT scope check: UNVERIFIABLE — {Guidance}", status.Guidance);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Host shutting down — nothing to do.
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "GitHub PAT scope check could not complete; startup continues regardless.");
+        }
+    }
 
     private static bool IsPlaceholder(string email)
         => email.Contains("example.com", StringComparison.OrdinalIgnoreCase)

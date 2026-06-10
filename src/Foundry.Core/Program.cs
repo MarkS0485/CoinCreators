@@ -324,6 +324,14 @@ builder.Services.AddHttpClient(Foundry.Core.Services.Build.Cloud.HyperstackProvi
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.ICloudProvisioner, Foundry.Core.Services.Build.Cloud.HyperstackProvisioner>();
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.ICloudAgentSecretStore, Foundry.Core.Services.Forge.CloudAgentSecretStore>();
 
+// Stock-and-budget-aware tier ALLOCATION layer (between the raw provisioner and the future autoscaler).
+// The price book reads GET /pricebook (cached, short TTL) and falls back to the configured per-GPU prices
+// when disabled or on failure, so cost maths is always available. The allocator walks a tier's candidate
+// chain, skipping over-budget / out-of-stock entries and handling create-time stock races by falling
+// through. Both are always SAFE to register: they do nothing until invoked, and stay inert while disabled.
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IGpuPriceBook, Foundry.Core.Services.Build.Cloud.HyperstackGpuPriceBook>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxAllocator, Foundry.Core.Services.Build.Cloud.HyperstackBuildBoxAllocator>();
+
 // ---- Scheduled "continuous update" jobs (clockwork plan-cadence rebuilds, task #35) ----
 // Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
 // upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are

@@ -159,7 +159,65 @@ public sealed class HyperstackProvisioner(
         return flat;
     }
 
+    public async Task<FlavorAvailability> GetFlavorAvailabilityAsync(
+        string flavorName, string? region, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(flavorName);
+        Ready();
+
+        using var response = await SendAsync(HttpMethod.Get, "core/flavors", null, ct);
+        var envelope = await ReadAsync<FlavorListEnvelope>(response, ct);
+
+        // Find the named flavour (optionally region-scoped). Flavours arrive flat or grouped by region.
+        FlavorDto? match = null;
+        if (envelope.Flavors is { Count: > 0 })
+        {
+            match = envelope.Flavors.FirstOrDefault(f => MatchesFlavor(f, flavorName, region));
+        }
+        if (match is null && envelope.Data is { Count: > 0 })
+        {
+            foreach (var group in envelope.Data)
+            {
+                // A group may carry its own region; match the group region too when the flavour omits one.
+                var groupRegion = region is null || string.IsNullOrWhiteSpace(group.EffectiveRegion)
+                    ? region
+                    : (RegionMatches(group.EffectiveRegion, region) ? null : "__no_match__");
+                if (groupRegion == "__no_match__")
+                {
+                    continue;
+                }
+                match = group.Flavors?.FirstOrDefault(f => MatchesFlavor(f, flavorName, groupRegion));
+                if (match is not null)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (match?.StockAvailable is not { } stock)
+        {
+            return FlavorAvailability.Unknown;
+        }
+        return stock ? FlavorAvailability.InStock : FlavorAvailability.OutOfStock;
+    }
+
     // ---- internals ----
+
+    private static bool MatchesFlavor(FlavorDto f, string flavorName, string? region)
+    {
+        if (!string.Equals(f.Name, flavorName, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(region) || string.IsNullOrWhiteSpace(f.Region))
+        {
+            return true;
+        }
+        return RegionMatches(f.Region, region);
+    }
+
+    private static bool RegionMatches(string? a, string? b)
+        => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Guard every public method: confirm the provider is enabled and the API key is present BEFORE any
@@ -365,6 +423,11 @@ public sealed class HyperstackProvisioner(
     private sealed class FlavorGroup
     {
         [JsonPropertyName("flavors")] public List<FlavorDto>? Flavors { get; set; }
+        [JsonPropertyName("region")] public string? Region { get; set; }
+        [JsonPropertyName("region_name")] public string? RegionName { get; set; }
+
+        [JsonIgnore]
+        public string? EffectiveRegion => string.IsNullOrWhiteSpace(Region) ? RegionName : Region;
     }
 
     private sealed class FlavorDto
@@ -374,5 +437,11 @@ public sealed class HyperstackProvisioner(
         [JsonPropertyName("vcpus")] public int? Vcpus { get; set; }
         [JsonPropertyName("ram")] public int? Ram { get; set; }
         [JsonPropertyName("ram_gb")] public int? RamGb { get; set; }
+        [JsonPropertyName("region")] public string? RegionRaw { get; set; }
+        [JsonPropertyName("region_name")] public string? RegionName { get; set; }
+        [JsonPropertyName("stock_available")] public bool? StockAvailable { get; set; }
+
+        [JsonIgnore]
+        public string? Region => string.IsNullOrWhiteSpace(RegionRaw) ? RegionName : RegionRaw;
     }
 }

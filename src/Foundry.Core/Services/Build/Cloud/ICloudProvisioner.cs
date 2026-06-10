@@ -79,6 +79,27 @@ public interface ICloudProvisioner
 
     /// <summary>Enumerate the provider's flavours so the orchestrator can map a tier to a concrete size.</summary>
     Task<IReadOnlyList<CloudFlavor>> ListFlavorsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Live stock check for a single flavour in a region (reads <c>stock_available</c> from
+    /// <c>GET core/flavors</c>). NEVER ASSUME STOCK: the allocator calls this before each provision attempt.
+    /// Returns the availability, defaulting to <see cref="FlavorAvailability.Unknown"/> when the provider
+    /// does not report it (caller treats Unknown as "worth trying" — the create is still race-guarded).
+    /// </summary>
+    Task<FlavorAvailability> GetFlavorAvailabilityAsync(string flavorName, string? region, CancellationToken ct);
+}
+
+/// <summary>Whether a provider flavour is reported as in stock right now.</summary>
+public enum FlavorAvailability
+{
+    /// <summary>The provider does not report stock for this flavour — treat as "worth attempting" (race-guarded).</summary>
+    Unknown,
+
+    /// <summary>The flavour reports <c>stock_available=true</c>.</summary>
+    InStock,
+
+    /// <summary>The flavour reports <c>stock_available=false</c> — skip it.</summary>
+    OutOfStock,
 }
 
 /// <summary>Raised when a cloud provisioning call fails or is attempted while the provider is disabled.</summary>

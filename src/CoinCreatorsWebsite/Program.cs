@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using CoinCreatorsWebsite.Data;
+using CoinCreatorsWebsite.Infrastructure;
+using Microsoft.AspNetCore.Antiforgery;
 using CoinCreatorsWebsite.Areas.Admin.Services;
 using CoinCreatorsWebsite.Models.Business;
 using CoinCreatorsWebsite.Models.WhiteLabel;
@@ -65,6 +67,23 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
+// ---- Bundling + minification (LigerShark.WebOptimizer) ----
+// Conservative, minify-IN-PLACE configuration: each pipeline's output path is the SAME as the
+// source path, so existing <link>/<script> references in the layouts keep resolving unchanged
+// (no view edits needed). We ONLY touch the site's own, non-prebuilt assets:
+//   wwwroot/assets/theme-extras.css, /assets/nav-toggle.js, /assets/submit-pricing.js.
+// We deliberately do NOT minify the already-minified theme bundles (main.css/main.js) or any
+// prebuilt vendor/*.min.js — re-mangling those would risk breaking the site.
+// Minification is disabled in Development (serve readable originals) and ON otherwise.
+builder.Services.AddWebOptimizer(pipeline =>
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        pipeline.MinifyCssFiles("/assets/theme-extras.css");
+        pipeline.MinifyJsFiles("/assets/nav-toggle.js", "/assets/submit-pricing.js");
+    }
+});
+
 // ---- Real email: bind the Email section + register the MailKit sender as both
 //      IEmailService (app code: Contact form, notifications) and Identity's IEmailSender
 //      (confirmation / password-reset). LogOnly fallback keeps local dev working without a token.
@@ -128,6 +147,35 @@ if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddHostedService<CoinCreatorsWebsite.Services.Startup.DevDataSeeder>();
 }
+
+// ---- Cookie hardening (auth / session / antiforgery) ----
+// Secure + HttpOnly + SameSite=Lax. Lax (not Strict) keeps the standard login redirect flow
+// working (the post-login GET is a top-level navigation). SecurePolicy=Always in production;
+// SameAsRequest in Development so the app still works over plain http locally.
+var cookieSecurePolicy = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+});
+
+builder.Services.Configure<AntiforgeryOptions>(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+});
+
+builder.Services.Configure<CookiePolicyOptions>(options =>
+{
+    options.HttpOnly = Microsoft.AspNetCore.CookiePolicy.HttpOnlyPolicy.Always;
+    options.MinimumSameSitePolicy = SameSiteMode.Lax;
+    options.Secure = cookieSecurePolicy;
+});
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiHmacAuthenticationHandler>(
@@ -288,30 +336,21 @@ else
 app.UseHttpsRedirection();
 
 // ---- Security headers (applied to every response). ----
-// CSP is deliberately RELAXED: the CoinGen theme + the checkout/countdown/payment pages rely on
-// inline <script>/<style> and inline event handlers, which a strict script-src/style-src would
-// break. We allow 'self' + 'unsafe-inline' (and the rate-fetch/explorer/CDN origins the pages
-// call) so the journey works out of the box.
+// CSP is deliberately RELAXED (keeps 'unsafe-inline'/'unsafe-eval') because the CoinGen theme +
+// the checkout/countdown/payment pages rely on inline <script>/<style> and inline event handlers;
+// a strict script-src/style-src would break the site. See SecurityHeadersExtensions for the full
+// rationale. The inline-policy-independent hardening (frame-ancestors 'none', object-src 'none',
+// base-uri 'self') is applied there alongside the X-* / Referrer / Permissions / COOP headers.
 // TODO (post-RC hardening): tighten to a nonce/hash-based CSP once inline JS/CSS is externalised.
-app.Use(async (context, next) =>
-{
-    var headers = context.Response.Headers;
-    headers["X-Content-Type-Options"] = "nosniff";
-    headers["X-Frame-Options"] = "SAMEORIGIN";
-    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
-    headers["Content-Security-Policy"] =
-        "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-        "img-src 'self' data: https:; " +
-        "font-src 'self' data: https://fonts.gstatic.com; " +
-        "connect-src 'self' https:; " +
-        "frame-ancestors 'self'; " +
-        "base-uri 'self'; " +
-        "form-action 'self'";
-    await next();
-});
+app.UseSecurityHeaders();
+
+// Bundling/minification must run BEFORE static-file serving so it can intercept and serve the
+// minified output at the original request path (minify-in-place). Configured to touch only the
+// site's own non-prebuilt assets — see AddWebOptimizer above.
+app.UseWebOptimizer();
+
+// Cookie policy (Secure/HttpOnly/SameSite) — before routing/auth so it covers all cookies.
+app.UseCookiePolicy();
 
 app.UseRouting();
 

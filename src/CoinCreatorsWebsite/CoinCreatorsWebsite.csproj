@@ -5,6 +5,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-CoinCreatorsWebsite-57538dfc-205d-470d-85e5-14a5a7cc54ad</UserSecretsId>
+
+    <!-- Release versioning (build/assembly metadata only; displayed version strings live in views). -->
+    <Version>0.9.98</Version>
+    <AssemblyVersion>0.9.98.0</AssemblyVersion>
+    <FileVersion>0.9.98.0</FileVersion>
+    <InformationalVersion>0.9.98</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -91,6 +97,10 @@
     <!-- Observability: structured logging (console + rolling file) and health checks. -->
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.7" />
+
+    <!-- Bundling + minification of the site's OWN (non-prebuilt) assets. Minify-in-place mode is
+         used in Program.cs so request paths are unchanged (no view edits needed). -->
+    <PackageReference Include="LigerShark.WebOptimizer.Core" Version="3.0.477" />
   </ItemGroup>
 
 </Project>

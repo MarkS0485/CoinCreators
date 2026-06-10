@@ -1,5 +1,6 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
+using Foundry.Core.Services.Build.Cloud;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Build;
@@ -13,7 +14,11 @@ namespace Foundry.Core.Services.Build;
 /// (<see cref="TryIncrementInFlightAsync"/> / <see cref="DecrementInFlightAsync"/>) so two scheduler
 /// cycles can never oversubscribe a box; this service never does a read-modify-write of InFlight.
 /// </summary>
-public sealed class RemoteServerService(AppDbContext db)
+public sealed class RemoteServerService(
+    AppDbContext db,
+    ICostLedger costLedger,
+    TimeProvider clock,
+    ILogger<RemoteServerService> logger)
 {
     /// <summary>The stable name of the seeded Internal row (the in-app library).</summary>
     public const string InternalServerName = "in-app library";
@@ -125,12 +130,22 @@ public sealed class RemoteServerService(AppDbContext db)
     /// just provisioned. Keyed by <paramref name="agentId"/> (the same id the box presents on its Forge
     /// Hello), so a later Hello upsert reconciles onto this same row. Records the cloud fields
     /// (<see cref="RemoteServer.CloudBoxId"/> / <see cref="RemoteServer.Tier"/> /
+    /// <see cref="RemoteServer.FlavorName"/> / <see cref="RemoteServer.Region"/> /
     /// <see cref="RemoteServer.CloudProvisionedUtc"/>) and the candidate's hardware; the row starts Offline
     /// (the box has not yet dialled in) and Enabled so it is usable the moment its Hello lands.
+    ///
+    /// COST CHOKE POINT: this is where EVERY provisioned box becomes a tracked operating cost — it OPENS a
+    /// <see cref="ICostLedger"/> line for the box (idempotent on the box id). The ledger call is BEST-EFFORT:
+    /// a failure is logged and swallowed so it can never break provisioning. <paramref name="flavorName"/> /
+    /// <paramref name="region"/> / <paramref name="jobClass"/> / <paramref name="hourlyRate"/> /
+    /// <paramref name="isCpuOnly"/> are threaded through from the allocator's chosen candidate; pass the
+    /// defaults (null / Testing / 0) for a non-cloud or unknown-cost upsert and the line still opens at $0.
     /// </summary>
     public async Task<RemoteServer> UpsertCloudBoxAsync(
         string agentId, string cloudBoxId, string tier, int cores, int ramGb,
-        DateTime provisionedUtc, CancellationToken ct = default)
+        DateTime provisionedUtc, CancellationToken ct = default,
+        string? flavorName = null, string? region = null,
+        BuildJobClass jobClass = BuildJobClass.Testing, decimal hourlyRate = 0m, bool isCpuOnly = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
 
@@ -154,10 +169,33 @@ public sealed class RemoteServerService(AppDbContext db)
         server.RamGb = Math.Max(0, ramGb);
         server.CloudBoxId = string.IsNullOrWhiteSpace(cloudBoxId) ? null : cloudBoxId.Trim();
         server.Tier = string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
+        server.FlavorName = string.IsNullOrWhiteSpace(flavorName) ? null : flavorName.Trim();
+        server.Region = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
         server.CloudProvisionedUtc = provisionedUtc;
         server.UpdatedUtc = now;
 
         await db.SaveChangesAsync(ct);
+
+        // COST LEDGER (best-effort): open a line for this box so it is tracked as an operating cost. A ledger
+        // failure must NEVER break provisioning, so it is guarded and swallowed.
+        if (!string.IsNullOrWhiteSpace(server.CloudBoxId))
+        {
+            try
+            {
+                await costLedger.OpenAsync(
+                    server.CloudBoxId, server.AgentId, server.Tier, server.FlavorName, server.Region,
+                    jobClass, hourlyRate, isCpuOnly, provisionedUtc, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Cost ledger open failed for box {BoxId}; provisioning continues.", server.CloudBoxId);
+            }
+        }
+
         return server;
     }
 
@@ -169,8 +207,14 @@ public sealed class RemoteServerService(AppDbContext db)
 
     /// <summary>
     /// Mark an on-demand cloud box's row terminated: disable it (so the scheduler assigns no new work) and
-    /// flip it Offline. Called by the operator terminate action AFTER the provider delete + secret invalidate.
-    /// Returns false when no row carries <paramref name="cloudBoxId"/>.
+    /// flip it Offline. Called by the operator terminate action AFTER the provider delete + secret invalidate,
+    /// by the FleetReaper, and by the scaler — i.e. EVERY teardown path. Returns false when no row carries
+    /// <paramref name="cloudBoxId"/>.
+    ///
+    /// COST CHOKE POINT: this is where a box stops billing — it CLOSES the box's <see cref="ICostLedger"/> line
+    /// (computing rate × hours). The ledger close is BEST-EFFORT (guarded + swallowed) and IDEMPOTENT, and runs
+    /// even when no row matched (the reaper can close a leaked box that never got a row), so a torn-down box's
+    /// cost is always finalised regardless of which path tore it down.
     /// </summary>
     public async Task<bool> MarkCloudBoxTerminatedAsync(string cloudBoxId, CancellationToken ct = default)
     {
@@ -178,14 +222,31 @@ public sealed class RemoteServerService(AppDbContext db)
         {
             return false;
         }
+        cloudBoxId = cloudBoxId.Trim();
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var affected = await db.RemoteServers
-            .Where(s => s.CloudBoxId == cloudBoxId.Trim())
+            .Where(s => s.CloudBoxId == cloudBoxId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.Enabled, false)
                 .SetProperty(x => x.Status, RemoteServerStatus.Offline)
                 .SetProperty(x => x.UpdatedUtc, now), ct);
+
+        // COST LEDGER (best-effort + idempotent): close the box's open cost line. Runs regardless of whether a
+        // row matched, so a leaked/orphan box the reaper kills is still finalised. A failure never blocks teardown.
+        try
+        {
+            await costLedger.CloseAsync(cloudBoxId, now, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Cost ledger close failed for box {BoxId}; teardown continues.", cloudBoxId);
+        }
+
         return affected > 0;
     }
 

@@ -324,6 +324,21 @@ builder.Services.AddHttpClient(Foundry.Core.Services.Build.Cloud.HyperstackProvi
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.ICloudProvisioner, Foundry.Core.Services.Build.Cloud.HyperstackProvisioner>();
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.ICloudAgentSecretStore, Foundry.Core.Services.Forge.CloudAgentSecretStore>();
 
+// COGS cost ledger (P9): a build box is an operating cost; this SCOPED service (it uses AppDbContext) opens a
+// ledger line when a box is provisioned (hooked from RemoteServerService.UpsertCloudBoxAsync) and closes it
+// (rate × hours) when the box is torn down (MarkCloudBoxTerminatedAsync). Cost is COMPUTED here — never billed
+// from an API — so it always works, incl. while the provider is disabled / under test. Always SAFE to register.
+builder.Services.AddScoped<Foundry.Core.Services.Build.Cloud.ICostLedger, Foundry.Core.Services.Build.Cloud.CostLedger>();
+
+// BEST-EFFORT balance guard (P9): tries a configurable set of candidate billing endpoints (any/all may 404)
+// and/or a MANUAL override balance, and blocks provisioning only when the balance is KNOWN and below the
+// threshold. OFF BY DEFAULT — with no manual balance and no candidate endpoints the balance is always unknown
+// and provisioning is never blocked. It degrades silently to "unknown" on any failure, so it can never ground
+// the farm by failing to read. Bound from Hyperstack:BalanceGuard.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.BalanceGuardOptions>(
+    builder.Configuration.GetSection("Hyperstack:BalanceGuard"));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IHyperstackBalance, Foundry.Core.Services.Build.Cloud.HyperstackBalance>();
+
 // Stock-and-budget-aware tier ALLOCATION layer (between the raw provisioner and the future autoscaler).
 // The price book reads GET /pricebook (cached, short TTL) and falls back to the configured per-GPU prices /
 // CPU-only metered rates when disabled or on failure, so the two-model cost maths is always available. The

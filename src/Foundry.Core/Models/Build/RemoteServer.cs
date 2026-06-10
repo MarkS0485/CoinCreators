@@ -118,6 +118,18 @@ public class RemoteServer
     /// <summary>When the cloud box was provisioned (drives the 60-minute minimum-lifetime floor), or null.</summary>
     public DateTime? CloudProvisionedUtc { get; set; }
 
+    /// <summary>
+    /// The ACTUAL provider flavour the box was provisioned as (e.g. <c>n3-RTX-A4000x1</c>), or null for a
+    /// non-cloud row. Recorded alongside the tier so the cost ledger attributes the real, chosen flavour
+    /// (the tier resolves to a candidate CHAIN — this pins which one actually launched).
+    /// </summary>
+    [StringLength(120)]
+    public string? FlavorName { get; set; }
+
+    /// <summary>The region the cloud box landed in (e.g. <c>NORWAY-1</c> / <c>CANADA-1</c>), or null.</summary>
+    [StringLength(64)]
+    public string? Region { get; set; }
+
     // ---- Computed (not mapped) ----
 
     /// <summary>

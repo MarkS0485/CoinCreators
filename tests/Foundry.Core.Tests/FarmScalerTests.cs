@@ -29,7 +29,10 @@ public class FarmScalerTests : IDisposable
         _conn.Open();
 
         var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(_clock);
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
+        services.AddScoped<ICostLedger, CostLedger>();
         services.AddScoped<RemoteServerService>();
         _provider = services.BuildServiceProvider();
 

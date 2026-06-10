@@ -28,7 +28,9 @@ public class FleetReaperTests : IDisposable
         _conn.Open();
 
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
+        services.AddScoped<ICostLedger, CostLedger>();
         services.AddScoped<RemoteServerService>();
         services.AddScoped<IBackfillQueue, BackfillQueue>();
         services.AddSingleton<TimeProvider>(_clock);

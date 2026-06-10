@@ -30,7 +30,10 @@ public class BuildBoxProvisionerTests : IDisposable
         _conn.Open();
 
         var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(TimeProvider.System);
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
+        services.AddScoped<ICostLedger, CostLedger>();
         services.AddScoped<RemoteServerService>();
         _provider = services.BuildServiceProvider();
 
@@ -107,8 +110,16 @@ public class BuildBoxProvisionerTests : IDisposable
             new StaticOptionsMonitor<BuildEngineOptions>(opts), NullLogger<BaseTreeProvider>.Instance);
     }
 
+    /// <summary>A balance guard with a fixed allow/block decision (default: always allow, like the off-by-default guard).</summary>
+    private sealed class FakeBalance(bool allowed = true) : IHyperstackBalance
+    {
+        public Task<decimal?> GetBalanceAsync(CancellationToken ct = default) => Task.FromResult<decimal?>(null);
+        public Task<bool> ProvisioningAllowedAsync(CancellationToken ct = default) => Task.FromResult(allowed);
+    }
+
     private BuildBoxProvisioner NewProvisioner(
-        IBuildBoxAllocator allocator, ICloudAgentSecretStore store, string agentId, IArtifactUrlSigner signer)
+        IBuildBoxAllocator allocator, ICloudAgentSecretStore store, string agentId, IArtifactUrlSigner signer,
+        IHyperstackBalance? balance = null)
         => new(
             allocator,
             store,
@@ -117,6 +128,7 @@ public class BuildBoxProvisionerTests : IDisposable
             signer,
             NewBaseTrees(),
             _provider.GetRequiredService<IServiceScopeFactory>(),
+            balance ?? new FakeBalance(),
             new StaticOptionsMonitor<HyperstackOptions>(new HyperstackOptions
             {
                 Enabled = false,

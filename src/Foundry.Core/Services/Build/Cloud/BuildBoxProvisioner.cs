@@ -25,6 +25,7 @@ public sealed class BuildBoxProvisioner(
     IArtifactUrlSigner artifactSigner,
     BaseTreeProvider baseTrees,
     IServiceScopeFactory scopeFactory,
+    IHyperstackBalance balance,
     IOptionsMonitor<HyperstackOptions> options,
     TimeProvider clock,
     ILogger<BuildBoxProvisioner> logger) : IBuildBoxProvisioner
@@ -35,6 +36,19 @@ public sealed class BuildBoxProvisioner(
         ArgumentException.ThrowIfNullOrWhiteSpace(tier);
 
         var opts = options.CurrentValue;
+
+        // Balance guard (best-effort): skip provisioning when the account balance is KNOWN and below the
+        // low-balance threshold. UNKNOWN balance ⇒ allowed (off by default), so this never blocks unless an
+        // operator has configured a balance/threshold. NO secret is minted and NO box is touched when blocked.
+        if (!await balance.ProvisioningAllowedAsync(ct))
+        {
+            logger.LogWarning(
+                "Provisioner: balance guard BLOCKED provisioning tier '{Tier}' {JobClass} (account balance below "
+                + "the low-balance threshold); no box provisioned.",
+                tier, jobClass);
+            return ProvisionOutcome.NoCapacity([]);
+        }
+
         var agentId = identityFactory.NewAgentId(tier);
         var secret = identityFactory.NewSecret();
 
@@ -105,7 +119,14 @@ public sealed class BuildBoxProvisioner(
                     cores: candidate.Cores,
                     ramGb: candidate.RamGb,
                     provisionedUtc: clock.GetUtcNow().UtcDateTime,
-                    ct);
+                    ct,
+                    // Cost-ledger inputs: the ACTUAL chosen candidate's flavour/region + the job class and the
+                    // allocator's computed $/hr, so the box is tracked as an operating cost from the moment it opens.
+                    flavorName: candidate.FlavorName,
+                    region: candidate.Region,
+                    jobClass: jobClass,
+                    hourlyRate: allocation.HourlyCost,
+                    isCpuOnly: candidate.IsCpuOnly);
             }
 
             logger.LogInformation(

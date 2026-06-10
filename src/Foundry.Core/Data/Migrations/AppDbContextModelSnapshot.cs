@@ -526,6 +526,67 @@ namespace Foundry.Core.Data.Migrations
                     b.ToTable("BackfillTasks");
                 });
 
+            modelBuilder.Entity("Foundry.Core.Models.Build.BoxCostEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AgentId")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CloudBoxId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("ComputedCost")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("EndedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FlavorName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCpuOnly")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("JobClass")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Tier")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CloudBoxId");
+
+                    b.HasIndex("EndedUtc");
+
+                    b.HasIndex("StartedUtc");
+
+                    b.ToTable("BoxCostEntries");
+                });
+
             modelBuilder.Entity("Foundry.Core.Models.Build.BuildRun", b =>
                 {
                     b.Property<int>("Id")
@@ -641,6 +702,10 @@ namespace Foundry.Core.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FlavorName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("InFlight")
                         .HasColumnType("INTEGER");
 
@@ -658,6 +723,10 @@ namespace Foundry.Core.Data.Migrations
 
                     b.Property<int>("RamGb")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
                         .IsRequired()

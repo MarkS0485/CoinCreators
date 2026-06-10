@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<RemoteServer> RemoteServers => Set<RemoteServer>();
     public DbSet<CloudAgentSecret> CloudAgentSecrets => Set<CloudAgentSecret>();
     public DbSet<BackfillTask> BackfillTasks => Set<BackfillTask>();
+    public DbSet<BoxCostEntry> BoxCostEntries => Set<BoxCostEntry>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
@@ -94,6 +95,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // Supports the BackfillQueue claim: filter runnable (Status) oldest-first, and release-by-agent.
             e.HasIndex(t => new { t.Status, t.CreatedUtc });
             e.HasIndex(t => t.ClaimedByAgentId);
+        });
+
+        builder.Entity<BoxCostEntry>(e =>
+        {
+            // Job class enum as a string for readable rows, matching the rest of the schema.
+            e.Property(c => c.JobClass).HasConversion<string>();
+            // Money columns stored as TEXT to avoid any binary float representation (matching Order/Payment).
+            e.Property(c => c.HourlyRate).HasColumnType("TEXT");
+            e.Property(c => c.ComputedCost).HasColumnType("TEXT");
+            // The ledger keys on box id (open/close lookup) and queries the open lines + time windows.
+            e.HasIndex(c => c.CloudBoxId);
+            e.HasIndex(c => c.StartedUtc);
+            e.HasIndex(c => c.EndedUtc);
         });
 
         builder.Entity<CloudAgentSecret>(e =>

@@ -26,6 +26,7 @@ public sealed class BuildFarmController(
     ICloudAgentSecretStore secretStore,
     RemoteServerService servers,
     IBackfillQueue backfillQueue,
+    ICostLedger costLedger,
     IOptionsMonitor<HyperstackOptions> options,
     ILogger<BuildFarmController> logger) : Controller
 {
@@ -156,6 +157,32 @@ public sealed class BuildFarmController(
             agentId = row?.AgentId,
             rowMarked = marked,
             providerDeleteError = providerError,
+        });
+    }
+
+    /// <summary>
+    /// <c>GET /admin/buildfarm/costs?from=&amp;to=</c> — the COGS rollup over a window (default: the last 30
+    /// days). Read-only JSON: grand total, per-day, per-job-class and per-tier+region breakdowns. Closed boxes
+    /// contribute their computed cost; still-open boxes accrue to now. Always available (cost is computed, not
+    /// billed) — independent of <c>Hyperstack:Enabled</c>.
+    /// </summary>
+    [HttpGet("costs")]
+    public async Task<IActionResult> Costs(DateTime? from, DateTime? to, CancellationToken ct)
+    {
+        var toUtc = (to ?? DateTime.UtcNow).ToUniversalTime();
+        var fromUtc = (from ?? toUtc.AddDays(-30)).ToUniversalTime();
+
+        var summary = await costLedger.SummariseAsync(fromUtc, toUtc, ct);
+
+        return Ok(new
+        {
+            fromUtc = summary.FromUtc,
+            toUtc = summary.ToUtc,
+            grandTotal = summary.GrandTotal,
+            openBoxCount = summary.OpenBoxCount,
+            byDay = summary.ByDay.Select(d => new { day = d.Day.ToString("yyyy-MM-dd"), cost = d.Cost }),
+            byJobClass = summary.ByJobClass.Select(j => new { jobClass = j.JobClass.ToString(), cost = j.Cost, boxCount = j.BoxCount }),
+            byTierRegion = summary.ByTierRegion.Select(t => new { tier = t.Tier, region = t.Region, cost = t.Cost, boxCount = t.BoxCount }),
         });
     }
 

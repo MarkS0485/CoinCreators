@@ -1,0 +1,229 @@
+using Foundry.Core.Data;
+using Foundry.Core.Models.Build;
+using Microsoft.EntityFrameworkCore;
+
+namespace Foundry.Core.Services.Build;
+
+/// <summary>
+/// CRUD + agent-upsert helpers for the <see cref="RemoteServer"/> (build box) table. The Internal row
+/// (the in-app library) is non-deletable and capacity-locked at 1; every helper enforces that. Forge
+/// agent connect/disconnect flows through <see cref="UpsertFromAgentAsync"/> / <see cref="MarkOfflineAsync"/>.
+///
+/// All <see cref="RemoteServer.InFlight"/> mutations go through the guarded compare-and-set helpers
+/// (<see cref="TryIncrementInFlightAsync"/> / <see cref="DecrementInFlightAsync"/>) so two scheduler
+/// cycles can never oversubscribe a box; this service never does a read-modify-write of InFlight.
+/// </summary>
+public sealed class RemoteServerService(AppDbContext db)
+{
+    /// <summary>The stable name of the seeded Internal row (the in-app library).</summary>
+    public const string InternalServerName = "in-app library";
+
+    // ---- Reads ----
+
+    public Task<List<RemoteServer>> ListAsync(CancellationToken ct = default)
+        => db.RemoteServers
+            .OrderByDescending(s => s.Kind == RemoteServerKind.Internal)
+            .ThenBy(s => s.Name)
+            .ToListAsync(ct);
+
+    public Task<RemoteServer?> GetAsync(int id, CancellationToken ct = default)
+        => db.RemoteServers.FirstOrDefaultAsync(s => s.Id == id, ct);
+
+    public Task<RemoteServer?> GetInternalAsync(CancellationToken ct = default)
+        => db.RemoteServers.FirstOrDefaultAsync(s => s.Kind == RemoteServerKind.Internal, ct);
+
+    // ---- CRUD ----
+
+    /// <summary>Create a new Remote build box. (Internal rows are only ever created by the seeder.)</summary>
+    public async Task<RemoteServer> CreateRemoteAsync(
+        string name, string? agentId, string? endpoint, int cores, int ramGb,
+        string allowedVerbsCsv, string allowedBasesCsv, bool enabled, CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        var server = new RemoteServer
+        {
+            Name = name.Trim(),
+            Kind = RemoteServerKind.Remote,
+            AgentId = string.IsNullOrWhiteSpace(agentId) ? null : agentId.Trim(),
+            Endpoint = string.IsNullOrWhiteSpace(endpoint) ? null : endpoint.Trim(),
+            Cores = Math.Max(0, cores),
+            RamGb = Math.Max(0, ramGb),
+            AllowedVerbsCsv = (allowedVerbsCsv ?? string.Empty).Trim(),
+            AllowedBasesCsv = (allowedBasesCsv ?? string.Empty).Trim(),
+            Enabled = enabled,
+            Status = RemoteServerStatus.Offline,
+            CreatedUtc = now,
+            UpdatedUtc = now,
+        };
+        db.RemoteServers.Add(server);
+        await db.SaveChangesAsync(ct);
+        return server;
+    }
+
+    /// <summary>
+    /// Edit an existing server. The Internal row only accepts a label (Name) change + Enabled; its
+    /// kind/capacity/agent fields are left untouched so capacity stays locked at 1.
+    /// </summary>
+    public async Task<bool> UpdateAsync(
+        int id, string name, string? endpoint, int cores, int ramGb,
+        string allowedVerbsCsv, string allowedBasesCsv, bool enabled, CancellationToken ct = default)
+    {
+        var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (server is null)
+        {
+            return false;
+        }
+
+        server.Name = name.Trim();
+        server.Enabled = enabled;
+
+        if (server.Kind != RemoteServerKind.Internal)
+        {
+            server.Endpoint = string.IsNullOrWhiteSpace(endpoint) ? null : endpoint.Trim();
+            server.Cores = Math.Max(0, cores);
+            server.RamGb = Math.Max(0, ramGb);
+            server.AllowedVerbsCsv = (allowedVerbsCsv ?? string.Empty).Trim();
+            server.AllowedBasesCsv = (allowedBasesCsv ?? string.Empty).Trim();
+        }
+
+        server.UpdatedUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>Enable/disable a server (a disabled box is never assigned new work).</summary>
+    public async Task<bool> SetEnabledAsync(int id, bool enabled, CancellationToken ct = default)
+    {
+        var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (server is null)
+        {
+            return false;
+        }
+        server.Enabled = enabled;
+        server.UpdatedUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>Delete a Remote server. The Internal row can never be deleted (returns false).</summary>
+    public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)
+    {
+        var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (server is null || server.Kind == RemoteServerKind.Internal)
+        {
+            return false;
+        }
+        db.RemoteServers.Remove(server);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    // ---- Forge agent upsert (called from the Hello handler, fully under #if FORGE_LIB) ----
+
+    /// <summary>
+    /// Create or update the <see cref="RemoteServer"/> row for a connected Forge agent. Verbs/bases are
+    /// taken from the agent's declaration; <paramref name="cores"/>/<paramref name="ramGb"/> are optional
+    /// (forward-compatible) — when absent the admin-entered hardware values are kept. Marks the row Online
+    /// and stamps the heartbeat. New agent rows are created Enabled so a freshly connected, configured
+    /// agent is usable without a manual step.
+    /// </summary>
+    public async Task UpsertFromAgentAsync(
+        string agentId, IEnumerable<string> verbs, IEnumerable<string> bases,
+        int? cores, int? ramGb, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(agentId))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var verbsCsv = string.Join(",", verbs?.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()) ?? []);
+        var basesCsv = string.Join(",", bases?.Where(b => !string.IsNullOrWhiteSpace(b)).Select(b => b.Trim()) ?? []);
+
+        var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.AgentId == agentId, ct);
+        if (server is null)
+        {
+            server = new RemoteServer
+            {
+                Name = agentId.Trim(),
+                Kind = RemoteServerKind.Remote,
+                AgentId = agentId.Trim(),
+                Enabled = true,
+                CreatedUtc = now,
+            };
+            db.RemoteServers.Add(server);
+        }
+
+        server.AllowedVerbsCsv = verbsCsv;
+        server.AllowedBasesCsv = basesCsv;
+        if (cores is { } c)
+        {
+            server.Cores = Math.Max(0, c);
+        }
+        if (ramGb is { } r)
+        {
+            server.RamGb = Math.Max(0, r);
+        }
+        server.Status = RemoteServerStatus.Online;
+        server.LastHeartbeatUtc = now;
+        server.UpdatedUtc = now;
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Mark a connected agent's row Offline on disconnect (stamps the last heartbeat).</summary>
+    public async Task MarkOfflineAsync(string agentId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(agentId))
+        {
+            return;
+        }
+        var now = DateTime.UtcNow;
+        await db.RemoteServers
+            .Where(s => s.AgentId == agentId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, RemoteServerStatus.Offline)
+                .SetProperty(x => x.LastHeartbeatUtc, now)
+                .SetProperty(x => x.UpdatedUtc, now), ct);
+    }
+
+    // ---- Guarded InFlight compare-and-set (no oversubscription) ----
+
+    /// <summary>
+    /// Atomically claim one slot on a server: increments <see cref="RemoteServer.InFlight"/> ONLY while
+    /// it is below <paramref name="capacity"/> (the concrete capacity the caller computed in C#, since the
+    /// computed property can't be translated to SQL). Returns true iff a slot was claimed. Two concurrent
+    /// callers can never push InFlight past capacity because the guard is in the UPDATE's WHERE clause.
+    /// </summary>
+    public async Task<bool> TryIncrementInFlightAsync(int serverId, int capacity, CancellationToken ct = default)
+    {
+        if (capacity <= 0)
+        {
+            return false;
+        }
+        var affected = await db.RemoteServers
+            .Where(s => s.Id == serverId && s.InFlight < capacity)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.InFlight, x => x.InFlight + 1), ct);
+        return affected > 0;
+    }
+
+    /// <summary>
+    /// Atomically release one slot on a server: decrements <see cref="RemoteServer.InFlight"/> only while
+    /// it is &gt; 0 (so it can never go negative under double-decrement / drift).
+    /// </summary>
+    public async Task DecrementInFlightAsync(int serverId, CancellationToken ct = default)
+    {
+        await db.RemoteServers
+            .Where(s => s.Id == serverId && s.InFlight > 0)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.InFlight, x => x.InFlight - 1), ct);
+    }
+
+    /// <summary>Set a server's InFlight to an exact reconciled value (healing drift after a crash).</summary>
+    public async Task SetInFlightAsync(int serverId, int value, CancellationToken ct = default)
+    {
+        var v = Math.Max(0, value);
+        await db.RemoteServers
+            .Where(s => s.Id == serverId && s.InFlight != v)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.InFlight, v), ct);
+    }
+}

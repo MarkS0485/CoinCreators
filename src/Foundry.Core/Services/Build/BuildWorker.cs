@@ -88,6 +88,62 @@ public sealed class BuildWorker(
             // Refund a token-funded build (idempotently) and mark it free-to-retry. Runs in its own
             // scope reading the now-persisted status, so it covers every failure path in BuildAsync.
             await CompensateIfFailedAsync(claimedId.Value, ct);
+
+            // Scheduler accounting: if this request was assigned to the Internal box by the BuildScheduler,
+            // release its slot now that the build has finished (Ready/Failed/parked). Unassigned legacy
+            // builds were never counted, so this is a no-op for them.
+            await ReleaseInternalSlotAsync(claimedId.Value, ct);
+        }
+    }
+
+    /// <summary>
+    /// Decrement the Internal box's <see cref="RemoteServer.InFlight"/> for a finished request that the
+    /// scheduler had assigned to it. One guarded <c>ExecuteUpdateAsync</c> (InFlight &gt; 0), idempotent
+    /// per request: clearing <see cref="CoinRequest.AssignedServerId"/> as part of the same atomic update
+    /// guarantees the slot is released at most once even if the cycle re-observes the row. Never throws
+    /// out of the loop.
+    /// </summary>
+    private async Task ReleaseInternalSlotAsync(int requestId, CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var assignedServerId = await db.CoinRequests
+                .Where(r => r.Id == requestId
+                            && r.AssignmentKind == "Internal"
+                            && r.AssignedServerId != null
+                            && (r.Status == CoinRequestStatus.Ready
+                                || r.Status == CoinRequestStatus.Failed
+                                || r.Status == CoinRequestStatus.Expired))
+                .Select(r => r.AssignedServerId)
+                .FirstOrDefaultAsync(ct);
+
+            if (assignedServerId is not { } serverId)
+            {
+                return; // not an internally-assigned terminal request (or already released)
+            }
+
+            // Atomically clear the assignment so a re-observed row can't double-release the slot.
+            var cleared = await db.CoinRequests
+                .Where(r => r.Id == requestId && r.AssignmentKind == "Internal")
+                .ExecuteUpdateAsync(r => r.SetProperty(x => x.AssignmentKind, "Internal-done"), ct);
+
+            if (cleared > 0)
+            {
+                await db.RemoteServers
+                    .Where(s => s.Id == serverId && s.InFlight > 0)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.InFlight, x => x.InFlight - 1), ct);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Releasing the Internal build slot for request {RequestId} threw", requestId);
         }
     }
 
@@ -169,15 +225,30 @@ public sealed class BuildWorker(
     /// <summary>
     /// Atomically claim the oldest Queued request: flip to Building, stamp BuildStartedUtc, bump
     /// BuildAttempts. Returns the claimed id, or null if the queue is empty.
+    ///
+    /// The claim is narrowed to requests that are Queued AND either UNASSIGNED (<c>AssignedServerId</c>
+    /// null) OR assigned to the Internal box. This keeps the BuildWorker the single owner of EXECUTING
+    /// internal builds: the additive <see cref="BuildScheduler"/> assigns Remote builds to other rows
+    /// (and dispatches them itself), so the worker never picks those up. With zero remote servers / no
+    /// scheduler, every request is unassigned and runs internally exactly as before.
     /// </summary>
     private async Task<int?> ClaimNextAsync(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // Priority (reseller/API) builds jump the queue ahead of retail, then oldest-first.
+        // The Internal box id (the in-app library). Null if not yet seeded — then we run only unassigned.
+        var internalId = await db.RemoteServers
+            .Where(s => s.Kind == RemoteServerKind.Internal)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync(ct);
+
+        // Priority (reseller/API) builds jump the queue ahead of retail, then oldest-first. Only claim
+        // requests this worker owns: unassigned, or explicitly assigned to the Internal box.
         var next = await db.CoinRequests
-            .Where(r => r.Status == CoinRequestStatus.Queued)
+            .Where(r => r.Status == CoinRequestStatus.Queued
+                        && (r.AssignedServerId == null
+                            || (internalId != null && r.AssignedServerId == internalId)))
             .OrderByDescending(r => r.IsPriority)
             .ThenBy(r => r.CreatedUtc)
             .FirstOrDefaultAsync(ct);

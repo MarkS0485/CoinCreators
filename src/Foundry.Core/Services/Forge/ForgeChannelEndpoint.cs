@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using System.Net.WebSockets;
 using System.Text;
 using Forge.Protocol;
+using Foundry.Core.Services.Build;
 #endif
 
 namespace Foundry.Core.Services.Forge;
@@ -23,6 +24,9 @@ public sealed class ForgeChannelEndpoint(
     ForgeAgentRegistry registry,
     IOptionsMonitor<ForgeAgentOptions> options,
     TimeProvider clock,
+#pragma warning disable CS9113 // scopeFactory is only consumed under FORGE_LIB (agent-row upsert).
+    IServiceScopeFactory scopeFactory,
+#pragma warning restore CS9113
     ILogger<ForgeChannelEndpoint> logger)
 {
     /// <summary>The route the endpoint is mapped at.</summary>
@@ -73,16 +77,24 @@ public sealed class ForgeChannelEndpoint(
                 return;
             }
 
-            connection = await AuthenticateHelloAsync(socket, first, opts, replay);
-            if (connection is null)
+            var auth = await AuthenticateHelloAsync(socket, first, opts, replay);
+            if (auth is null)
             {
                 // AuthenticateHello already closed the socket with a precise status.
                 return;
             }
+            connection = auth.Connection;
+            var (helloCores, helloRamGb) = (auth.Cores, auth.RamGb);
 
             registry.Register(connection);
             logger.LogInformation("Forge agent '{Agent}' connected (verbs: {Verbs}).",
                 connection.AgentId, string.Join(",", connection.Verbs));
+
+            // Mirror the connected agent into the RemoteServer (build box) table so the BuildScheduler can
+            // size + assign work to it. Resolve the scoped service via a fresh scope (never capture it in
+            // this singleton). Bases come from the agent's config allow-list; optional hardware hints come
+            // from the Hello frame (forward-compatible — absent on older agents).
+            await UpsertAgentServerAsync(connection.AgentId, connection.Verbs, helloCores, helloRamGb, opts);
 
             // ---- 2) Duplex pump: verify + replay-guard every frame; route Log/Result. ----
             await PumpAsync(socket, connection, replay, idle, context.RequestAborted);
@@ -106,6 +118,8 @@ public sealed class ForgeChannelEndpoint(
                 registry.Remove(connection);
                 connection.FailAllPending(new IOException("agent connection closed"));
                 connection.Dispose();
+                // Reflect the disconnect in the build-box table (Offline + last heartbeat).
+                await MarkAgentOfflineAsync(connection.AgentId);
                 logger.LogInformation("Forge agent '{Agent}' disconnected.", connection.AgentId);
             }
         }
@@ -118,12 +132,15 @@ public sealed class ForgeChannelEndpoint(
     }
 
 #if FORGE_LIB
+    /// <summary>An authenticated Hello result: the ready connection plus the agent's optional hardware hints.</summary>
+    private sealed record HelloAuth(ForgeAgentConnection Connection, int? Cores, int? RamGb);
+
     /// <summary>
     /// Validates the Hello frame: deserialize → require Kind==Hello → resolve the declared agent's
     /// secret from env → HMAC-verify → replay-guard. Closes the socket with a precise status and
-    /// returns null on any failure; returns a ready (unregistered) connection on success.
+    /// returns null on any failure; returns a ready (unregistered) connection + hardware hints on success.
     /// </summary>
-    private async Task<ForgeAgentConnection?> AuthenticateHelloAsync(
+    private async Task<HelloAuth?> AuthenticateHelloAsync(
         WebSocket socket, string firstFrameJson, ForgeAgentOptions opts, ReplayGuard replay)
     {
         SignedEnvelope envelope;
@@ -197,7 +214,48 @@ public sealed class ForgeChannelEndpoint(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return new ForgeAgentConnection(cfg.AgentId, declared, socket, secret, clock);
+        return new HelloAuth(
+            new ForgeAgentConnection(cfg.AgentId, declared, socket, secret, clock),
+            hello.Cores,
+            hello.RamGb);
+    }
+
+    /// <summary>
+    /// Upsert the connected agent's <see cref="Foundry.Core.Models.Build.RemoteServer"/> row (build box)
+    /// so the BuildScheduler can size + assign work to it. Resolved through a FRESH scope — the scoped
+    /// <see cref="RemoteServerService"/> is never captured by this singleton endpoint. Bases come from the
+    /// agent's config allow-list; cores/RAM are optional Hello hints (kept admin-entered when absent).
+    /// Resilient: a database hiccup must never drop the live agent connection.
+    /// </summary>
+    private async Task UpsertAgentServerAsync(
+        string agentId, IReadOnlyList<string> verbs, int? cores, int? ramGb, ForgeAgentOptions opts)
+    {
+        try
+        {
+            var bases = opts.Find(agentId)?.AllowedBaseIds ?? [];
+            using var scope = scopeFactory.CreateScope();
+            var servers = scope.ServiceProvider.GetRequiredService<RemoteServerService>();
+            await servers.UpsertFromAgentAsync(agentId, verbs, bases, cores, ramGb, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not upsert RemoteServer row for agent '{Agent}'", agentId);
+        }
+    }
+
+    /// <summary>Mark the agent's build-box row Offline on disconnect (fresh scope; never throws to caller).</summary>
+    private async Task MarkAgentOfflineAsync(string agentId)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var servers = scope.ServiceProvider.GetRequiredService<RemoteServerService>();
+            await servers.MarkOfflineAsync(agentId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not mark RemoteServer row Offline for agent '{Agent}'", agentId);
+        }
     }
 
     /// <summary>Receive/verify loop until the socket closes or goes idle past the timeout.</summary>

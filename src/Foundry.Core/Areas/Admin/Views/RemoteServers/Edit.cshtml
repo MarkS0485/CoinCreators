@@ -1,0 +1,77 @@
+@model RemoteServerEditViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "Add build box" : "Edit build box";
+    var locked = Model.IsInternal; // the in-app library: label-only edit, capacity locked at 1
+    var inputClass = "w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Back to build boxes</span></a>
+</div>
+
+@if (locked)
+{
+    <div class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-tagline-3 text-secondary dark:text-accent mb-5 max-w-2xl">
+        This is the <strong>in-app library</strong> — the built-in build box. Its capacity is locked at 1 and it
+        cannot be deleted. You may rename it and enable/disable it; hardware and allow-list fields are not applicable.
+    </div>
+}
+
+<form asp-action="Save" method="post" class="max-w-2xl">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="IsNew" />
+    <input type="hidden" asp-for="IsInternal" />
+
+    <div asp-validation-summary="All" class="text-tagline-3 text-red-500 mb-4"></div>
+
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 space-y-4">
+        <div>
+            <label asp-for="Name" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Name (label)</label>
+            <input asp-for="Name" class="@inputClass" placeholder="e.g. norway-01" />
+        </div>
+
+        <div>
+            <label asp-for="Endpoint" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Endpoint / host (display only)</label>
+            <input asp-for="Endpoint" class="@inputClass" placeholder="e.g. 149.36.0.45" disabled="@locked" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label asp-for="Cores" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Cores</label>
+                <input asp-for="Cores" type="number" min="0" class="@inputClass" disabled="@locked" />
+            </div>
+            <div>
+                <label asp-for="RamGb" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">RAM (GB)</label>
+                <input asp-for="RamGb" type="number" min="0" class="@inputClass" disabled="@locked" />
+            </div>
+        </div>
+        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+            Capacity is derived as <code>min(cores, RAM / 2)</code> — one build thread per core, 2&nbsp;GB RAM each.
+            @if (locked) { <text>The in-app library is fixed at capacity 1.</text> }
+        </p>
+
+        <div>
+            <label asp-for="AllowedVerbsCsv" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Allowed verbs (CSV)</label>
+            <input asp-for="AllowedVerbsCsv" class="@inputClass" placeholder="Build,Update" disabled="@locked" />
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Blank on the in-app library means all verbs.</p>
+        </div>
+
+        <div>
+            <label asp-for="AllowedBasesCsv" class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Allowed bases (CSV)</label>
+            <input asp-for="AllowedBasesCsv" class="@inputClass" placeholder="* or Bitcoin,Litecoin" disabled="@locked" />
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Use <code>*</code> for any base.</p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-tagline-3 text-secondary/70 dark:text-accent/70">
+            <input asp-for="Enabled" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+            Enabled (eligible for new work)
+        </label>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mt-6">
+        <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Save</span></button>
+        <a asp-action="Index" class="btn btn-md btn-white dark:btn-accent"><span>Cancel</span></a>
+    </div>
+</form>

@@ -151,6 +151,23 @@ public class CoinRequest
     /// <summary>How many times the worker has attempted to build this request.</summary>
     public int BuildAttempts { get; set; }
 
+    // ---- Work-scheduler assignment (populated by BuildScheduler; additive layer) ----
+
+    /// <summary>
+    /// The <see cref="Build.RemoteServer"/> this request is assigned to, set by the <c>BuildScheduler</c>.
+    /// A request assigned to the Internal row is executed by the existing <c>BuildWorker</c>; one assigned
+    /// to a Remote row is dispatched to a Forge agent. Null means unassigned (still picked up internally,
+    /// preserving the zero-remote / no-FORGE single-build path).
+    /// </summary>
+    public int? AssignedServerId { get; set; }
+
+    /// <summary>
+    /// The kind of server this request was assigned to (<c>Internal</c> / <c>Remote</c>), recorded
+    /// alongside <see cref="AssignedServerId"/> for telemetry and routing.
+    /// </summary>
+    [StringLength(16)]
+    public string? AssignmentKind { get; set; }
+
     public ICollection<BuildArtifact> Artifacts { get; set; } = new List<BuildArtifact>();
     public ICollection<PaymentRecord> Payments { get; set; } = new List<PaymentRecord>();
 

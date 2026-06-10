@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CoinRequest> CoinRequests => Set<CoinRequest>();
     public DbSet<BuildArtifact> BuildArtifacts => Set<BuildArtifact>();
     public DbSet<BuildRun> BuildRuns => Set<BuildRun>();
+    public DbSet<RemoteServer> RemoteServers => Set<RemoteServer>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
@@ -62,6 +63,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // Match how CoinRequest.Status is stored — enum as string for readable rows.
             e.Property(b => b.Outcome).HasConversion<string>();
             e.HasIndex(b => b.CoinRequestId);
+        });
+
+        builder.Entity<RemoteServer>(e =>
+        {
+            // Enums as strings for readable rows, matching the rest of the schema.
+            e.Property(s => s.Kind).HasConversion<string>();
+            e.Property(s => s.Status).HasConversion<string>();
+            e.HasIndex(s => s.Name).IsUnique();
+            e.HasIndex(s => s.AgentId);
         });
 
         builder.Entity<PaymentRecord>(e =>

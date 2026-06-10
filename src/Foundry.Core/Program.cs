@@ -240,6 +240,16 @@ else
 }
 builder.Services.AddHostedService<BuildWorker>();
 
+// ---- Build boxes (RemoteServers) + the additive Work Scheduler ----
+// The website is the orchestrator: the BuildScheduler ASSIGNS Queued builds across the in-app library
+// (the Internal box, capacity fixed 1) and remote Forge agents (capacity sized by hardware). It is an
+// additive assignment layer — the BuildWorker above remains the single owner of EXECUTING internal
+// builds, so with zero remote servers / no FORGE_LIB the legacy single-build path is preserved exactly.
+// RemoteServerService is SCOPED (uses the DbContext); the seeder/endpoint resolve it via a fresh scope.
+builder.Services.AddScoped<RemoteServerService>();
+builder.Services.AddHostedService<RemoteServerSeeder>();
+builder.Services.AddHostedService<BuildScheduler>();
+
 // Post-build support services (WS6): GitHub repo automation + wallet compilation. CLI-tool based
 // (gh/git/ssh/scp/cmake via ProcessRunner) — no NuGet client libs. Both features are DISABLED by
 // default and degrade gracefully (clear-logged no-op) until an operator configures them:

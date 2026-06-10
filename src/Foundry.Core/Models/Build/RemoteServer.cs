@@ -1,0 +1,116 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Foundry.Core.Models.Build;
+
+/// <summary>
+/// The kind of build box a <see cref="RemoteServer"/> row represents.
+/// </summary>
+public enum RemoteServerKind
+{
+    /// <summary>
+    /// The in-app library that runs builds IN-PROCESS via the <c>BuildWorker</c>. Exactly one such row
+    /// exists (seeded at startup), it is non-deletable, and its capacity is fixed at 1.
+    /// </summary>
+    Internal,
+
+    /// <summary>
+    /// A remote Forge build agent the portal dispatches jobs to over the command channel
+    /// (only meaningful under <c>FORGE_LIB</c>). Its capacity is sized from its hardware.
+    /// </summary>
+    Remote,
+}
+
+/// <summary>
+/// Liveness of a build box. Drives the admin colour (Online=green, Offline=gray, Draining=yellow).
+/// </summary>
+public enum RemoteServerStatus
+{
+    /// <summary>Not currently connected / available.</summary>
+    Offline,
+
+    /// <summary>Connected and accepting work.</summary>
+    Online,
+
+    /// <summary>Connected but winding down — no NEW assignments, existing in-flight work finishes.</summary>
+    Draining,
+}
+
+/// <summary>
+/// A build box the <c>BuildScheduler</c> can assign coin builds to: the in-app library
+/// (<see cref="RemoteServerKind.Internal"/>, capacity fixed 1) or a remote Forge agent
+/// (<see cref="RemoteServerKind.Remote"/>, capacity sized by hardware). The website is the orchestrator;
+/// this table is the additive assignment layer. The <c>BuildWorker</c> remains the sole owner of
+/// EXECUTING internal builds — assignment never executes a build itself.
+/// </summary>
+public class RemoteServer
+{
+    public int Id { get; set; }
+
+    /// <summary>Operator-facing label; unique across all servers.</summary>
+    [Required]
+    [StringLength(120)]
+    public string Name { get; set; } = string.Empty;
+
+    public RemoteServerKind Kind { get; set; } = RemoteServerKind.Remote;
+
+    /// <summary>The Forge agent id (Hello frame) this row tracks. Null for the Internal row.</summary>
+    [StringLength(120)]
+    public string? AgentId { get; set; }
+
+    /// <summary>Informational endpoint/host of the agent (display only — the agent dials out).</summary>
+    [StringLength(256)]
+    public string? Endpoint { get; set; }
+
+    /// <summary>Hardware cores reported/entered for this box (sizes remote capacity).</summary>
+    public int Cores { get; set; }
+
+    /// <summary>Hardware RAM in GB reported/entered for this box (sizes remote capacity: 2 GB per thread).</summary>
+    public int RamGb { get; set; }
+
+    /// <summary>Operator master switch: a disabled server is never assigned work.</summary>
+    public bool Enabled { get; set; } = true;
+
+    public RemoteServerStatus Status { get; set; } = RemoteServerStatus.Offline;
+
+    /// <summary>When the agent last reported in (Hello / status frame). Null for an Internal row.</summary>
+    public DateTime? LastHeartbeatUtc { get; set; }
+
+    /// <summary>
+    /// Comma-separated Forge verbs this server may run (e.g. <c>Build,Update</c>). Empty/blank on an
+    /// Internal row means "all verbs"; on a Remote row an empty list permits nothing.
+    /// </summary>
+    [StringLength(400)]
+    public string AllowedVerbsCsv { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Comma-separated base ids this server may build (e.g. <c>Bitcoin,Litecoin</c>), or a single
+    /// <c>*</c> for any base. Empty/blank on an Internal row means "all bases".
+    /// </summary>
+    [StringLength(2000)]
+    public string AllowedBasesCsv { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Live count of builds currently assigned to this server and not yet terminal. Mutated only via a
+    /// guarded compare-and-set (no read-modify-write) and periodically reconciled from the database.
+    /// </summary>
+    public int InFlight { get; set; }
+
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
+
+    // ---- Computed (not mapped) ----
+
+    /// <summary>
+    /// Concurrent build slots. Internal is always 1. A Remote box runs one build thread per core with
+    /// 2 GB RAM each, so capacity is the lesser of cores and RAM/2 (never negative).
+    /// </summary>
+    [NotMapped]
+    public int Capacity => Kind == RemoteServerKind.Internal
+        ? 1
+        : Math.Max(0, Math.Min(Cores, RamGb / 2));
+
+    /// <summary>Free assignment slots right now (never negative).</summary>
+    [NotMapped]
+    public int FreeSlots => Math.Max(0, Capacity - InFlight);
+}

@@ -70,6 +70,51 @@
     </table>
 </div>
 
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">
+    Forge command channel
+    @if (Model.ForgeChannelEnabled)
+    {
+        <span class="badge badge-green">enabled</span>
+    }
+    else
+    {
+        <span class="badge badge-gray">disabled</span>
+    }
+</h2>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">
+    Remote build agents dial out to <code>/forge/agent</code> over WSS and authenticate every frame with a
+    per-agent HMAC secret (read from the environment, never stored). Connected agents below are eligible to
+    receive dispatched build/update jobs.
+</p>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Agent</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Verbs</th><th class="px-3 py-2 font-medium">Connected</th><th class="px-3 py-2 font-medium">Last seen</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model.ForgeAgents)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><strong>@a.AgentId</strong></td>
+                <td class="px-3 py-2">
+                    @if (a.Connected) { <span class="badge badge-green">connected</span> }
+                    else { <span class="badge badge-gray">offline</span> }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">@(a.Verbs.Any() ? string.Join(", ", a.Verbs) : "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(a.ConnectedUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(a.LastSeenUtc)</td>
+            </tr>
+        }
+        @if (!Model.ForgeAgents.Any())
+        {
+            <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No agents have connected@(Model.ForgeChannelEnabled ? " yet" : " (channel disabled — configure ForgeAgents).").</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
 <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Queue (Queued / Building)</h2>
 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
     <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">

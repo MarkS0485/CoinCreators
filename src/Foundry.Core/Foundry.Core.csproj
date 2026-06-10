@@ -46,6 +46,7 @@
     <ForgeSrcRoot Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\Forge\src\')">$(MSBuildThisFileDirectory)..\..\..\Forge\src\</ForgeSrcRoot>
     <ForgeSrcRoot Condition="'$(ForgeSrcRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\')">$(MSBuildThisFileDirectory)..\..\..\CoinCreators\src\</ForgeSrcRoot>
     <ForgeCorePath>$(ForgeSrcRoot)Forge.Core\Forge.Core.csproj</ForgeCorePath>
+    <ForgeProtocolPath>$(ForgeSrcRoot)Forge.Protocol\Forge.Protocol.csproj</ForgeProtocolPath>
     <ForgePowPath>$(ForgeSrcRoot)Forge.Generators.Pow\Forge.Generators.Pow.csproj</ForgePowPath>
     <ForgeMasternodePath>$(ForgeSrcRoot)Forge.Generators.Masternode\Forge.Generators.Masternode.csproj</ForgeMasternodePath>
     <ForgePosPath>$(ForgeSrcRoot)Forge.Generators.Pos\Forge.Generators.Pos.csproj</ForgePosPath>
@@ -55,6 +56,7 @@
 
   <ItemGroup Condition="'$(ForgeCoreOnDisk)' == 'true'">
     <ProjectReference Include="$(ForgeCorePath)" />
+    <ProjectReference Include="$(ForgeProtocolPath)" Condition="Exists('$(ForgeProtocolPath)')" />
     <ProjectReference Include="$(ForgePowPath)" Condition="Exists('$(ForgePowPath)')" />
     <ProjectReference Include="$(ForgeMasternodePath)" Condition="Exists('$(ForgeMasternodePath)')" />
     <ProjectReference Include="$(ForgePosPath)" Condition="Exists('$(ForgePosPath)')" />

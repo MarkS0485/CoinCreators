@@ -18,8 +18,8 @@ public sealed class RecipeValidationService(ILogger<RecipeValidationService> log
 #if FORGE_LIB
         try
         {
-            var spec = Forge.Core.RecipeLoader.Parse(recipeJson);
-            var diagnostics = Forge.Core.RecipeValidator.Validate(spec);
+            var spec = global::Forge.Core.RecipeLoader.Parse(recipeJson);
+            var diagnostics = global::Forge.Core.RecipeValidator.Validate(spec);
 
             var issues = diagnostics
                 .Select(d => new RecipeIssue(d.Code, d.Message, MapSeverity(d.Severity)))
@@ -44,10 +44,10 @@ public sealed class RecipeValidationService(ILogger<RecipeValidationService> log
     }
 
 #if FORGE_LIB
-    private static RecipeIssueSeverity MapSeverity(Forge.Core.DiagnosticSeverity severity) => severity switch
+    private static RecipeIssueSeverity MapSeverity(global::Forge.Core.DiagnosticSeverity severity) => severity switch
     {
-        Forge.Core.DiagnosticSeverity.Error => RecipeIssueSeverity.Error,
-        Forge.Core.DiagnosticSeverity.Warning => RecipeIssueSeverity.Warning,
+        global::Forge.Core.DiagnosticSeverity.Error => RecipeIssueSeverity.Error,
+        global::Forge.Core.DiagnosticSeverity.Warning => RecipeIssueSeverity.Warning,
         _ => RecipeIssueSeverity.Info,
     };
 #endif

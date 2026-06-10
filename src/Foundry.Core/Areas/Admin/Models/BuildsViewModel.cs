@@ -18,7 +18,22 @@ public sealed class BuildsViewModel
     public bool AutoClone { get; set; }
     public int MaxConcurrent { get; set; }
     public int PollIntervalSeconds { get; set; }
+
+    // ---- Forge command channel (WebSocket + HMAC transport to remote build agents) ----
+    /// <summary>True when the command channel is compiled in AND at least one agent is configured.</summary>
+    public bool ForgeChannelEnabled { get; set; }
+
+    /// <summary>Connected (and recently-connected) Forge build agents — read-only, no secrets.</summary>
+    public IReadOnlyList<ForgeAgentRow> ForgeAgents { get; set; } = [];
 }
+
+/// <summary>A connected Forge build agent as shown to the operator (no secret material).</summary>
+public sealed record ForgeAgentRow(
+    string AgentId,
+    IReadOnlyList<string> Verbs,
+    DateTime ConnectedUtc,
+    DateTime LastSeenUtc,
+    bool Connected);
 
 /// <summary>One build job as shown to the operator.</summary>
 public sealed record BuildRow(

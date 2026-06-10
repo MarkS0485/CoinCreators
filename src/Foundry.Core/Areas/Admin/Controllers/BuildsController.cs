@@ -23,6 +23,8 @@ public class BuildsController(
     IGenerationRunner runner,
     BaseTreeProvider baseTrees,
     IOptionsMonitor<BuildEngineOptions> engineOptions,
+    Foundry.Core.Services.Forge.IForgeAgentRegistry forgeAgents,
+    Foundry.Core.Services.Forge.IForgeDispatcher forgeDispatcher,
     ILogger<BuildsController> logger) : Controller
 {
     private static readonly CoinRequestStatus[] ActiveStates =
@@ -57,6 +59,10 @@ public class BuildsController(
                 kv.Value.Tag))
             .ToList();
 
+        var forgeRows = forgeAgents.Snapshot()
+            .Select(s => new ForgeAgentRow(s.AgentId, s.Verbs, s.ConnectedUtc, s.LastSeenUtc, s.Connected))
+            .ToList();
+
         var vm = new BuildsViewModel
         {
             EngineAvailable = runner.EngineAvailable,
@@ -67,6 +73,8 @@ public class BuildsController(
             AutoClone = engine.AutoClone,
             MaxConcurrent = engine.MaxConcurrent,
             PollIntervalSeconds = engine.PollIntervalSeconds,
+            ForgeChannelEnabled = forgeDispatcher.ChannelEnabled,
+            ForgeAgents = forgeRows,
         };
 
         return View(vm);

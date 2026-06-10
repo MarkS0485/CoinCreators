@@ -258,6 +258,20 @@ foreach (var stepType in typeof(Program).Assembly.GetTypes()
     builder.Services.AddScoped(typeof(Foundry.Core.Services.Build.IPostBuildStep), stepType);
 }
 
+// ---- Forge command channel (WebSocket + HMAC transport to remote build agents) ----
+// The agent dials OUT to the portal over WSS; the portal is the WS server (endpoint /forge/agent).
+// DISABLED by default: with no ForgeAgents configured the endpoint accepts nothing. Per-agent shared
+// secrets are read from the environment (never config/repo/logs); every frame is HMAC-verified +
+// replay-guarded. The transport types are #if FORGE_LIB-guarded so the site still builds without the
+// engine — when absent, IForgeDispatcher is a no-op and the endpoint returns 503.
+builder.Services.Configure<Foundry.Core.Services.Forge.ForgeAgentOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Forge.ForgeAgentOptions.SectionName));
+builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeAgentRegistry>();
+builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeAgentRegistry>(
+    sp => sp.GetRequiredService<Foundry.Core.Services.Forge.ForgeAgentRegistry>());
+builder.Services.AddSingleton<Foundry.Core.Services.Forge.IForgeDispatcher, Foundry.Core.Services.Forge.ForgeDispatcher>();
+builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeChannelEndpoint>();
+
 // ---- Live GBP/crypto rates (BTC + LTC) + dynamic per-product pricing ----
 builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection(PricingOptions.SectionName));
 builder.Services.AddHttpClient(CryptoRateRefresher.HttpClientName, http =>
@@ -362,6 +376,10 @@ app.UseWebOptimizer();
 // Cookie policy (Secure/HttpOnly/SameSite) — before routing/auth so it covers all cookies.
 app.UseCookiePolicy();
 
+// WebSockets (Forge command channel at /forge/agent). The handler itself refuses any non-HTTPS
+// upgrade (WSS/TLS only) and rejects unauthenticated/unknown agents at the Hello frame.
+app.UseWebSockets();
+
 app.UseRouting();
 
 app.UseRateLimiter();
@@ -385,6 +403,14 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets()
    .RequireRateLimiting("auth");
+
+// Forge command channel: the remote build agent connects here over WSS. The handler enforces
+// HTTPS-only, Hello-frame HMAC auth, and per-frame verify + replay-guard. Not browser-facing.
+app.Map(Foundry.Core.Services.Forge.ForgeChannelEndpoint.Path, async context =>
+{
+    var endpoint = context.RequestServices.GetRequiredService<Foundry.Core.Services.Forge.ForgeChannelEndpoint>();
+    await endpoint.HandleAsync(context);
+});
 
 // Liveness + database health probe.
 app.MapHealthChecks("/health");

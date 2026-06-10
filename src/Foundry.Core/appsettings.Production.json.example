@@ -93,6 +93,21 @@
     }
   },
 
+  "_ForgeAgentsNote": "Forge command channel (WebSocket + HMAC transport to remote build agents). DISABLED by default: leave Enabled=false / Agents=[] and the /forge/agent endpoint accepts nothing. The agent dials OUT to the portal over WSS (TLS mandatory). Each agent's shared secret (>= 32 bytes, one per agent) is provisioned OUT-OF-BAND in the environment variable named by SecretEnvVar — the secret itself is NEVER put in this file, on a command line, or in logs. Scope each agent's authority with AllowedVerbs (Build/Update/Patchset/Publish/Status) and AllowedBaseIds (catalog base names, or a single \"*\" for any Available base).",
+  "ForgeAgents": {
+    "Enabled": false,
+    "ReplayWindowSeconds": 300,
+    "IdleTimeoutSeconds": 120,
+    "Agents": [
+      {
+        "AgentId": "norway-01",
+        "SecretEnvVar": "FORGE_AGENT_NORWAY01_SECRET",
+        "AllowedVerbs": [ "Build", "Update", "Patchset", "Status" ],
+        "AllowedBaseIds": [ "*" ]
+      }
+    ]
+  },
+
   "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
   "Serilog": {
     "LogDir": "/var/log/foundry"

@@ -1,7 +1,11 @@
 # Building a generated coin — Linux, Windows, macOS
 
 `forge new` emits a complete coin daemon source tree with the chain identity patched in.
-The build system and toolchain requirements depend on the coin type:
+The build system and toolchain requirements depend on the coin type. The four bases below are the
+ones proven end-to-end in CI; the build system + toolchain for every base (all 22 generators) is
+recorded in `templates/bases/manifest.json` (`buildSystem` / `buildMethod` / `buildDeps`). The
+build path falls into a few patterns: CMake-native, autotools-native, and autotools in an
+`ubuntu:20.04` container for old-toolchain bases.
 
 | Type | Base | Build system | Toolchain |
 |------|------|-------------|-----------|
@@ -10,7 +14,8 @@ The build system and toolchain requirements depend on the coin type:
 | PoS | PIVX v5.6.1 | Autotools | Old toolchain (gcc-9 / ubuntu:20.04) |
 | Token | Ravencoin v4.6.1 | Autotools | Old toolchain (gcc-9 / ubuntu:20.04) |
 
-For the CI jobs that build all four types see [`CI.md`](CI.md).
+For the full list of bases, their pinned tags and quirks, see [`coin-types.md`](coin-types.md). For
+the CI jobs that build the four types above see [`CI.md`](CI.md).
 
 ---
 

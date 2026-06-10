@@ -6,8 +6,10 @@ The whole point of CI here is that **a laptop should never compile a C++ coin da
 `.github/workflows/ci.yml` has six jobs. The Bitcoin-base (CMake) lane: `dotnet` (build + test
 the foundry), `coin-build` (generate + compile the daemon on Ubuntu), and `macos-build` (the same,
 natively on macOS). The new-coin-type (autotools) lane: `dash-build`, `pivx-build`, `raven-build`
-(below). For the full cross-platform build guide — including the Windows cross-compile on the build
-box — see [`BUILDING.md`](BUILDING.md).
+(below). These four bases (Bitcoin, Dash, PIVX, Ravencoin) are the `status: current` bases; the
+other 18 generators are proven on the build box (see `templates/bases/manifest.json` and
+[`coin-types.md`](coin-types.md)). For the full cross-platform build guide — including the Windows
+cross-compile on the build box — see [`BUILDING.md`](BUILDING.md).
 
 ## `dotnet` — build + test the foundry
 Builds `Forge.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at

@@ -13,12 +13,20 @@ on any external crypto library.
 
 ## Supported coin types
 
-| Type | Base | Version | Algorithm | Genesis |
+Forge has **22 generators** across four families. The four bases below are the reference bases
+proven end-to-end in CI; the full list (all 22, with pinned tags and quirks) is in
+[`docs/coin-types.md`](docs/coin-types.md).
+
+| Family | Reference base | Version | Algorithm | Genesis |
 |------|------|---------|-----------|---------|
-| **PoW** | Bitcoin | v29.1 | sha256d | Mined in managed code (C#) |
-| **Masternode** | Dash | v23.1.3 | x11 | Mined by the daemon on first start |
-| **PoS** | PIVX | v5.6.1 | quark | Mined by the daemon on first start |
-| **Token/Asset** | Ravencoin | v4.6.1 | x16r | Mined by the daemon on first start |
+| **PoW** (16 generators) | Bitcoin | v29.1 | sha256d | Mined in managed code (C#) |
+| **Masternode** (2) | Dash | v23.1.3 | x11 | Mined by the daemon on first start |
+| **PoS** (3) | PIVX | v5.6.1 | quark | Mined by the daemon on first start |
+| **Token/Asset** (1) | Ravencoin | v4.6.1 | x16r | Mined by the daemon on first start |
+
+Only SHA-256d genesis is mined in managed C#; every other algorithm is mined by the generated
+daemon on first start (compile-and-mine). See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#managed-mined-vs-daemon-mined-genesis).
 
 ## Quick start
 
@@ -57,7 +65,10 @@ and [`docs/CI.md`](docs/CI.md). The Bitcoin-base daemon is also built natively o
 
 | Command | Synopsis |
 |---------|---------|
-| `new` | `forge new --recipe <f> --base <dir> --out <dir>` — generate a coin source tree |
+| `new` | `forge new --recipe <f> --base <dir> --out <dir> [--patchset <f>]` — generate a coin source tree |
+| `update` | `forge update --recipe <f> --base <new-upstream> --out <dir> [--prev-base <dir>] [--patchset <f>]` — re-derive against a newer upstream |
+| `patchset` | `forge patchset --base <upstream> --coin <generated> --out <f>` — unified diff between two trees |
+| `apply` | `forge apply --patch <f> --onto <upstream>` — apply a unified patch by context |
 | `validate` | `forge validate --recipe <f>` — check a recipe without generating |
 | `algos` | `forge algos` — list registered PoW algorithms |
 | `address-prefix` | `forge address-prefix <char>` — solve the base58 version byte for a desired leading character |
@@ -66,31 +77,40 @@ For full details see [`docs/cli.md`](docs/cli.md).
 
 ## Documentation
 
+Start with the [documentation index](docs/README.md). Key pages:
+
 | Document | Contents |
 |----------|---------|
-| [`docs/cli.md`](docs/cli.md) | Every CLI command with options, examples, and exit codes |
-| [`docs/recipe-reference.md`](docs/recipe-reference.md) | Complete `coincreators-recipe/v1` schema — every field, type, constraints, and validation rules |
-| [`docs/coin-types.md`](docs/coin-types.md) | One section per coin type: base, algorithm, genesis approach, binary names, per-type notes |
-| [`docs/building.md`](docs/building.md) | Cross-platform build guide: Linux, Windows (cross-compile), macOS, box scripts, CI |
-| [`docs/CI.md`](docs/CI.md) | The six-job CI pipeline: foundry tests + C++ compile for all four coin types |
-| [`docs/design/configurable-knobs.md`](docs/design/configurable-knobs.md) | Design notes: knob capability matrix, Tier 1 vs Tier 2, recipe schema additions |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | End-to-end pipeline, managed-vs-daemon genesis, project responsibilities |
+| [`docs/cli.md`](docs/cli.md) | All 7 CLI commands with options, examples, and exit codes |
+| [`docs/RECIPE-REFERENCE.md`](docs/RECIPE-REFERENCE.md) | Complete `coincreators-recipe/v1` schema — every field, knob→C++ map, per-base matrix, validation rules |
+| [`docs/coin-types.md`](docs/coin-types.md) | All 22 generators: base, algorithm, genesis approach, quirks |
+| [`docs/COMMAND-CHANNEL.md`](docs/COMMAND-CHANNEL.md) | The `forge-agent` WSS protocol: envelope, frames, job verbs, lifecycle |
+| [`docs/AGENT.md`](docs/AGENT.md) | Running `forge-agent`: env vars, hook contract, security posture |
+| [`docs/API-REFERENCE.md`](docs/API-REFERENCE.md) | Public library API (Core / Genesis / Algorithms / Protocol) |
+| [`docs/BUILDING.md`](docs/BUILDING.md) | Cross-platform build guide: Linux, Windows (cross-compile), macOS, box scripts |
+| [`docs/CI.md`](docs/CI.md) | The six-job CI pipeline: foundry tests + C++ compile for the four reference coin types |
+| [`docs/design/configurable-knobs.md`](docs/design/configurable-knobs.md) | Design notes: knob capability matrix, Tier 1 vs Tier 2 |
 
 ## Layout
 
 ```
 src/Forge.Algorithms             PoW algorithm abstraction + SHA-256d
 src/Forge.Genesis                byte-exact genesis construction + miner
-src/Forge.Core                   CoinSpec recipe model, validation, generator pipeline
+src/Forge.Core                   CoinSpec recipe model, validation, generator pipeline, algorithm catalogue
 src/Forge.Templates              region-scoped patch-set engine + powLimit formatter
-src/Forge.Generators.Pow         Bitcoin v29.1 SHA-256d clone generator
-src/Forge.Generators.Masternode  Dash v23.1.3 Masternode (X11) generator
-src/Forge.Generators.Pos         PIVX v5.6.1 Proof-of-Stake (Quark) generator
-src/Forge.Generators.Token       Ravencoin v4.6.1 asset/token (X16R) generator
+src/Forge.Generators.Common      shared generator helpers (GenesisH0, Makefile/seed rebranding)
+src/Forge.Generators.Pow         16 PoW generators (Bitcoin, Litecoin, …)
+src/Forge.Generators.Masternode  2 Masternode generators (Dash, Syscoin)
+src/Forge.Generators.Pos         3 Proof-of-Stake generators (PIVX, Particl, Peercoin)
+src/Forge.Generators.Token       1 asset/token generator (Ravencoin)
+src/Forge.Patches                unified-diff machinery (patchset / apply)
+src/Forge.Update                 CoinUpdater — re-derive against a newer upstream
+src/Forge.Protocol               WSS command-channel wire types (envelope, frames, replay guard)
+src/Forge.Agent                  the `forge-agent` build agent (dials out over WSS)
 src/Forge.Cli                    the `forge` command-line tool
-templates/bases                         base-chain manifest + pinned reference files
-samples/mvp-moon.json                   Bitcoin/PoW sample recipe (MoonCoin)
-samples/mvp-moondash.json               Dash/Masternode sample recipe (MoonCoin Masternode)
-samples/mvp-moonstake.json              PIVX/PoS sample recipe (MoonCoin Stake)
-samples/mvp-moontoken.json              Ravencoin/Token sample recipe (MoonCoin Token)
-_scripts/                               build-box shell scripts (Linux, Windows cross-compile)
+templates/bases                  base-chain manifest + pinned reference files
+samples/                         one MVP recipe per base (mvp-*.json) + seeded-moon.json
+recipes/                         knob-by-knob recipe variants across all four families
+_scripts/                        build-box shell scripts (Linux, Windows cross-compile)
 ```

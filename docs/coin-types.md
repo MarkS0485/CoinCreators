@@ -1,302 +1,191 @@
-# Coin types
+# Coin types & generators
 
-Forge supports four coin families. Each has a dedicated generator, a pinned base
-version, and its own genesis approach. The recipe field `base` selects the generator;
-`algorithm` must match the base.
+Forge has **22 generators** across **4 coin families**. The recipe field `base` selects the
+generator; `algorithm` must match the base. Each generator copies its pinned upstream tree,
+rewrites the chain identity, and arranges a fresh genesis (managed-mined for Bitcoin and Namecoin,
+daemon compile-and-mine for every other base — see
+[ARCHITECTURE.md](ARCHITECTURE.md#managed-mined-vs-daemon-mined-genesis)).
 
-For the full recipe field reference see [`RECIPE-REFERENCE.md`](RECIPE-REFERENCE.md). For CLI
-usage see [`USING-COINCREATORS.md`](USING-COINCREATORS.md). For the build guide see
-[`BUILDING.md`](BUILDING.md).
+For the recipe schema see [RECIPE-REFERENCE.md](RECIPE-REFERENCE.md); for the build toolchains see
+[BUILDING.md](BUILDING.md). Pinned tags/commits and build notes are the source of truth in
+`templates/bases/manifest.json`.
 
 ---
 
-## PoW — Bitcoin v29.1 (`base: "Bitcoin"`)
+## Families
 
-**Algorithm:** `sha256d` (double SHA-256)
+| Family | `CoinFamily` | Generators | Project |
+|--------|--------------|-----------|---------|
+| Proof of Work | `Pow` | 16 | `src/Forge.Generators.Pow` |
+| Masternode | `Masternode` | 2 | `src/Forge.Generators.Masternode` |
+| Proof of Stake | `Pos` | 3 | `src/Forge.Generators.Pos` |
+| Token / Asset | `Token` | 1 | `src/Forge.Generators.Token` |
 
-**Pinned tag:** `v29.1`
-(commit `fd784f277427aea7b25a8cdcd328b18a9fa64c0d`, recorded in `templates/bases/manifest.json`)
+The generator is picked by `GenerationPipeline` as the first registered `ICoinGenerator` whose
+`Base == spec.Base` and whose `CanGenerate(spec)` returns true (PoW generators also check the
+algorithm matches; the Masternode/PoS/Token generators match on base alone).
 
-**Clone command:**
+---
 
-```bash
-git clone --depth 1 --branch v29.1 https://github.com/bitcoin/bitcoin base-bitcoin
+## All 22 generators
+
+`Genesis`: **managed** = mined in C# (`GenesisMiner`, constants in `genesis.json`); **daemon** =
+compile-and-mine via `GenesisH0`, constants printed by the daemon (`genesis-mining.json`).
+"Status" reflects `manifest.json`: **current** = proven end-to-end in CI; **candidate** = proven
+on the build box (date in the manifest).
+
+| `base` | Family | Algorithm | Pinned tag | Genesis | Build | Status |
+|--------|--------|-----------|-----------|---------|-------|--------|
+| `Bitcoin` | PoW | `sha256d` | v29.1 | managed | cmake | current |
+| `Litecoin` | PoW | `scrypt` | v0.21.5.5 | daemon | autotools | candidate |
+| `Groestlcoin` | PoW | `groestl` | v29.0 | daemon | cmake | candidate |
+| `Namecoin` | PoW | `sha256d` | nc29.1 | managed | cmake | candidate |
+| `DigiByte` | PoW | `scrypt` (multi-algo) | v8.26.2 | daemon | autotools | candidate |
+| `Syscoin` | Masternode | `sha256d` | v4.4.0 | daemon | autotools | candidate |
+| `Vertcoin` | PoW | `verthash` | v23.2 | daemon | autotools | candidate |
+| `Monacoin` | PoW | `lyra2rev2` | v25.0.1 | daemon | autotools | candidate |
+| `Dogecoin` | PoW | `scrypt` | v1.14.9 | daemon | autotools (container) | candidate |
+| `Ecash` | PoW | `sha256d` | v0.29.2 | daemon | cmake | candidate |
+| `BitcoinGold` | PoW | `equihash` | v0.17.3 | daemon (legacy sha256d) | autotools (container) | candidate |
+| `Feathercoin` | PoW | `neoscrypt` | (pinned by commit) | daemon | autotools | candidate |
+| `Verge` | PoW | `scrypt` (multi-algo) | (pinned by commit) | daemon | autotools | candidate |
+| `Pepecoin` | PoW | `scrypt` | v1.0.1 | daemon | autotools (container) | candidate |
+| `Florincoin` | PoW | `scrypt` | (pinned by commit) | daemon | autotools (container) | candidate |
+| `Komodo` | PoW | `equihash` | (pinned by commit) | daemon (preserved genesis) | autotools (container, zcutil) | candidate |
+| `Myriadcoin` | PoW | `sha256d` (multi-algo) | (pinned by commit) | daemon | autotools (container) | candidate |
+| `Dash` | Masternode | `x11` | v23.1.3 | daemon | autotools | current |
+| `Pivx` | PoS | `quark` | v5.6.1 | daemon | autotools (container) | current |
+| `Particl` | PoS | `sha256d` | v27.2.3.0 | daemon | autotools | candidate |
+| `Peercoin` | PoS | `sha256d` | (pinned by commit) | daemon | autotools | candidate |
+| `Ravencoin` | Token | `x16r` | v4.6.1 | daemon | autotools (container) | current |
+
+> Several PoW bases are multi-algo (DigiByte, Verge, Myriadcoin): the `algorithm` field selects
+> which PoW the **genesis** uses; the daemon self-mines with that algorithm. Komodo is rebrand-only
+> at genesis — its pre-computed Equihash genesis is left untouched (see its note).
+
+---
+
+## What every generator does (the common shape)
+
+1. Copies the base tree into `--out` (skipping `.git`).
+2. Rewrites the **shared genesis-helper** literals once each: the original `pszTimestamp` →
+   `identity.pszTimestamp`, and the original genesis output pubkey → `identity.genesisPubKeyHex`.
+3. **Per network** patches `chainparams.cpp` (or `src/kernel/chainparams.cpp` on Bitcoin-v29-line
+   bases): `powLimit` (from `nBits`), `pchMessageStart` (magic), `nDefaultPort`, the
+   `CreateGenesisBlock(...)` call + genesis/merkle asserts, `base58Prefixes[...]`, `bech32_hrp`
+   (where present), seed nodes, and any optional knobs that the family honours.
+4. **Genesis:** managed-mine bases write mined constants into the asserts and `genesis.json`;
+   daemon-mine bases run `GenesisH0.InjectMiningLoops` so every `assert(consensus.hashGenesisBlock
+   == uint256S("0x…"))` becomes a nonce-search loop that prints a `GENESISMINE …` line, and write
+   `genesis-mining.json`.
+5. **Branding:** CMake bases append `set_target_properties(... OUTPUT_NAME ...)` for each executable
+   (target names stay `bitcoind`/etc. so `--target` invocations keep working) and patch the conf
+   filename + data-dir names in `args.cpp`/`util`. Autotools bases rename the `bin_PROGRAMS` entries
+   **and** the matching per-program automake variables (`MakefileProgramRenamer`), leaving the
+   `.cpp` source filenames untouched.
+6. Writes `COIN.md`.
+
+A missing/ambiguous anchor throws `PatchAnchorException` → returned as a `patch` diagnostic; the
+tree is not emitted.
+
+---
+
+## Per-generator quirks
+
+Only the notable deviations from the common shape are listed; the rest follow it.
+
+### PoW (`src/Forge.Generators.Pow`)
+
+- **Bitcoin** (`sha256d`, managed-mined) — the reference generator. Patches
+  `src/kernel/chainparams.cpp`, `src/chainparamsbase.cpp` (RPC ports), `src/CMakeLists.txt`,
+  `src/common/args.cpp`; economics knobs patch `src/validation.cpp` (`GetBlockSubsidy`) and
+  `src/consensus/amount.h` (`MAX_MONEY`). Recomputes signet's genesis asserts (signet shares the
+  genesis helper and asserts at startup, though it is unused). testnet4 is left untouched.
+- **Namecoin** (`sha256d`, managed-mined) — `nc29.1` == Bitcoin Core 29.1, so anchors are
+  near-identical to Bitcoin; adds merged-mining + `.bit` name registration on top.
+- **Groestlcoin** (`groestl`) — CMake, v29.x line for maximum anchor parity with Bitcoin; differs
+  mainly in the genesis algorithm (daemon-mined Groestl) and branding.
+- **Litecoin** (`scrypt`) — Bitcoin Core 0.21 lineage: `src/chainparams.cpp` (not `src/kernel/`),
+  autotools `Makefile.am` rename. The canonical Scrypt base; Doge/Pepe/Flo derive from it.
+- **Monacoin** (`lyra2rev2`) — Bitcoin Core 25 lineage; close to Bitcoin anchors among autotools
+  bases.
+- **DigiByte** (`scrypt`, multi-algo `sha256d/scrypt/skein/qubit/odocrypt`) — the flagship
+  multi-algo base; the `algorithm` selects which PoW the daemon grinds for genesis.
+- **Dogecoin** (`scrypt`) — needs the ubuntu:20.04 container (boost 1.71); the self-mine re-pins
+  the three difficulty-era consensus copies; AuxPoW inherited.
+- **Florincoin** (`scrypt`) — Litecoin-derived; floData (≤1080 bytes on-chain per tx); container.
+- **Vertcoin** (`verthash`) — genesis is never PoW-checked at startup, so a SHA-256d-style
+  self-mine suffices; the daemon auto-generates `verthash.dat` (~1.28 GB) at each start (not needed
+  for genesis); needs `libgmp-dev`.
+- **Feathercoin** (`neoscrypt`) — grinds `GetPoWHash` via the inline profile; ACP advanced
+  checkpointing is a distinctive feature.
+- **Verge** (`scrypt`, multi-algo + Tor/I2P) — `GetHash()` *is* the Scrypt hash; needs
+  `libseccomp-dev`/`libcap-dev`, a `src/tor` submodule init, and a `-lcap` relink.
+- **Pepecoin** (`scrypt`) — Dogecoin-derived (AuxPoW ChainID 63); container.
+- **Ecash** (`sha256d`) — Bitcoin ABC has its **own** chainparams layout (diverged from Core):
+  dual diskMagic/netMagic, `Amount`-typed reward, split-literal asserts, cashaddr ternary,
+  `util/system.cpp` branding. Highest-effort PoW generator; anchors do **not** match Bitcoin.
+- **BitcoinGold** (`equihash`) — the genesis is a **legacy sha256d** block (Equihash activates at
+  height 2001 and the genesis is never Equihash-checked), so it is a plain sha256d compile-and-mine;
+  no Equihash solver needed. Container.
+- **Komodo** (`equihash`) — **rebrand-only at genesis**: Komodo's genesis is a pre-computed Equihash
+  block with a hardcoded `nSolution`; with no managed Equihash solver, the generator leaves the
+  genesis (coinbase/nTime/nBits/nNonce/nSolution) **untouched** so the pinned `hashGenesisBlock`
+  asserts stay valid, and rebrands only network identity + binaries. Zcash-derived, GPL-3.0; builds
+  via `zcutil/build.sh`; runtime needs the Sapling params (~776 MB).
+
+### Masternode (`src/Forge.Generators.Masternode`)
+
+- **Dash** (`x11`, daemon-mined) — four network classes (`CMainParams`/`CTestNetParams`/
+  `CDevNetParams`/`CRegTestParams`); the recipe's three networks map onto main/testnet/regtest and
+  devnet reuses the testnet identity. No bech32 HRP. Lowers the masternode-payment start height to
+  240 so a fresh chain pays masternodes quickly. **Masternode collateral (1000 DASH) is enforced
+  via DIP3/ProTx (EvoDB), not a chainparams constant, so it is intentionally not patched.**
+- **Syscoin** (`sha256d`, daemon-mined via GenesisH0) — Bitcoin Core 0.21–0.22 lineage with a
+  Dash-style masternode layer; superblocks already at height 1, no masternode-start anchor needed.
+
+### Proof of Stake (`src/Forge.Generators.Pos`)
+
+- **PIVX** (`quark`, daemon-mined) — patches `src/chainparams.cpp` per network plus the Sapling
+  bech32 HRP (`bech32HRPs[SAPLING_PAYMENT_ADDRESS]`, not a SegWit HRP). **PoS activation
+  (`UPGRADE_POS`) is pulled to height 201 on mainnet** so a fresh chain stakes quickly. When
+  `initialBlockRewardSatoshis` is set the whole `GetBlockValue` body is replaced (height-1 premine
+  `60001 * COIN` preserved). `maxReorgDepth` patches `DEFAULT_MAX_REORG_DEPTH` in `consensus.h`.
+  Old toolchain → ubuntu:20.04 container; runtime needs the Sapling params (`~/.pivx-params` or the
+  rebranded `~/<binaryName>-params`).
+- **Particl** (`sha256d`, daemon-mined) — modern Bitcoin Core 26 base; blocks carry an extra
+  `hashWitnessMerkleRoot` (Confidential Transactions), so the generator drops both the merkle and
+  witness-merkle asserts and self-mines the sha256d genesis (height 0 is a PoW block).
+- **Peercoin** (`sha256d`, daemon-mined) — three fixes: repoint SigNet's hard `nBits`/`powLimit` to
+  easy so its self-mine terminates; drop the height-0 stake-modifier checkpoint (`kernel.cpp`) that
+  would reject a new genesis; force the genesis reward to 0 (Peercoin caps the genesis coinbase —
+  `bad-cb-amount` otherwise). Hybrid PoW/PoS.
+
+### Token / Asset (`src/Forge.Generators.Token`)
+
+- **Ravencoin** (`x16r`, daemon-mined) — autotools; chain params in `src/chainparams.cpp`, no
+  bech32 HRP, binaries `ravend`/`raven-cli`/`raven-tx`. **Asset activation height lowered to 10**
+  (main/testnet) so assets are usable on a fresh chain. **KAWPOW/X16R ordering fix:** before the
+  injected mining loop runs, the preamble forces `nKAWPOWActivationTime = 0xFFFFFFFF` so the genesis
+  is mined — and validated — with X16R consistently (otherwise it would mine with KAWPOW and the
+  daemon would reject its own genesis). Normalises Ravencoin's inconsistent genesis asserts (missing
+  `0x`, a stray trailing space) before injection. Build with `--without-miniupnpc`; container.
+
+---
+
+## Algorithm catalogue
+
+`forge algos` lists the catalogue (`AlgorithmCatalogue` in `src/Forge.Core`). It has **19 ids**:
+`sha256d` (the only managed-mined algorithm, `Sha256dAlgorithm`) plus 18 compile-mined stubs
+(`CompileMinedAlgorithm`, whose `Hash()` throws by design — these are mined by the generated
+daemon):
+
+```
+sha256d  (managed)
+x11  quark  x16r  scrypt  groestl  neoscrypt  lyra2rev2  verthash  equihash
+skein  qubit  odocrypt  myr-groestl  argon2d  yescrypt  yespower  blake2s  x17
 ```
 
-**Sample recipe:** `samples/mvp-moon.json`
-
-### What the generator does
-
-1. Copies the entire Bitcoin v29.1 source tree into `--out`.
-2. Mines a fresh genesis block for each of the three networks (main / testnet / regtest) in
-   managed C# code, using the same SHA-256d library that underpins the genesis golden-vector tests.
-3. Patches `src/kernel/chainparams.cpp`: magic bytes, ports, address prefixes, bech32 HRP,
-   genesis coinbase message and pubkey, `powLimit`, the `CreateGenesisBlock` call and asserts,
-   seed nodes (cleared), and optionally economics/difficulty/checkpointing knobs.
-4. Patches `src/chainparamsbase.cpp`: RPC ports.
-5. Patches `src/CMakeLists.txt` (binary output names) and `src/common/args.cpp` (conf filename,
-   data directories) with the coin's branding.
-6. Optionally patches `src/validation.cpp` (`GetBlockSubsidy`) and `src/consensus/amount.h`
-   (`MAX_MONEY`) for the economics knobs.
-7. Writes `genesis.json` (mined constants per network) and `COIN.md` (human-readable summary).
-8. Also updates the signet asserts for consistency (signet is never run but still compiles).
-
-**Genesis approach:** managed mine. The foundry computes the exact genesis hash in C# — no
-C++ toolchain is needed to generate a coin. The daemon's startup `assert` on the genesis hash
-is pre-filled with the mined value.
-
-### Binary names produced
-
-Derived from `branding.binaryName` (or from `identity.name`). For a recipe with
-`identity.name: "MoonCoin"` and no `branding` block:
-
-| Binary | Name |
-|--------|------|
-| Daemon | `mooncoind` |
-| CLI | `mooncoin-cli` |
-| Qt GUI | `mooncoin-qt` |
-| Tx tool | `mooncoin-tx` |
-| Util | `mooncoin-util` |
-| Wallet tool | `mooncoin-wallet` |
-
-Binary names are set via CMake `OUTPUT_NAME` properties appended to `src/CMakeLists.txt`.
-Build targets keep the original `bitcoind` / `bitcoin-cli` names, so `--target bitcoind` still
-works.
-
-### Build system
-
-CMake. Networks available: main / testnet / regtest / signet (signet is never run but still
-compiles). testnet4 is left untouched.
-
-### Runtime notes
-
-Bitcoin-base coins use full CMake builds with optional wallet and Qt GUI. The macOS CI job
-builds with GUI (`-DBUILD_GUI=ON`) and wallet enabled; the Linux CI job disables both for a
-lean daemon. See [`CI.md`](CI.md) and [`BUILDING.md`](BUILDING.md).
-
-### Supported recipe knobs (all Tier 1)
-
-All economics, difficulty, and checkpointing knobs are supported. See the
-[capability matrix](RECIPE-REFERENCE.md#capability-matrix) for field-by-field detail.
-
----
-
-## Masternode — Dash v23.1.3 (`base: "Dash"`)
-
-**Algorithm:** `x11` (chained 11-hash PoW)
-
-**Pinned tag:** `v23.1.3`
-
-**Clone command:**
-
-```bash
-git clone --depth 1 --branch v23.1.3 https://github.com/dashpay/dash base-dash
-```
-
-**Sample recipe:** `samples/mvp-moondash.json`
-
-### What the generator does
-
-1. Copies the Dash v23.1.3 source tree into `--out`.
-2. Patches `src/chainparams.cpp` globally (genesis coinbase message, genesis output pubkey hex)
-   and per-network (magic bytes, P2P port, base58 address prefixes, genesis reward, masternode
-   payment start height).
-3. Injects a self-mining loop (via `GenesisH0`) into every genesis-hash assert, so the **daemon
-   mines its own X11 genesis on first start** — X11's `GetHash()` cannot be computed in managed C#.
-4. Renames the autotools binaries in `src/Makefile.am` via `MakefileProgramRenamer`.
-5. Writes `genesis-mining.json` (inputs for the daemon's self-mining loop) and `COIN.md`.
-
-**Genesis approach:** compile-and-mine (daemon-mined). The generator does not produce a
-`genesis.json` with pre-computed hashes. On first start each network prints a `GENESISMINE` line
-on stderr with the mined hash and nonce. These should be pinned in the recipe's
-`checkpointing.static` for production use.
-
-### Binary names produced
-
-For `branding.binaryName: "mooncoin-masternode"`:
-
-| Binary | Name |
-|--------|------|
-| Daemon | `mooncoin-masternoded` |
-| CLI | `mooncoin-masternode-cli` |
-| Tx tool | `mooncoin-masternode-tx` |
-
-Note the `d` suffix on the daemon name: the branding appends `d` to the binary stem **verbatim**,
-so `mooncoin-masternode` produces `mooncoin-masternoded` (the daemon), `mooncoin-masternode-cli`,
-and `mooncoin-masternode-tx`. The stem is never altered — a trailing `e` is kept (e.g. `moondash`
-→ `moondashd`).
-
-### Build system
-
-Autotools (`./autogen.sh && ./configure && make`). Dash v23.1.3 builds on a modern gcc
-(ubuntu-latest, no container required). Dash has **four** network classes
-(main / testnet / devnet / regtest); the recipe supplies three — devnet reuses the testnet
-identity values.
-
-Dash has **no SegWit bech32 HRP** — set `bech32Hrp: ""` in every network.
-
-### Runtime notes
-
-Masternode collateral (1000 COIN) is enforced via DIP3/ProTx (EvoDB), not a single chainparams
-constant, and is left at the Dash default. The masternode payment start height is pulled to block
-240 on main/testnet/devnet (regtest already ships 240) so a fresh chain pays masternodes quickly.
-
-### Supported recipe knobs
-
-Economics: `blockTargetSpacingSeconds`, `subsidyHalvingIntervalBlocks`.
-Difficulty: `powTargetTimespanSeconds`, `allowMinDifficultyBlocks`, `noRetargeting`.
-Checkpointing: `static`.
-**Not supported:** `initialBlockRewardSatoshis`, `maxMoneySatoshis`, `maxReorgDepth`.
-
----
-
-## PoS — PIVX v5.6.1 (`base: "Pivx"`)
-
-**Algorithm:** `quark` (Quark PoW; PIVX is Proof-of-Stake at runtime after the PoS activation height)
-
-**Pinned tag:** `v5.6.1`
-
-**Clone command:**
-
-```bash
-git clone --depth 1 --branch v5.6.1 https://github.com/PIVX-Project/PIVX base-pivx
-```
-
-**Sample recipe:** `samples/mvp-moonstake.json`
-
-### What the generator does
-
-1. Copies the PIVX v5.6.1 source tree.
-2. Patches `src/chainparams.cpp` globally (genesis message, genesis output pubkey hex) and
-   per-network (magic bytes, P2P port, base58 address prefixes, Sapling bech32 HRP, genesis
-   reward). Optionally replaces the mainnet `mapCheckpoints` block.
-3. Pulls `UPGRADE_POS.nActivationHeight` to 201 on mainnet so a fresh chain stakes quickly.
-4. Injects a self-mining loop (via `GenesisH0`) — Quark's `GetHash()` cannot be computed in
-   managed C#.
-5. Optionally patches `src/validation.cpp` (`GetBlockValue`) when `initialBlockRewardSatoshis`
-   is set, replacing the waterfall schedule with a simplified single-reward function.
-6. Optionally patches `DEFAULT_MAX_REORG_DEPTH` in `src/consensus/consensus.h`.
-7. Renames autotools binaries in `src/Makefile.am`.
-8. Writes `genesis-mining.json` and `COIN.md`.
-
-**Genesis approach:** compile-and-mine (daemon-mined). Same as Dash — the genesis hash is not
-known until the daemon runs.
-
-### Binary names produced
-
-For `branding.binaryName: "mooncoin-stake"`:
-
-| Binary | Name |
-|--------|------|
-| Daemon | `mooncoin-staked` |
-| CLI | `mooncoin-stake-cli` |
-| Tx tool | `mooncoin-stake-tx` |
-
-### Build system
-
-Autotools. PIVX v5.6.1 requires an old toolchain (gcc-9, boost 1.71, OpenSSL 1.1). In CI it
-builds inside an `ubuntu:20.04` Docker container. The wallet must stay enabled
-(`--enable-wallet --with-incompatible-bdb`) because the masternode RPC references the wallet.
-
-PIVX is Zcash-derived and uses **Sapling shielded transactions**. At runtime the daemon requires
-the Sapling parameter files (`sapling-spend.params`, `sapling-output.params`) from the bundled
-`params/` directory. In CI these are copied to `~/.pivx-params` before the smoke test. For a
-production deployment, distribute the Sapling params with the coin.
-
-The `bech32Hrp` field is used for the **Sapling payment-address HRP** (not SegWit segwit), so it
-is required even though PIVX has no native SegWit. Use a short string (e.g. `"ms"` for mainnet,
-`"mstestsapling"` for testnet/regtest as in the sample).
-
-### Supported recipe knobs
-
-Economics: `blockTargetSpacingSeconds`, `initialBlockRewardSatoshis`, `maxMoneySatoshis`.
-Difficulty: `allowMinDifficultyBlocks`, `noRetargeting`.
-Checkpointing: `static` (mainnet only), `maxReorgDepth`.
-**Not supported:** `subsidyHalvingIntervalBlocks`, `powTargetTimespanSeconds`.
-
----
-
-## Token/Asset — Ravencoin v4.6.1 (`base: "Ravencoin"`)
-
-**Algorithm:** `x16r` (X16R — randomised 16-hash chain)
-
-**Pinned tag:** `v4.6.1`
-
-**Clone command:**
-
-```bash
-git clone --depth 1 --branch v4.6.1 https://github.com/RavenProject/Ravencoin base-raven
-```
-
-**Sample recipe:** `samples/mvp-moontoken.json`
-
-### What the generator does
-
-1. Copies the Ravencoin v4.6.1 source tree.
-2. Patches `src/chainparams.cpp` globally (genesis message, genesis output pubkey hex) and
-   per-network (magic bytes, P2P port, base58 address prefixes, genesis reward). Lowers
-   `nAssetActivationHeight` to 10 on main/testnet so the asset layer is usable on a fresh chain.
-3. Normalises Ravencoin's inconsistent genesis assert syntax (mainnet omits `0x`; regtest has a
-   stray trailing space) before injecting the self-mining loop.
-4. Forces `nKAWPOWActivationTime = 0xFFFFFFFF` in the mining-loop preamble. Ravencoin's
-   `GetHash()` returns KAWPOW unless `nTime < nKAWPOWActivationTime`, but that global is
-   initialised later in the chainparams constructor than the injected loop runs. Without the
-   preamble, genesis would be mined with KAWPOW then validated with X16R — a mismatch the daemon
-   would reject. Setting it high ensures both mining and validation use X16R consistently.
-5. Injects the self-mining loop — X16R cannot be computed in managed C#.
-6. Optionally patches `src/validation.cpp` (`GetBlockSubsidy` base literal) and per-network
-   economics/difficulty/checkpoint knobs.
-7. Renames autotools binaries in `src/Makefile.am`.
-8. Writes `genesis-mining.json` and `COIN.md`.
-
-**Genesis approach:** compile-and-mine (daemon-mined). Same as Dash and PIVX.
-
-### Binary names produced
-
-For `branding.binaryName: "mooncoin-token"`:
-
-| Binary | Name |
-|--------|------|
-| Daemon | `mooncoin-tokend` |
-| CLI | `mooncoin-token-cli` |
-| Tx tool | `mooncoin-token-tx` |
-
-### Build system
-
-Autotools. Ravencoin v4.6.1 also requires the old toolchain (ubuntu:20.04 container in CI). The
-wallet stays enabled for the asset-layer RPC. The `--without-miniupnpc` flag is required to
-sidestep a configure failure.
-
-Ravencoin has **no SegWit bech32 HRP**. The `bech32Hrp` field in the recipe is accepted but
-**not patched** — set it to any value (the sample re-uses the same strings as the PoW sample for
-convenience) and it is silently ignored by the Ravencoin generator.
-
-### Supported recipe knobs
-
-Economics: `blockTargetSpacingSeconds`, `subsidyHalvingIntervalBlocks`,
-`initialBlockRewardSatoshis`.
-Difficulty: `powTargetTimespanSeconds`, `allowMinDifficultyBlocks`, `noRetargeting`.
-Checkpointing: `static` (main/testnet only; regtest always gets an empty block).
-**Not supported:** `maxMoneySatoshis`, `maxReorgDepth`.
-
----
-
-## Status / roadmap
-
-All four coin types (PoW, Masternode, PoS, Token) are working end-to-end and are proven in CI:
-every type generates, compiles, and accepts its freshly-mined genesis on the correct network.
-
-Items not yet implemented:
-
-- **Multi-algorithm PoW for Bitcoin base**: only `sha256d` is managed-mined today; the catalogue
-  registers `x11`, `quark`, and `x16r` as compile-mined stubs but the Bitcoin generator does not
-  use them. Scrypt, X11, X16R, RandomX, Yespower, Ghostrider, CryptoNight, NeoScrypt, Argon2d are
-  planned.
-- **Qt GUI for Dash, PIVX, Ravencoin**: autotools builds disable the GUI in CI
-  (`--without-gui`). Native Qt builds for these bases are not tested.
-- **Windows and macOS builds for Dash, PIVX, Ravencoin**: the Windows cross-compile and macOS
-  native build are proven only for the Bitcoin (CMake) base. The autotools bases have not been
-  cross-compiled for Windows or built natively on macOS.
-- **Lottery/bingo blocks** (`rewards.lottery`): Tier-2, parsed but not implemented in any
-  generator. See [`design/configurable-knobs.md`](design/configurable-knobs.md).
-- **Contract generators** (EVM, service, native-asset, Bitcoin-script): planned, not started.
+Each entry carries an `AlgoClass` (`ClassicGpu` / `CpuFriendly` / `CpuOnly` / `AsicResistant`), a
+`HardwareTarget` (`Asic` / `Gpu` / `Cpu`), and the C++ PoW module the generated coin wires in
+(`CMineModule`). `argon2d`/`yescrypt`/`yespower` are the CPU-friendly/CPU-only entries.

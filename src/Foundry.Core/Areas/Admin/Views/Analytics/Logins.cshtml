@@ -1,0 +1,56 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model LoginsVm
+@{
+    ViewData["Title"]      = "Login audit";
+    ViewData["ActivePage"] = "Analytics";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Login audit</h1>
+
+<partial name="_AnalyticsNav" model='("Logins", Model.Days)' />
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+    <div class="flex items-start justify-between flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Login audit &mdash; <span class="text-primary-500">@Model.Logins.Count.ToString("N0")</span> events</h2>
+            <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">Last @Model.Days days. Sort, filter and page through every authentication outcome.</p>
+        </div>
+    </div>
+
+    <div class="dt-admin w-full overflow-x-auto">
+        <table data-admin-table data-order-col="0" data-order-dir="desc" data-empty="No login events." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+            <thead class="text-secondary/60 dark:text-accent/60">
+                <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                    <th class="px-3 py-2 font-medium">When (UTC)</th>
+                    <th class="px-3 py-2 font-medium">Event</th>
+                    <th class="px-3 py-2 font-medium">Email</th>
+                    <th class="px-3 py-2 font-medium">Reason</th>
+                    <th class="px-3 py-2 font-medium">IP</th>
+                    <th class="px-3 py-2 font-medium">User-Agent</th>
+                    <th class="px-3 py-2 font-medium">Session</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model.Logins)
+                {
+                    var isGood   = l.Event == "LoginSuccess" || l.Event == "LoggedOut";
+                    var badgeCls = isGood ? "badge badge-green" : "badge badge-red";
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                        <td class="px-3 py-2 whitespace-nowrap" data-order="@l.OccurredUtc.Ticks">@l.OccurredUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="px-3 py-2"><span class="@badgeCls">@l.Event</span></td>
+                        <td class="px-3 py-2">@l.AttemptedEmail</td>
+                        <td class="px-3 py-2 text-secondary/60 dark:text-accent/60">@l.Reason</td>
+                        <td class="px-3 py-2">@l.IpAddress</td>
+                        <td class="px-3 py-2 font-mono text-tagline-3 truncate max-w-xs" title="@l.UserAgent">@l.UserAgent</td>
+                        <td class="px-3 py-2">
+                            @if (l.SessionId is { } sid)
+                            {
+                                <a asp-action="Session" asp-route-id="@sid" class="footer-link-v2 text-primary-500 font-medium">view</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

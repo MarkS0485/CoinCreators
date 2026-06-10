@@ -1,0 +1,66 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model ReplayPickerVm
+@{
+    ViewData["Title"]      = "Replay";
+    ViewData["ActivePage"] = "Analytics";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Session replay</h1>
+
+<partial name="_AnalyticsNav" model='("Replay", Model.Days)' />
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+    <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-1">Pick a session to replay</h2>
+    <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">Showing the 50 most recent sessions with at least one recorded client event in the last @Model.Days days. Sessions without events have nothing to replay and are hidden.</p>
+</div>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="desc" data-empty="No replayable sessions." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Started</th>
+                <th class="px-3 py-2 font-medium">User</th>
+                <th class="px-3 py-2 font-medium">IP</th>
+                <th class="px-3 py-2 font-medium">Country</th>
+                <th class="px-3 py-2 font-medium">Browser</th>
+                <th class="px-3 py-2 font-medium">Device</th>
+                <th class="px-3 py-2 font-medium">Events</th>
+                <th class="px-3 py-2 font-medium">Dur</th>
+                <th class="px-3 py-2 font-medium">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            var s = row.Session;
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2 whitespace-nowrap" data-order="@s.StartedUtc.Ticks">@s.StartedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2">
+                    @if (s.UserName != null && s.UserId != null)
+                    {
+                        <a asp-action="User" asp-route-id="@s.UserId" class="footer-link-v2 text-primary-500 font-medium">@s.UserName</a>
+                    }
+                    else if (s.UserName != null)
+                    {
+                        <span class="font-medium">@s.UserName</span>
+                    }
+                    else
+                    {
+                        <span class="text-secondary/50 dark:text-accent/50">anon</span>
+                    }
+                </td>
+                <td class="px-3 py-2 text-secondary/70 dark:text-accent/70">@s.IpAddress</td>
+                <td class="px-3 py-2">@(s.Country ?? "—")</td>
+                <td class="px-3 py-2">@s.BrowserName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.BrowserVersion</span></td>
+                <td class="px-3 py-2">@s.DeviceType</td>
+                <td class="px-3 py-2 font-semibold">@row.EventCount.ToString("N0")</td>
+                <td class="px-3 py-2" data-order="@s.DurationMs">@TimeSpan.FromMilliseconds(s.DurationMs).ToString(@"hh\:mm\:ss")</td>
+                <td class="px-3 py-2 whitespace-nowrap">
+                    <a asp-action="Session" asp-route-id="@s.SessionId" class="footer-link-v2 text-primary-500 font-medium mr-2">detail</a>
+                    <a asp-action="Replay"  asp-route-id="@s.SessionId" class="footer-link-v2 text-secondary dark:text-accent font-medium">replay</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

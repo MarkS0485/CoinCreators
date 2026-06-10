@@ -1,0 +1,213 @@
+@using Foundry.Core.Models.Analytics
+@model AnalyticsSession
+@{
+    ViewData["Title"]      = "Replay";
+    ViewData["ActivePage"] = "Analytics";
+}
+
+<partial name="_AnalyticsNav" model='("Sessions", 7)' />
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 mb-4 flex items-center justify-between flex-wrap gap-3">
+    <div>
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">@(Model.UserName ?? "Anonymous") · @Model.BrowserName @Model.BrowserVersion</h2>
+        <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@Model.SessionId · started @Model.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC · @TimeSpan.FromMilliseconds(Model.DurationMs)</p>
+    </div>
+    <a asp-action="Session" asp-route-id="@Model.SessionId" class="btn btn-white dark:btn-accent btn-sm"><span>Back to detail</span></a>
+</div>
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4">
+    <div class="flex items-center gap-3 mb-3 flex-wrap">
+        <button id="rp-play"  class="btn btn-primary btn-sm"><span>Play</span></button>
+        <button id="rp-pause" class="btn btn-white dark:btn-accent btn-sm"><span>Pause</span></button>
+        <select id="rp-speed" class="dark:border-stroke-7 dark:bg-background-7 border-stroke-3 bg-background-1 text-tagline-2 text-secondary dark:text-accent rounded-full border px-3 py-1.5 focus:outline-none">
+            <option value="1">1x</option>
+            <option value="2" selected>2x</option>
+            <option value="4">4x</option>
+            <option value="8">8x</option>
+            <option value="16">16x</option>
+        </select>
+        <input id="rp-scrub" type="range" min="0" max="1000" value="0" class="flex-1" />
+        <span id="rp-time" class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">00:00 / 00:00</span>
+    </div>
+    <div id="rp-stage" class="relative bg-gray-900 rounded-[16px] overflow-hidden" style="height: 600px;">
+        @* The iframe is sized to the recorded session viewport and visually scaled
+           with CSS transform to fit the stage, so the page inside renders at the
+           user's original breakpoint. The ?replay=1 query flag tells _Layout.cshtml
+           to suppress the analytics beacon so the replay doesn't pollute its own data. *@
+        <iframe id="rp-frame" src="about:blank" sandbox="allow-same-origin allow-scripts"
+                style="position:absolute;top:0;left:0;transform-origin:top left;background:#fff;border:0;"></iframe>
+        <div id="rp-cursor" style="position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(99,102,241,0.85);box-shadow:0 0 0 4px rgba(99,102,241,0.25);pointer-events:none;transform:translate(-50%,-50%);transition:left 80ms linear, top 80ms linear;display:none;"></div>
+        <div id="rp-viewport-tag" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);color:#fff;font-size:11px;padding:4px 8px;border-radius:4px;font-family:monospace;pointer-events:none;"></div>
+        <div id="rp-status" style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.6);color:#fff;font-size:11px;padding:4px 8px;border-radius:4px;font-family:monospace;"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const TIMELINE_URL = '@Url.Action("Timeline", new { id = Model.SessionId })';
+        const stage   = document.getElementById('rp-stage');
+        const frame   = document.getElementById('rp-frame');
+        const cursor  = document.getElementById('rp-cursor');
+        const status  = document.getElementById('rp-status');
+        const playBtn = document.getElementById('rp-play');
+        const pauseBtn= document.getElementById('rp-pause');
+        const speedEl = document.getElementById('rp-speed');
+        const scrub   = document.getElementById('rp-scrub');
+        const timeEl  = document.getElementById('rp-time');
+
+        let events    = [];
+        let startedAt = 0;
+        let endedAt   = 0;
+        let duration  = 1;
+        let virtualMs = 0;
+        let playing   = false;
+        let lastTick  = 0;
+        let lastPath  = null;
+        let viewport  = { w: 0, h: 0 };
+        let scale     = 1;
+        const viewportTag = document.getElementById('rp-viewport-tag');
+
+        function fmt(ms) {
+            const s = Math.floor(ms / 1000);
+            return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+        }
+
+        // Size the iframe to the recorded viewport and scale it down with CSS
+        // transform to fit horizontally inside the stage — standard session-replay
+        // trick so the page renders at its original breakpoint. Recorded coords map
+        // 1:1 into the iframe and are scaled by the same factor for the cursor overlay.
+        function fitViewport() {
+            if (!viewport || !viewport.w || !viewport.h) return;
+            const stageW = stage.clientWidth || 1;
+            scale = stageW / viewport.w;
+            frame.style.width  = viewport.w + 'px';
+            frame.style.height = viewport.h + 'px';
+            frame.style.transform = 'scale(' + scale + ')';
+            stage.style.height = Math.max(360, Math.round(viewport.h * scale)) + 'px';
+            if (viewportTag) {
+                viewportTag.textContent = viewport.w + ' × ' + viewport.h + ' · ' + (scale * 100).toFixed(0) + '%';
+            }
+        }
+
+        window.addEventListener('resize', () => { fitViewport(); });
+
+        function loadPath(path) {
+            if (!path || path === lastPath) return;
+            lastPath = path;
+            // Append ?replay=1 so _Layout.cshtml skips the analytics beacon inside
+            // the iframe — otherwise the replay would emit fresh rows under the admin's
+            // own session on every page load.
+            var sep = path.indexOf('?') >= 0 ? '&' : '?';
+            var withFlag = path + sep + 'replay=1';
+            try { frame.src = withFlag; } catch (_) {}
+        }
+
+        function applyEvent(ev) {
+            switch (ev.type) {
+                case 'page_view':
+                    loadPath(ev.path);
+                    break;
+                case 'click':
+                    if (ev.x != null && ev.y != null) flashClick(ev.x, ev.y);
+                    break;
+                case 'mousemove':
+                    if (ev.x != null && ev.y != null) {
+                        cursor.style.display = 'block';
+                        cursor.style.left = mapX(ev.x) + 'px';
+                        cursor.style.top  = mapY(ev.y) + 'px';
+                    }
+                    break;
+                case 'scroll':
+                    try {
+                        const doc = frame.contentDocument || frame.contentWindow.document;
+                        if (doc) doc.documentElement.scrollTop = doc.body.scrollTop = (ev.y || 0);
+                    } catch (_) {}
+                    break;
+                case 'resize':
+                    if (ev.data) {
+                        try {
+                            const d = JSON.parse(ev.data);
+                            if (d.w) { viewport = { w: d.w, h: d.h }; fitViewport(); }
+                        } catch (_) {}
+                    }
+                    break;
+            }
+            status.textContent = ev.type + (ev.path ? ' · ' + ev.path : '');
+        }
+
+        function mapX(x) { return x * scale; }
+        function mapY(y) { return y * scale; }
+
+        function flashClick(x, y) {
+            const el = document.createElement('div');
+            el.style.cssText = 'position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #6366f1;pointer-events:none;transform:translate(-50%,-50%);opacity:0.85;transition:transform 400ms ease, opacity 400ms ease;';
+            el.style.left = mapX(x) + 'px';
+            el.style.top  = mapY(y) + 'px';
+            stage.appendChild(el);
+            requestAnimationFrame(() => {
+                el.style.transform = 'translate(-50%,-50%) scale(2.5)';
+                el.style.opacity = '0';
+            });
+            setTimeout(() => el.remove(), 450);
+        }
+
+        function seekTo(ms) {
+            virtualMs = ms;
+            lastPath = null;
+            for (const ev of events) {
+                const t = (new Date(ev.t)).getTime() - startedAt;
+                if (t > ms) break;
+                applyEvent(ev);
+            }
+            timeEl.textContent = fmt(ms) + ' / ' + fmt(duration);
+            scrub.value = Math.round((ms / duration) * 1000);
+        }
+
+        function tick(now) {
+            if (!playing) { lastTick = now; return; }
+            const speed = parseFloat(speedEl.value) || 1;
+            const dt = (now - lastTick) * speed;
+            lastTick = now;
+            virtualMs += dt;
+            if (virtualMs >= duration) { virtualMs = duration; playing = false; }
+
+            for (const ev of events) {
+                const t = (new Date(ev.t)).getTime() - startedAt;
+                if (t > virtualMs) break;
+                if (!ev._applied) { applyEvent(ev); ev._applied = true; }
+            }
+            timeEl.textContent = fmt(virtualMs) + ' / ' + fmt(duration);
+            scrub.value = Math.round((virtualMs / duration) * 1000);
+            requestAnimationFrame(tick);
+        }
+
+        playBtn.addEventListener('click', () => {
+            if (virtualMs >= duration) {
+                virtualMs = 0;
+                events.forEach(e => e._applied = false);
+            }
+            playing = true; lastTick = performance.now(); requestAnimationFrame(tick);
+        });
+        pauseBtn.addEventListener('click', () => { playing = false; });
+        scrub.addEventListener('input', () => {
+            playing = false;
+            events.forEach(e => e._applied = false);
+            const ms = (scrub.value / 1000) * duration;
+            seekTo(ms);
+            events.forEach(e => { const t = (new Date(e.t)).getTime() - startedAt; if (t <= ms) e._applied = true; });
+        });
+
+        fetch(TIMELINE_URL)
+            .then(r => r.json())
+            .then(data => {
+                events    = data.events || [];
+                startedAt = new Date(data.session.started).getTime();
+                endedAt   = new Date(data.session.ended).getTime();
+                duration  = Math.max(1, endedAt - startedAt);
+                viewport  = data.session.viewport && data.session.viewport.w ? data.session.viewport : { w: 1280, h: 800 };
+                fitViewport();
+                timeEl.textContent = '00:00 / ' + fmt(duration);
+            })
+            .catch(err => { status.textContent = 'Failed to load timeline: ' + err; });
+    </script>
+}

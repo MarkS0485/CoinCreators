@@ -653,6 +653,16 @@
     <!-- Top-level mobile menu open/close (the theme bundle doesn't wire this) -->
     <script src="~/assets/nav-toggle.js" defer></script>
 
+    @*
+        First-party analytics + session-replay beacon. Suppressed when the page is
+        loaded inside the admin Replay player's iframe (?replay=1) so a replay never
+        records fresh analytics rows under the admin's own session.
+    *@
+    @if (!Context.Request.Query.ContainsKey("replay"))
+    {
+        <script src="~/js/analytics.js" defer></script>
+    }
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,4 +1,5 @@
 using Foundry.Core.Models;
+using Foundry.Core.Models.Analytics;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Catalog;
 using Foundry.Core.Models.Settings;
@@ -32,6 +33,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+
+    // ---- First-party visitor/user analytics + session replay (ported from TSGBWebsite) ----
+    public DbSet<AnalyticsSession> AnalyticsSessions => Set<AnalyticsSession>();
+    public DbSet<AnalyticsRequest> AnalyticsRequests => Set<AnalyticsRequest>();
+    public DbSet<AnalyticsPageView> AnalyticsPageViews => Set<AnalyticsPageView>();
+    public DbSet<AnalyticsEvent> AnalyticsEvents => Set<AnalyticsEvent>();
+    public DbSet<AnalyticsPerformance> AnalyticsPerformances => Set<AnalyticsPerformance>();
+    public DbSet<AnalyticsError> AnalyticsErrors => Set<AnalyticsError>();
+    public DbSet<AnalyticsLogin> AnalyticsLogins => Set<AnalyticsLogin>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -187,6 +197,47 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             // One row per config key; the unique index makes upsert-by-key safe.
             e.HasIndex(s => s.Key).IsUnique();
+        });
+
+        // ---- Analytics: index every SessionId + timestamp column so the admin
+        // reporting queries (per-session detail, time-windowed dashboards, user
+        // unification by VisitorId/UserId) stay cheap on SQLite. GUID PK is stored
+        // as TEXT and the long PKs as INTEGER autoincrement by EF's SQLite defaults.
+        builder.Entity<AnalyticsSession>(e =>
+        {
+            e.HasIndex(s => s.VisitorId);
+            e.HasIndex(s => s.UserId);
+            e.HasIndex(s => s.StartedUtc);
+        });
+        builder.Entity<AnalyticsRequest>(e =>
+        {
+            e.HasIndex(r => r.SessionId);
+            e.HasIndex(r => r.StartedUtc);
+        });
+        builder.Entity<AnalyticsPageView>(e =>
+        {
+            e.HasIndex(p => p.SessionId);
+            e.HasIndex(p => p.VisitedUtc);
+        });
+        builder.Entity<AnalyticsEvent>(e =>
+        {
+            e.HasIndex(ev => ev.SessionId);
+            e.HasIndex(ev => ev.OccurredUtc);
+        });
+        builder.Entity<AnalyticsPerformance>(e =>
+        {
+            e.HasIndex(p => p.SessionId);
+            e.HasIndex(p => p.RecordedUtc);
+        });
+        builder.Entity<AnalyticsError>(e =>
+        {
+            e.HasIndex(er => er.SessionId);
+            e.HasIndex(er => er.OccurredUtc);
+        });
+        builder.Entity<AnalyticsLogin>(e =>
+        {
+            e.HasIndex(l => l.SessionId);
+            e.HasIndex(l => l.OccurredUtc);
         });
     }
 }

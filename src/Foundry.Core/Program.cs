@@ -6,6 +6,7 @@ using Foundry.Core.Areas.Admin.Services;
 using Foundry.Core.Models.Business;
 using Foundry.Core.Models.WhiteLabel;
 using Foundry.Core.Services;
+using Foundry.Core.Services.Analytics;
 using Foundry.Core.Services.Api;
 using Foundry.Core.Services.Api.Hmac;
 using Microsoft.AspNetCore.Authentication;
@@ -64,7 +65,13 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<AppDbContext>();
+    .AddEntityFrameworkStores<AppDbContext>()
+    // Analytics-instrumented SignInManager: records every auth outcome and drives
+    // visitor backfill / rotate-on-different-user. AddSignInManager keeps the
+    // scaffolded Identity Razor pages resolving the subclass transparently.
+    .AddSignInManager<Foundry.Core.Services.Analytics.AnalyticsSignInManager>();
+// The analytics SignInManager + service need the current HttpContext.
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
@@ -343,6 +350,24 @@ builder.Services.AddHostedService<PaymentMonitor>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database");
 
+// ---- First-party visitor/user analytics + session replay (ported from TSGBWebsite) ----
+// Singleton service owns bounded DropOldest channels; the hosted writer drains+batches
+// them to SQLite (with a short SQLITE_BUSY retry). Geo lookup is a cached singleton using
+// a named HttpClient (same factory pattern as the rate service). IMemoryCache + the
+// HttpContextAccessor are already registered above. The AnalyticsSignInManager is wired
+// into the Identity builder chain so the scaffolded auth pages resolve the subclass.
+builder.Services.AddHttpClient(Foundry.Core.Services.Analytics.IpApiGeoLookup.HttpClientName, http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(3);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Foundry.Core/1.0 (+https://foundry; geo-lookup)");
+    http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+builder.Services.AddSingleton<Foundry.Core.Services.Analytics.IGeoLookup, Foundry.Core.Services.Analytics.IpApiGeoLookup>();
+builder.Services.AddSingleton<Foundry.Core.Services.Analytics.AnalyticsService>();
+builder.Services.AddSingleton<Foundry.Core.Services.Analytics.IAnalyticsService>(
+    sp => sp.GetRequiredService<Foundry.Core.Services.Analytics.AnalyticsService>());
+builder.Services.AddHostedService<Foundry.Core.Services.Analytics.AnalyticsWriter>();
+
 var app = builder.Build();
 
 // ---- Apply migrations on startup so the SQLite file exists on first run.
@@ -421,6 +446,12 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// First-party analytics middleware. After UseRouting + UseAuthentication so the
+// signed-in user and route values (area/controller/action) are populated; its
+// skip-list excludes /api/analytics, the Forge agent WS path, /health and the
+// framework + asset directories so it never records itself or static noise.
+app.UseAnalytics();
 
 app.MapStaticAssets();
 

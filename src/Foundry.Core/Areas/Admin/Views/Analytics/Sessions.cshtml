@@ -1,0 +1,93 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model SessionsVm
+@{
+    ViewData["Title"]      = "Sessions";
+    ViewData["ActivePage"] = "Analytics";
+    var totalPages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Sessions</h1>
+
+<partial name="_AnalyticsNav" model='("Sessions", Model.Days)' />
+
+<form method="get" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 mb-6 flex flex-wrap items-end gap-3">
+    <div>
+        <label class="text-tagline-3 text-secondary/60 dark:text-accent/60 block mb-1">Search</label>
+        <input name="q" value="@Model.Q" placeholder="email / ip / browser / path"
+               class="dark:border-stroke-7 dark:bg-background-7 border-stroke-3 bg-background-1 text-tagline-2 text-secondary dark:text-accent rounded-full border px-4 py-2 focus:outline-none" />
+    </div>
+    <input type="hidden" name="days" value="@Model.Days" />
+    <button class="btn btn-primary btn-sm"><span>Filter</span></button>
+    <div class="ml-auto text-tagline-2 text-secondary/60 dark:text-accent/60"><b class="text-secondary dark:text-accent">@Model.Total.ToString("N0")</b> sessions in last @Model.Days days</div>
+</form>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="desc" data-empty="No sessions recorded." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Started</th>
+                <th class="px-3 py-2 font-medium">User</th>
+                <th class="px-3 py-2 font-medium">IP</th>
+                <th class="px-3 py-2 font-medium">Browser</th>
+                <th class="px-3 py-2 font-medium">OS</th>
+                <th class="px-3 py-2 font-medium">Device</th>
+                <th class="px-3 py-2 font-medium">Reqs</th>
+                <th class="px-3 py-2 font-medium">PVs</th>
+                <th class="px-3 py-2 font-medium">Errs</th>
+                <th class="px-3 py-2 font-medium">Dur</th>
+                <th class="px-3 py-2 font-medium">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var s in Model.Sessions)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2 whitespace-nowrap" data-order="@s.StartedUtc.Ticks">@s.StartedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2">
+                    @if (s.UserName != null && s.UserId != null)
+                    {
+                        <a asp-action="User" asp-route-id="@s.UserId" class="footer-link-v2 text-primary-500 font-medium">@s.UserName</a>
+                    }
+                    else if (s.UserName != null)
+                    {
+                        <span class="font-medium">@s.UserName</span>
+                    }
+                    else
+                    {
+                        <span class="text-secondary/50 dark:text-accent/50">anon</span>
+                    }
+                    @if (s.IsBot)
+                    {
+                        <span class="badge badge-yellow ml-1">bot</span>
+                    }
+                </td>
+                <td class="px-3 py-2 text-secondary/70 dark:text-accent/70">@s.IpAddress</td>
+                <td class="px-3 py-2">@s.BrowserName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.BrowserVersion</span></td>
+                <td class="px-3 py-2">@s.OsName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.OsVersion</span></td>
+                <td class="px-3 py-2">@s.DeviceType</td>
+                <td class="px-3 py-2">@s.TotalRequests</td>
+                <td class="px-3 py-2">@s.TotalPageViews</td>
+                <td class="px-3 py-2 @(s.TotalErrors > 0 ? "text-ns-red font-semibold" : "")">@s.TotalErrors</td>
+                <td class="px-3 py-2" data-order="@s.DurationMs">@TimeSpan.FromMilliseconds(s.DurationMs).ToString(@"hh\:mm\:ss")</td>
+                <td class="px-3 py-2 whitespace-nowrap">
+                    <a asp-action="Session" asp-route-id="@s.SessionId" class="footer-link-v2 text-primary-500 font-medium mr-2">detail</a>
+                    <a asp-action="Replay"  asp-route-id="@s.SessionId" class="footer-link-v2 text-secondary dark:text-accent font-medium">replay</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (totalPages > 1)
+{
+    <div class="mt-4 flex flex-wrap items-center gap-1.5 text-tagline-2">
+        @for (int p = Math.Max(1, Model.Page - 4); p <= Math.Min(totalPages, Model.Page + 4); p++)
+        {
+            var cls = p == Model.Page
+                ? "px-3 py-1.5 rounded-full bg-primary-500 text-white font-medium"
+                : "px-3 py-1.5 rounded-full text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent hover:bg-background-3 dark:hover:bg-background-7 font-medium";
+            <a class="@cls" asp-action="Sessions" asp-route-days="@Model.Days" asp-route-q="@Model.Q" asp-route-page="@p">@p</a>
+        }
+    </div>
+}

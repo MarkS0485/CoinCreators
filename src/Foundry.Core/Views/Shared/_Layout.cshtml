@@ -230,6 +230,10 @@
                 </li>
 
                 <li class="nav-item py-2.5">
+                    <a asp-controller="Technology" asp-action="Index" class="@navLink">Technology</a>
+                </li>
+
+                <li class="nav-item py-2.5">
                     <a asp-controller="Home" asp-action="Pricing" class="@navLink">Pricing</a>
                 </li>
 
@@ -366,6 +370,7 @@
                         </button>
                         <ul class="mobile-submenu hidden" data-submenu="m-coins">
                             <li><a asp-controller="Home" asp-action="Features" class="@mSub">Coin options</a></li>
+                            <li><a asp-controller="Technology" asp-action="Index" class="@mSub">Technology</a></li>
                             <li><a asp-controller="Home" asp-action="Pricing" class="@mSub">Pricing</a></li>
                             <li><a asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
                             <li><a asp-controller="Home" asp-action="GitWorkflow" class="@mSub">How we use Git</a></li>
@@ -557,6 +562,7 @@
                         <li><a asp-controller="Home" asp-action="Updates" class="@footLink">Updates</a></li>
                         <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
                         <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">Git workflow</a></li>
+                        <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
                         <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
                         <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
                     </ul>

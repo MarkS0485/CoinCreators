@@ -1,0 +1,139 @@
+@model TechItem
+@{
+    ViewData["Title"] = Model.Name;
+}
+@*
+    Technology detail — the single template that renders any package from TechCatalog.
+    Hero (name, codename, status badge, tagline), then "What it is", "What it does"
+    (bulleted), "How it works", a related-links row, and back-to-Technology. All prose
+    comes from the model (Models/Tech/TechCatalog.cs); this view is pure presentation.
+    Dark-mode paired throughout.
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[150px] xl:pb-[70px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-5 text-center">
+            <a data-ns-animate data-delay="0.05" asp-controller="Technology" asp-action="Index"
+               class="inline-flex items-center gap-1 text-tagline-2 text-secondary/70 dark:text-accent/70 underline">
+                <span aria-hidden="true">&larr;</span>
+                <span>Technology</span>
+            </a>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <h1 data-ns-animate data-delay="0.1">@Model.Name</h1>
+            </div>
+            <div data-ns-animate data-delay="0.15" class="flex flex-wrap items-center justify-center gap-3">
+                <span class="badge @Model.StatusBadgeClass">@Model.StatusLabel</span>
+                @if (!string.IsNullOrEmpty(Model.Codename))
+                {
+                    <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@Model.Codename</span>
+                }
+            </div>
+            <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80">@Model.Tagline</p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     What it is
+========================== -->
+@if (Model.WhatItIs.Length > 0)
+{
+    <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+        <div class="main-container">
+            <div class="mx-auto max-w-[820px] space-y-4">
+                <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">What it is</h2>
+                @foreach (var para in Model.WhatItIs)
+                {
+                    <p data-ns-animate data-delay="0.15" class="text-secondary/80 dark:text-accent/80">@para</p>
+                }
+                @if (!string.IsNullOrEmpty(Model.PartOf))
+                {
+                    <p data-ns-animate data-delay="0.2" class="text-tagline-2 text-secondary/60 dark:text-accent/60">@Model.PartOf</p>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- =========================
+     What it does
+========================== -->
+@if (Model.WhatItDoes.Length > 0)
+{
+    <section class="lg:py-[100px] py-[50px]">
+        <div class="main-container">
+            <div class="mx-auto max-w-[820px] space-y-4">
+                <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">What it does</h2>
+                <ul data-ns-animate data-delay="0.15" class="space-y-3 text-secondary/80 dark:text-accent/80">
+                    @foreach (var point in Model.WhatItDoes)
+                    {
+                        <li class="flex gap-3">
+                            <span aria-hidden="true" class="text-secondary dark:text-accent">&bull;</span>
+                            <span>@point</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </section>
+}
+
+<!-- =========================
+     How it works
+========================== -->
+@if (Model.HowItWorks.Length > 0)
+{
+    <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+        <div class="main-container">
+            <div class="mx-auto max-w-[820px] space-y-4">
+                <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">How it works</h2>
+                @foreach (var para in Model.HowItWorks)
+                {
+                    <p data-ns-animate data-delay="0.15" class="text-secondary/80 dark:text-accent/80">@para</p>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- =========================
+     Related + back
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-6">
+            @{
+                var related = Model.RelatedIds
+                    .Select(TechCatalog.Find)
+                    .Where(t => t is not null)
+                    .Select(t => t!)
+                    .ToArray();
+            }
+            @if (related.Length > 0)
+            {
+                <div class="space-y-4">
+                    <h2 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Related</h2>
+                    <div class="flex flex-wrap gap-3">
+                        @foreach (var rel in related)
+                        {
+                            <a asp-controller="Technology" asp-action="Detail" asp-route-id="@rel.Id"
+                               class="inline-flex items-center gap-2 rounded-full border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 px-5 py-2 text-secondary dark:text-accent">
+                                <span class="font-medium">@rel.Name</span>
+                                <span class="badge @rel.StatusBadgeClass">@rel.StatusLabel</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+            <div>
+                <a asp-controller="Technology" asp-action="Index"
+                   class="btn btn-secondary dark:btn-accent btn-md">
+                    <span>Back to Technology</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>

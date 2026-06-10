@@ -20,6 +20,9 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         File.Copy(
             Path.Combine(fixtures, "Makefile.am"),
             Path.Combine(_baseTree, "src", "Makefile.am"));
+        File.Copy(
+            Path.Combine(fixtures, "validation.cpp"),
+            Path.Combine(_baseTree, "src", "validation.cpp"));
     }
 
     private static CoinSpec MoonDashSpec()
@@ -522,6 +525,96 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = false;"));
         Assert.Equal(4, CountOccurrences(chainparams, "consensus.fPowNoRetargeting = false;"));
         Assert.Equal(4, CountOccurrences(chainparams, "500, uint256S(\"0x0000000000000000000000000000000000000000000000000000000000000abc\")"));
+    }
+
+    // -----------------------------------------------------------------------
+    // Masternode reward-split tests (src/validation.cpp)
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void reward_split_20_20_60__patches_both_validation_expressions()
+    {
+        // 20/20/60 (miner/gov/mn) reproduces the stock Dash split in spirit while exercising the patch:
+        // gov=20 -> nSubsidy * 20 / 100, mn=60 -> blockValue * 60 / (60 + 20).
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Masternode = new MasternodeSpec(new RewardSplitSpec(MinerPercent: 20, GovernancePercent: 20, MasternodePercent: 60)),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string validation = File.ReadAllText(Path.Combine(_outDir, "src", "validation.cpp"));
+
+        Assert.Contains("nSubsidy * 20 / 100", validation, StringComparison.Ordinal);
+        Assert.Contains("blockValue * 60 / (60 + 20)", validation, StringComparison.Ordinal);
+        Assert.Contains("// recipe reward-split override", validation, StringComparison.Ordinal);
+
+        // Originals gone.
+        Assert.DoesNotContain("nSubsidy / (fV20Active ? 5 : 10)", validation, StringComparison.Ordinal);
+        Assert.DoesNotContain("blockValue * 3 / 4", validation, StringComparison.Ordinal);
+
+        // validation.cpp reported as a generated file.
+        Assert.Contains(result.Files, f => f.RelativePath == "src/validation.cpp");
+    }
+
+    [Fact]
+    public void reward_split_25_15_60__patches_with_correct_arithmetic()
+    {
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Masternode = new MasternodeSpec(new RewardSplitSpec(MinerPercent: 25, GovernancePercent: 15, MasternodePercent: 60)),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string validation = File.ReadAllText(Path.Combine(_outDir, "src", "validation.cpp"));
+
+        Assert.Contains("nSubsidy * 15 / 100", validation, StringComparison.Ordinal);
+        Assert.Contains("blockValue * 60 / (60 + 25)", validation, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("nSubsidy / (fV20Active ? 5 : 10)", validation, StringComparison.Ordinal);
+        Assert.DoesNotContain("blockValue * 3 / 4", validation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void reward_split_unset__leaves_validation_cpp_unchanged()
+    {
+        CoinSpec spec = MoonDashSpec(); // no Masternode block
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string validation = File.ReadAllText(Path.Combine(_outDir, "src", "validation.cpp"));
+
+        // Original expressions intact; no override marker.
+        Assert.Contains("nSubsidy / (fV20Active ? 5 : 10)", validation, StringComparison.Ordinal);
+        Assert.Contains("blockValue * 3 / 4", validation, StringComparison.Ordinal);
+        Assert.DoesNotContain("recipe reward-split override", validation, StringComparison.Ordinal);
+
+        // validation.cpp NOT reported as a generated file when no split is requested.
+        Assert.DoesNotContain(result.Files, f => f.RelativePath == "src/validation.cpp");
+    }
+
+    [Fact]
+    public void reward_split_with_missing_validation_cpp__fails_loud()
+    {
+        // Remove validation.cpp from the base tree to prove the generator errors rather than skipping.
+        File.Delete(Path.Combine(_baseTree, "src", "validation.cpp"));
+
+        CoinSpec spec = MoonDashSpec() with
+        {
+            Masternode = new MasternodeSpec(new RewardSplitSpec(MinerPercent: 20, GovernancePercent: 20, MasternodePercent: 60)),
+        };
+        var gen = new DashMasternodeGenerator();
+
+        GenerationResult result = gen.Generate(spec, Context(_baseTree, _outDir));
+        Assert.False(result.Success);
+        Assert.Contains(result.Diagnostics, d => d.Code == "patch");
     }
 
     // -----------------------------------------------------------------------

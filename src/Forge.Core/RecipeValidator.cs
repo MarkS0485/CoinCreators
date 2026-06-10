@@ -108,6 +108,55 @@ public static class RecipeValidator
                 issues.Add(Diagnostic.Error("rewards.lottery.bonusMultiplier", "must be greater than 1"));
             }
         }
+
+        if (spec.Masternode?.RewardSplit is { } rs)
+        {
+            ValidateRewardSplit(spec, rs, issues);
+        }
+    }
+
+    /// <summary>Validates the masternode reward split: Dash-only, each percentage in 0..100, and the
+    /// three percentages summing to exactly 100. The -1 sentinel (a missing field from the loader)
+    /// is caught by the per-field range check.</summary>
+    private static void ValidateRewardSplit(CoinSpec spec, RewardSplitSpec rs, List<Diagnostic> issues)
+    {
+        if (spec.Base != BaseChain.Dash)
+        {
+            issues.Add(Diagnostic.Error(
+                "masternode.rewardSplit", "masternode reward split is only supported for the Dash base"));
+        }
+
+        bool inRange = true;
+        if (rs.MinerPercent is < 0 or > 100)
+        {
+            issues.Add(Diagnostic.Error("masternode.rewardSplit.minerPercent", "must be in range (0..100)"));
+            inRange = false;
+        }
+
+        if (rs.GovernancePercent is < 0 or > 100)
+        {
+            issues.Add(Diagnostic.Error("masternode.rewardSplit.governancePercent", "must be in range (0..100)"));
+            inRange = false;
+        }
+
+        if (rs.MasternodePercent is < 0 or > 100)
+        {
+            issues.Add(Diagnostic.Error("masternode.rewardSplit.masternodePercent", "must be in range (0..100)"));
+            inRange = false;
+        }
+
+        // Only check the sum once every field is individually in range, so a sentinel/out-of-range
+        // value yields the precise per-field error rather than a confusing sum message.
+        if (inRange)
+        {
+            int sum = rs.MinerPercent + rs.GovernancePercent + rs.MasternodePercent;
+            if (sum != 100)
+            {
+                issues.Add(Diagnostic.Error(
+                    "masternode.rewardSplit",
+                    $"minerPercent + governancePercent + masternodePercent must sum to 100 (got {sum.ToString(CultureInfo.InvariantCulture)})"));
+            }
+        }
     }
 
     private static void ValidateBranding(BrandingSpec? branding, List<Diagnostic> issues)

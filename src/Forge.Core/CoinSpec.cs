@@ -15,7 +15,8 @@ public sealed record CoinSpec(
     EconomicsSpec? Economics = null,
     DifficultySpec? Difficulty = null,
     CheckpointingSpec? Checkpointing = null,
-    RewardsSpec? Rewards = null)
+    RewardsSpec? Rewards = null,
+    MasternodeSpec? Masternode = null)
 {
     /// <summary>The three networks the MVP generates, in canonical order.</summary>
     public static readonly IReadOnlyList<string> NetworkOrder = ["main", "testnet", "regtest"];
@@ -66,6 +67,21 @@ public sealed record LotterySpec(
 
 /// <summary>Optional reward modifiers (recipe <c>rewards</c> block).</summary>
 public sealed record RewardsSpec(LotterySpec? Lottery = null);
+
+/// <summary>
+/// Optional masternode-specific knobs (recipe <c>masternode</c> block). Dash-only. Currently carries
+/// the configurable block-reward split between miner, governance/treasury and masternodes.
+/// </summary>
+public sealed record MasternodeSpec(RewardSplitSpec? RewardSplit = null);
+
+/// <summary>
+/// A configurable masternode reward split (recipe <c>masternode.rewardSplit</c>). The three percentages
+/// MUST sum to 100. They map onto Dash's two v20 reward expressions in <c>src/validation.cpp</c>: the
+/// governance/treasury share (<c>nSubsidy * {gov} / 100</c>) and the masternode share of the remaining
+/// block portion (<c>blockValue * {mn} / ({mn} + {miner})</c>); the miner gets the remainder. The Dash
+/// defaults (gov=20, mn=60, miner=20) reproduce the stock <c>/5</c> and <c>* 3 / 4</c> exactly.
+/// </summary>
+public sealed record RewardSplitSpec(int MinerPercent, int GovernancePercent, int MasternodePercent);
 
 /// <summary>Branding and the genesis coinbase inputs that are shared across all networks.</summary>
 public sealed record CoinIdentity(

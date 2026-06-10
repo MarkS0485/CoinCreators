@@ -30,6 +30,17 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
 {
     private const string ChainParamsRel = "src/chainparams.cpp";
     private const string MakefileAmRel = "src/Makefile.am";
+    private const string ValidationRel = "src/validation.cpp";
+
+    // Exact, unique anchors from Dash v23.1.3 src/validation.cpp for the configurable reward split.
+    // GetBlockSubsidyHelper: treasury/governance share (/5 = 20% once v20 is active).
+    private const string OrigTreasuryShare = "nSubsidy / (fV20Active ? 5 : 10)";
+
+    // GetMasternodePayment (v20 branch): masternode share of the non-treasury block portion (75%).
+    private const string OrigMasternodeShare = "blockValue * 3 / 4";
+
+    // Marker appended to both patched expressions so the override is greppable in generated source.
+    private const string RewardSplitComment = " // recipe reward-split override";
 
     // Shared genesis-helper literals (single CreateGenesisBlock convenience overload; one global edit each).
     private const string OrigPszTimestamp =
@@ -70,6 +81,12 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
 
             PatchChainParams(spec, context.OutputPath);
             files.Add(new GeneratedFile(ChainParamsRel, "chain identity + masternode params patched; X11 genesis self-mining injected"));
+
+            if (spec.Masternode?.RewardSplit is { } rewardSplit)
+            {
+                PatchValidation(rewardSplit, context.OutputPath);
+                files.Add(new GeneratedFile(ValidationRel, "configurable masternode reward split (treasury + masternode shares) patched on the v20 reward path"));
+            }
 
             PatchBinaryNames(spec, context.OutputPath);
             files.Add(new GeneratedFile(MakefileAmRel, "daemon/cli/tx program names rebranded (autotools)"));
@@ -150,6 +167,41 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
                 "#include <chainparams.h>",
                 "#include <chainparams.h>\n#include <cstdio>");
         }
+
+        File.WriteAllText(path, c);
+    }
+
+    /// <summary>
+    /// Applies the configurable masternode reward split to <c>src/validation.cpp</c>. The split lives
+    /// in two expressions (not in chainparams): the treasury/governance share in
+    /// <c>GetBlockSubsidyHelper</c> and the masternode share in <c>GetMasternodePayment</c>'s v20 branch.
+    /// Both anchors are unique in the file, so a single global replace each is exact and fail-loud.
+    /// Verify: gov=20, mn=60, miner=20 reproduces the stock <c>nSubsidy / (fV20Active ? 5 : 10)</c> (/5)
+    /// and <c>blockValue * 3 / 4</c> exactly.
+    /// </summary>
+    private static void PatchValidation(RewardSplitSpec rs, string outRoot)
+    {
+        string path = Path.Combine(outRoot, ValidationRel.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(path))
+        {
+            throw new PatchAnchorException(
+                $"masternode reward split requested but {ValidationRel} was not found in the base tree at [{path}]");
+        }
+
+        string c = File.ReadAllText(path);
+
+        // Treasury/governance: nSubsidy / (fV20Active ? 5 : 10)  ->  nSubsidy * {gov} / 100
+        c = PatchSetEngine.ReplaceGlobalOnce(
+            c,
+            OrigTreasuryShare,
+            $"nSubsidy * {rs.GovernancePercent.ToString(CultureInfo.InvariantCulture)} / 100{RewardSplitComment}");
+
+        // Masternode share of the non-treasury block portion:
+        // blockValue * 3 / 4  ->  blockValue * {mn} / ({mn} + {miner})  (miner gets the remainder)
+        c = PatchSetEngine.ReplaceGlobalOnce(
+            c,
+            OrigMasternodeShare,
+            $"blockValue * {rs.MasternodePercent.ToString(CultureInfo.InvariantCulture)} / ({rs.MasternodePercent.ToString(CultureInfo.InvariantCulture)} + {rs.MinerPercent.ToString(CultureInfo.InvariantCulture)}){RewardSplitComment}");
 
         File.WriteAllText(path, c);
     }
@@ -359,10 +411,20 @@ public sealed class DashMasternodeGenerator : ICoinGenerator
         sb.AppendLine();
         sb.AppendLine("Dash has FOUR networks (main/testnet/devnet/regtest); devnet reuses the testnet identity. Dash has no SegWit bech32 HRP.");
 
-        if (spec.Economics is not null || spec.Difficulty is not null || spec.Checkpointing is not null)
+        if (spec.Economics is not null || spec.Difficulty is not null || spec.Checkpointing is not null
+            || spec.Masternode?.RewardSplit is not null)
         {
             sb.AppendLine();
             sb.AppendLine("## Recipe overrides");
+
+            if (spec.Masternode?.RewardSplit is { } rs)
+            {
+                sb.Append("- Reward split: miner ").Append(rs.MinerPercent.ToString(CultureInfo.InvariantCulture))
+                  .Append("% / governance ").Append(rs.GovernancePercent.ToString(CultureInfo.InvariantCulture))
+                  .Append("% / masternode ").Append(rs.MasternodePercent.ToString(CultureInfo.InvariantCulture))
+                  .AppendLine("% (patched in src/validation.cpp).");
+                sb.AppendLine("  - Caveat: the split applies on the v20 (DEPLOYMENT_V20) reward path; ensure v20 activates at/near genesis for the split to take effect from launch.");
+            }
 
             if (spec.Economics?.BlockTargetSpacingSeconds is int spacing)
             {

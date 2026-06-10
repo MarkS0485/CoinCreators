@@ -122,9 +122,26 @@ public static class RecipeLoader
             rewards = new RewardsSpec(lottery);
         }
 
+        MasternodeSpec? masternode = null;
+        if (root.TryGetProperty("masternode", out JsonElement mn) && mn.ValueKind == JsonValueKind.Object)
+        {
+            RewardSplitSpec? rewardSplit = null;
+            if (mn.TryGetProperty("rewardSplit", out JsonElement rs) && rs.ValueKind == JsonValueKind.Object)
+            {
+                // Each percentage is required when the rewardSplit block is present. A missing field
+                // defaults to the -1 sentinel so the validator rejects it (out of the 0..100 range).
+                rewardSplit = new RewardSplitSpec(
+                    GetOptionalInt(rs, "minerPercent") ?? -1,
+                    GetOptionalInt(rs, "governancePercent") ?? -1,
+                    GetOptionalInt(rs, "masternodePercent") ?? -1);
+            }
+
+            masternode = new MasternodeSpec(rewardSplit);
+        }
+
         return new CoinSpec(
             identity, baseChain, baseVersion, algorithm, reward, networks,
-            branding, economics, difficulty, checkpointing, rewards);
+            branding, economics, difficulty, checkpointing, rewards, masternode);
     }
 
     private static string? GetOptionalString(JsonElement obj, string name)

@@ -4,16 +4,16 @@ export HOME=/home/ubuntu
 LOG="$HOME/moonstake.log"
 echo "=== MoonStake (PoS/PIVX/Quark) end-to-end $(date -u +%FT%TZ) ===" > "$LOG"
 
-git config --global --add safe.directory /home/ubuntu/CoinCreators 2>/dev/null || true
-cd "$HOME/CoinCreators"; git pull -q origin master >>"$LOG" 2>&1 || true
+git config --global --add safe.directory /home/ubuntu/Forge 2>/dev/null || true
+cd "$HOME/Forge"; git pull -q origin master >>"$LOG" 2>&1 || true
 
 # Clean PIVX base (restore pristine source).
 cd "$HOME/pivx-base" && git checkout -- . >/dev/null 2>&1 || true && git clean -xfd >/dev/null 2>&1 || true
 
-cd "$HOME/CoinCreators"
+cd "$HOME/Forge"
 rm -rf "$HOME/out/moonstake"
 echo ">>> generate MoonStake (host dotnet)" | tee -a "$LOG"
-if dotnet run -c Release --project src/CoinCreators.Cli -- \
+if dotnet run -c Release --project src/Forge.Cli -- \
      new --recipe samples/mvp-moonstake.json --base "$HOME/pivx-base" --out "$HOME/out/moonstake" >>"$LOG" 2>&1; then
   echo "generated OK" | tee -a "$LOG"
 else

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Forge.Cli</RootNamespace>
+    <AssemblyName>forge</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>forge</ToolCommandName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Pow\Forge.Generators.Pow.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Masternode\Forge.Generators.Masternode.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Pos\Forge.Generators.Pos.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Token\Forge.Generators.Token.csproj" />
+  </ItemGroup>
+
+</Project>

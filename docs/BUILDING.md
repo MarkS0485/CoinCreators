@@ -1,6 +1,6 @@
 # Building a generated coin — Linux, Windows, macOS
 
-`coincreators new` emits a complete coin daemon source tree with the chain identity patched in.
+`forge new` emits a complete coin daemon source tree with the chain identity patched in.
 The build system and toolchain requirements depend on the coin type:
 
 | Type | Base | Build system | Toolchain |

@@ -1,6 +1,6 @@
 # Recipe reference — `coincreators-recipe/v1`
 
-The complete reference for a CoinCreators recipe: every field, its type, whether it is
+The complete reference for a Forge recipe: every field, its type, whether it is
 required, its constraints, and its meaning. Covers all four supported coin types (PoW,
 Masternode, PoS, Token) and every optional block.
 
@@ -31,7 +31,7 @@ allowed.
 | `branding` | object | no | see [Branding](#branding) | Optional overrides for binary names, conf file, data directory names. Anything omitted is derived from `identity.name`. |
 | `base` | string (enum) | yes | `"Bitcoin"`, `"Dash"`, `"Pivx"`, `"Ravencoin"` (case-insensitive) | The chain to fork. Determines which generator runs. |
 | `baseVersion` | string | no | informational | Pinned base version, e.g. `"v29.1"`. Recorded in `COIN.md`; the generator's anchors target the exact pinned version. |
-| `algorithm` | string | yes | `"sha256d"` (Bitcoin), `"x11"` (Dash), `"quark"` (PIVX), `"x16r"` (Ravencoin) — case-insensitive | PoW algorithm id. See `coincreators algos`. |
+| `algorithm` | string | yes | `"sha256d"` (Bitcoin), `"x11"` (Dash), `"quark"` (PIVX), `"x16r"` (Ravencoin) — case-insensitive | PoW algorithm id. See `forge algos`. |
 | `genesisRewardSatoshis` | integer (int64) | yes | `> 0` | Genesis coinbase output value in satoshis. `5000000000` = 50 coins (8 decimal places). |
 | `networks` | object | yes | must contain `main`, `testnet`, `regtest` | Per-network parameters. See [Networks](#networks). |
 | `economics` | object | no | see [Economics](#economics) | Optional money/timing overrides. |
@@ -136,7 +136,7 @@ for every address on the chain — a true chain parameter.
 The `address-prefix` CLI command solves the byte for you:
 
 ```
-coincreators address-prefix M
+forge address-prefix M
   Leading 'M'  ->  base58 version byte 50 (0x32)
   set as pubkeyAddressPrefix / scriptAddressPrefix in the recipe network(s).
   example address (zero hash): M...
@@ -246,9 +246,9 @@ silently skipped for that base and the base's compiled-in value is kept.
 
 ## Validation rules
 
-`coincreators validate --recipe <f>` runs every rule below. Each problem is reported to stderr as
+`forge validate --recipe <f>` runs every rule below. Each problem is reported to stderr as
 `SEVERITY code: message` (all errors here are `ERROR`). Validation is **exhaustive** — all
-problems are returned, not just the first. The same rules gate `coincreators new` before any
+problems are returned, not just the first. The same rules gate `forge new` before any
 files are written.
 
 | Diagnostic code | Rule |

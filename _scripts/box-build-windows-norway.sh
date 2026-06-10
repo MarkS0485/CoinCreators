@@ -15,12 +15,12 @@ sudo apt-get install -y -qq g++-mingw-w64-x86-64 >>"$LOG" 2>&1
 sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix >>"$LOG" 2>&1 || true
 sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix >>"$LOG" 2>&1 || true
 
-cd "$HOME/CoinCreators" && git pull -q origin master >>"$LOG" 2>&1 || true
+cd "$HOME/Forge" && git pull -q origin master >>"$LOG" 2>&1 || true
 
 echo ">>> generate mooncoin" | tee -a "$LOG"
 rm -rf "$OUT"
-dotnet run -c Release --project "$HOME/CoinCreators/src/CoinCreators.Cli" -- \
-  new --recipe "$HOME/CoinCreators/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT" >>"$LOG" 2>&1
+dotnet run -c Release --project "$HOME/Forge/src/Forge.Cli" -- \
+  new --recipe "$HOME/Forge/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT" >>"$LOG" 2>&1
 
 echo ">>> depends WITH Qt ($HOST) — long, first run compiles Qt/boost" | tee -a "$LOG"
 if make -C "$HOME/base-bitcoin/depends" HOST=$HOST -j$NP >>"$LOG" 2>&1; then

@@ -1,8 +1,8 @@
-# CLI reference — `coincreators`
+# CLI reference — `forge`
 
-The `coincreators` command-line tool turns a JSON recipe into a complete, buildable
+The `forge` command-line tool turns a JSON recipe into a complete, buildable
 cryptocurrency daemon source tree. It is a .NET 10 console app; the tool command name and
-assembly name are both `coincreators`.
+assembly name are both `forge`.
 
 For the recipe field reference see [`RECIPE-REFERENCE.md`](RECIPE-REFERENCE.md). For a guided
 end-to-end workflow see [`USING-COINCREATORS.md`](USING-COINCREATORS.md). For the build guide
@@ -17,41 +17,41 @@ see [`BUILDING.md`](BUILDING.md).
 No install required. Everything after `--` is passed to the tool:
 
 ```bash
-dotnet run --project src/CoinCreators.Cli -- <command> [options]
+dotnet run --project src/Forge.Cli -- <command> [options]
 ```
 
 Examples:
 
 ```bash
-dotnet run --project src/CoinCreators.Cli -- validate --recipe samples/mvp-moon.json
-dotnet run --project src/CoinCreators.Cli -- address-prefix M
+dotnet run --project src/Forge.Cli -- validate --recipe samples/mvp-moon.json
+dotnet run --project src/Forge.Cli -- address-prefix M
 ```
 
 ### Install as a global .NET tool
 
 ```bash
-dotnet pack src/CoinCreators.Cli -c Release -o ./nupkg
-dotnet tool install --global --add-source ./nupkg coincreators
-coincreators validate --recipe samples/mvp-moon.json
+dotnet pack src/Forge.Cli -c Release -o ./nupkg
+dotnet tool install --global --add-source ./nupkg forge
+forge validate --recipe samples/mvp-moon.json
 ```
 
-Throughout this guide `coincreators <command>` is equivalent to
-`dotnet run --project src/CoinCreators.Cli -- <command>`.
+Throughout this guide `forge <command>` is equivalent to
+`dotnet run --project src/Forge.Cli -- <command>`.
 
 ---
 
 ## Usage
 
-Running `coincreators` with no arguments (or `-h` / `--help` / `help`) prints:
+Running `forge` with no arguments (or `-h` / `--help` / `help`) prints:
 
 ```
-coincreators — a from-scratch coin foundry
+forge — a from-scratch coin foundry
 
 Usage:
-  coincreators new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
-  coincreators validate --recipe <recipe.json>
-  coincreators algos
-  coincreators address-prefix <char>   (e.g. M — solves the base58 version byte)
+  forge new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
+  forge validate --recipe <recipe.json>
+  forge algos
+  forge address-prefix <char>   (e.g. M — solves the base58 version byte)
 ```
 
 Options are passed as `--name value` pairs (space-separated; `--name=value` is not supported).
@@ -64,7 +64,7 @@ Order does not matter within a command.
 Generates a complete, buildable coin source tree from a recipe.
 
 ```bash
-coincreators new --recipe <recipe.json> --base <source-tree> --out <dir>
+forge new --recipe <recipe.json> --base <source-tree> --out <dir>
 ```
 
 ### Options
@@ -97,16 +97,16 @@ pinned version), generation fails loudly (exit `1`) rather than silently produci
 
 ```bash
 # PoW (Bitcoin base)
-coincreators new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
+forge new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
 
 # Masternode (Dash base)
-coincreators new --recipe samples/mvp-moondash.json --base base-dash --out out/moondash
+forge new --recipe samples/mvp-moondash.json --base base-dash --out out/moondash
 
 # PoS (PIVX base)
-coincreators new --recipe samples/mvp-moonstake.json --base base-pivx --out out/moonstake
+forge new --recipe samples/mvp-moonstake.json --base base-pivx --out out/moonstake
 
 # Token/Asset (Ravencoin base)
-coincreators new --recipe samples/mvp-moontoken.json --base base-raven --out out/moontoken
+forge new --recipe samples/mvp-moontoken.json --base base-raven --out out/moontoken
 ```
 
 ### Example output (Bitcoin/PoW)
@@ -134,7 +134,7 @@ Generated MoonCoin Masternode (MOOND) into out/moondash
 Validates a recipe without generating anything. Useful as a pre-flight check before `new` or in CI.
 
 ```bash
-coincreators validate --recipe <recipe.json>
+forge validate --recipe <recipe.json>
 ```
 
 ### Options
@@ -151,7 +151,7 @@ and exits `0`. On failure prints one structured diagnostic per problem to **stde
 ### Example — valid recipe
 
 ```bash
-coincreators validate --recipe samples/mvp-moon.json
+forge validate --recipe samples/mvp-moon.json
 ```
 
 ```
@@ -176,7 +176,7 @@ Each diagnostic is `SEVERITY code: message` where `code` is the exact field path
 Lists the PoW algorithms the foundry knows about. Takes no options.
 
 ```bash
-coincreators algos
+forge algos
 ```
 
 ### Example output
@@ -203,7 +203,7 @@ Solves the base58 version byte that makes P2PKH/P2SH addresses on the chain star
 leading character.
 
 ```bash
-coincreators address-prefix <char>
+forge address-prefix <char>
 ```
 
 `<char>` must be a single character.
@@ -217,7 +217,7 @@ explanation and exits `1`.
 ### Example — character found
 
 ```bash
-coincreators address-prefix M
+forge address-prefix M
 ```
 
 ```
@@ -247,7 +247,7 @@ Or use the ergonomic shorthand directly in the recipe (handled by the loader):
 ### Example — character not found
 
 ```bash
-coincreators address-prefix 0
+forge address-prefix 0
 ```
 
 ```
@@ -266,7 +266,7 @@ Exit code `1`.
   version byte alone, identically for every address on the chain.
 - Subsequent characters depend on the per-address hash and cannot be fixed chain-wide.
 - A multi-character address prefix (e.g. `M00n` for every address) is a **wallet-time vanity
-  grind**, not a chain setting. CoinCreators does not support multi-character vanity grinding.
+  grind**, not a chain setting. Forge does not support multi-character vanity grinding.
 - Characters `0`, `O`, `I`, `l` are not in the base58 alphabet and can never be address prefixes.
 - Some characters only appear at unstable version-byte boundary positions (the leading character
   differs across the hash space). These are also rejected.

@@ -1,6 +1,6 @@
 # Coin types
 
-CoinCreators supports four coin families. Each has a dedicated generator, a pinned base
+Forge supports four coin families. Each has a dedicated generator, a pinned base
 version, and its own genesis approach. The recipe field `base` selects the generator;
 `algorithm` must match the base.
 

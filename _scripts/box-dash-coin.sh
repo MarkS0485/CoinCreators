@@ -3,7 +3,7 @@ export PATH="$HOME/.dotnet:$PATH"
 LOG="$HOME/moondash.log"
 echo "=== MoonDash (Masternode/X11) end-to-end via foundry $(date -u +%FT%TZ) ===" > "$LOG"
 
-cd "$HOME/CoinCreators"
+cd "$HOME/Forge"
 git pull -q origin master >>"$LOG" 2>&1 || echo "pull warn" >>"$LOG"
 
 # Restore a clean Dash base (the prototype patched it in place).
@@ -11,7 +11,7 @@ cp "$HOME/dash-base/src/chainparams.cpp.orig" "$HOME/dash-base/src/chainparams.c
 
 echo ">>> generate MoonDash" | tee -a "$LOG"
 rm -rf "$HOME/out/moondash"
-if dotnet run -c Release --project src/CoinCreators.Cli -- \
+if dotnet run -c Release --project src/Forge.Cli -- \
      new --recipe samples/mvp-moondash.json --base "$HOME/dash-base" --out "$HOME/out/moondash" >>"$LOG" 2>&1; then
   echo "generated OK" | tee -a "$LOG"
 else

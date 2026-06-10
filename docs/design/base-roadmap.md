@@ -9,15 +9,15 @@ per-base *plan* and the box procedure.
 
 A working base needs all of:
 
-1. **`BaseChain` enum value** — `src/CoinCreators.Core/Enums.cs`. ✅ done for all candidates.
-2. **Algorithm registered** — `src/CoinCreators.Core/AlgorithmCatalogue.cs` as a `CompileMinedAlgorithm`
+1. **`BaseChain` enum value** — `src/Forge.Core/Enums.cs`. ✅ done for all candidates.
+2. **Algorithm registered** — `src/Forge.Core/AlgorithmCatalogue.cs` as a `CompileMinedAlgorithm`
    stub (daemon self-mines genesis). ✅ done for all candidate algorithms.
 3. **Clone entry** — `templates/bases/manifest.json` (repo, tag, build system). ✅ done.
 4. **A generator** implementing `ICoinGenerator` with that `Base` — **the box-gated part.** Each
    generator patches that coin's *specific* `chainparams.cpp` by exact string match (magic bytes,
    genesis call, original genesis/merkle hashes, checkpoint block, base58 prefixes, bech32 HRP,
    binary names). Those anchors differ per coin and must be read out of the real source tree.
-5. **Registration in `src/CoinCreators.Cli/Program.cs`** — add the generator to the `generators[]` array.
+5. **Registration in `src/Forge.Cli/Program.cs`** — add the generator to the `generators[]` array.
 6. **A `case` arm in `_scripts/box-build-queue.sh`** — map the base to its `~/base-<name>` tree and
    build method (cmake-native / autotools-native / container-ubuntu2004).
 7. **A sample recipe** in `samples/` and (optionally) variant recipes via `_scripts/gen-variant-recipes.py`.
@@ -41,13 +41,13 @@ sed -n '/class CMainParams/,/CreateGenesisBlock/p' ~/base-<name>/src/kernel/chai
 #   (older forks: src/chainparams.cpp). Note: magic bytes, nDefaultPort, genesis call literal,
 #   hashGenesisBlock assert, hashMerkleRoot assert, base58 prefixes, bech32_hrp, checkpointData.
 
-# 3. write src/CoinCreators.Generators.<Family>/<Coin><Family>Generator.cs from those anchors
+# 3. write src/Forge.Generators.<Family>/<Coin><Family>Generator.cs from those anchors
 #    (copy the closest existing generator — see "generator reuse" below)
 
 # 4. register it in Program.cs and add the box-build-queue.sh case arm
 
 # 5. generate + compile + regtest one sample recipe
-dotnet run --project src/CoinCreators.Cli -- new --recipe samples/<coin>.json \
+dotnet run --project src/Forge.Cli -- new --recipe samples/<coin>.json \
   --base ~/base-<name> --out ~/out/<coin>
 #    then cmake/autotools build per buildMethod, run -regtest, confirm "new best=... height=0"
 ```

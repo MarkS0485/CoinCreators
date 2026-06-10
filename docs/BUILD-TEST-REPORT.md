@@ -1,7 +1,7 @@
 # Build & test report — full variant matrix
 
 **Date:** 2026-06-09
-**Tool:** CoinCreators (from-scratch coin foundry)
+**Tool:** Forge (from-scratch coin foundry)
 **Scope:** generate, compile, and genesis-test every supported coin variant in one automated run.
 
 ---
@@ -46,7 +46,7 @@ kitchen-sink.
 
 A single recipe-driven queue (`_scripts/box-build-queue.sh`) processed all 62 recipes:
 
-1. **Generate** — `coincreators new` patches the pinned base tree into a per-variant source tree.
+1. **Generate** — `forge new` patches the pinned base tree into a per-variant source tree.
 2. **Compile** — CMake (Bitcoin) / autotools (Dash native; PIVX & Ravencoin in container).
 3. **Genesis smoke** — start the freshly-built daemon on `-regtest` and confirm it accepts its
    own mined genesis (best block at height 0). For the daemon-mined chains (Dash/PIVX/Ravencoin)
@@ -97,7 +97,7 @@ themselves):
 
 ## Conclusion
 
-CoinCreators reliably produces buildable, genesis-valid coin daemons across all four supported
+Forge reliably produces buildable, genesis-valid coin daemons across all four supported
 families and the full span of their configurable features. The 62-variant matrix demonstrates that
 the generator's patch sets, per-base knob handling, and genesis logic hold up across the
 combination space — built and tested end-to-end, unattended, in under four hours of machine time.

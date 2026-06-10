@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Forge.Generators.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Forge.Generators.Pow\Forge.Generators.Pow.csproj" />
+    <ProjectReference Include="..\..\src\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\..\src\Forge.Genesis\Forge.Genesis.csproj" />
+    <ProjectReference Include="..\..\src\Forge.Algorithms\Forge.Algorithms.csproj" />
+  </ItemGroup>
+
+</Project>

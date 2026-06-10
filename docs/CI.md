@@ -1,4 +1,4 @@
-# CI — how CoinCreators is built and the compile is offloaded
+# CI — how Forge is built and the compile is offloaded
 
 The whole point of CI here is that **a laptop should never compile a C++ coin daemon**. The
 .NET foundry runs anywhere; GitHub Actions (Ubuntu) does the heavy C++ compile.
@@ -10,7 +10,7 @@ natively on macOS). The new-coin-type (autotools) lane: `dash-build`, `pivx-buil
 box — see [`BUILDING.md`](BUILDING.md).
 
 ## `dotnet` — build + test the foundry
-Builds `CoinCreators.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
+Builds `Forge.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
 `latest-all`, checked arithmetic) and runs the test suite. The genesis golden-vector tests prove
 the serialization reproduces Bitcoin's real mainnet/testnet/regtest genesis hashes byte-for-byte.
 
@@ -27,7 +27,7 @@ would add ~15 minutes single-threaded. Run it locally with
    We clone at CI time rather than vendoring a submodule — Bitcoin's history is multi-GB and would
    bloat both the repo and the laptop. The clone is the generator's `--base` input.
 3. Runs the foundry:
-   `dotnet run --project src/CoinCreators.Cli -- new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon`.
+   `dotnet run --project src/Forge.Cli -- new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon`.
 4. Configures + builds just the daemon:
    ```
    cmake -B out/moon/build -S out/moon -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF

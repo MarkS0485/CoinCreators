@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Forge.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Algorithms\Forge.Algorithms.csproj" />
+    <ProjectReference Include="..\Forge.Genesis\Forge.Genesis.csproj" />
+  </ItemGroup>
+
+</Project>

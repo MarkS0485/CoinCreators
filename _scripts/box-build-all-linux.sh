@@ -3,12 +3,12 @@ export HOME=/home/ubuntu
 export PATH="$HOME/.dotnet:$PATH"
 LOG="$HOME/buildall.log"
 SUM="$HOME/buildall.summary"
-CLI="$HOME/CoinCreators/src/CoinCreators.Cli"
-SAMP="$HOME/CoinCreators/samples"
+CLI="$HOME/Forge/src/Forge.Cli"
+SAMP="$HOME/Forge/samples"
 NP=8
 : > "$SUM"
 echo "=== build-all Linux (mooncoin-* family) $(date -u +%FT%TZ) ===" > "$LOG"
-cd "$HOME/CoinCreators" && git pull -q origin master >>"$LOG" 2>&1 || true
+cd "$HOME/Forge" && git pull -q origin master >>"$LOG" 2>&1 || true
 mkdir -p "$HOME/Build/Linux"
 
 note(){ echo "$1" | tee -a "$SUM"; echo "$1" >>"$LOG"; }

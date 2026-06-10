@@ -10,8 +10,8 @@ fi
 
 echo "===STAGE generate==="
 rm -rf "$HOME/out/moon"
-dotnet run -c Release --project "$HOME/CoinCreators/src/CoinCreators.Cli" -- \
-  new --recipe "$HOME/CoinCreators/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$HOME/out/moon"
+dotnet run -c Release --project "$HOME/Forge/src/Forge.Cli" -- \
+  new --recipe "$HOME/Forge/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$HOME/out/moon"
 
 echo "===STAGE cmake-configure==="
 cmake -B "$HOME/out/moon/build" -S "$HOME/out/moon" \

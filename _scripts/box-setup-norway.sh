@@ -30,11 +30,11 @@ EOF
 chmod 600 ~/.ssh/config
 git config --global user.name MarkS0485
 git config --global user.email MarkS0485@users.noreply.github.com
-git config --global --add safe.directory "$HOME/CoinCreators"
-if [ -d "$HOME/CoinCreators/.git" ]; then
-  cd "$HOME/CoinCreators" && git pull -q origin master >>"$LOG" 2>&1
+git config --global --add safe.directory "$HOME/Forge"
+if [ -d "$HOME/Forge/.git" ]; then
+  cd "$HOME/Forge" && git pull -q origin master >>"$LOG" 2>&1
 else
-  cd "$HOME" && git clone git@github.com:JACK-Just-Another-Crypto-Kit/CoinCreators.git >>"$LOG" 2>&1
+  cd "$HOME" && git clone git@github.com:JACK-Just-Another-Crypto-Kit/Forge.git >>"$LOG" 2>&1
 fi
 
 echo ">>> versions" | tee -a "$LOG"

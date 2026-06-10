@@ -1,26 +1,26 @@
-# CoinCreators — a from-scratch coin foundry
+# Forge — a from-scratch coin foundry
 
 > **Status: groundwork / plan only.** Nothing here is built or registered yet. This is the
 > resume point — pick up from §1 when ready. Mirror of `~/.claude/plans/toasty-seeking-gizmo.md`.
 
 ## Context
 
-Mark wants a new side project, **CoinCreators**: a standalone cryptocurrency **coin
+Mark wants a new side project, **Forge**: a standalone cryptocurrency **coin
 producer** that mints brand-new coins *from scratch*. Working dir is the existing (empty)
-`D:\claude\CoinCreators`.
+`D:\claude\Forge`.
 
 The framing is an **inversion** of JACK. JACK (`Jack.Core` + the four apps) is
 *daemon-agnostic* — it talks to already-running bitcoind-family daemons over RPC via
 `CoinProfile`/`CoinProfiles` (Bitcoin, Litecoin, Dash, Dogecoin, MonetaryUnit, PIVX,
-Ravencoin, Elements). It **consumes** coins. CoinCreators **produces** them: it emits the
+Ravencoin, Elements). It **consumes** coins. Forge **produces** them: it emits the
 actual coin daemon source so that a coin "of each type JACK supports" can be brought into
-existence. **CoinCreators has NO dependency on Jack.Core or any JACK library** — the only
+existence. **Forge has NO dependency on Jack.Core or any JACK library** — the only
 relationship is conceptual (same coin *families*).
 
 This also re-homes **"Stage Z"** — the four contract/token modules previously planned
 *inside* JACK's `Jack.Contracts` app (design in `C:\Users\shir1\.claude\plans\foamy-drifting-sunset.md`;
 the `ContractCreator` app is currently a bare MVC scaffold, no code). Per Mark's decision
-those modules **move into CoinCreators** as standalone generators (NO Jack.Core), and
+those modules **move into Forge** as standalone generators (NO Jack.Core), and
 `Jack.Contracts`'s scope shrinks accordingly.
 
 ## Decisions locked (from Mark)
@@ -32,10 +32,10 @@ those modules **move into CoinCreators** as standalone generators (NO Jack.Core)
   matches estate strict-build discipline). Generated *coins* are C++; the generator
   templates/emits that C++.
 - **Org / repo:** under the **existing** `JACK-Just-Another-Crypto-Kit` org (confirmed via
-  `gh`; the 5 Jack repos live there and are **private**). CoinCreators is **part of the JACK
+  `gh`; the 5 Jack repos live there and are **private**). Forge is **part of the JACK
   work, on the periphery** — registered under `work: jack`, not a new top-level work.
-- **Contracts:** **move Stage Z into CoinCreators** as generator modules.
-- **Physical path:** `D:\claude\CoinCreators` (top-level, confirmed empty), **mono-repo**.
+- **Contracts:** **move Stage Z into Forge** as generator modules.
+- **Physical path:** `D:\claude\Forge` (top-level, confirmed empty), **mono-repo**.
 
 ## 1. Helper / registry wiring (do first on resume)
 
@@ -46,49 +46,49 @@ hook, link it, re-render. Helper: `python D:\claude\claude_helpers\claude_projec
    (`groupLabels.jack.foundry = "Coin foundry"`) — hand-edit (no CLI for group labels).
 2. Add the node:
    ```
-   add coincreators --name "CoinCreators" --type code --work jack --group foundry \
-     --path CoinCreators \
-     --remote git@github.com:JACK-Just-Another-Crypto-Kit/CoinCreators.git \
+   add forge --name "Forge" --type code --work jack --group foundry \
+     --path Forge \
+     --remote git@github.com:JACK-Just-Another-Crypto-Kit/Forge.git \
      --description "From-scratch coin foundry: generates full forkable C++ daemon source for PoW / PoS / Masternode / token / contract coins. Multi-algo incl. CPU-only. Standalone — no Jack.Core."
    ```
    Then set `visibility: private`, `branch: master` on the node (match the Jack repos).
 3. Add the conceptual edge type `produces-coins-for` to `projects.json.edgeTypes`, then:
-   `link coincreators jack --type produces-coins-for --note "inversion of JACK: produces the coin families Jack consumes; no code dependency"`
+   `link forge jack --type produces-coins-for --note "inversion of JACK: produces the coin families Jack consumes; no code dependency"`
 4. Note the Stage Z move on the contracts node:
-   `note jack-contracts "Stage Z contract/token generation re-homed into CoinCreators (foundry). This app's scope reduces."`
-5. Create the local repo, then `hooks coincreators` (install commit-msg no-attribution hook).
+   `note jack-contracts "Stage Z contract/token generation re-homed into Forge (foundry). This app's scope reduces."`
+5. Create the local repo, then `hooks forge` (install commit-msg no-attribution hook).
 6. `render` to regenerate `_claude\REGISTRY.md`; create the GitHub repo with `gh repo create
-   JACK-Just-Another-Crypto-Kit/CoinCreators --private` when first pushing.
+   JACK-Just-Another-Crypto-Kit/Forge --private` when first pushing.
 7. Author commits as `MarkS0485 <MarkS0485@users.noreply.github.com>`, Conventional Commits.
 
-## 2. Solution layout — one mono-repo (`D:\claude\CoinCreators`)
+## 2. Solution layout — one mono-repo (`D:\claude\Forge`)
 
 Copy `Directory.Build.props` + `.editorconfig` verbatim from
 `D:\claude\CryptoCurrency\ContractCreator\` (already encodes net10.0, Nullable, Deterministic,
 CPM, `TreatWarningsAsErrors`, analyzers `latest-all`, **`CheckForOverflowUnderflow`**,
 `NuGetAudit`), changing only Product/Company/Authors/Copyright. Root `Directory.Packages.props`
-for Central Package Management. `src/` + `tests/` two-folder layout, one `CoinCreators.sln`.
+for Central Package Management. `src/` + `tests/` two-folder layout, one `Forge.sln`.
 
 `.NET deps (all MIT/permissive, GPL-compatible):` Scriban, YamlDotNet, NBitcoin, Nethereum,
 PdfSharpCore/MigraDocCore, Otp.NET. Vendored C++ base trees are all MIT.
 
 ```
 src\
-  CoinCreators.Core\                  CoinSpec recipe model, ICoinGenerator/IContractGenerator,
+  Forge.Core\                  CoinSpec recipe model, ICoinGenerator/IContractGenerator,
                                       GenerationPipeline, validators, DI, diagnostics. No ext deps.
-  CoinCreators.Algorithms\            IHashAlgorithm, AlgoDescriptor, algo catalogue + plugin loader.
-  CoinCreators.Genesis\               Genesis coinbase/header build + nonce mining (managed + native bridge).
-  CoinCreators.Templates\             Scriban host + patch-set engine + base-tree manifest/vendoring.
-  CoinCreators.Generators.Pow\        Bitcoin/Litecoin-family PoW generator.
-  CoinCreators.Generators.Masternode\ Dash-family PoW+masternode generator.
-  CoinCreators.Generators.Pos\        PIVX-family PoS / PoS+masternode generator.
-  CoinCreators.Generators.Token\      Ravencoin asset-layer / Elements confidential-assets generator.
-  CoinCreators.Contracts.Evm\         Stage Z #1: Solidity studio (Nethereum).
-  CoinCreators.Contracts.Service\     Stage Z #2: legal/service doc -> PDF (PdfSharpCore).
-  CoinCreators.Contracts.NativeAsset\ Stage Z #3: issue/reissue/transfer on RVN/Elements via RPC.
-  CoinCreators.Contracts.Script\      Stage Z #4: NBitcoin multisig/timelock/escrow/PSBT.
-  CoinCreators.Cli\                   `coincreators` dotnet tool (recipe -> generate).
-  CoinCreators.App\                   Desktop UI (Blazor Hybrid; recipe forms over the pipeline).
+  Forge.Algorithms\            IHashAlgorithm, AlgoDescriptor, algo catalogue + plugin loader.
+  Forge.Genesis\               Genesis coinbase/header build + nonce mining (managed + native bridge).
+  Forge.Templates\             Scriban host + patch-set engine + base-tree manifest/vendoring.
+  Forge.Generators.Pow\        Bitcoin/Litecoin-family PoW generator.
+  Forge.Generators.Masternode\ Dash-family PoW+masternode generator.
+  Forge.Generators.Pos\        PIVX-family PoS / PoS+masternode generator.
+  Forge.Generators.Token\      Ravencoin asset-layer / Elements confidential-assets generator.
+  Forge.Contracts.Evm\         Stage Z #1: Solidity studio (Nethereum).
+  Forge.Contracts.Service\     Stage Z #2: legal/service doc -> PDF (PdfSharpCore).
+  Forge.Contracts.NativeAsset\ Stage Z #3: issue/reissue/transfer on RVN/Elements via RPC.
+  Forge.Contracts.Script\      Stage Z #4: NBitcoin multisig/timelock/escrow/PSBT.
+  Forge.Cli\                   `forge` dotnet tool (recipe -> generate).
+  Forge.App\                   Desktop UI (Blazor Hybrid; recipe forms over the pipeline).
 templates\                            content tree (NOT a csproj)
   bases\        bitcoin\ litecoin\ dash\ pivx\ ravencoin\ elements\  (pinned submodules + manifest.json + sha256)
   coin\         Scriban .sbn templates + patch sets per family
@@ -148,7 +148,7 @@ genesis difficulty low (high PowLimit).
 
 ## 5. Algorithm catalogue & CPU-only
 
-Plugin model: each algo is an `IHashAlgorithm` in `CoinCreators.Algorithms`, plus out-of-tree
+Plugin model: each algo is an `IHashAlgorithm` in `Forge.Algorithms`, plus out-of-tree
 discovery (scan `algos/` for `[AlgorithmPlugin]` assemblies in an `AssemblyLoadContext`).
 `RequireCpuOnly=true` in a recipe makes validation reject any algo not `CpuOnly`/`AsicResistant`.
 CPU-only is the algo's *design* property — we **flag and select**, the daemon doesn't enforce it
@@ -185,7 +185,7 @@ native asset/script artifacts on the asset chains we already fork.
 
 ## 8. CLI & UI
 
-- **CLI first** — `CoinCreators.Cli` as a `dotnet tool`: `coincreators new --recipe my.yaml
+- **CLI first** — `Forge.Cli` as a `dotnet tool`: `forge new --recipe my.yaml
   --out ./MyCoin`, `algos`, `validate`, `contract evm --recipe erc20.yaml`. Canonical entry to
   the pipeline; scriptable + testable.
 - **Then UI** — **Blazor Hybrid** (BlazorWebView in WPF/MAUI): form-heavy recipe entry with
@@ -226,14 +226,14 @@ native asset/script artifacts on the asset chains we already fork.
 
 ## Verification
 
-- **Unit:** `CoinCreators.Algorithms.Tests` known-answer vectors per algo; `CoinCreators.Core.Tests`
+- **Unit:** `Forge.Algorithms.Tests` known-answer vectors per algo; `Forge.Core.Tests`
   CoinSpec validation (bad supply, port/prefix collisions, family-mismatch rejected).
-- **Genesis golden vectors (decisive):** `CoinCreators.Genesis.Tests` re-mines the *real*
+- **Genesis golden vectors (decisive):** `Forge.Genesis.Tests` re-mines the *real*
   Bitcoin/Litecoin/Dash/PIVX genesis from their actual params and asserts byte-equal hashes — if
   it reproduces real chains, the miner is proven.
-- **Generator shape:** `CoinCreators.Generators.Tests` render against an in-memory `IFileSink`
+- **Generator shape:** `Forge.Generators.Tests` render against an in-memory `IFileSink`
   and assert expected files + injected params (magic bytes, ports, prefixes, genesis constants).
-- **End-to-end MVP:** `coincreators new --recipe samples/mvp-pow.yaml --out ./out`, then build the
+- **End-to-end MVP:** `forge new --recipe samples/mvp-pow.yaml --out ./out`, then build the
   emitted tree in a Docker ubuntu builder; daemon starts and accepts its own genesis.
 - **Contracts:** `Contracts.Script` PSBT round-trips; `Contracts.Evm` compiles + deploys a
   template to a local EVM devnet (e.g. Anvil); `Contracts.Service` produces a hash-stamped PDF.

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Forge.Generators.Pos</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\Forge.Templates\Forge.Templates.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Common\Forge.Generators.Common.csproj" />
+  </ItemGroup>
+
+</Project>

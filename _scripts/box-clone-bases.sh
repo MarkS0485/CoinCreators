@@ -10,7 +10,7 @@
 # With no name args, clones all bases. With names, clones only those (e.g. groestlcoin namecoin).
 set -uo pipefail
 export HOME=/home/ubuntu
-CC_ROOT="$HOME/CoinCreators"
+CC_ROOT="$HOME/Forge"
 MANIFEST="$CC_ROOT/templates/bases/manifest.json"
 FORCE=0
 ARGS=()

@@ -8,7 +8,7 @@
 # Defaults sample 5 coins, 300 blocks each, from the mvp-* base recipes and ~/Build/Linux.
 set -uo pipefail
 K="${1:-5}"; N="${2:-300}"
-RGLOB="${3:-$HOME/CoinCreators/samples/mvp-*.json}"
+RGLOB="${3:-$HOME/Forge/samples/mvp-*.json}"
 BUILDS="${4:-$HOME/Build/Linux}"
 SELF="$(cd "$(dirname "$0")" && pwd)/box-deepmine.sh"
 

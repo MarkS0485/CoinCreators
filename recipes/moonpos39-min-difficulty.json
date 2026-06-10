@@ -3,7 +3,7 @@
   "identity": {
     "name": "MoonPoS 39 min-difficulty",
     "ticker": "MS39",
-    "pszTimestamp": "MoonPoS 39 min-difficulty | CoinCreators variant 'min-difficulty' on Pivx v5.6.1",
+    "pszTimestamp": "MoonPoS 39 min-difficulty | Forge variant 'min-difficulty' on Pivx v5.6.1",
     "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
   },
   "branding": {

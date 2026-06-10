@@ -13,8 +13,8 @@
 set -uo pipefail
 export HOME=/home/ubuntu
 export PATH="$HOME/.dotnet:$HOME/.cargo/bin:$PATH"
-CC_ROOT="$HOME/CoinCreators"
-CLI="$CC_ROOT/src/CoinCreators.Cli"
+CC_ROOT="$HOME/Forge"
+CLI="$CC_ROOT/src/Forge.Cli"
 REC="$CC_ROOT/recipes"
 LOG="$HOME/queue.log"
 SUM="$HOME/queue.summary"
@@ -34,7 +34,7 @@ ccache -M 25G >/dev/null 2>&1 || true; ccache -z >/dev/null 2>&1 || true
 cd "$CC_ROOT" && git pull -q origin master >>"$LOG" 2>&1 || true
 note "building CLI ..."
 dotnet build -c Release "$CLI" >>"$LOG" 2>&1 || { note "FATAL: CLI build failed"; exit 1; }
-DLL="$CC_ROOT/src/CoinCreators.Cli/bin/Release/net10.0/coincreators.dll"
+DLL="$CC_ROOT/src/Forge.Cli/bin/Release/net10.0/forge.dll"
 
 binname_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['branding']['binaryName'])" "$1"; }
 base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'])" "$1"; }

@@ -7,8 +7,8 @@ COLLECT="$HOME/Build/Windows"
 # Regenerate from current source (so it matches the latest branding/genesis).
 echo "===STAGE generate==="
 rm -rf "$OUT"
-dotnet run -c Release --project "$HOME/CoinCreators/src/CoinCreators.Cli" -- \
-  new --recipe "$HOME/CoinCreators/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT"
+dotnet run -c Release --project "$HOME/Forge/src/Forge.Cli" -- \
+  new --recipe "$HOME/Forge/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT"
 
 # Build the Windows dependencies INCLUDING Qt (no NO_QT this time). Long; cached after first run.
 echo "===STAGE depends WITH Qt ($HOST) — long==="

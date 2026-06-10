@@ -185,7 +185,7 @@ def make_recipe(base, variant, gidx):
         "identity": {
             "name": name,
             "ticker": f"{spec['tk']}{gidx:02d}",
-            "pszTimestamp": f"{name} | CoinCreators variant '{slug}' on {base} {spec['baseVersion']}",
+            "pszTimestamp": f"{name} | Forge variant '{slug}' on {base} {spec['baseVersion']}",
             "genesisPubKeyHex": PUBKEY,
         },
         "branding": {"binaryName": binname, "brandName": name},

@@ -1,4 +1,4 @@
-# CoinCreators MVP — shared build contract
+# Forge MVP — shared build contract
 
 Two work-streams are being built in parallel against this contract. Do **not** change the
 shapes here without coordination — the CLI (stream A) and the CI workflow (stream B) meet
@@ -20,18 +20,18 @@ JSON, schema `coincreators-recipe/v1`. Canonical sample: `samples/mvp-moon.json`
 
 ## CLI (stream A delivers, stream B invokes)
 
-`coincreators` is a `dotnet` tool (project `CoinCreators.Cli`). Commands:
+`forge` is a `dotnet` tool (project `Forge.Cli`). Commands:
 
-- `coincreators new --recipe <recipe.json> --base <path-to-bitcoin-source-tree> --out <dir>`
-  Copies the base tree to `<dir>`, mines genesis for each network with `CoinCreators.Genesis`,
+- `forge new --recipe <recipe.json> --base <path-to-bitcoin-source-tree> --out <dir>`
+  Copies the base tree to `<dir>`, mines genesis for each network with `Forge.Genesis`,
   patches `src/kernel/chainparams.cpp` and `src/chainparamsbase.cpp`, and writes `<dir>/COIN.md`
   summarising the mined constants. Exit 0 on success; non-zero with a clear diagnostic if any
   patch anchor is not found exactly as expected (fail loud — never silently skip).
-- `coincreators validate --recipe <recipe.json>` — validate only; exit 0/1.
-- `coincreators algos` — list registered algorithms.
+- `forge validate --recipe <recipe.json>` — validate only; exit 0/1.
+- `forge algos` — list registered algorithms.
 
-The published binary must be invokable in CI as either `dotnet run --project src/CoinCreators.Cli --`
-or a built `coincreators` executable. Stream B will use `dotnet run --project src/CoinCreators.Cli -- new ...`.
+The published binary must be invokable in CI as either `dotnet run --project src/Forge.Cli --`
+or a built `forge` executable. Stream B will use `dotnet run --project src/Forge.Cli -- new ...`.
 
 ## Generated tree (output) — must be buildable as-is
 
@@ -78,7 +78,7 @@ a fresh-chain startup.
 - `powLimit(network) = target(network.nBits)` uniformly, computed from nBits (reuse
   `GenesisMiner.CompactToTarget`). Genesis is mined to satisfy that same target, so the daemon's
   `CheckProofOfWork` passes on startup.
-- Genesis hash/merkle written into the asserts are produced by `CoinCreators.Genesis` (already
-  proven against real Bitcoin genesis in `tests/CoinCreators.Genesis.Tests`). Reuse that library;
+- Genesis hash/merkle written into the asserts are produced by `Forge.Genesis` (already
+  proven against real Bitcoin genesis in `tests/Forge.Genesis.Tests`). Reuse that library;
   do not re-implement serialization.
 - Every patch is match-exactly-once within its region; a missing anchor is a hard error.

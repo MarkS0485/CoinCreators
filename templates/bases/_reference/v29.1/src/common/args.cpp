@@ -1,4 +1,4 @@
-// Minimal CoinCreators reference fixture for the branding patch.
+// Minimal Forge reference fixture for the branding patch.
 // Reproduces the exact lines from Bitcoin v29.1 src/common/args.cpp that the
 // branding step targets; everything else is omitted.
 

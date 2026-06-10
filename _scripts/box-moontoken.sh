@@ -4,16 +4,16 @@ export HOME=/home/ubuntu
 LOG="$HOME/moontoken.log"
 echo "=== MoonToken (Token/Ravencoin/X16R) end-to-end $(date -u +%FT%TZ) ===" > "$LOG"
 
-git config --global --add safe.directory /home/ubuntu/CoinCreators 2>/dev/null || true
-cd "$HOME/CoinCreators"; git pull -q origin master >>"$LOG" 2>&1 || true
+git config --global --add safe.directory /home/ubuntu/Forge 2>/dev/null || true
+cd "$HOME/Forge"; git pull -q origin master >>"$LOG" 2>&1 || true
 
 # Clean Ravencoin base.
 cd "$HOME/raven-base" && git checkout -- . >/dev/null 2>&1 || true && git clean -xfd >/dev/null 2>&1 || true
 
-cd "$HOME/CoinCreators"
+cd "$HOME/Forge"
 rm -rf "$HOME/out/moontoken"
 echo ">>> generate MoonToken (host dotnet)" | tee -a "$LOG"
-if dotnet run -c Release --project src/CoinCreators.Cli -- \
+if dotnet run -c Release --project src/Forge.Cli -- \
      new --recipe samples/mvp-moontoken.json --base "$HOME/raven-base" --out "$HOME/out/moontoken" >>"$LOG" 2>&1; then
   echo "generated OK" | tee -a "$LOG"
 else

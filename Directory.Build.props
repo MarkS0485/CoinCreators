@@ -32,10 +32,10 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Product>CoinCreators — from-scratch coin foundry</Product>
-    <Company>CoinCreators</Company>
-    <Authors>CoinCreators</Authors>
-    <Copyright>Copyright (C) 2026 CoinCreators</Copyright>
+    <Product>Forge — from-scratch coin foundry</Product>
+    <Company>Forge</Company>
+    <Authors>Forge</Authors>
+    <Copyright>Copyright (C) 2026 Forge</Copyright>
   </PropertyGroup>
 
 </Project>

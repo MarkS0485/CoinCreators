@@ -1,4 +1,4 @@
-# Minimal CoinCreators reference fixture for the branding patch.
+# Minimal Forge reference fixture for the branding patch.
 # Real Bitcoin v29.1 src/CMakeLists.txt is far larger; only the two executable
 # definitions the branding step depends on are reproduced here.
 

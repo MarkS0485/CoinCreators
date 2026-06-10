@@ -1,6 +1,6 @@
-# Using CoinCreators
+# Using Forge
 
-A user guide for the `coincreators` command-line tool — the .NET 10 "coin foundry"
+A user guide for the `forge` command-line tool — the .NET 10 "coin foundry"
 that turns a recipe into a complete, buildable cryptocurrency daemon source tree.
 
 For the big-picture overview of the project, see [`../README.md`](../README.md). For the
@@ -25,7 +25,7 @@ exhaustive recipe field reference, see [`RECIPE-REFERENCE.md`](RECIPE-REFERENCE.
 
 ## 1. Overview
 
-CoinCreators reads a JSON **recipe** and produces a complete, compilable coin daemon source
+Forge reads a JSON **recipe** and produces a complete, compilable coin daemon source
 tree for one of four coin types: Proof-of-Work (Bitcoin v29.1), Masternode (Dash v23.1.3),
 Proof-of-Stake (PIVX v5.6.1), or Token/Asset (Ravencoin v4.6.1). For each type it copies the
 base chain, rewrites the chain identity (magic bytes, ports, address prefixes, bech32 HRP, the
@@ -41,8 +41,8 @@ Windows or any .NET 10 host. Compiling the generated C++ daemon is a separate Li
 
 ## 2. Install / run the CLI
 
-CoinCreators is a .NET 10 console app (`AssemblyName` and `ToolCommandName` both
-`coincreators`). There are two ways to invoke it; the rest of this guide shows both styles
+Forge is a .NET 10 console app (`AssemblyName` and `ToolCommandName` both
+`forge`). There are two ways to invoke it; the rest of this guide shows both styles
 consistently.
 
 ### Run from source with `dotnet run`
@@ -51,19 +51,19 @@ No install required — run the CLI project directly. Everything after `--` is p
 tool:
 
 ```bash
-dotnet run --project src/CoinCreators.Cli -- <command> [options]
+dotnet run --project src/Forge.Cli -- <command> [options]
 ```
 
 For example:
 
 ```bash
-dotnet run --project src/CoinCreators.Cli -- validate --recipe samples/mvp-moon.json
+dotnet run --project src/Forge.Cli -- validate --recipe samples/mvp-moon.json
 ```
 
 ### Build the solution
 
 ```bash
-dotnet build CoinCreators.slnx
+dotnet build Forge.slnx
 ```
 
 This builds every project under the strict ruleset (`TreatWarningsAsErrors`, analyzers,
@@ -71,42 +71,42 @@ checked arithmetic). To also run the test suite (the genesis golden-vector tests
 serialization reproduces Bitcoin's real genesis hashes):
 
 ```bash
-dotnet test CoinCreators.slnx --filter "Category!=Slow"
+dotnet test Forge.slnx --filter "Category!=Slow"
 ```
 
 The `Category=Slow` test mines Bitcoin's *mainnet-difficulty* genesis from nonce 0
 (~2 billion hashes, ~15 minutes single-threaded) and is excluded by default. Run it
 explicitly with `dotnet test --filter "Category=Slow"` if you want it.
 
-### Install as a global tool (`coincreators`)
+### Install as a global tool (`forge`)
 
-The CLI project sets `PackAsTool` with command name `coincreators`, so it can be packed and
+The CLI project sets `PackAsTool` with command name `forge`, so it can be packed and
 installed as a .NET tool. Once installed it is on `PATH` and invoked simply as
-`coincreators`:
+`forge`:
 
 ```bash
-dotnet pack src/CoinCreators.Cli -c Release -o ./nupkg
-dotnet tool install --global --add-source ./nupkg coincreators
-coincreators validate --recipe samples/mvp-moon.json
+dotnet pack src/Forge.Cli -c Release -o ./nupkg
+dotnet tool install --global --add-source ./nupkg forge
+forge validate --recipe samples/mvp-moon.json
 ```
 
-> Throughout this guide, any `coincreators <command>` line is equivalent to
-> `dotnet run --project src/CoinCreators.Cli -- <command>`.
+> Throughout this guide, any `forge <command>` line is equivalent to
+> `dotnet run --project src/Forge.Cli -- <command>`.
 
 ---
 
 ## 3. Commands
 
-Running `coincreators` with no arguments (or `-h` / `--help` / `help`) prints usage:
+Running `forge` with no arguments (or `-h` / `--help` / `help`) prints usage:
 
 ```text
-coincreators — a from-scratch coin foundry
+forge — a from-scratch coin foundry
 
 Usage:
-  coincreators new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
-  coincreators validate --recipe <recipe.json>
-  coincreators algos
-  coincreators address-prefix <char>   (e.g. M — solves the base58 version byte)
+  forge new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
+  forge validate --recipe <recipe.json>
+  forge algos
+  forge address-prefix <char>   (e.g. M — solves the base58 version byte)
 ```
 
 Options are passed as `--name value` pairs (space-separated; `--name=value` is not
@@ -119,7 +119,7 @@ Generate a complete, buildable coin source tree from a recipe.
 **Synopsis**
 
 ```bash
-coincreators new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
+forge new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
 ```
 
 **Options**
@@ -148,7 +148,7 @@ silently producing a broken tree.
 **Example**
 
 ```bash
-coincreators new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
+forge new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
 ```
 
 **Example output**
@@ -171,7 +171,7 @@ run or in CI.
 **Synopsis**
 
 ```bash
-coincreators validate --recipe <recipe.json>
+forge validate --recipe <recipe.json>
 ```
 
 **Options**
@@ -190,7 +190,7 @@ exits `1`.
 **Example — valid recipe**
 
 ```bash
-coincreators validate --recipe samples/mvp-moon.json
+forge validate --recipe samples/mvp-moon.json
 ```
 
 ```text
@@ -212,7 +212,7 @@ List the proof-of-work algorithms the foundry knows about. Takes no options.
 **Synopsis**
 
 ```bash
-coincreators algos
+forge algos
 ```
 
 **Example output**
@@ -237,13 +237,13 @@ desired leading character.
 **Synopsis**
 
 ```bash
-coincreators address-prefix <char>
+forge address-prefix <char>
 ```
 
 **Example — character found**
 
 ```bash
-coincreators address-prefix M
+forge address-prefix M
 ```
 
 ```text
@@ -367,7 +367,7 @@ git clone --depth 1 --branch v29.1 https://github.com/bitcoin/bitcoin base-bitco
 ### 2. Generate the coin
 
 ```bash
-coincreators new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
+forge new --recipe samples/mvp-moon.json --base base-bitcoin --out out/moon
 ```
 
 ### 3. Inspect the output
@@ -456,7 +456,7 @@ A human-readable summary. Shape:
 ```markdown
 # MoonCoin (MOON)
 
-Generated by CoinCreators from Bitcoin v29.1 — algorithm `sha256d`.
+Generated by Forge from Bitcoin v29.1 — algorithm `sha256d`.
 
 Genesis coinbase: `MoonCoin 08/Jun/2026 a from-scratch SHA-256d demonstration coin`
 

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Forge.Generators.Token</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\Forge.Templates\Forge.Templates.csproj" />
+    <ProjectReference Include="..\Forge.Generators.Common\Forge.Generators.Common.csproj" />
+    <ProjectReference Include="..\Forge.Genesis\Forge.Genesis.csproj" />
+  </ItemGroup>
+
+</Project>

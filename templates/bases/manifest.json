@@ -417,19 +417,21 @@
       "tier": "B",
       "family": "Token",
       "algorithm": "meowpow",
+      "multiAlgo": ["meowpow", "scrypt"],
       "repo": "https://github.com/Meowcoin-Foundation/Meowcoin.git",
+      "branch": "master",
       "tag": null,
-      "tagNote": "default branch; best-known release tag to be resolved on box",
+      "tagNote": "default branch master; resolve a release tag on box",
       "tagVerify": true,
       "commit": null,
-      "buildSystem": "autotools",
-      "buildMethod": "container-ubuntu2004",
+      "buildSystem": "cmake",
+      "buildMethod": "cmake-native",
       "license": "MIT",
       "generator": "MeowcoinTokenGenerator",
       "genesis": "compile-and-mine",
-      "genesisNote": "Ravencoin-derived: genesis is mined X16R-style with MeowPoW forced off in the preamble (MeowPoW activates at height). Reuse the RavencoinTokenGenerator path; confirm the genesis grind + asset-activation height on box.",
-      "uniqueHook": "MeowPoW (ProgPoW variant) + Ravencoin asset layer + scrypt AuxPoW.",
-      "note": "Maintained Ravencoin fork. Old toolchain -> ubuntu:20.04 container, --without-miniupnpc. Generator + compile verification pending on box."
+      "genesisNote": "MODERN Bitcoin Core ~25 layout (NOT the old Ravencoin autotools tree): real params in src/kernel/chainparams.cpp, uint256{...} brace-init asserts, FOUR networks (main/test/SIGNET/regtest). Cousin = the Bitcoin/Groestlcoin cmake-kernel path, NOT RavencoinTokenGenerator. Multi-algo PowAlgo::MEOWPOW + SCRYPT (AuxPoW); genesis is X16R/KawPoW-era and MeowPoW activates at height, so self-mine with both ::nKAWPOWActivationTime and ::nMEOWPOWActivationTime forced high during the grind. pszTimestamp='The WSJ 08/28/2022 Investors Ramp Up Bets Against Stock Market'. Anchors: magic main 0x4d 'M' / test 0x6e / signet 0x53 'S' / regtest 0x44; nDefaultPort 8788/4569/38788/18444; bech32 mewc/tmewc/smewc/rmewc; genesis main hash 000000edd819220359469c54f2614b5602ebc775ea67a64602f354bdaa320f70, merkle e8916cf6592c8433d598c3a5fe60a9741fd2a997b39d93af2d789cdd9d9a7390; genesis main CreateGenesisBlock(1661730843,351574,0x1e00ffff,4,5000*COIN); nAssetActivationHeight main=1.",
+      "uniqueHook": "MeowPoW (ProgPoW variant) + Ravencoin asset layer + scrypt AuxPoW; modernised to Core cmake.",
+      "note": "Maintained Ravencoin fork, rebased onto modern Bitcoin Core (cmake kernel layout). Generator + compile verification pending on box."
     },
     "evrmore": {
       "status": "candidate",
@@ -437,8 +439,9 @@
       "family": "Token",
       "algorithm": "evrprogpow",
       "repo": "https://github.com/EvrmoreOrg/Evrmore.git",
+      "branch": "maintenance",
       "tag": null,
-      "tagNote": "default branch; best-known release tag to be resolved on box",
+      "tagNote": "default branch maintenance; resolve a release tag on box",
       "tagVerify": true,
       "commit": null,
       "buildSystem": "autotools",
@@ -446,9 +449,9 @@
       "license": "MIT",
       "generator": "EvrmoreTokenGenerator",
       "genesis": "compile-and-mine",
-      "genesisNote": "Ravencoin-derived: genesis is mined X16R-style with EvrProgPoW forced off in the preamble (EvrProgPoW activates at height). Reuse the RavencoinTokenGenerator path; confirm the genesis grind + asset-activation height on box.",
-      "uniqueHook": "EvrProgPoW (ProgPoW variant) + Ravencoin asset layer.",
-      "note": "Maintained Ravencoin fork. Old toolchain -> ubuntu:20.04 container, --without-miniupnpc. Generator + compile verification pending on box."
+      "genesisNote": "Ravencoin-classic autotools layout (src/chainparams.cpp, configure.ac, uint256S(\"0x..\") asserts, 3 networks) - cousin = RavencoinTokenGenerator. KEY DIVERGENCE: consensus.hashGenesisBlock = genesis.GetEVRPROGPOWHash_OnlyMix() (NOT x16r), and the chain is a SNAPSHOT relaunch from Ravencoin height 2510000 (asserts carry 'snapshot 2510000' comments; merkle fixed c191c775b10d2af1fcccb4121095b2a018f1bee84fa5efb568fcddd383969262 across all nets). On box decide: self-mine a fresh EVRPROGPOW genesis (grind GetEVRPROGPOWHash_OnlyMix) vs preserve the snapshot genesis Komodo-style. pszTimestamp='Bloomberg.com October 27 2022:  Hong Kong Plans to Legalize Retail Crypto Trading to Become Hub'. Anchors: magic main 0x45 'E' / test 0x45 / regtest 0xfa; nDefaultPort 8820/18820/18444; genesis hashes main 0000007b11d0481b2420a7c656ef76775d54ab5b29ee7ea250bc768535693b05, test 00000044bc03f8460e64bc07b080f4929b1cb96fda46b8bd806e57bfb9db82f4, regtest 5177b521d358ee45b83abbe2597a01511846c1bb3c08c14dc762a4649a7d2fc9. Confirm bech32 hrp + asset-activation height on box.",
+      "uniqueHook": "EvrProgPoW (ProgPoW variant) + Ravencoin asset layer; snapshot-relaunched from RVN height 2510000.",
+      "note": "Maintained Ravencoin fork (autotools, container). Generator + compile verification pending on box; snapshot/EVRPROGPOW genesis needs box iteration."
     }
   }
 }

@@ -24,6 +24,28 @@ public sealed class ReaperOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>
+    /// Whether the reaper terminates ORPHAN / unknown boxes — those with NO matching enabled DB row. Default
+    /// <c>true</c>. This is the cost-leak backstop's core behaviour, so it ships ON. Set false to suppress the
+    /// reaping of no-DB-row boxes entirely (independent of environment) — the reaper then leaves any box it
+    /// cannot tie to an enabled DB row (orphan-grace AND hard-cap predicates both spare it), while boxes that DO
+    /// have a matching enabled row keep full normal treatment. The VANISHED-reconcile path (a DB row whose box
+    /// is gone — DB cleanup only, no provider delete) is unaffected and stays on regardless.
+    ///
+    /// EFFECTIVE orphan-reaping is <c>ReapOrphans &amp;&amp; (!IsDevelopment || ReapOrphansInDev)</c>: even with
+    /// this flag true, orphan reaping is SUPPRESSED in the Development environment (the developer's own build
+    /// box has no DB row and would otherwise look like an orphan) unless <see cref="ReapOrphansInDev"/> overrides.
+    /// </summary>
+    public bool ReapOrphans { get; set; } = true;
+
+    /// <summary>
+    /// Explicit override that re-enables orphan/unknown-box reaping in the Development environment (default
+    /// <c>false</c>). Only meaningful when <see cref="ReapOrphans"/> is also true. With the default false, a dev
+    /// box (which has no DB row) is never issued a provider DELETE — neither by the orphan-grace nor the hard-cap
+    /// predicate. Set true to make Development reap orphans exactly as production does.
+    /// </summary>
+    public bool ReapOrphansInDev { get; set; }
+
+    /// <summary>
     /// The NAME PREFIX that identifies "our" build boxes at the provider. The provisioner names every box
     /// <c>forge-&lt;tier&gt;-&lt;shortid&gt;</c> (the agent id from <c>AgentIdentityFactory</c>), so the reaper
     /// keys off the box NAME — NOT labels, which the provider currently drops on create. Match

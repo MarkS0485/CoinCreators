@@ -2,6 +2,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Forge;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -50,6 +51,7 @@ public sealed class FleetReaper(
     IFlavorPriceBook priceBook,
     IOptionsMonitor<ReaperOptions> reaperOptions,
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
+    IHostEnvironment environment,
     TimeProvider clock,
     ILogger<FleetReaper> logger) : BackgroundService
 {
@@ -71,13 +73,20 @@ public sealed class FleetReaper(
         var poll = reaperOptions.CurrentValue.PollInterval;
         using var timer = new PeriodicTimer(poll);
 
+        var startOpts = reaperOptions.CurrentValue;
+        var startReapOrphans = startOpts.ReapOrphans && (!environment.IsDevelopment() || startOpts.ReapOrphansInDev);
         logger.LogInformation(
             "FleetReaper started: poll {Poll}s, OrphanGrace {Grace}m, MaxLifetime {Cap}m, SpendCeiling ${Ceiling}/hr. "
+            + "Env {Env}; orphan-reaping {OrphanState} (ReapOrphans={ReapOrphans}, ReapOrphansInDev={ReapOrphansInDev}). "
             + "INERT unless both Reaper:Enabled and Hyperstack:Enabled are true.",
             poll.TotalSeconds,
-            reaperOptions.CurrentValue.OrphanGraceMinutes,
-            reaperOptions.CurrentValue.MaxLifetimeMinutes,
-            reaperOptions.CurrentValue.HourlySpendCeiling);
+            startOpts.OrphanGraceMinutes,
+            startOpts.MaxLifetimeMinutes,
+            startOpts.HourlySpendCeiling,
+            environment.EnvironmentName,
+            startReapOrphans ? "ON" : "OFF (no-DB-row boxes spared, incl. past hard-cap)",
+            startOpts.ReapOrphans,
+            startOpts.ReapOrphansInDev);
 
         do
         {
@@ -141,6 +150,15 @@ public sealed class FleetReaper(
 
         var now = clock.GetUtcNow().UtcDateTime;
 
+        // EFFECTIVE orphan-reaping: ReapOrphans && (!IsDevelopment || ReapOrphansInDev). When this is FALSE the
+        // reaper never issues a provider DELETE for a box it cannot tie to an enabled DB row — this spares the
+        // developer's own build box (which has no DB row and would otherwise look like an orphan) in dev, and
+        // also honours an operator turning ReapOrphans off in any environment. Boxes WITH a matching enabled row
+        // keep full normal treatment (hard-cap / stale / drain), and the VANISHED-reconcile path (DB cleanup
+        // only, no provider delete) is unaffected and runs regardless.
+        var isDev = environment.IsDevelopment();
+        var reapOrphans = opts.ReapOrphans && (!isDev || opts.ReapOrphansInDev);
+
         // 2) Snapshot the enabled cloud DB rows once, keyed by CloudBoxId, for cross-referencing both directions.
         var dbRows = await LoadCloudRowsAsync(ct);
         var enabledByBoxId = dbRows
@@ -166,7 +184,7 @@ public sealed class FleetReaper(
 
             try
             {
-                var reaped = await EvaluateAndReapAsync(box, enabledByBoxId, anyRowByBoxId, opts, now, ct);
+                var reaped = await EvaluateAndReapAsync(box, enabledByBoxId, anyRowByBoxId, opts, reapOrphans, isDev, now, ct);
                 if (!reaped)
                 {
                     survivors.Add(box);
@@ -246,12 +264,29 @@ public sealed class FleetReaper(
         IReadOnlyDictionary<string, RemoteServer> enabledByBoxId,
         IReadOnlyDictionary<string, RemoteServer> anyRowByBoxId,
         ReaperOptions opts,
+        bool reapOrphans,
+        bool isDev,
         DateTime now,
         CancellationToken ct)
     {
         var enabledRow = enabledByBoxId.GetValueOrDefault(box.BoxId);
         var anyRow = anyRowByBoxId.GetValueOrDefault(box.BoxId);
         var age = AgeOf(box, anyRow, now);
+
+        // A box we cannot tie to ANY DB row is an ORPHAN / unknown box. When orphan-reaping is DISABLED (dev, or
+        // ReapOrphans=false) we NEVER issue a provider DELETE for such a box — and this guard sits AHEAD of the
+        // hard-cap predicate so even a no-row box past MaxLifetime is spared. A box WITH a DB row (enabled OR a
+        // stale/disabled one) is a KNOWN box and falls through to full normal treatment below.
+        if (anyRow is null && !reapOrphans)
+        {
+            logger.LogInformation(
+                "FleetReaper: SKIP — box {BoxId} has NO matching DB row (orphan/unknown) and orphan-reaping is "
+                + "disabled ({Reason}); leaving it (no provider DELETE). Age {Age}.",
+                box.BoxId,
+                isDev && opts.ReapOrphans ? "Development environment" : "ReapOrphans=false",
+                age is { } a ? FormatAge(a) : "unknown");
+            return false;
+        }
 
         // 1) HARD CAP — the runaway guard. ANY forge-build box older than the cap dies regardless of state.
         if (age is { } a1 && a1 >= opts.MaxLifetime)

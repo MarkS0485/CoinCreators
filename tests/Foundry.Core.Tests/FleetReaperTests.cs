@@ -6,6 +6,7 @@ using Foundry.Core.Services.Forge;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Foundry.Core.Tests;
@@ -108,6 +109,15 @@ public class FleetReaperTests : IDisposable
             => Task.FromResult<CloudAgentResolution?>(null);
     }
 
+    /// <summary>A minimal <see cref="IHostEnvironment"/> whose <see cref="EnvironmentName"/> the test sets.</summary>
+    private sealed class FakeEnv(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "Foundry.Core.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
     /// <summary>A flat per-candidate price book: every candidate costs <see cref="Cost"/>/hr.</summary>
     private sealed class FakePriceBook(decimal cost) : IFlavorPriceBook
     {
@@ -133,7 +143,11 @@ public class FleetReaperTests : IDisposable
     private FleetReaper NewReaper(
         FakeCloudProvisioner cloud, FakeSecretStore secrets, FakePriceBook prices,
         bool reaperEnabled = true, bool hyperstackEnabled = true, decimal spendCeiling = 4.00m,
-        int orphanGraceMinutes = 15, int maxLifetimeMinutes = 360)
+        int orphanGraceMinutes = 15, int maxLifetimeMinutes = 360,
+        bool reapOrphans = true, bool reapOrphansInDev = false,
+        // Default to a NON-dev (Production) environment so the existing reap expectations hold; dev tests
+        // pass environmentName: "Development" explicitly to exercise the dev orphan-reaping guard.
+        string environmentName = "Production")
         => new(
             _provider.GetRequiredService<IServiceScopeFactory>(),
             cloud,
@@ -142,11 +156,14 @@ public class FleetReaperTests : IDisposable
             new StaticOptionsMonitor<ReaperOptions>(new ReaperOptions
             {
                 Enabled = reaperEnabled,
+                ReapOrphans = reapOrphans,
+                ReapOrphansInDev = reapOrphansInDev,
                 OrphanGraceMinutes = orphanGraceMinutes,
                 MaxLifetimeMinutes = maxLifetimeMinutes,
                 HourlySpendCeiling = spendCeiling,
             }),
             new StaticOptionsMonitor<HyperstackOptions>(Hyper(hyperstackEnabled)),
+            new FakeEnv(environmentName),
             _clock,
             NullLogger<FleetReaper>.Instance);
 
@@ -527,6 +544,103 @@ public class FleetReaperTests : IDisposable
         var row = await GetRowAsync("forge-small-99887766");
         Assert.False(row!.Enabled);
         Assert.Equal(RemoteServerStatus.Offline, row.Status);
+    }
+
+    // ---- Dev-mode orphan-reaping guard ----
+
+    [Fact]
+    public async Task Dev_Env_Orphan_Past_Grace_Is_Not_Terminated()
+    {
+        // The developer's own build box has no DB row and looks like an orphan. In Development the reaper must
+        // NEVER issue a provider DELETE for a no-DB-row box (skipped + logged) — even well past the orphan grace.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-dev-orphan", ageMinutes: 30)); // no DB row, > 15m grace
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m),
+            orphanGraceMinutes: 15, environmentName: "Development");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);       // spared in dev
+        Assert.Empty(secrets.Invalidated);
+    }
+
+    [Fact]
+    public async Task Dev_Env_Known_Box_With_Stale_Row_Is_Still_Terminated()
+    {
+        // Dev protects only UNKNOWN (no-DB-row) boxes. A box WITH a matching terminated/disabled row is a KNOWN
+        // box (failed teardown) and is still reaped in Development.
+        await SeedRowAsync("agent-dev-stale", "vm-dev-stale", "small", enabled: false, RemoteServerStatus.Offline, ageMinutes: 20);
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-dev-stale", ageMinutes: 20));
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m), environmentName: "Development");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("vm-dev-stale", cloud.Deleted);
+        Assert.Contains("agent-dev-stale", secrets.Invalidated);
+    }
+
+    [Fact]
+    public async Task Dev_Env_No_Row_Box_Past_MaxLifetime_Is_Not_Terminated()
+    {
+        // The dev guard sits AHEAD of the hard cap: a no-DB-row box older than MaxLifetime is STILL spared in dev
+        // (a long-lived developer build box must not be reaped just because it passed the runaway cap).
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-dev-old", ageMinutes: 420)); // 7h vs 360m cap, no DB row
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m),
+            maxLifetimeMinutes: 360, environmentName: "Development");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);       // spared past hard-cap too
+        Assert.Empty(secrets.Invalidated);
+    }
+
+    [Fact]
+    public async Task Production_Env_Orphan_Past_Grace_Is_Terminated()
+    {
+        // The default (Production) environment reaps orphans exactly as before — unchanged behaviour.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-prod-orphan", ageMinutes: 30));
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m),
+            orphanGraceMinutes: 15, environmentName: "Production");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("vm-prod-orphan", cloud.Deleted);
+    }
+
+    [Fact]
+    public async Task Production_Env_ReapOrphans_False_Spares_Orphan()
+    {
+        // The ReapOrphans flag works independently of environment: false ⇒ no-DB-row boxes are spared even in prod.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-flag-orphan", ageMinutes: 30));
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m),
+            orphanGraceMinutes: 15, reapOrphans: false, environmentName: "Production");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);
+        Assert.Empty(secrets.Invalidated);
+    }
+
+    [Fact]
+    public async Task Dev_Env_With_ReapOrphansInDev_Override_Terminates_Orphan()
+    {
+        // The explicit override re-enables orphan reaping in Development.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("vm-dev-override", ageMinutes: 30));
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m),
+            orphanGraceMinutes: 15, reapOrphansInDev: true, environmentName: "Development");
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("vm-dev-override", cloud.Deleted);
     }
 
     public void Dispose()

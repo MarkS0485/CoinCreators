@@ -265,6 +265,12 @@ namespace Foundry.Core.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("UnsafeDisclaimerAccepted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UnsafeValueCount")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId");

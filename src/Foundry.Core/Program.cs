@@ -190,6 +190,7 @@ builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
 // ---- Service seams (default implementations; swap via DI when real providers land) ----
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();
+builder.Services.AddSingleton<PolicyValidator>();
 builder.Services.AddSingleton<IRecipeValidationService, RecipeValidationService>();
 // FolderBuildHandoff still writes the recipe into the intake folder as an audit artifact and
 // resolves output paths for downloads; the in-app BuildWorker is now the source of truth.

@@ -36,6 +36,34 @@ public sealed class CoinRecipeForm
     public CheckpointingSection Checkpointing { get; set; } = new();
 
     public RewardsSection Rewards { get; set; } = new();
+
+    /// <summary>
+    /// Optional masternode reward split (Masternode family only). Null/all-default means "use the
+    /// base default" and is not emitted. The three percentages must sum to 100 (server-validated;
+    /// the form shows a soft client hint). Live for Dash; planned (disabled) for Syscoin.
+    /// </summary>
+    public MasternodeSection Masternode { get; set; } = new();
+}
+
+/// <summary>
+/// Masternode reward split (recipe <c>economics.minerRewardPercent</c> / <c>governanceRewardPercent</c>
+/// / <c>masternodeRewardPercent</c>). Masternode-family only. Each value is null when left at the base
+/// default; when set, the three are expected to sum to 100. Mapping to the recipe is Stage 4 — this
+/// type only carries the form values.
+/// </summary>
+public sealed class MasternodeSection
+{
+    [Display(Name = "Miner reward (%)")]
+    [Range(0, 100)]
+    public int? MinerRewardPercent { get; set; }
+
+    [Display(Name = "Governance reward (%)")]
+    [Range(0, 100)]
+    public int? GovernanceRewardPercent { get; set; }
+
+    [Display(Name = "Masternode reward (%)")]
+    [Range(0, 100)]
+    public int? MasternodeRewardPercent { get; set; }
 }
 
 /// <summary>Branding and the genesis coinbase inputs shared across all networks.</summary>

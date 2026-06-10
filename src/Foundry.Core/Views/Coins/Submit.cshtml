@@ -20,6 +20,8 @@
         modificationTiers = Pricing.ModificationTiers
             .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
             .ToArray(),
+        // £10 per unsafe (out-of-safe-range) knob value, paid tiers only (Stage 3).
+        unsafeOverrideGbp = Pricing.UnsafeOverrideGbp,
     };
     var pricingJson = JsonSerializer.Serialize(pricingData);
 
@@ -166,17 +168,20 @@
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
                     @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
                 </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
                     @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
                 </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
                     @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
                 </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
                     @await Html.PartialAsync("Sections/_Checkpointing", Model.Checkpointing, Section("Checkpointing"))
                 </div>
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
                     @await Html.PartialAsync("Sections/_Rewards", Model.Rewards, Section("Rewards"))
+                </div>
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8" data-policy-card>
+                    @await Html.PartialAsync("Sections/_Masternode", Model.Masternode, Section("Masternode"))
                 </div>
 
                 @* ---------------------------------------------------------------------- *@
@@ -187,6 +192,15 @@
                 @* The constants come from #pricing-data (emitted from Models.Pricing).     *@
                 @* ---------------------------------------------------------------------- *@
                 <script type="application/json" id="pricing-data">@Html.Raw(pricingJson)</script>
+
+                @* ---------------------------------------------------------------------- *@
+                @* POLICY DATA. The full per-base policy map (capability / compatibility / *@
+                @* safe bounds), emitted by CoinsController.Submit and read by              *@
+                @* policy-gating.js to gate fields client-side. camelCase keys + string    *@
+                @* enums match PolicyCatalog. With JS disabled this is simply ignored and   *@
+                @* the form still submits (server stays authoritative — Stage 4).           *@
+                @* ---------------------------------------------------------------------- *@
+                <script type="application/json" id="policy-data">@Html.Raw((string?)ViewData["PolicyJson"] ?? "{}")</script>
 
                 <div class="my-12">
                     <div id="submit-pricing"
@@ -207,6 +221,11 @@
                             <div class="flex items-center justify-between">
                                 <dt class="text-secondary/70 dark:text-accent/70">Modifications</dt>
                                 <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-mods">@Pricing.Gbp(0)</dd>
+                            </div>
+                            @* Unsafe value override — hidden until at least one out-of-safe-range knob value. *@
+                            <div class="flex items-center justify-between hidden" id="pricing-unsafe-row">
+                                <dt class="text-secondary/70 dark:text-accent/70" id="pricing-unsafe-label">Unsafe value override (&pound;0)</dt>
+                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-unsafe">@Pricing.Gbp(0)</dd>
                             </div>
                             <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3 flex items-center justify-between text-heading-6">
                                 <dt class="text-secondary dark:text-accent font-semibold">Total</dt>
@@ -348,6 +367,10 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @* FORM GATING: reads #policy-data, gates fields by capability/compatibility for the selected
+       base, surfaces safe-range hints + unsafe badges, and the reward-split sum hint. Progressive
+       enhancement — must load BEFORE submit-pricing so the pricing pass sees the gated state. *@
+    <script src="~/assets/policy-gating.js" defer></script>
     @* LIVE price estimate: reads #pricing-data (emitted from Models.Pricing), watches the priced
        recipe fields + the Tier select, and renders the running cost. Display-only. *@
     <script src="~/assets/submit-pricing.js" defer></script>

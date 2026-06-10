@@ -28,6 +28,13 @@ public sealed class CheckoutViewModel
     [Display(Name = "Pay with")]
     public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
 
+    /// <summary>
+    /// The server-authoritative count of unsafe knob values for this spec (set from
+    /// <c>CoinRequest.UnsafeValueCount</c>, never the client). Drives the £10-per-override pricing line
+    /// on paid tiers. Round-tripped as a hidden field so the POST/preview keep the server figure.
+    /// </summary>
+    public int UnsafeValueCount { get; set; }
+
     // ---- Computed for display (filled by the controller) ----
 
     public IReadOnlyList<OrderLine> Lines { get; set; } = [];

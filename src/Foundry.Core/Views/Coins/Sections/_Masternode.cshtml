@@ -1,0 +1,62 @@
+@using Foundry.Core.Models.Recipe
+@model Foundry.Core.Models.Recipe.MasternodeSection
+@{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "block text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+
+    // HtmlFieldPrefix is already "Masternode" (set by Submit.cshtml), so asp-for is BARE:
+    // MinerRewardPercent / GovernanceRewardPercent / MasternodeRewardPercent.
+}
+
+@* Masternode reward split. The WHOLE card is gated to Family == Masternode by policy-gating.js
+   (capability keys economics.minerRewardPercent / governanceRewardPercent / masternodeRewardPercent).
+   For Dash the three knobs are live (Planned = false); for Syscoin they are planned -> disabled with a
+   "coming soon" note. The Dash baseline 20 / 20 / 60 is prefilled as the default. *@
+<div class="space-y-2 mb-6" data-policy-section>
+    <h2 class="text-secondary dark:text-accent">Masternode reward split <span class="text-tagline-2 text-secondary/50 dark:text-accent/70 font-normal">(optional)</span></h2>
+    <p class="text-secondary/70 dark:text-accent/70">
+        How each block reward is divided between the miner, the governance/treasury, and the masternode
+        tier. The three percentages <strong>must sum to 100</strong>. Leave them at the
+        <strong>Dash baseline (20 / 20 / 60)</strong> to keep the base chain's default split &mdash;
+        only a changed split is written to the recipe.
+    </p>
+</div>
+
+<div class="grid grid-cols-12 gap-x-6 gap-y-5">
+    <fieldset class="col-span-12 md:col-span-4 space-y-2" data-policy-key="@PolicyCatalog.Keys.MinerRewardPercent">
+        <div class="@LblRow">
+            <label asp-for="MinerRewardPercent" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("Share of each block reward paid to the miner who found the block, as a percentage. The miner, governance and masternode percentages must sum to 100. Dash baseline: 20%.")" />
+        </div>
+        <input asp-for="MinerRewardPercent" class="auth-form-input" type="number" min="0" max="100"
+               data-policy-input data-reward-split data-reward-split-default="20" />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
+        <span asp-validation-for="MinerRewardPercent" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+
+    <fieldset class="col-span-12 md:col-span-4 space-y-2" data-policy-key="@PolicyCatalog.Keys.GovernanceRewardPercent">
+        <div class="@LblRow">
+            <label asp-for="GovernanceRewardPercent" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("Share of each block reward paid to the governance / treasury budget (superblocks), as a percentage. The miner, governance and masternode percentages must sum to 100. Dash baseline: 20%.")" />
+        </div>
+        <input asp-for="GovernanceRewardPercent" class="auth-form-input" type="number" min="0" max="100"
+               data-policy-input data-reward-split data-reward-split-default="20" />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
+        <span asp-validation-for="GovernanceRewardPercent" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+
+    <fieldset class="col-span-12 md:col-span-4 space-y-2" data-policy-key="@PolicyCatalog.Keys.MasternodeRewardPercent">
+        <div class="@LblRow">
+            <label asp-for="MasternodeRewardPercent" class="@LblCls"></label>
+            <partial name="Sections/_FieldTip" model="@("Share of each block reward paid to the masternode tier, as a percentage. The miner, governance and masternode percentages must sum to 100. Dash baseline: 60%.")" />
+        </div>
+        <input asp-for="MasternodeRewardPercent" class="auth-form-input" type="number" min="0" max="100"
+               data-policy-input data-reward-split data-reward-split-default="60" />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
+        <span asp-validation-for="MasternodeRewardPercent" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+</div>
+
+@* Soft client-side hint: the three percentages should sum to 100. Not blocking — the server validates. *@
+<p class="text-tagline-3 text-amber-600 dark:text-amber-400 mt-3 hidden" data-reward-split-warning></p>

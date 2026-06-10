@@ -26,6 +26,14 @@ public static class Pricing
     /// <summary>Mirror an existing coin's native spec (a faithful clone). Headline £25.</summary>
     public const decimal MirrorGbp = 25m;
 
+    /// <summary>
+    /// Per-knob surcharge for an "unsafe" value — a capable numeric knob set outside its policy
+    /// safe range (<see cref="Recipe.PolicyCatalog"/>). £10 each, applied on paid tiers only; the
+    /// free Demo tier previews the badge but is never charged. Stage 4 supplies the authoritative
+    /// unsafe count (from the server-side PolicyValidator); the form shows a live estimate.
+    /// </summary>
+    public const decimal UnsafeOverrideGbp = 10m;
+
     /// <summary>Per-modification custom pricing, keyed by number of modifications from a native spec.</summary>
     public static readonly IReadOnlyList<ModificationTier> ModificationTiers = new[]
     {

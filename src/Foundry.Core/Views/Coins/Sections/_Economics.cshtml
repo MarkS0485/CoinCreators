@@ -1,3 +1,4 @@
+@using Foundry.Core.Models.Recipe
 @model Foundry.Core.Models.Recipe.EconomicsSection
 @{
     // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
@@ -6,46 +7,58 @@
 }
 
 @* HtmlFieldPrefix is already "Economics", so asp-for uses BARE property names. *@
-<div class="space-y-2 mb-6">
+<div class="space-y-2 mb-6" data-policy-section>
     <h2 class="text-secondary dark:text-accent">Economics <span class="text-tagline-2 text-secondary/50 dark:text-accent/70 font-normal">(optional)</span></h2>
     <p class="text-secondary/70 dark:text-accent/70">Money and timing knobs. <strong>Leave any field blank to use the base chain's
         proven default.</strong> Only the values you set are written to the recipe.</p>
 </div>
 <div class="grid grid-cols-12 gap-x-6 gap-y-5">
-    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.BlockTargetSpacingSeconds">
         <div class="@LblRow">
             <label asp-for="BlockTargetSpacingSeconds" class="@LblCls"></label>
             <partial name="Sections/_FieldTip" model="@("Target time between blocks, in seconds (e.g. 600 = 10 minutes, 120 = 2 minutes). Blank = the base chain's default.")" />
         </div>
         <input asp-for="BlockTargetSpacingSeconds" class="auth-form-input" inputmode="numeric"
-               placeholder="base default" />
+               placeholder="base default" data-policy-input />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+        <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
         <span asp-validation-for="BlockTargetSpacingSeconds" class="text-red-500 text-tagline-3"></span>
     </fieldset>
-    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.SubsidyHalvingIntervalBlocks">
         <div class="@LblRow">
             <label asp-for="SubsidyHalvingIntervalBlocks" class="@LblCls"></label>
             <partial name="Sections/_FieldTip" model="@("Number of blocks between block-reward halvings (e.g. 210000, as on Bitcoin). Blank = the base chain's default.")" />
         </div>
         <input asp-for="SubsidyHalvingIntervalBlocks" class="auth-form-input" inputmode="numeric"
-               placeholder="base default" />
+               placeholder="base default" data-policy-input />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+        <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
         <span asp-validation-for="SubsidyHalvingIntervalBlocks" class="text-red-500 text-tagline-3"></span>
     </fieldset>
-    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.InitialBlockRewardSatoshis">
         <div class="@LblRow">
             <label asp-for="InitialBlockRewardSatoshis" class="@LblCls"></label>
             <partial name="Sections/_FieldTip" model="@("Reward for the first mined block, in satoshis (100,000,000 satoshis = 1 coin, so 5,000,000,000 = 50 coins). Blank = the base chain's default.")" />
         </div>
         <input asp-for="InitialBlockRewardSatoshis" class="auth-form-input" inputmode="numeric"
-               placeholder="base default" />
+               placeholder="base default" data-policy-input />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+        <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
         <span asp-validation-for="InitialBlockRewardSatoshis" class="text-red-500 text-tagline-3"></span>
     </fieldset>
-    <fieldset class="col-span-12 md:col-span-6 space-y-2">
+    <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.MaxMoneySatoshis">
         <div class="@LblRow">
             <label asp-for="MaxMoneySatoshis" class="@LblCls"></label>
             <partial name="Sections/_FieldTip" model="@("Hard cap on the total money supply, in satoshis (100,000,000 satoshis = 1 coin). Blank = the base chain's default.")" />
         </div>
         <input asp-for="MaxMoneySatoshis" class="auth-form-input" inputmode="numeric"
-               placeholder="base default" />
+               placeholder="base default" data-policy-input />
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+        <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+        <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
         <span asp-validation-for="MaxMoneySatoshis" class="text-red-500 text-tagline-3"></span>
     </fieldset>
 </div>

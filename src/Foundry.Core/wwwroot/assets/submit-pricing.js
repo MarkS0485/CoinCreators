@@ -38,6 +38,8 @@
     var tiers = Array.isArray(pricing.modificationTiers) ? pricing.modificationTiers : [];
     var basePrice = typeof pricing.basePriceGbp === "number" ? pricing.basePriceGbp : 0;
     var demoTierValue = pricing.demoTierValue || "Demo";
+    // £ per unsafe (out-of-safe-range) knob value — paid tiers only (mirrors Pricing.UnsafeOverrideGbp).
+    var unsafeOverride = typeof pricing.unsafeOverrideGbp === "number" ? pricing.unsafeOverrideGbp : 10;
 
     // ---- Elements we update ------------------------------------------------
     var elBase = document.getElementById("pricing-base");
@@ -46,6 +48,10 @@
     var elModCount = document.getElementById("pricing-mod-count");
     var elFreeBadge = document.getElementById("pricing-free-badge");
     var elTierNote = document.getElementById("pricing-tier-note");
+    // Unsafe-override line (added by policy-gating; only shown when count > 0).
+    var elUnsafeRow = document.getElementById("pricing-unsafe-row");
+    var elUnsafe = document.getElementById("pricing-unsafe");
+    var elUnsafeLabel = document.getElementById("pricing-unsafe-label");
     // Figures that get struck through in demo mode.
     var strikeTargets = panel.querySelectorAll("[data-strike]");
 
@@ -61,6 +67,7 @@
         "Rewards.",
         "Checkpointing.",
         "Branding.",
+        "Masternode.",
         "GenesisRewardSatoshis",
         "Identity.PszTimestamp",
         "Identity.GenesisPubKeyHex"
@@ -69,8 +76,11 @@
     function isPriced(el) {
         var name = el.getAttribute("name");
         if (!name) { return false; }
-        // Skip read-only / disabled controls (e.g. the derived coin-type fields).
-        if (el.readOnly || el.disabled) { return false; }
+        // Skip read-only controls (e.g. the derived coin-type fields). We do NOT skip disabled here:
+        // policy-gating toggles disabled as the base/family changes, so a field that is disabled at
+        // load (e.g. the masternode split on a PoW base) may become editable later. We keep it in the
+        // watch set and instead skip currently-disabled fields when COUNTING (see countModifications).
+        if (el.readOnly) { return false; }
         // Skip the antiforgery + MVC hidden bool shadow inputs that pair with checkboxes.
         if (el.type === "hidden") { return false; }
         for (var i = 0; i < PRICED_NAME_PREFIXES.length; i++) {
@@ -117,7 +127,11 @@
     function countModifications() {
         var count = 0;
         for (var i = 0; i < watched.length; i++) {
-            if (currentValue(watched[i].el) !== watched[i].baseline) { count++; }
+            var el = watched[i].el;
+            // A field gated out (disabled by policy-gating, e.g. a non-capable knob or the masternode
+            // split on a non-masternode base) does not count as a modification — it won't be emitted.
+            if (el.disabled) { continue; }
+            if (currentValue(el) !== watched[i].baseline) { count++; }
         }
         return count;
     }
@@ -139,15 +153,51 @@
         return normalise(tierControl.value) === normalise(demoTierValue);
     }
 
+    // Count the visible, capable, ENABLED numeric knobs currently holding an unsafe (out-of-safe-
+    // range) value. policy-gating.js flags those inputs with data-policy-unsafe="true". The
+    // reward-split percents (data-reward-split) are EXCLUDED — their 0–100 bound is a validation
+    // warning, not a £10 unsafe surcharge.
+    function countUnsafe() {
+        var count = 0;
+        var flagged = form.querySelectorAll('[data-policy-unsafe="true"]');
+        for (var i = 0; i < flagged.length; i++) {
+            var el = flagged[i];
+            if (el.disabled) { continue; }
+            if (el.hasAttribute("data-reward-split")) { continue; }
+            var wrapper = el.closest("[data-policy-key]");
+            if (wrapper && wrapper.classList.contains("hidden")) { continue; }
+            count++;
+        }
+        return count;
+    }
+
     function render() {
         var count = countModifications();
         var modsGbp = modificationsCost(count);
-        var total = basePrice + modsGbp;
         var demo = isDemo();
+
+        // Unsafe override: £10 each, PAID tiers only (Demo previews the badge but is not charged).
+        var unsafeCount = countUnsafe();
+        var unsafeGbp = demo ? 0 : unsafeOverride * unsafeCount;
+
+        var total = basePrice + modsGbp + unsafeGbp;
 
         if (elBase) { elBase.textContent = gbp(basePrice); }
         if (elMods) { elMods.textContent = gbp(modsGbp); }
         if (elTotal) { elTotal.textContent = gbp(total); }
+
+        // Unsafe-override line: show whenever at least one unsafe value is present (even on Demo,
+        // where it shows the would-be charge struck through, matching the other figures).
+        if (elUnsafeRow) {
+            elUnsafeRow.classList.toggle("hidden", unsafeCount <= 0);
+        }
+        if (elUnsafe) {
+            elUnsafe.textContent = gbp(demo ? unsafeOverride * unsafeCount : unsafeGbp);
+        }
+        if (elUnsafeLabel) {
+            elUnsafeLabel.textContent = "Unsafe value override (" + gbp(unsafeOverride) + " × " +
+                unsafeCount + ")";
+        }
 
         if (elModCount) {
             elModCount.textContent = count === 1 ? "1 change" : count + " changes";
@@ -177,6 +227,9 @@
     // control including the Tier select and all watched recipe fields.
     form.addEventListener("input", render);
     form.addEventListener("change", render);
+    // policy-gating.js fires this after every gating pass (base change, capability changes, unsafe
+    // re-evaluation) so the estimate reflects the freshly gated state and unsafe flags.
+    form.addEventListener("policy:changed", render);
 
     render();
 })();

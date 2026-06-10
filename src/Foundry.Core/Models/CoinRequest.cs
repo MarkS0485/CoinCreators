@@ -83,6 +83,22 @@ public class CoinRequest
     /// </summary>
     public string? RecipeJson { get; set; }
 
+    // ---- Policy (server-authoritative; computed by PolicyValidator at Submit) ----
+
+    /// <summary>
+    /// The server-recomputed count of "unsafe" knob values: capable numeric economics/difficulty/
+    /// checkpointing knobs set outside their policy safe range. This is the AUTHORITATIVE figure the
+    /// checkout uses to price the £10-per-override "Unsafe value override" line — never the client's.
+    /// </summary>
+    public int UnsafeValueCount { get; set; }
+
+    /// <summary>
+    /// True when the customer proceeded with one or more unsafe values (i.e. <see cref="UnsafeValueCount"/>
+    /// &gt; 0). The form carries no explicit disclaimer checkbox, so submitting a spec with unsafe values
+    /// IS the acceptance; this records that they were warned (client-side) and chose to continue.
+    /// </summary>
+    public bool UnsafeDisclaimerAccepted { get; set; }
+
     // ---- Lifecycle ----
 
     public CoinRequestStatus Status { get; set; } = CoinRequestStatus.Submitted;

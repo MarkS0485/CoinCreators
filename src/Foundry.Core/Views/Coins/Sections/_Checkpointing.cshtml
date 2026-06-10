@@ -1,3 +1,4 @@
+@using Foundry.Core.Models.Recipe
 @model Foundry.Core.Models.Recipe.CheckpointingSection
 
 @* HtmlFieldPrefix is already "Checkpointing" (set by Submit.cshtml), so asp-for is BARE:
@@ -30,7 +31,7 @@
     </p>
 </div>
 
-<div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 mb-6">
+<div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 mb-6" data-policy-key="@PolicyCatalog.Keys.CheckpointingStatic">
     <div class="grid grid-cols-12 gap-4 pb-2 mb-2 border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary dark:text-accent">
         <div class="col-span-4 sm:col-span-3 @LblRow">
             <span>Height</span>
@@ -45,20 +46,23 @@
     {
         <div class="grid grid-cols-12 gap-4 mb-3 items-center">
             <div class="col-span-4 sm:col-span-3">
-                <input asp-for="Static[i].Height" class="auth-form-input" type="number" min="0" />
+                <input asp-for="Static[i].Height" class="auth-form-input" type="number" min="0" data-policy-input />
             </div>
             <div class="col-span-8 sm:col-span-9">
                 <input asp-for="Static[i].Hash" class="auth-form-input font-mono" autocomplete="off"
-                       placeholder="0000... block hash" maxlength="64" />
+                       placeholder="0000... block hash" maxlength="64" data-policy-input />
             </div>
         </div>
     }
 </div>
 
-<fieldset class="space-y-2 max-w-[18rem]">
+<fieldset class="space-y-2 max-w-[18rem]" data-policy-key="@PolicyCatalog.Keys.MaxReorgDepth">
     <div class="@LblRow">
         <label asp-for="MaxReorgDepth" class="@LblCls"></label>
         <partial name="Sections/_FieldTip" model="@("Blocks buried deeper than this many are treated as final and can never be reorganised away (Dash / PIVX nMaxReorganizationDepth). Blank disables it.")" />
     </div>
-    <input asp-for="MaxReorgDepth" class="auth-form-input" type="number" min="0" placeholder="e.g. 100" />
+    <input asp-for="MaxReorgDepth" class="auth-form-input" type="number" min="0" placeholder="e.g. 100" data-policy-input />
+    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+    <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
 </fieldset>

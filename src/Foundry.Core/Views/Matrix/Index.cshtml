@@ -1,0 +1,230 @@
+@using Foundry.Core.Models.Matrix
+@using Foundry.Core.Models.Recipe
+@model PolicyMatrixViewModel
+@{
+    ViewData["Title"] = "What's editable per coin";
+}
+@*
+    Public capability matrix — pure presentation over PolicyMatrixViewModel (built by MatrixController
+    from PolicyCatalog + BaseCatalog). Rows = bases grouped by family; columns = the editable knobs +
+    the block-lottery feature + the masternode reward split, grouped under section headers. Each cell
+    renders one of four states (editable / locked / coming-soon / forbidden). No policy logic here.
+    Card / badge / section patterns + dark-mode pairing match Views/Technology/Index.cshtml and
+    THEME-CONVENTIONS.md. The wide table scrolls horizontally on small screens.
+*@
+@{
+    // Cell renderers — one small markup helper per state, so the table loop stays readable. Each
+    // returns the tick glyph + (for editable numeric knobs) the safe range under it, or the forbidden
+    // reason as a hover title. Colours track the legend below.
+    string GroupColspan(string group) => Model.Columns.Count(c => c.Group == group).ToString();
+}
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[60px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Coin options</span>
+            <h1 data-ns-animate data-delay="0.2">What's editable on every coin base</h1>
+            <p data-ns-animate data-delay="0.3">
+                We don't hand you a thousand switches and hope for the best. For each base chain you can
+                fork, the foundry only lets you change the things that chain's consensus can actually
+                support &mdash; you drill down to the editable knobs, and everything else stays safely
+                fixed. Here's the full picture, base by base, before you build.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Legend + £10 unsafe-value callout
+========================== -->
+<section class="pb-8">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1" class="grid grid-cols-12 gap-6 items-stretch">
+            <!-- The four cell states -->
+            <div class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                <h2 class="text-heading-6 text-secondary dark:text-accent mb-4">How to read this table</h2>
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <li class="flex items-start gap-3">
+                        <span class="text-green-500 text-lg leading-none mt-0.5">&#10003;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Editable</strong> &mdash; you can set this.
+                            For numbers, the safe range is shown; values outside it are still allowed (see below).
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-secondary/40 dark:text-accent/40 text-lg leading-none mt-0.5">&#128274;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Locked</strong> &mdash; this chain's
+                            consensus doesn't apply it, so the foundry doesn't expose it. Nothing to change here.
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-amber-500 text-lg leading-none mt-0.5">&#9203;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Coming soon</strong> &mdash; captured and
+                            priced, but the engine doesn't patch it onto the daemon just yet.
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-red-500 text-lg leading-none mt-0.5">&#10007;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Forbidden</strong> &mdash; this option would
+                            break the chain's consensus, so it can't be selected. Hover the mark for why.
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <!-- £10 unsafe-value path -->
+            <div class="col-span-12 lg:col-span-5 rounded-[20px] border border-amber-500/30 bg-amber-500/10 p-6 sm:p-8 flex flex-col justify-center">
+                <h2 class="text-heading-6 text-secondary dark:text-accent mb-3">Going outside the safe range</h2>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                    The safe ranges are our conservative, build-tested recommendations &mdash; not hard limits.
+                    You <strong>can</strong> set an editable value outside its safe range, but each out-of-range
+                    value costs <strong>&pound;10</strong> and carries <strong>no guarantee of future
+                    compatibility</strong> as bases are updated. <em>Locked</em> and <em>forbidden</em> items are
+                    different: they reflect what each chain's consensus actually supports, and no surcharge unlocks
+                    them.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The matrix
+========================== -->
+<section class="lg:pb-[100px] pb-[60px]">
+    <div class="main-container">
+        @{
+            // Cell visuals keyed off state. Kept inline (local funcs) so the markup reads top-to-bottom.
+            var thBase = "sticky left-0 z-20 bg-background-3 dark:bg-background-7 text-left text-tagline-2 font-semibold text-secondary dark:text-accent px-4 py-3 border-b border-stroke-1 dark:border-stroke-8";
+            var thCol = "text-tagline-3 font-medium text-secondary/80 dark:text-accent/80 px-3 py-3 align-bottom border-b border-stroke-1 dark:border-stroke-8 min-w-[7.5rem]";
+            var tdBase = "sticky left-0 z-10 bg-background-1 dark:bg-background-6 px-4 py-3 border-b border-stroke-1 dark:border-stroke-8 align-top";
+            var tdCell = "px-3 py-3 text-center border-b border-stroke-1 dark:border-stroke-8 align-top";
+        }
+
+        <div data-ns-animate data-delay="0.1"
+             class="bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 overflow-x-auto">
+            <table class="w-full border-collapse text-secondary dark:text-accent">
+                <thead>
+                    <!-- Group header row -->
+                    <tr class="bg-background-3 dark:bg-background-7">
+                        <th class="@thBase">&nbsp;</th>
+                        @foreach (var group in Model.ColumnGroups)
+                        {
+                            <th colspan="@GroupColspan(group)"
+                                class="text-tagline-2 font-semibold text-secondary dark:text-accent px-3 pt-4 pb-1 text-center border-b border-stroke-1 dark:border-stroke-8 border-l border-stroke-1/60 dark:border-stroke-8/60">
+                                @group
+                            </th>
+                        }
+                    </tr>
+                    <!-- Column label row -->
+                    <tr class="bg-background-3 dark:bg-background-7">
+                        <th class="@thBase">Coin base</th>
+                        @foreach (var col in Model.Columns)
+                        {
+                            <th class="@thCol text-center">@col.Label</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fam in Model.Families)
+                    {
+                        <!-- Family sub-header -->
+                        <tr class="bg-background-2 dark:bg-background-8">
+                            <th colspan="@(Model.Columns.Count + 1)"
+                                class="sticky left-0 text-left px-4 py-3 border-b border-stroke-1 dark:border-stroke-8">
+                                <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@fam.Heading</span>
+                                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 ml-2 font-normal">@fam.Blurb</span>
+                            </th>
+                        </tr>
+
+                        @foreach (var row in fam.Rows)
+                        {
+                            <tr class="hover:bg-background-3/60 dark:hover:bg-background-7/60 transition-colors">
+                                <td class="@tdBase">
+                                    <div class="text-tagline-2 font-semibold text-secondary dark:text-accent">@row.BaseName</div>
+                                    <div class="text-tagline-3 text-secondary/50 dark:text-accent/50 font-mono">@row.Algorithm</div>
+                                </td>
+                                @foreach (var col in Model.Columns)
+                                {
+                                    var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
+                                    <td class="@tdCell">
+                                        @switch (cell.State)
+                                        {
+                                            case MatrixCellState.Editable:
+                                                <span class="text-green-500 text-base leading-none" title="Editable">&#10003;</span>
+                                                @if (!string.IsNullOrEmpty(cell.Detail))
+                                                {
+                                                    <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1 whitespace-nowrap">@cell.Detail</div>
+                                                }
+                                                else if (!string.IsNullOrEmpty(cell.Reason))
+                                                {
+                                                    <div class="text-tagline-3 text-amber-600 dark:text-amber-400 mt-1" title="@cell.Reason">experimental</div>
+                                                }
+                                                break;
+                                            case MatrixCellState.Locked:
+                                                <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
+                                                break;
+                                            case MatrixCellState.ComingSoon:
+                                                <span class="text-amber-500 text-base leading-none" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
+                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">soon</div>
+                                                break;
+                                            case MatrixCellState.Forbidden:
+                                                <span class="text-red-500 text-base leading-none cursor-help"
+                                                      title="@(cell.Reason ?? "Not supported by this chain's consensus")">&#10007;</span>
+                                                break;
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Column-specific footnotes -->
+        <div class="mt-6 space-y-2">
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                <strong class="text-secondary/80 dark:text-accent/80">Reward split (Masternode):</strong>
+                live on <strong>Dash</strong> today; other masternode bases are coming soon. The miner / governance /
+                masternode shares must add up to 100%.
+            </p>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                <strong class="text-secondary/80 dark:text-accent/80">Block lottery:</strong>
+                an experimental reward twist where allowed (Proof-of-Work and Token bases). It's forbidden on
+                Masternode and Proof-of-Stake bases because it collides with their reward-split accounting.
+            </p>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                Safe ranges shown are conservative, build-tested recommendations &mdash; they are website policy,
+                not a hard engine guarantee.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     CTA
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1"
+             class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-3">
+            <p class="text-secondary/80 dark:text-accent/80">
+                Ready to drill down to just the editable knobs for your chosen base?
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
+                    <span>Build a coin</span>
+                </a>
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
+                    <span>See pricing</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>

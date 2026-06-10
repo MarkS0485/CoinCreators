@@ -81,6 +81,8 @@ public class OrdersController(
             ModificationCount = 1,
             MaintenancePlan = MaintenancePlan.Monthly,
             Coin = available.Count > 0 ? available[0] : PaymentCoin.Bitcoin,
+            // Authoritative unsafe-value count from the saved spec (server-side; never the client).
+            UnsafeValueCount = request.UnsafeValueCount,
         };
 
         await PopulateQuoteAsync(vm);
@@ -99,6 +101,8 @@ public class OrdersController(
 
         vm.CoinName = request.Name;
         vm.CoinTicker = request.Ticker;
+        // Authoritative unsafe-value count comes from the saved spec, NOT the posted hidden field.
+        vm.UnsafeValueCount = request.UnsafeValueCount;
 
         // Validate the chosen payment coin is actually offered; fall back to the first enabled coin.
         var available = paymentService.EnabledCoins();
@@ -137,7 +141,7 @@ public class OrdersController(
 
         var reseller = await resellers.GetByUserAsync(UserId);
         var discount = reseller?.DiscountPercent ?? 0;
-        var quote = pricing.BuildQuote(vm.ProductCode, vm.ModificationCount, vm.MaintenancePlan, discount);
+        var quote = pricing.BuildQuote(vm.ProductCode, vm.ModificationCount, vm.MaintenancePlan, discount, request.UnsafeValueCount);
 
         // Reuse an existing Draft order for this request, else create one.
         var order = await db.Orders
@@ -180,11 +184,16 @@ public class OrdersController(
 
     // ---- Live price preview (JSON) for the checkout page ----
     [HttpGet]
-    public async Task<IActionResult> Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin)
+    public async Task<IActionResult> Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin, int coinRequestId = 0)
     {
         var count = productCode == ProductCode.Custom ? Math.Max(1, modificationCount) : 0;
         var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
-        var quote = pricing.BuildQuote(productCode, count, maintenancePlan, discount);
+        // Authoritative unsafe-value count from the owned spec (server-side), so the live preview's
+        // £10-per-override line matches what checkout will charge. 0 when no/owned request supplied.
+        var unsafeCount = coinRequestId > 0
+            ? (await GetOwnedRequest(coinRequestId))?.UnsafeValueCount ?? 0
+            : 0;
+        var quote = pricing.BuildQuote(productCode, count, maintenancePlan, discount, unsafeCount);
         return Json(new
         {
             lines = quote.Lines.Select(l => new { l.Description, unitGbp = l.UnitGbp, l.Qty, lineGbp = l.LineGbp }),
@@ -630,7 +639,7 @@ public class OrdersController(
     {
         var count = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
         var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
-        var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan, discount);
+        var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan, discount, vm.UnsafeValueCount);
         vm.Lines = quote.Lines;
         vm.SubtotalGbp = quote.SubtotalGbp;
         vm.TotalGbp = quote.TotalGbp;

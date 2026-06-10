@@ -34,8 +34,15 @@ public sealed class CheckpointingMapper : IRecipeSectionMapper
             });
         }
 
+        // Policy-aware: maxReorgDepth is only emitted when the engine applies it for the selected base
+        // (capable only on the PoS family today). A value posted for a non-capable base is dropped; the
+        // authoritative PolicyValidator has already rejected any tampered post up-front. Static
+        // checkpoints are not a policy knob and are always honoured.
+        var baseName = form.CoinType.Base ?? string.Empty;
+
         bool hasStatic = staticArray.Count > 0;
-        bool hasReorgDepth = section.MaxReorgDepth is not null;
+        bool hasReorgDepth = section.MaxReorgDepth is not null
+            && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.MaxReorgDepth);
 
         // Nothing to add: leave the recipe untouched.
         if (!hasStatic && !hasReorgDepth)

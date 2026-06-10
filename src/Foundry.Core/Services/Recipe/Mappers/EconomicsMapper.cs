@@ -19,24 +19,33 @@ public sealed class EconomicsMapper : IRecipeSectionMapper
 
         var economics = form.Economics;
 
+        // Policy-aware: never emit a knob the engine does not apply for the selected base. A value
+        // posted for a non-capable knob (e.g. via tampering) is dropped here so the engine never sees a
+        // dead knob — the authoritative PolicyValidator has already rejected such posts up-front.
+        var baseName = form.CoinType.Base ?? string.Empty;
+
         var block = new JsonObject();
 
-        if (economics.BlockTargetSpacingSeconds is { } spacing)
+        if (economics.BlockTargetSpacingSeconds is { } spacing
+            && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.BlockTargetSpacingSeconds))
         {
             block["blockTargetSpacingSeconds"] = spacing;
         }
 
-        if (economics.SubsidyHalvingIntervalBlocks is { } halving)
+        if (economics.SubsidyHalvingIntervalBlocks is { } halving
+            && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.SubsidyHalvingIntervalBlocks))
         {
             block["subsidyHalvingIntervalBlocks"] = halving;
         }
 
-        if (economics.InitialBlockRewardSatoshis is { } reward)
+        if (economics.InitialBlockRewardSatoshis is { } reward
+            && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.InitialBlockRewardSatoshis))
         {
             block["initialBlockRewardSatoshis"] = reward;
         }
 
-        if (economics.MaxMoneySatoshis is { } maxMoney)
+        if (economics.MaxMoneySatoshis is { } maxMoney
+            && PolicyCatalog.IsCapable(baseName, PolicyCatalog.Keys.MaxMoneySatoshis))
         {
             block["maxMoneySatoshis"] = maxMoney;
         }

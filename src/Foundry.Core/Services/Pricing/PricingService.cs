@@ -56,8 +56,12 @@ public sealed class PricingService
     /// £0 for a demo); a maintenance line is added only when it carries a charge. When
     /// <paramref name="discountPercent"/> &gt; 0 (a white-label account) a negative discount line is
     /// appended so the total reflects the discount at checkout for EVERY order they place.
+    /// <para><paramref name="unsafeValueCount"/> is the number of "unsafe" knob values (capable numeric
+    /// knobs set outside their policy safe range); each adds <see cref="Models.Pricing.UnsafeOverrideGbp"/>
+    /// (£10) on PAID tiers only (never on the free Demo tier). Stage 4 supplies the authoritative count
+    /// from the server-side PolicyValidator; until then it defaults to 0.</para>
     /// </summary>
-    public Quote BuildQuote(ProductCode product, int modificationCount, MaintenancePlan plan, int discountPercent = 0)
+    public Quote BuildQuote(ProductCode product, int modificationCount, MaintenancePlan plan, int discountPercent = 0, int unsafeValueCount = 0)
     {
         var lines = new List<OrderLine>();
 
@@ -70,6 +74,19 @@ public sealed class PricingService
             _ => "Coin build",
         };
         lines.Add(new OrderLine { Description = coreDesc, UnitGbp = coreGbp, Qty = 1, LineGbp = coreGbp });
+
+        // Unsafe value override: £10 per out-of-safe-range knob, PAID tiers only (Demo is free).
+        if (product != ProductCode.Demo && unsafeValueCount > 0)
+        {
+            var unsafeLine = Models.Pricing.UnsafeOverrideGbp * unsafeValueCount;
+            lines.Add(new OrderLine
+            {
+                Description = "Unsafe value override (£10 each)",
+                UnitGbp = Models.Pricing.UnsafeOverrideGbp,
+                Qty = unsafeValueCount,
+                LineGbp = unsafeLine,
+            });
+        }
 
         var maintenanceGbp = MaintenanceGbp(plan);
         if (plan == MaintenancePlan.Monthly)

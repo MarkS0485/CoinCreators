@@ -18,12 +18,22 @@ public class CoinsController(
     PaymentService paymentService,
     IBuildHandoff handoff,
     RecipeAssembler recipeAssembler,
+    PolicyValidator policyValidator,
     IRecipeValidationService recipeValidation) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
+    };
+
+    // The policy map serialises with camelCase (and enums as strings) so the browser sees
+    // the same field keys the catalog defines (e.g. "economics.blockTargetSpacingSeconds").
+    private static readonly JsonSerializerOptions PolicyJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
     };
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -42,7 +52,33 @@ public class CoinsController(
 
     // ---- Submit a coin spec ----
     [HttpGet]
-    public IActionResult Submit() => View(BuildDefaultForm());
+    public IActionResult Submit()
+    {
+        // Embed the full policy map (every base -> its BasePolicy) so the form can gate fields
+        // client-side without round-trips. camelCase + string enums match the catalog's wire keys.
+        ViewData["PolicyJson"] = JsonSerializer.Serialize(BuildPolicyMap(), PolicyJson);
+        return View(BuildDefaultForm());
+    }
+
+    /// <summary>
+    /// JSON for a single base's policy (capability/compatibility/safe-bounds). Handy for robustness
+    /// or later progressive enhancement; the Submit page itself embeds the whole map. Falls back to
+    /// the PoW/Bitcoin baseline for an unknown base (mirrors <see cref="PolicyCatalog.GetPolicy"/>).
+    /// </summary>
+    [HttpGet]
+    public IActionResult Policy(string @base)
+        => Json(PolicyCatalog.GetPolicy(@base ?? string.Empty), PolicyJson);
+
+    /// <summary>Every base name -> its <see cref="BasePolicy"/>, for the embedded #policy-data blob.</summary>
+    private static Dictionary<string, BasePolicy> BuildPolicyMap()
+    {
+        var map = new Dictionary<string, BasePolicy>(StringComparer.OrdinalIgnoreCase);
+        foreach (var b in BaseCatalog.All)
+        {
+            map[b.Name] = PolicyCatalog.GetPolicy(b.Name);
+        }
+        return map;
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -62,6 +98,22 @@ public class CoinsController(
             ModelState.AddModelError(
                 $"{nameof(CoinRecipeForm.CoinType)}.{nameof(CoinTypeSection.Base)}",
                 "That base chain isn't available for the selected coin family yet. Please pick one of the available bases.");
+            return View(form);
+        }
+
+        // AUTHORITATIVE policy gate (the Stage-2/3 client gating is progressive enhancement only and is
+        // never trusted). Rejects values forced onto non-capable/planned knobs, forbidden feature combos
+        // and bad reward splits, and recomputes the unsafe-value count server-side. Run this BEFORE the
+        // recipe is assembled so a tampered post never reaches the engine.
+        var policy = policyValidator.Validate(form);
+        if (!policy.IsValid)
+        {
+            foreach (var error in policy.Errors)
+            {
+                // PolicyError.FieldKey is already a CoinRecipeForm model-binding key (or empty for a
+                // summary error), so it binds to the right input exactly like an engine diagnostic.
+                ModelState.AddModelError(error.FieldKey, error.Message);
+            }
             return View(form);
         }
 
@@ -86,6 +138,9 @@ public class CoinsController(
             Algorithm = form.CoinType.Algorithm,
             GenesisRewardSatoshis = form.GenesisRewardSatoshis,
             RecipeJson = JsonSerializer.Serialize(form, RecipeFormJson),
+            // Authoritative server-side policy outcome, carried forward to checkout pricing.
+            UnsafeValueCount = policy.UnsafeValueCount,
+            UnsafeDisclaimerAccepted = policy.UnsafeValueCount > 0,
         };
 
         db.CoinRequests.Add(request);
@@ -104,6 +159,12 @@ public class CoinsController(
         form.CoinType.BaseVersion = defaults.BaseVersion;
         form.CoinType.Algorithm = defaults.Algorithm;
         form.GenesisRewardSatoshis = defaults.DefaultGenesisRewardSatoshis;
+        // Prefill the Dash masternode reward-split baseline (20 / 20 / 60) so the inputs render with
+        // the canonical split. These are only meaningful on the Masternode family; the gating JS hides
+        // the whole section otherwise, and Stage 4 treats an unchanged 20/20/60 as "use base default".
+        form.Masternode.MinerRewardPercent = 20;
+        form.Masternode.GovernanceRewardPercent = 20;
+        form.Masternode.MasternodeRewardPercent = 60;
         return form;
     }
 

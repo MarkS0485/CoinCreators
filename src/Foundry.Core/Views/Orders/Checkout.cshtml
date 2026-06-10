@@ -171,10 +171,12 @@
                 var mods = form.querySelector("[name='ModificationCount']").value || "1";
                 var plan = form.querySelector("[name='MaintenancePlan']").value || "Monthly";
                 var coin = selectedCoin();
+                var coinRequestId = (form.querySelector("[name='CoinRequestId']") || {}).value || "0";
                 var qs = "?productCode=" + encodeURIComponent(product) +
                          "&modificationCount=" + encodeURIComponent(mods) +
                          "&maintenancePlan=" + encodeURIComponent(plan) +
-                         "&coin=" + encodeURIComponent(coin);
+                         "&coin=" + encodeURIComponent(coin) +
+                         "&coinRequestId=" + encodeURIComponent(coinRequestId);
                 fetch(quoteUrl + qs, { headers: { "Accept": "application/json" } })
                     .then(function (r) { return r.ok ? r.json() : null; })
                     .then(function (d) {

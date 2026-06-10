@@ -309,14 +309,71 @@ public class HyperstackProvisionerTests
     }
 
     [Fact]
-    public async Task Delete_Is_Idempotent_On404()
+    public async Task Delete_Is_Idempotent_On404_Returns_NotFound()
     {
         var (provisioner, handler) = Build(enabled: true, _ => Json(HttpStatusCode.NotFound, "{}"));
 
-        // Must not throw even though the box is already gone.
-        await provisioner.DeleteAsync("gone", CancellationToken.None);
+        // Must not throw even though the box is already gone; reports NotFound (idempotent success).
+        var outcome = await provisioner.DeleteAsync("gone", CancellationToken.None);
 
+        Assert.Equal(DeleteOutcome.NotFound, outcome);
         Assert.Equal(HttpMethod.Delete, handler.LastRequest!.Method);
+    }
+
+    [Fact]
+    public async Task Delete_Ok_Returns_Deleted()
+    {
+        var (provisioner, _) = Build(enabled: true, _ => Json(HttpStatusCode.OK, "{}"));
+
+        var outcome = await provisioner.DeleteAsync("vm-1", CancellationToken.None);
+
+        Assert.Equal(DeleteOutcome.Deleted, outcome);
+    }
+
+    [Fact]
+    public async Task Delete_While_Building_Returns_NotYetDeletable_NotAnError()
+    {
+        // The LIVE-observed 400: a VM in BUILD cannot be deleted. The provisioner surfaces this as a distinct,
+        // non-fatal outcome (NOT a thrown CloudProvisioningException, NOT a success).
+        var (provisioner, _) = Build(enabled: true, _ => Json(
+            HttpStatusCode.BadRequest,
+            "{\"message\":\"This virtual machine is currently being created and cannot be deleted yet\"}"));
+
+        var outcome = await provisioner.DeleteAsync("vm-building", CancellationToken.None);
+
+        Assert.Equal(DeleteOutcome.NotYetDeletable, outcome);
+    }
+
+    [Fact]
+    public async Task Delete_Other_400_Still_Throws()
+    {
+        // A 400 that is NOT the being-created case is still a hard error.
+        var (provisioner, _) = Build(enabled: true, _ => Json(
+            HttpStatusCode.BadRequest, "{\"message\":\"some unrelated bad request\"}"));
+
+        await Assert.ThrowsAsync<CloudProvisioningException>(() =>
+            provisioner.DeleteAsync("vm-x", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_Returns_All_Boxes_Including_Empty_Labels()
+    {
+        // The provider drops labels: a live list comes back with labels: []. ListAsync returns all boxes,
+        // carrying their name + created_at, and does NOT filter them out for lacking a role label.
+        const string response = """
+            { "instances": [
+                { "id": 1, "name": "forge-small-aaaa", "status": "ACTIVE", "created_at": "2026-06-10T10:00:00Z", "labels": [] },
+                { "id": 2, "name": "someone-else", "status": "ACTIVE", "created_at": "2026-06-10T09:00:00Z" }
+            ] }
+            """;
+        var (provisioner, _) = Build(enabled: true, _ => Json(HttpStatusCode.OK, response));
+
+        var boxes = await provisioner.ListAsync("role=forge-build", CancellationToken.None);
+
+        Assert.Equal(2, boxes.Count); // label filter is ignored — all boxes returned
+        var ours = boxes.Single(b => b.BoxId == "1");
+        Assert.Equal("forge-small-aaaa", ours.Name);
+        Assert.Equal(new DateTime(2026, 6, 10, 10, 0, 0, DateTimeKind.Utc), ours.CreatedAtUtc);
     }
 
     [Fact]

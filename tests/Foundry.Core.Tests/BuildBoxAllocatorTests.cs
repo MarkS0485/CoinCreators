@@ -44,7 +44,7 @@ public class BuildBoxAllocatorTests
         public Task<CloudBoxResult?> GetAsync(string boxId, CancellationToken ct) => Task.FromResult<CloudBoxResult?>(null);
         public Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<CloudBoxResult>>([]);
-        public Task DeleteAsync(string boxId, CancellationToken ct) => Task.CompletedTask;
+        public Task<DeleteOutcome> DeleteAsync(string boxId, CancellationToken ct) => Task.FromResult(DeleteOutcome.Deleted);
         public Task<bool> AddSshIngressRuleAsync(string boxId, string cidr, CancellationToken ct) => Task.FromResult(false);
         public Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<CloudFlavor>> ListFlavorsAsync(CancellationToken ct)

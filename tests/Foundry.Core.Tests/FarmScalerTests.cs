@@ -71,10 +71,13 @@ public class FarmScalerTests : IDisposable
     {
         public List<string> Deleted { get; } = [];
 
-        public Task DeleteAsync(string boxId, CancellationToken ct)
+        /// <summary>When set, the box id maps to a scripted outcome; otherwise a delete returns <see cref="DeleteOutcome.Deleted"/>.</summary>
+        public Dictionary<string, DeleteOutcome> Outcomes { get; } = [];
+
+        public Task<DeleteOutcome> DeleteAsync(string boxId, CancellationToken ct)
         {
             Deleted.Add(boxId);
-            return Task.CompletedTask;
+            return Task.FromResult(Outcomes.TryGetValue(boxId, out var o) ? o : DeleteOutcome.Deleted);
         }
 
         public Task<CloudBoxResult> ProvisionAsync(CloudBoxSpec spec, string? userData, IReadOnlyList<string>? labels, CancellationToken ct)

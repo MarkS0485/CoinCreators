@@ -1,4 +1,3 @@
-using System.Globalization;
 using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Forge;
@@ -10,9 +9,11 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// The INDEPENDENT reaper + cost guard (P4): the cost-leak backstop that works even if the
 /// <see cref="FarmScaler"/> or the DB state is wrong. Unlike the scaler — which is DB-driven — the reaper's
-/// source of truth is the CLOUD PROVIDER's live fleet (what is ACTUALLY costing money), enumerated by label
-/// <c>role=forge-build</c>. It cross-references that against the DB by <see cref="RemoteServer.CloudBoxId"/>
-/// and reaps anything that no longer has a legitimate, in-window, enabled row backing it.
+/// source of truth is the CLOUD PROVIDER's live fleet (what is ACTUALLY costing money), identified by the box
+/// NAME PREFIX <see cref="ReaperOptions.BoxNamePrefix"/> (the provider drops key=value labels, so labels can
+/// no longer identify our boxes). It cross-references that against the DB by <see cref="RemoteServer.CloudBoxId"/>
+/// and reaps anything that no longer has a legitimate, in-window, enabled row backing it. A box's age comes
+/// from the provider <c>created_at</c> timestamp, falling back to the DB row's provision time.
 ///
 /// GATED: it makes provider API calls, so a cycle is a NO-OP unless BOTH <see cref="ReaperOptions.Enabled"/>
 /// AND <see cref="HyperstackOptions.Enabled"/> are true. With the shipped defaults Hyperstack is off, so the
@@ -52,13 +53,14 @@ public sealed class FleetReaper(
     TimeProvider clock,
     ILogger<FleetReaper> logger) : BackgroundService
 {
-    /// <summary>The label the provisioner stamps on every build box; the reaper's fleet filter and source of truth.</summary>
+    /// <summary>
+    /// The role label the allocator still STAMPS on every build box (future-proof) — but the provider currently
+    /// DROPS key=value labels on create, so the reaper no longer uses this to identify or filter boxes. Box
+    /// identification is by NAME PREFIX (<see cref="ReaperOptions.BoxNamePrefix"/>) instead.
+    /// </summary>
     public const string RoleLabel = "role=forge-build";
 
-    /// <summary>The prefix of the UTC-ISO provision-time label (e.g. <c>created=2026-06-10T12:00:00.0000000Z</c>).</summary>
-    private const string CreatedLabelPrefix = "created=";
-
-    /// <summary>The prefix of the tier label (e.g. <c>tier=small</c>) — the cost-estimation basis for an orphan with no row.</summary>
+    /// <summary>The prefix of the tier label (e.g. <c>tier=small</c>) — a best-effort cost-estimation basis for an orphan with no row (only present if the provider ever round-trips labels).</summary>
     private const string TierLabelPrefix = "tier=";
 
     /// <summary>The most recent computed total $/hr across live forge-build boxes (for an optional admin view). 0 until first cycle.</summary>
@@ -110,10 +112,12 @@ public sealed class FleetReaper(
         }
 
         // 1) The provider fleet IS the source of truth for what is costing money — independent of the DB.
-        IReadOnlyList<CloudBoxResult> liveBoxes;
+        //    The provider drops key=value labels, so we list the WHOLE account and identify OUR boxes by NAME
+        //    PREFIX (forge-...), not by labels. The labelFilter arg is passed for compatibility but is ignored.
+        IReadOnlyList<CloudBoxResult> allBoxes;
         try
         {
-            liveBoxes = await cloudProvisioner.ListAsync(RoleLabel, ct);
+            allBoxes = await cloudProvisioner.ListAsync(RoleLabel, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -126,6 +130,14 @@ public sealed class FleetReaper(
             logger.LogError(ex, "FleetReaper: could not list the provider fleet; skipping this cycle.");
             return;
         }
+
+        // Keep only OUR boxes: those whose provider NAME starts with the configured prefix (case-insensitive).
+        // A non-forge-prefixed box in the account is ignored entirely — never reaped, never costed.
+        var prefix = opts.BoxNamePrefix;
+        var liveBoxes = allBoxes
+            .Where(b => !string.IsNullOrWhiteSpace(b.Name)
+                        && b.Name!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
         var now = clock.GetUtcNow().UtcDateTime;
 
@@ -248,8 +260,7 @@ public sealed class FleetReaper(
                 "FleetReaper: HARD-CAP kill — box {BoxId} (agent {Agent}) age {Age} ≥ MaxLifetime {Cap}m; "
                 + "terminating regardless of DB state (runaway guard).",
                 box.BoxId, anyRow?.AgentId, FormatAge(a1), opts.MaxLifetimeMinutes);
-            await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
-            return true;
+            return await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
         }
 
         // 2) STALE ROW — a row exists but it is disabled/terminated, yet the VM is still alive. Failed teardown.
@@ -259,8 +270,7 @@ public sealed class FleetReaper(
                 "FleetReaper: STALE-ROW kill — box {BoxId} (agent {Agent}) has a terminated/disabled DB row but "
                 + "the VM is still alive (failed earlier teardown); terminating.",
                 box.BoxId, anyRow.AgentId);
-            await TerminateAsync(box.BoxId, anyRow.AgentId, hasRow: true, ct);
-            return true;
+            return await TerminateAsync(box.BoxId, anyRow.AgentId, hasRow: true, ct);
         }
 
         // 3) ORPHAN — no enabled DB row at all. Reap once past the grace window (protects mid-provision boxes).
@@ -279,8 +289,7 @@ public sealed class FleetReaper(
                 "FleetReaper: ORPHAN kill — box {BoxId} has NO enabled DB row and age {Age} > {Grace}m grace "
                 + "(leaked box: crash between create and DB upsert, or DB lost); terminating.",
                 box.BoxId, age is { } a ? FormatAge(a) : "unknown", opts.OrphanGraceMinutes);
-            await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
-            return true;
+            return await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
         }
 
         // Healthy, in-window, enabled row — SPARED. This is the FarmScaler's responsibility, not the reaper's.
@@ -367,13 +376,21 @@ public sealed class FleetReaper(
     /// best-effort and guarded so an already-deleted box (404) or a failing step never aborts the cycle:
     /// DeleteAsync → secretStore.InvalidateAsync(agentId) → MarkCloudBoxTerminatedAsync(if a row exists) →
     /// IBackfillQueue.RequeueLeasedForAsync(agentId).
+    ///
+    /// DELETE-DURING-BUILD: when the provider reports <see cref="DeleteOutcome.NotYetDeletable"/> (the box is
+    /// still being created and refuses deletion), we LEAVE the box and its DB row untouched — no secret
+    /// invalidate, no terminate-mark — so the box still reflects as alive and is RETRIED on a later cycle once
+    /// it reaches ACTIVE. Returns true when the box was (or already is) gone; false when it must be retried.
     /// </summary>
-    private async Task TerminateAsync(string boxId, string? agentId, bool hasRow, CancellationToken ct)
+    private async Task<bool> TerminateAsync(string boxId, string? agentId, bool hasRow, CancellationToken ct)
     {
-        // 1) Provider delete — idempotent; a 404/already-gone is success. A throw here is swallowed.
+        // 1) Provider delete. NotYetDeletable (still in BUILD) ⇒ leave everything and retry next cycle.
+        //    Deleted / NotFound (already gone) ⇒ proceed with the full teardown. A genuine error is swallowed
+        //    and treated as gone (the next cycle re-evaluates).
+        DeleteOutcome outcome;
         try
         {
-            await cloudProvisioner.DeleteAsync(boxId, ct);
+            outcome = await cloudProvisioner.DeleteAsync(boxId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -382,6 +399,15 @@ public sealed class FleetReaper(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "FleetReaper: provider delete of box {BoxId} threw (treating as gone); continuing teardown.", boxId);
+            outcome = DeleteOutcome.NotFound;
+        }
+
+        if (outcome == DeleteOutcome.NotYetDeletable)
+        {
+            logger.LogInformation(
+                "FleetReaper: box {BoxId} (agent {Agent}) is still being created and cannot be deleted yet; "
+                + "leaving it (and its DB row) for a later cycle.", boxId, agentId);
+            return false;
         }
 
         // 2) Invalidate the per-box agent secret (when we know the agent id).
@@ -392,6 +418,7 @@ public sealed class FleetReaper(
         {
             await MarkRowTerminatedAsync(boxId, agentId, ct);
         }
+        return true;
     }
 
     /// <summary>Invalidate a per-box agent secret — best-effort and guarded; a no-op when the agent id is unknown.</summary>
@@ -455,39 +482,21 @@ public sealed class FleetReaper(
     }
 
     /// <summary>
-    /// A box's age, preferring the provider <c>created</c> label (provider truth, independent of the DB), then
-    /// the DB row's <see cref="RemoteServer.CloudProvisionedUtc"/>. Null when neither is available — in which
+    /// A box's age, preferring the provider <see cref="CloudBoxResult.CreatedAtUtc"/> (provider truth,
+    /// independent of the DB), then the DB row's <see cref="RemoteServer.CloudProvisionedUtc"/>. The provider
+    /// drops labels, so there is NO created-label fallback. Null when neither timestamp is available — in which
     /// case the box is treated as having UNKNOWN age (so it is not hard-capped, but an orphan with unknown age
-    /// is still reaped, since a labelled forge-build box with no row and no readable created stamp is a leak).
+    /// is still reaped, since a forge-prefixed box with no row and no readable created time is a leak).
     /// </summary>
     private static TimeSpan? AgeOf(CloudBoxResult box, RemoteServer? row, DateTime now)
     {
-        var created = ParseCreatedLabel(box.Labels) ?? row?.CloudProvisionedUtc;
+        var created = box.CreatedAtUtc ?? row?.CloudProvisionedUtc;
         if (created is not { } c)
         {
             return null;
         }
         var age = now - DateTime.SpecifyKind(c, DateTimeKind.Utc);
         return age < TimeSpan.Zero ? TimeSpan.Zero : age;
-    }
-
-    /// <summary>Parse the round-trip-ISO <c>created=</c> label into a UTC instant, or null when absent/unparseable.</summary>
-    private static DateTime? ParseCreatedLabel(IReadOnlyList<string>? labels)
-    {
-        var raw = LabelValue(labels, CreatedLabelPrefix);
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return null;
-        }
-        // The label is round-trip ISO (the allocator writes <c>created={utc:O}</c>, so it carries the Z). Parse
-        // with RoundtripKind (which honours the Z → UtcKind); AdjustToUniversal cannot be combined with it.
-        if (DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed))
-        {
-            return parsed.Kind == DateTimeKind.Utc
-                ? parsed
-                : DateTime.SpecifyKind(parsed.ToUniversalTime(), DateTimeKind.Utc);
-        }
-        return null;
     }
 
     /// <summary>The value of the first label starting with <paramref name="prefix"/>, or null. Case-insensitive prefix.</summary>

@@ -41,20 +41,31 @@ public sealed record CloudBoxSpec(
     IReadOnlyList<string>? Labels = null,
     string? Region = null);
 
-/// <summary>The result of a provision/get/list call: the provider box id, its first public IP (if assigned), status, and labels.</summary>
+/// <summary>The result of a provision/get/list call: the provider box id, its first public IP (if assigned), status, name, created-at, and labels.</summary>
 /// <param name="BoxId">The provider's box id (Hyperstack virtual-machine id).</param>
 /// <param name="Ip">The box's public/floating IP once assigned, or null while still pending.</param>
 /// <param name="Status">The box's mapped liveness.</param>
-/// <param name="Name">The provider box name, when known.</param>
+/// <param name="Name">
+/// The provider box name, when known. The provisioner names every box <c>forge-&lt;tier&gt;-&lt;shortid&gt;</c>
+/// (the agent id), so the reaper IDENTIFIES "our" boxes by this name prefix — NOT by labels, which the
+/// provider currently drops (a create with <c>key=value</c> labels returns HTTP 200 but the VM comes back
+/// with <c>labels: []</c>).
+/// </param>
+/// <param name="CreatedAtUtc">
+/// The provider's <c>created_at</c> timestamp (UTC), when reported. This is the reaper's authoritative box
+/// age, since labels — including any <c>created=</c> stamp — are not round-tripped by the provider.
+/// </param>
 /// <param name="Labels">
-/// The box's provider labels, when the provider returned them (always on list/get). The reaper reads the
-/// <c>created=&lt;utc ISO&gt;</c> label off this to compute a box's age independently of the DB.
+/// The box's provider labels, when the provider returned them. UNRELIABLE: the provider currently drops
+/// <c>key=value</c> labels on create, so a live box typically comes back with an empty list. Kept for
+/// forward-compatibility / diagnostics — nothing load-bearing may depend on reading these back.
 /// </param>
 public sealed record CloudBoxResult(
     string BoxId,
     string? Ip,
     CloudBoxStatus Status,
     string? Name = null,
+    DateTime? CreatedAtUtc = null,
     IReadOnlyList<string>? Labels = null);
 
 /// <summary>A provider flavour (instance size) the orchestrator can map a tier onto.</summary>
@@ -81,8 +92,14 @@ public interface ICloudProvisioner
     /// <summary>List boxes, optionally filtered to those carrying <paramref name="labelFilter"/> (e.g. <c>role=forge-build</c>).</summary>
     Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct);
 
-    /// <summary>Terminate a box. Idempotent: deleting an already-gone box succeeds.</summary>
-    Task DeleteAsync(string boxId, CancellationToken ct);
+    /// <summary>
+    /// Terminate a box. Returns a <see cref="DeleteOutcome"/> describing what happened: <see cref="DeleteOutcome.Deleted"/>
+    /// (a delete was accepted), <see cref="DeleteOutcome.NotFound"/> (already gone — idempotent success), or
+    /// <see cref="DeleteOutcome.NotYetDeletable"/> (the provider rejected the delete because the box is still being
+    /// created — a NON-fatal, transient outcome the caller should retry on a later cycle, NOT treat as terminated).
+    /// A genuine error still throws <see cref="CloudProvisioningException"/>.
+    /// </summary>
+    Task<DeleteOutcome> DeleteAsync(string boxId, CancellationToken ct);
 
     /// <summary>
     /// Break-glass only: add a single port-22 (tcp) INGRESS security-group rule to <paramref name="boxId"/>
@@ -106,6 +123,27 @@ public interface ICloudProvisioner
     /// does not report it (caller treats Unknown as "worth trying" — the create is still race-guarded).
     /// </summary>
     Task<FlavorAvailability> GetFlavorAvailabilityAsync(string flavorName, string? region, CancellationToken ct);
+}
+
+/// <summary>
+/// The outcome of a provider terminate. Distinguishes a real delete and an already-gone box (both success)
+/// from the LIVE-observed case where the provider refuses the delete because the box is still in BUILD —
+/// which the caller must treat as "leave it, retry next cycle", NOT as terminated.
+/// </summary>
+public enum DeleteOutcome
+{
+    /// <summary>The provider accepted the delete (the box is being torn down).</summary>
+    Deleted,
+
+    /// <summary>The provider no longer knows the box (404) — deletion is idempotent, so this is success: already gone.</summary>
+    NotFound,
+
+    /// <summary>
+    /// The provider rejected the delete (HTTP 400, "currently being created and cannot be deleted yet"): the box
+    /// is still in BUILD/CREATING. NON-fatal and TRANSIENT — the caller leaves the box (and its DB row) alone and
+    /// retries on a later cycle, once the box reaches ACTIVE and becomes deletable. NEVER treated as terminated.
+    /// </summary>
+    NotYetDeletable,
 }
 
 /// <summary>Whether a provider flavour is reported as in stock right now.</summary>

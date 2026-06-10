@@ -48,13 +48,17 @@ public class FleetReaperTests : IDisposable
         public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(UtcNow, DateTimeKind.Utc));
     }
 
-    /// <summary>Returns a scripted live fleet; records Delete calls. Optionally throws (404) from Delete / List.</summary>
+    /// <summary>Returns a scripted live fleet; records Delete calls. Optionally throws from Delete / List, or
+    /// maps a box id to a scripted <see cref="DeleteOutcome"/> (e.g. NotYetDeletable / NotFound).</summary>
     private sealed class FakeCloudProvisioner : ICloudProvisioner
     {
         public List<CloudBoxResult> Live { get; } = [];
         public List<string> Deleted { get; } = [];
         public bool DeleteThrows { get; set; }
         public bool ListThrows { get; set; }
+
+        /// <summary>Per-box-id scripted delete outcomes; a box id absent from this map deletes normally (Deleted).</summary>
+        public Dictionary<string, DeleteOutcome> Outcomes { get; } = [];
 
         public Task<IReadOnlyList<CloudBoxResult>> ListAsync(string? labelFilter, CancellationToken ct)
         {
@@ -65,14 +69,14 @@ public class FleetReaperTests : IDisposable
             return Task.FromResult<IReadOnlyList<CloudBoxResult>>(Live);
         }
 
-        public Task DeleteAsync(string boxId, CancellationToken ct)
+        public Task<DeleteOutcome> DeleteAsync(string boxId, CancellationToken ct)
         {
             Deleted.Add(boxId);
             if (DeleteThrows)
             {
                 throw new CloudProvisioningException("Hyperstack DELETE returned 404: not found");
             }
-            return Task.CompletedTask;
+            return Task.FromResult(Outcomes.TryGetValue(boxId, out var o) ? o : DeleteOutcome.Deleted);
         }
 
         public Task<CloudBoxResult> ProvisionAsync(CloudBoxSpec spec, string? userData, IReadOnlyList<string>? labels, CancellationToken ct)
@@ -146,16 +150,27 @@ public class FleetReaperTests : IDisposable
             _clock,
             NullLogger<FleetReaper>.Instance);
 
-    /// <summary>A synthetic provider box carrying a round-trip-ISO <c>created</c> label some minutes in the past.</summary>
+    /// <summary>
+    /// A synthetic provider box as the LIVE provider returns it: a forge-prefixed NAME, a <c>created_at</c>
+    /// timestamp some minutes in the past, and EMPTY labels (the provider drops key=value labels on create).
+    /// The reaper identifies it by the name prefix and ages it by <c>created_at</c> — not by any label.
+    /// </summary>
     private CloudBoxResult LiveBox(string boxId, int ageMinutes, string tier = "small")
     {
         var created = _clock.UtcNow.AddMinutes(-ageMinutes);
-        return new CloudBoxResult(boxId, null, CloudBoxStatus.Running, Name: boxId, Labels:
-        [
-            FleetReaper.RoleLabel,
-            $"tier={tier}",
-            $"created={created:O}",
-        ]);
+        var name = boxId.StartsWith("forge-", StringComparison.OrdinalIgnoreCase) ? boxId : $"forge-{tier}-{boxId}";
+        return new CloudBoxResult(
+            boxId, null, CloudBoxStatus.Running, Name: name,
+            CreatedAtUtc: DateTime.SpecifyKind(created, DateTimeKind.Utc), Labels: []);
+    }
+
+    /// <summary>A provider box whose NAME does NOT carry the forge- prefix — the reaper must ignore it entirely.</summary>
+    private CloudBoxResult NonForgeBox(string boxId, int ageMinutes)
+    {
+        var created = _clock.UtcNow.AddMinutes(-ageMinutes);
+        return new CloudBoxResult(
+            boxId, null, CloudBoxStatus.Running, Name: $"someone-else-{boxId}",
+            CreatedAtUtc: DateTime.SpecifyKind(created, DateTimeKind.Utc), Labels: []);
     }
 
     private async Task SeedRowAsync(
@@ -410,6 +425,108 @@ public class FleetReaperTests : IDisposable
 
         Assert.Contains("vm-a", cloud.Deleted);
         Assert.Contains("vm-b", cloud.Deleted);
+    }
+
+    [Fact]
+    public async Task ForgePrefixed_Box_With_Empty_Labels_Is_Identified_As_Ours_And_Reaped_As_Orphan_Past_Grace()
+    {
+        // A live provider box: forge-prefixed name, EMPTY labels, no DB row, older than the 15m orphan grace.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("forge-small-aabbccdd", ageMinutes: 30));
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), orphanGraceMinutes: 15);
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("forge-small-aabbccdd", cloud.Deleted); // identified by NAME PREFIX, not labels
+    }
+
+    [Fact]
+    public async Task ForgePrefixed_Box_With_Empty_Labels_Within_Grace_Is_Spared()
+    {
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("forge-small-eeff0011", ageMinutes: 5)); // within 15m grace
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), orphanGraceMinutes: 15);
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);
+    }
+
+    [Fact]
+    public async Task NonForge_Prefixed_Box_Is_Ignored_Entirely()
+    {
+        // A box that is not ours (no forge- prefix), very old — must NEVER be reaped or even considered.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(NonForgeBox("vm-someone-else", ageMinutes: 9999));
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), orphanGraceMinutes: 15);
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Empty(cloud.Deleted);
+        Assert.Equal(0m, reaper.CurrentHourlySpend); // not even counted toward spend
+    }
+
+    [Fact]
+    public async Task Age_Comes_From_CreatedAt_Even_With_Empty_Labels_And_No_Row()
+    {
+        // created_at 7h ago vs 6h (360m) cap, EMPTY labels, no DB row ⇒ hard-capped purely on created_at.
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("forge-small-77777777", ageMinutes: 420));
+        var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), maxLifetimeMinutes: 360);
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("forge-small-77777777", cloud.Deleted);
+    }
+
+    [Fact]
+    public async Task NotYetDeletable_Leaves_Row_Untouched_Then_Reaps_On_A_Later_Cycle()
+    {
+        // A hard-cap-due box that is still in BUILD: the provider refuses the delete (NotYetDeletable). The
+        // reaper must NOT mark the row terminated or invalidate the secret — the box stays alive for retry.
+        await SeedRowAsync("agent-build", "forge-small-12341234", "small", enabled: true, RemoteServerStatus.Online, ageMinutes: 420);
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("forge-small-12341234", ageMinutes: 420));
+        cloud.Outcomes["forge-small-12341234"] = DeleteOutcome.NotYetDeletable;
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m), maxLifetimeMinutes: 360);
+
+        await reaper.RunCycleAsync(CancellationToken.None); // must not throw
+
+        Assert.Contains("forge-small-12341234", cloud.Deleted); // delete WAS attempted
+        Assert.DoesNotContain("agent-build", secrets.Invalidated); // but no teardown followed
+        var row1 = await GetRowAsync("forge-small-12341234");
+        Assert.True(row1!.Enabled); // still alive in the DB
+        Assert.Equal(RemoteServerStatus.Online, row1.Status);
+
+        // Next cycle: the box has reached ACTIVE and is now deletable.
+        cloud.Outcomes.Remove("forge-small-12341234");
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("agent-build", secrets.Invalidated);
+        var row2 = await GetRowAsync("forge-small-12341234");
+        Assert.False(row2!.Enabled);
+        Assert.Equal(RemoteServerStatus.Offline, row2.Status);
+    }
+
+    [Fact]
+    public async Task NotFound_Is_Treated_As_Gone_And_Row_Marked_Terminated()
+    {
+        // An orphan past grace whose provider delete reports NotFound (404) ⇒ already gone: full teardown runs.
+        await SeedRowAsync("agent-404", "forge-small-99887766", "small", enabled: false, RemoteServerStatus.Offline, ageMinutes: 30);
+        var cloud = new FakeCloudProvisioner();
+        cloud.Live.Add(LiveBox("forge-small-99887766", ageMinutes: 30));
+        cloud.Outcomes["forge-small-99887766"] = DeleteOutcome.NotFound;
+        var secrets = new FakeSecretStore();
+        var reaper = NewReaper(cloud, secrets, new FakePriceBook(1.00m));
+
+        await reaper.RunCycleAsync(CancellationToken.None);
+
+        Assert.Contains("forge-small-99887766", cloud.Deleted);
+        Assert.Contains("agent-404", secrets.Invalidated);
+        var row = await GetRowAsync("forge-small-99887766");
+        Assert.False(row!.Enabled);
+        Assert.Equal(RemoteServerStatus.Offline, row.Status);
     }
 
     public void Dispose()

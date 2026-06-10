@@ -23,6 +23,14 @@ public sealed class ReaperOptions
     /// </summary>
     public bool Enabled { get; set; } = true;
 
+    /// <summary>
+    /// The NAME PREFIX that identifies "our" build boxes at the provider. The provisioner names every box
+    /// <c>forge-&lt;tier&gt;-&lt;shortid&gt;</c> (the agent id from <c>AgentIdentityFactory</c>), so the reaper
+    /// keys off the box NAME — NOT labels, which the provider currently drops on create. Match
+    /// <see cref="AgentIdentityFactory.NewAgentId"/>'s prefix; default <c>forge-</c>. Compared case-insensitively.
+    /// </summary>
+    public string BoxNamePrefix { get; set; } = "forge-";
+
     /// <summary>How often the reaper sweeps the provider fleet (seconds). Default 120; clamped to a 30s minimum.</summary>
     public int PollIntervalSeconds { get; set; } = 120;
 

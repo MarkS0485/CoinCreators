@@ -215,8 +215,10 @@ public sealed class HyperstackBuildBoxAllocator(
     }
 
     /// <summary>
-    /// Provider labels (≤ 10) the orchestrator/reaper key off. UTC <c>created</c> stamp for the TTL sweep. A
-    /// <c>spot=true</c> label is added for a SPOT box so the reaper can recognise an expected reclamation.
+    /// Provider labels (≤ 10). We still SET these (harmless, future-proof) but NOTHING may depend on reading
+    /// them back: the provider currently DROPS key=value labels on create — a 200 create comes back with
+    /// <c>labels: []</c>. The reaper therefore identifies our boxes by NAME PREFIX (the box is named
+    /// <c>forge-&lt;tier&gt;-&lt;shortid&gt;</c>) and ages them by the provider <c>created_at</c>, not these labels.
     /// </summary>
     private IReadOnlyList<string> BuildLabels(string tier, BuildJobClass jobClass, string gpu, bool isSpot)
     {

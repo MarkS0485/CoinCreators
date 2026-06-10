@@ -164,36 +164,54 @@ public sealed class HyperstackProvisioner(
     {
         Ready();
 
-        var path = "core/virtual-machines";
-        if (!string.IsNullOrWhiteSpace(labelFilter))
-        {
-            path += $"?search={Uri.EscapeDataString(labelFilter)}";
-        }
-
-        using var response = await SendAsync(HttpMethod.Get, path, null, ct);
+        // NOTE: the provider DROPS key=value labels (a create returns 200 but the VM comes back with labels: []),
+        // so a label/search filter can never reliably match our boxes. We list the WHOLE (small) account and let
+        // the caller filter client-side by NAME PREFIX (forge-...). The labelFilter argument is retained for
+        // interface compatibility but is no longer used to scope the request or the result.
+        using var response = await SendAsync(HttpMethod.Get, "core/virtual-machines", null, ct);
         var envelope = await ReadAsync<VmListEnvelope>(response, ct);
-        var all = (envelope.Instances ?? (envelope.Instance is null ? [] : [envelope.Instance]))
+        return (envelope.Instances ?? (envelope.Instance is null ? [] : [envelope.Instance]))
             .Select(Map)
-            .ToList();
-
-        // The API's search is best-effort; filter client-side too so the label contract is exact.
-        if (string.IsNullOrWhiteSpace(labelFilter))
-        {
-            return all;
-        }
-        return all
-            .Where(b => MatchesLabel(envelope, b.BoxId, labelFilter))
             .ToList();
     }
 
-    public async Task DeleteAsync(string boxId, CancellationToken ct)
+    public async Task<DeleteOutcome> DeleteAsync(string boxId, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(boxId);
         Ready();
 
-        using var response = await SendAsync(
-            HttpMethod.Delete, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}", null, ct, allowNotFound: true);
-        // 404 ⇒ already gone: deletion is idempotent, so a missing box is success.
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Delete, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}", null, ct, allowNotFound: true);
+            // 404 ⇒ already gone: deletion is idempotent, so a missing box is success.
+            return response.StatusCode == HttpStatusCode.NotFound ? DeleteOutcome.NotFound : DeleteOutcome.Deleted;
+        }
+        catch (CloudProvisioningException ex) when (IsNotYetDeletable(ex.Message))
+        {
+            // LIVE-observed: a VM in BUILD/CREATING cannot be deleted — the API returns HTTP 400 with a message
+            // like "currently being created and cannot be deleted yet". This is NON-fatal and transient: surface
+            // it so the caller leaves the box (and its DB row) for a later cycle, once it reaches ACTIVE.
+            logger.LogInformation(
+                "Hyperstack delete of box {BoxId} rejected: the box is still being created and cannot be deleted "
+                + "yet; leaving it for a later cycle.", boxId);
+            return DeleteOutcome.NotYetDeletable;
+        }
+    }
+
+    /// <summary>
+    /// Does a failed-delete message indicate the box is still being created (HTTP 400, "...being created and
+    /// cannot be deleted yet...")? The <see cref="SendAsync"/> failure message carries the status code and body.
+    /// </summary>
+    private static bool IsNotYetDeletable(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+        var m = message.ToLowerInvariant();
+        return m.Contains("400")
+            && (m.Contains("being created") || m.Contains("cannot be deleted"));
     }
 
     public async Task UpdateLabelsAsync(string boxId, IReadOnlyList<string> labels, CancellationToken ct)
@@ -399,7 +417,29 @@ public sealed class HyperstackProvisioner(
             Ip: FirstIp(vm),
             Status: MapStatus(vm.Status ?? vm.PowerState),
             Name: vm.Name,
+            CreatedAtUtc: ParseCreatedAt(vm.CreatedAt),
+            // Labels are kept for diagnostics only: the provider currently DROPS key=value labels on create
+            // (a 200 create comes back with labels: []), so nothing load-bearing may depend on reading them back.
             Labels: vm.Labels is { Count: > 0 } ? vm.Labels.ToList() : null);
+
+    /// <summary>Parse the provider <c>created_at</c> timestamp into a UTC instant, or null when absent/unparseable.</summary>
+    private static DateTime? ParseCreatedAt(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+        // The provider may or may not carry an explicit zone on created_at. AssumeUniversal covers a bare
+        // timestamp (treat as UTC); an explicit offset/Z is honoured and converted to UTC below.
+        if (DateTime.TryParse(
+                raw, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                out var parsed))
+        {
+            return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+        }
+        return null;
+    }
 
     private static string? FirstIp(VmDto vm)
     {
@@ -433,15 +473,6 @@ public sealed class HyperstackProvisioner(
 
     private static CloudFlavor MapFlavor(FlavorDto f)
         => new(f.Name ?? string.Empty, f.Cpu ?? f.Vcpus, f.RamGb ?? f.Ram);
-
-    private static bool MatchesLabel(VmListEnvelope envelope, string boxId, string labelFilter)
-    {
-        var vm = envelope.Instances?.FirstOrDefault(v =>
-                     string.Equals(v.Id, boxId, StringComparison.Ordinal))
-                 ?? envelope.Instance;
-        return vm?.Labels is { Count: > 0 } labels
-            && labels.Any(l => string.Equals(l, labelFilter, StringComparison.OrdinalIgnoreCase));
-    }
 
     // ---- wire DTOs (defensive: optional/forward-compatible fields, multiple known shapes) ----
 
@@ -488,6 +519,7 @@ public sealed class HyperstackProvisioner(
         [JsonPropertyName("power_state")] public string? PowerState { get; set; }
         [JsonPropertyName("floating_ip")] public string? FloatingIp { get; set; }
         [JsonPropertyName("fixed_ip")] public string? FixedIp { get; set; }
+        [JsonPropertyName("created_at")] public string? CreatedAt { get; set; }
         [JsonPropertyName("labels")] public List<string>? Labels { get; set; }
 
         /// <summary>The id as a normalised string — the API has returned it as either a number or a string.</summary>

@@ -324,9 +324,14 @@ public sealed class FarmScaler(
             "FarmScaler: terminating drained cloud box #{ServerId} (cloudBoxId {BoxId}, agent {Agent}).",
             box.ServerId, box.CloudBoxId, box.AgentId);
 
+        // Provider delete. NotYetDeletable (box still in BUILD) ⇒ leave the box AND its DB row intact and retry
+        // on a later cycle — do NOT invalidate the secret or mark it terminated, so it still reflects as alive.
+        // Deleted / NotFound (already gone) ⇒ proceed with the rest of the teardown. A genuine error is logged
+        // and treated as gone (the reaper is the backstop).
+        DeleteOutcome outcome;
         try
         {
-            await cloudProvisioner.DeleteAsync(box.CloudBoxId, ct);
+            outcome = await cloudProvisioner.DeleteAsync(box.CloudBoxId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -335,6 +340,15 @@ public sealed class FarmScaler(
         catch (Exception ex)
         {
             logger.LogError(ex, "FarmScaler: provider delete of box {BoxId} threw; continuing teardown.", box.CloudBoxId);
+            outcome = DeleteOutcome.NotFound;
+        }
+
+        if (outcome == DeleteOutcome.NotYetDeletable)
+        {
+            logger.LogInformation(
+                "FarmScaler: cloud box #{ServerId} (box {BoxId}) is still being created and cannot be deleted "
+                + "yet; leaving it for a later cycle.", box.ServerId, box.CloudBoxId);
+            return;
         }
 
         if (!string.IsNullOrWhiteSpace(box.AgentId))

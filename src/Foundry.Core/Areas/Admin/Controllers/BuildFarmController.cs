@@ -117,17 +117,34 @@ public sealed class BuildFarmController(
 
         var row = await servers.GetByCloudBoxIdAsync(boxId, ct);
 
-        // 1. Delete at the provider (idempotent). Best-effort: a disabled provider throws — surface it but
-        //    still clean up the local row/secret so the operator is not left with a stuck row.
+        // 1. Delete at the provider. Best-effort: a disabled provider throws — surface it but still clean up the
+        //    local row/secret so the operator is not left with a stuck row. NotYetDeletable (the box is still in
+        //    BUILD) is a distinct, NON-fatal case: leave the box AND its DB row alone so it can be retried once
+        //    the box reaches ACTIVE — do NOT invalidate the secret or mark it terminated.
         string? providerError = null;
+        DeleteOutcome? outcome = null;
         try
         {
-            await cloudProvisioner.DeleteAsync(boxId, ct);
+            outcome = await cloudProvisioner.DeleteAsync(boxId, ct);
         }
         catch (CloudProvisioningException ex)
         {
             providerError = ex.Message;
             logger.LogWarning(ex, "Operator terminate: provider delete failed for box {BoxId}.", boxId);
+        }
+
+        if (outcome == DeleteOutcome.NotYetDeletable)
+        {
+            logger.LogInformation(
+                "Operator terminate: box {BoxId} (agent {Agent}) is still being created and cannot be deleted "
+                + "yet; leaving it for a later attempt (row not marked terminated).", boxId, row?.AgentId ?? "?");
+            return Ok(new
+            {
+                result = "NotYetDeletable",
+                boxId,
+                agentId = row?.AgentId,
+                message = "The box is still being created and cannot be deleted yet; retry once it is ACTIVE.",
+            });
         }
 
         // 2. Invalidate the per-box secret (so a torn-down box's Hello can no longer authenticate).

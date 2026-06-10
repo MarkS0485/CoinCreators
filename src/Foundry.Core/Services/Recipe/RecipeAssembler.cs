@@ -6,7 +6,7 @@ using Foundry.Core.Models.Recipe;
 namespace Foundry.Core.Services.Recipe;
 
 /// <summary>
-/// Builds the canonical <c>forge-recipe/v1</c> JSON from a <see cref="CoinRecipeForm"/>.
+/// Builds the canonical <c>coincreators-recipe/v1</c> JSON from a <see cref="CoinRecipeForm"/>.
 ///
 /// It first writes the CORE/required parts (schema, identity, base, baseVersion, algorithm,
 /// genesisRewardSatoshis, networks) here, then discovers every <see cref="IRecipeSectionMapper"/> in
@@ -16,7 +16,7 @@ namespace Foundry.Core.Services.Recipe;
 /// </summary>
 public sealed class RecipeAssembler
 {
-    private const string Schema = "forge-recipe/v1";
+    private const string Schema = "coincreators-recipe/v1";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 

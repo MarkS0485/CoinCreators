@@ -6,7 +6,7 @@ namespace Foundry.Core.Services.Recipe.Mappers;
 /// <summary>
 /// Owned by the Economics feature. Adds the optional <c>economics</c> block, containing ONLY the
 /// fields the user set (null = keep the base chain's value). If every field is null the block is
-/// omitted entirely. Keys are the exact camelCase names the <c>forge-recipe/v1</c> schema
+/// omitted entirely. Keys are the exact camelCase names the <c>coincreators-recipe/v1</c> schema
 /// expects: <c>blockTargetSpacingSeconds</c>, <c>subsidyHalvingIntervalBlocks</c>,
 /// <c>initialBlockRewardSatoshis</c>, <c>maxMoneySatoshis</c>.
 /// </summary>

@@ -6,7 +6,7 @@ namespace Foundry.Core.Services.Recipe.Mappers;
 /// <summary>
 /// Owned by the Rewards / lottery feature. Adds the optional <c>rewards</c> block ONLY when the user
 /// enabled lottery blocks; otherwise the block is omitted entirely (the base chain's flat subsidy
-/// schedule is kept). The emitted shape matches the <c>forge-recipe/v1</c> schema exactly:
+/// schedule is kept). The emitted shape matches the <c>coincreators-recipe/v1</c> schema exactly:
 /// <c>rewards.lottery</c> with camelCase keys <c>enabled</c>, <c>oneIn</c>, <c>bonusMultiplier</c>.
 /// Semantics (see <c>Forge.Core.LotterySpec</c>): a deterministic, consensus-safe bonus is
 /// paid when <c>prevHash % oneIn == 0</c>, multiplying the block subsidy by <c>bonusMultiplier</c>.

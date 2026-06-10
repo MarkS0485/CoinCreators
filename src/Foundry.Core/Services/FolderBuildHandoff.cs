@@ -56,7 +56,7 @@ public sealed class FolderBuildHandoff : IBuildHandoff
         Directory.CreateDirectory(_intakePath);
 
         // The full recipe was captured on submit as RecipeJson (a CoinRecipeForm). Re-hydrate it and
-        // emit the canonical forge-recipe/v1 the build engine consumes via the assembler.
+        // emit the canonical coincreators-recipe/v1 the build engine consumes via the assembler.
         var form = string.IsNullOrWhiteSpace(request.RecipeJson)
             ? new CoinRecipeForm()
             : JsonSerializer.Deserialize<CoinRecipeForm>(request.RecipeJson, RecipeFormJson) ?? new CoinRecipeForm();

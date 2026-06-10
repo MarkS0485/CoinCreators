@@ -7,7 +7,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// box: its agent id, per-box HMAC secret, the portal WSS endpoint, the short-lived signed artifact URLs +
 /// token, and the on-box paths. The host image already carries the NVIDIA driver + CUDA + Docker, so the
 /// box only has to: fetch the self-contained Forge.Agent + base-tree bundle from the portal's short-lived
-/// signed URLs (bearer = <see cref="CloudInitInputs.ArtifactToken"/>), build the toolchain container from
+/// signed URLs (each with its own bearer token), build the toolchain container from
 /// the embedded Dockerfile, then run the agent with the secret loaded from a 0600 env file it shreds on
 /// start. The artifact-serving endpoint and the agent publish are produced elsewhere (their URLs/token are
 /// passed in here).
@@ -64,11 +64,12 @@ public sealed class CloudInitBuilder
             $"FORGE_BASES={ShellEnvValue(basesDir)}",
             $"FORGE_WORK={ShellEnvValue(workDir)}");
 
-        // The runcmd steps: fetch artifacts with the short-lived token as a bearer header, build the
-        // container, and run it with all GPUs and the work/bases volumes mounted.
-        var fetchAgent = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.ArtifactToken)} "
+        // The runcmd steps: fetch artifacts with their short-lived bearer tokens, build the container, and run
+        // it with all GPUs and the work/bases volumes mounted. Each token is bound to its own artifact name, so
+        // the agent and the bundle each carry their own token.
+        var fetchAgent = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.AgentArtifactToken)} "
                          + $"-o /opt/forge/forge-agent {Sq(inputs.AgentArtifactUrl)}";
-        var fetchBundle = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.ArtifactToken)} "
+        var fetchBundle = $"curl -fsSL -H {Sq("Authorization: Bearer " + inputs.BaseBundleToken)} "
                           + $"-o /opt/forge/bases.tar.gz {Sq(inputs.BaseBundleUrl)}";
 
         var sb = new StringBuilder();
@@ -135,7 +136,8 @@ public sealed class CloudInitBuilder
 /// <param name="PortalWssUrl">The portal's Forge agent WSS endpoint the box dials (<c>FORGE_PORTAL_URL</c>).</param>
 /// <param name="AgentArtifactUrl">Short-lived signed URL for the self-contained Forge.Agent binary.</param>
 /// <param name="BaseBundleUrl">Short-lived signed URL for the base-tree bundle tarball.</param>
-/// <param name="ArtifactToken">Short-lived bearer token presented when fetching the artifact URLs.</param>
+/// <param name="AgentArtifactToken">Short-lived bearer token presented when fetching <see cref="AgentArtifactUrl"/>.</param>
+/// <param name="BaseBundleToken">Short-lived bearer token presented when fetching <see cref="BaseBundleUrl"/>.</param>
 /// <param name="BasesDir">On-box base-tree mount (default <c>/var/forge/bases</c>) — <c>FORGE_BASES</c>.</param>
 /// <param name="WorkDir">On-box scratch/work mount (default <c>/var/forge/work</c>) — <c>FORGE_WORK</c>.</param>
 /// <param name="DockerImageTag">Local tag for the built toolchain image (default <c>forge-agent:local</c>).</param>
@@ -145,7 +147,8 @@ public sealed record CloudInitInputs(
     string PortalWssUrl,
     string AgentArtifactUrl,
     string BaseBundleUrl,
-    string ArtifactToken,
+    string AgentArtifactToken,
+    string BaseBundleToken,
     string BasesDir = "/var/forge/bases",
     string WorkDir = "/var/forge/work",
     string DockerImageTag = "forge-agent:local");

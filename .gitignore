@@ -20,6 +20,8 @@
 
 # Application data (build intake/output drop folders)
 App_Data/
+# Published build-farm artifacts (forge-agent single-file binary, base bundles) — never committed.
+App_Data/artifacts/
 
 # In-app build engine scratch + cloned base source trees (configured to live OUTSIDE
 # the repo by default; ignore stray local copies just in case).

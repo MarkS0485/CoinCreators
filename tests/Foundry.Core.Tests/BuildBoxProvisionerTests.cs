@@ -53,29 +53,57 @@ public class BuildBoxProvisionerTests : IDisposable
     private sealed class FakeAllocator(AllocationResult result) : IBuildBoxAllocator
     {
         public string? LastUserData { get; private set; }
+        public string? LastAgentId { get; private set; }
 
         public Task<AllocationResult> AllocateAsync(
             string tier, BuildJobClass jobClass, string agentId, string? userData, CancellationToken ct)
         {
             LastUserData = userData;
+            LastAgentId = agentId;
             return Task.FromResult(result);
         }
+    }
+
+    /// <summary>A fake signer that records the names/base it was asked to mint and returns fixed tokens.</summary>
+    private sealed class FakeSigner : IArtifactUrlSigner
+    {
+        public List<(string Name, string Base)> Minted { get; } = [];
+        public bool ReturnNull { get; init; }
+
+        public SignedArtifact? Mint(string name, string publicBaseUrl)
+        {
+            Minted.Add((name, publicBaseUrl));
+            if (ReturnNull)
+            {
+                return null;
+            }
+            return new SignedArtifact(
+                $"{publicBaseUrl.TrimEnd('/')}/forge/artifacts/{name}",
+                $"tok-{name}",
+                DateTimeOffset.UtcNow.AddMinutes(15));
+        }
+
+        public ArtifactTokenError Validate(string name, string? token) => ArtifactTokenError.None;
     }
 
     private CloudAgentSecretStore NewSecretStore()
         => new(_provider.GetRequiredService<IServiceScopeFactory>(), _protector, NullLogger<CloudAgentSecretStore>.Instance);
 
-    private BuildBoxProvisioner NewProvisioner(IBuildBoxAllocator allocator, ICloudAgentSecretStore store, string agentId)
+    private BuildBoxProvisioner NewProvisioner(
+        IBuildBoxAllocator allocator, ICloudAgentSecretStore store, string agentId, IArtifactUrlSigner signer)
         => new(
             allocator,
             store,
             new FixedIdentity(agentId),
             new CloudInitBuilder(),
+            signer,
             _provider.GetRequiredService<IServiceScopeFactory>(),
             new StaticOptionsMonitor<HyperstackOptions>(new HyperstackOptions
             {
                 Enabled = false,
                 PortalWssUrl = "wss://portal.example/forge/agent",
+                PortalPublicBaseUrl = "https://portal.example",
+                BaseBundleName = "base-bundle/all",
             }),
             TimeProvider.System,
             NullLogger<BuildBoxProvisioner>.Instance);
@@ -100,7 +128,8 @@ public class BuildBoxProvisionerTests : IDisposable
 
         var allocator = new FakeAllocator(success);
         var store = NewSecretStore();
-        var provisioner = NewProvisioner(allocator, store, agentId);
+        var signer = new FakeSigner();
+        var provisioner = NewProvisioner(allocator, store, agentId, signer);
 
         var outcome = await provisioner.ProvisionForTierAsync("small", BuildJobClass.Paid, CancellationToken.None);
 
@@ -113,8 +142,17 @@ public class BuildBoxProvisionerTests : IDisposable
         // The secret is registered + resolvable.
         Assert.NotNull(store.TryResolve(agentId));
 
-        // The cloud-init carried the secret (base64 of 32 × 0x42) into user_data.
+        // The provisioner requested signed URLs for the agent + base bundle against the portal's public base.
+        Assert.Contains(("forge-agent", "https://portal.example"), signer.Minted);
+        Assert.Contains(("base-bundle/all", "https://portal.example"), signer.Minted);
+
+        // The allocator was asked to provision a box for this agent id.
+        Assert.Equal(agentId, allocator.LastAgentId);
+
+        // The cloud-init carried the secret (base64 of 32 × 0x42) + the minted artifact URLs/tokens.
         Assert.Contains(Convert.ToBase64String(Enumerable.Repeat((byte)0x42, 32).ToArray()), allocator.LastUserData);
+        Assert.Contains("https://portal.example/forge/artifacts/forge-agent", allocator.LastUserData);
+        Assert.Contains("Authorization: Bearer tok-forge-agent", allocator.LastUserData);
 
         // A RemoteServer row was created with the cloud fields.
         var row = await FindRow(agentId);
@@ -138,7 +176,7 @@ public class BuildBoxProvisionerTests : IDisposable
 
         var allocator = new FakeAllocator(exhausted);
         var store = NewSecretStore();
-        var provisioner = NewProvisioner(allocator, store, agentId);
+        var provisioner = NewProvisioner(allocator, store, agentId, new FakeSigner());
 
         // Must not throw.
         var outcome = await provisioner.ProvisionForTierAsync("small", BuildJobClass.Paid, CancellationToken.None);
@@ -153,6 +191,32 @@ public class BuildBoxProvisionerTests : IDisposable
         Assert.Null(await store.ResolveAsync(agentId, CancellationToken.None));
 
         // No RemoteServer row was created.
+        Assert.Null(await FindRow(agentId));
+    }
+
+    [Fact]
+    public async Task NoSigningKey_Invalidates_Secret_And_Creates_No_Row_Without_Allocating()
+    {
+        const string agentId = "forge-small-cccc3333";
+        var candidate = new TierCandidate { FlavorName = "n3-RTX-A4000x1", Region = "NORWAY-1", Cores = 4, RamGb = 16 };
+        var box = new CloudBoxResult("vm-200", null, CloudBoxStatus.Provisioning, agentId);
+        var success = AllocationResult.Success(box, candidate, 0.15m, "small", BuildJobClass.Paid, []);
+
+        var allocator = new FakeAllocator(success);
+        var store = NewSecretStore();
+        // Signer cannot mint (no key / no public base) ⇒ a box that could never boot must NOT be launched.
+        var provisioner = NewProvisioner(allocator, store, agentId, new FakeSigner { ReturnNull = true });
+
+        var outcome = await provisioner.ProvisionForTierAsync("small", BuildJobClass.Paid, CancellationToken.None);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(ProvisionResult.NoCapacity, outcome.Result);
+
+        // The allocator was never reached — nothing was provisioned.
+        Assert.Null(allocator.LastAgentId);
+
+        // The minted secret was invalidated and no row was created.
+        Assert.Null(store.TryResolve(agentId));
         Assert.Null(await FindRow(agentId));
     }
 

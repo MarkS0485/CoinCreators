@@ -342,6 +342,17 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.CloudInitBuilder
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IAgentIdentityFactory, Foundry.Core.Services.Build.Cloud.AgentIdentityFactory>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxProvisioner, Foundry.Core.Services.Build.Cloud.BuildBoxProvisioner>();
 
+// Artifact serving: a booting box fetches its self-contained forge-agent + base bundle from
+// GET /forge/artifacts/{name}, gated by a SHORT-LIVED HMAC-signed bearer token the provisioner mints. This
+// is INDEPENDENT of Hyperstack:Enabled (a box boots and fetches regardless) but useless without a valid
+// token; the signing key is resolved from the env var NAMED in Artifacts:SigningKeyEnvVar (never in config),
+// and minting/validation fail closed when it is unset. Always SAFE to register: the endpoint 401s without a
+// token and 404s when no artifact file is present (e.g. publish-agent.ps1 was never run).
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.ArtifactOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.ArtifactOptions.SectionName));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IArtifactUrlSigner, Foundry.Core.Services.Build.Cloud.ArtifactUrlSigner>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.ArtifactEndpoint>();
+
 // ---- Scheduled "continuous update" jobs (clockwork plan-cadence rebuilds, task #35) ----
 // Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
 // upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are
@@ -513,6 +524,15 @@ app.Map(Foundry.Core.Services.Forge.ForgeChannelEndpoint.Path, async context =>
 {
     var endpoint = context.RequestServices.GetRequiredService<Foundry.Core.Services.Forge.ForgeChannelEndpoint>();
     await endpoint.HandleAsync(context);
+});
+
+// Build-farm artifact serving: a booting box fetches its self-contained forge-agent + base bundle here,
+// gated by a short-lived HMAC-signed bearer token (NOT gated on Hyperstack:Enabled — a box boots regardless;
+// useless without a valid token). 401 on a bad/expired/absent token; 404 when the artifact file is missing.
+app.Map(Foundry.Core.Services.Build.Cloud.ArtifactEndpoint.Path, async (HttpContext context, string? name) =>
+{
+    var endpoint = context.RequestServices.GetRequiredService<Foundry.Core.Services.Build.Cloud.ArtifactEndpoint>();
+    await endpoint.HandleAsync(context, name ?? string.Empty);
 });
 
 // Liveness + database health probe.

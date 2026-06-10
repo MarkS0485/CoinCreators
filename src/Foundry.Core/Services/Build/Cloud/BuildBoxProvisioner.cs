@@ -22,6 +22,7 @@ public sealed class BuildBoxProvisioner(
     ICloudAgentSecretStore secretStore,
     IAgentIdentityFactory identityFactory,
     CloudInitBuilder cloudInitBuilder,
+    IArtifactUrlSigner artifactSigner,
     IServiceScopeFactory scopeFactory,
     IOptionsMonitor<HyperstackOptions> options,
     TimeProvider clock,
@@ -43,14 +44,32 @@ public sealed class BuildBoxProvisioner(
             await secretStore.RegisterAsync(
                 agentId, secret, new CloudAgentSecretMetadata(), ct);
 
-            // 2. Build the cloud-init carrying the secret (base64) + artifact URLs/token (config placeholders).
+            // 2. Mint the box's short-lived signed artifact URLs+tokens (agent binary + base bundle) against
+            //    the portal's public base URL. Each token is bound to its artifact name; the box presents it
+            //    as a bearer when it fetches on first boot. A missing signing key / public base ⇒ the box could
+            //    never fetch, so we treat it as no-capacity (invalidate the secret, no row) rather than launch
+            //    a box that cannot boot.
+            var agentArtifact = artifactSigner.Mint("forge-agent", opts.PortalPublicBaseUrl);
+            var bundleArtifact = artifactSigner.Mint(opts.BaseBundleName, opts.PortalPublicBaseUrl);
+            if (agentArtifact is null || bundleArtifact is null)
+            {
+                await secretStore.InvalidateAsync(agentId, ct);
+                logger.LogWarning(
+                    "Provisioner: cannot mint signed artifact URLs (is the Artifacts:SigningKeyEnvVar key set and "
+                    + "Hyperstack:PortalPublicBaseUrl configured?); invalidated secret for {Agent}, no box provisioned.",
+                    agentId);
+                return ProvisionOutcome.NoCapacity([]);
+            }
+
+            // Build the cloud-init carrying the secret (base64) + the minted artifact URLs/tokens.
             var userData = cloudInitBuilder.Build(new CloudInitInputs(
                 AgentId: agentId,
                 HmacSecretBase64: Convert.ToBase64String(secret),
                 PortalWssUrl: opts.PortalWssUrl,
-                AgentArtifactUrl: opts.AgentArtifactUrl,
-                BaseBundleUrl: opts.BaseBundleUrl,
-                ArtifactToken: opts.ArtifactToken));
+                AgentArtifactUrl: agentArtifact.Url,
+                BaseBundleUrl: bundleArtifact.Url,
+                AgentArtifactToken: agentArtifact.Token,
+                BaseBundleToken: bundleArtifact.Token));
 
             // 3. Allocate (walks the tier's candidate chain; inert provider ⇒ Exhausted, never throws).
             var allocation = await allocator.AllocateAsync(tier, jobClass, agentId, userData, ct);

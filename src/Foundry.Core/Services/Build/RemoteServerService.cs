@@ -161,6 +161,34 @@ public sealed class RemoteServerService(AppDbContext db)
         return server;
     }
 
+    /// <summary>Find the on-demand cloud box row by the provider box id, or null. Read-only.</summary>
+    public Task<RemoteServer?> GetByCloudBoxIdAsync(string cloudBoxId, CancellationToken ct = default)
+        => string.IsNullOrWhiteSpace(cloudBoxId)
+            ? Task.FromResult<RemoteServer?>(null)
+            : db.RemoteServers.FirstOrDefaultAsync(s => s.CloudBoxId == cloudBoxId.Trim(), ct);
+
+    /// <summary>
+    /// Mark an on-demand cloud box's row terminated: disable it (so the scheduler assigns no new work) and
+    /// flip it Offline. Called by the operator terminate action AFTER the provider delete + secret invalidate.
+    /// Returns false when no row carries <paramref name="cloudBoxId"/>.
+    /// </summary>
+    public async Task<bool> MarkCloudBoxTerminatedAsync(string cloudBoxId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(cloudBoxId))
+        {
+            return false;
+        }
+
+        var now = DateTime.UtcNow;
+        var affected = await db.RemoteServers
+            .Where(s => s.CloudBoxId == cloudBoxId.Trim())
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Enabled, false)
+                .SetProperty(x => x.Status, RemoteServerStatus.Offline)
+                .SetProperty(x => x.UpdatedUtc, now), ct);
+        return affected > 0;
+    }
+
     // ---- Forge agent upsert (called from the Hello handler, fully under #if FORGE_LIB) ----
 
     /// <summary>

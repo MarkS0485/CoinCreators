@@ -138,24 +138,22 @@ public sealed class HyperstackOptions
 
     /// <summary>
     /// The portal's Forge agent WSS endpoint a provisioned box dials (<c>FORGE_PORTAL_URL</c> in the box's
-    /// agent env). Blank until set for the first live run. PLACEHOLDER for P2 inert code.
+    /// agent env). Blank until set for the first live run; must be a <c>wss://…</c> URL.
     /// </summary>
     public string PortalWssUrl { get; set; } = string.Empty;
 
     /// <summary>
-    /// Short-lived, portal-signed URL the box fetches the self-contained Forge.Agent binary from. The
-    /// artifact-serving endpoint is produced elsewhere (deferred); this is a PLACEHOLDER until then.
+    /// The portal's PUBLIC base URL (e.g. <c>https://foundry.example</c>) the box fetches artifacts from. The
+    /// provisioner mints short-lived signed URLs against this base + <c>/forge/artifacts/{name}</c> at provision
+    /// time (via <see cref="IArtifactUrlSigner"/>). Blank until set for the first live run.
     /// </summary>
-    public string AgentArtifactUrl { get; set; } = string.Empty;
-
-    /// <summary>Short-lived, portal-signed URL the box fetches the base-tree bundle tarball from. PLACEHOLDER.</summary>
-    public string BaseBundleUrl { get; set; } = string.Empty;
+    public string PortalPublicBaseUrl { get; set; } = string.Empty;
 
     /// <summary>
-    /// Short-lived bearer token presented (Authorization header) when the box fetches the artifact URLs.
-    /// Minted per box by the (deferred) artifact endpoint; PLACEHOLDER value for now.
+    /// The base-bundle artifact name the box fetches (resolved to <c>base-bundle/&lt;id&gt;.tar.gz</c> under the
+    /// artifacts directory). Defaults to <c>base-bundle/all</c>; override per deployment once a bundle is staged.
     /// </summary>
-    public string ArtifactToken { get; set; } = string.Empty;
+    public string BaseBundleName { get; set; } = "base-bundle/all";
 
     /// <summary>
     /// Resolves the API key from the environment. Returns null (with <paramref name="error"/> set) when the

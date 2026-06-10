@@ -15,7 +15,8 @@ public class CloudInitBuilderTests
         PortalWssUrl: "wss://portal.example/forge/agent",
         AgentArtifactUrl: "https://portal.example/artifacts/forge-agent?sig=abc",
         BaseBundleUrl: "https://portal.example/artifacts/bases.tar.gz?sig=def",
-        ArtifactToken: "tok-short-lived");
+        AgentArtifactToken: "tok-agent",
+        BaseBundleToken: "tok-bundle");
 
     [Fact]
     public void Output_Is_CloudConfig_With_Secret_At_0600()
@@ -51,8 +52,9 @@ public class CloudInitBuilderTests
     {
         var yaml = new CloudInitBuilder().Build(Sample());
 
-        // Artifacts fetched with the short-lived token as a bearer header.
-        Assert.Contains("Authorization: Bearer tok-short-lived", yaml);
+        // Artifacts fetched with their own short-lived tokens as bearer headers.
+        Assert.Contains("Authorization: Bearer tok-agent", yaml);
+        Assert.Contains("Authorization: Bearer tok-bundle", yaml);
         Assert.Contains("'https://portal.example/artifacts/forge-agent?sig=abc'", yaml);
         Assert.Contains("'https://portal.example/artifacts/bases.tar.gz?sig=def'", yaml);
         // The entrypoint shreds (or removes) the env file once loaded.

@@ -358,6 +358,14 @@ public sealed class FarmScaler(
             using var scope = scopeFactory.CreateScope();
             var servers = scope.ServiceProvider.GetRequiredService<RemoteServerService>();
             await servers.MarkCloudBoxTerminatedAsync(box.CloudBoxId, ct);
+
+            // Release any opportunistic BACKFILL tasks this box held so they are not stranded (resumable on
+            // another box). No-op when the backfill feature is off / the queue is empty.
+            if (!string.IsNullOrWhiteSpace(box.AgentId))
+            {
+                var backfill = scope.ServiceProvider.GetRequiredService<IBackfillQueue>();
+                await backfill.RequeueLeasedForAsync(box.AgentId, ct);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

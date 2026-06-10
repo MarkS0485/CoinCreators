@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<BuildRun> BuildRuns => Set<BuildRun>();
     public DbSet<RemoteServer> RemoteServers => Set<RemoteServer>();
     public DbSet<CloudAgentSecret> CloudAgentSecrets => Set<CloudAgentSecret>();
+    public DbSet<BackfillTask> BackfillTasks => Set<BackfillTask>();
     public DbSet<PaymentRecord> PaymentRecords => Set<PaymentRecord>();
     public DbSet<PaymentIntent> PaymentIntents => Set<PaymentIntent>();
     public DbSet<Order> Orders => Set<Order>();
@@ -83,6 +84,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(s => s.Status).HasConversion<string>();
             e.HasIndex(s => s.Name).IsUnique();
             e.HasIndex(s => s.AgentId);
+        });
+
+        builder.Entity<BackfillTask>(e =>
+        {
+            // Enums as strings for readable rows, matching the rest of the schema.
+            e.Property(t => t.Kind).HasConversion<string>();
+            e.Property(t => t.Status).HasConversion<string>();
+            // Supports the BackfillQueue claim: filter runnable (Status) oldest-first, and release-by-agent.
+            e.HasIndex(t => new { t.Status, t.CreatedUtc });
+            e.HasIndex(t => t.ClaimedByAgentId);
         });
 
         builder.Entity<CloudAgentSecret>(e =>

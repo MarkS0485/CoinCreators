@@ -25,6 +25,7 @@ public sealed class BuildFarmController(
     ICloudProvisioner cloudProvisioner,
     ICloudAgentSecretStore secretStore,
     RemoteServerService servers,
+    IBackfillQueue backfillQueue,
     IOptionsMonitor<HyperstackOptions> options,
     ILogger<BuildFarmController> logger) : Controller
 {
@@ -136,6 +137,13 @@ public sealed class BuildFarmController(
 
         // 3. Mark the RemoteServer row terminated (disabled + offline).
         var marked = await servers.MarkCloudBoxTerminatedAsync(boxId, ct);
+
+        // 4. Release any opportunistic BACKFILL tasks this box held so they are not stranded (resumable on
+        //    another box). No-op when the backfill feature is off / the queue is empty.
+        if (!string.IsNullOrWhiteSpace(row?.AgentId))
+        {
+            await backfillQueue.RequeueLeasedForAsync(row.AgentId, ct);
+        }
 
         logger.LogInformation(
             "Operator terminate: box {BoxId} (agent {Agent}) — provider delete {Delete}, row {Row}.",

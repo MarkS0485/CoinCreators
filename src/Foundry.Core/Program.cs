@@ -350,6 +350,32 @@ builder.Services.Configure<Foundry.Core.Services.Build.Cloud.AutoScalingOptions>
     builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.AutoScalingOptions.SectionName));
 builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FarmScaler>();
 
+// Opportunistic BACKFILL scheduler (P3b): rides a PAID box's idle, already-paid-for time to run best-effort
+// maintenance (publish base bundle, …). INERT BY DEFAULT — with Backfill:Enabled=false the hosted service is
+// registered but every cycle is a no-op: it claims no task, calls no executor, and NEVER provisions or
+// terminates anything (it only rides EXISTING boxes). The queue is scoped (uses AppDbContext); the registry
+// resolves an executor by kind — BaseBundlePublish is REAL, the other kinds resolve to a NoOp stub for now.
+builder.Services.Configure<Foundry.Core.Services.Build.Cloud.BackfillOptions>(
+    builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.BackfillOptions.SectionName));
+builder.Services.AddScoped<Foundry.Core.Services.Build.Cloud.IBackfillQueue, Foundry.Core.Services.Build.Cloud.BackfillQueue>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutor, Foundry.Core.Services.Build.Cloud.BaseBundlePublishExecutor>();
+// Stub executors for the not-yet-implemented kinds, so the registry is complete + extensible (a real
+// executor later simply replaces the relevant registration). NoOp logs "not implemented" and completes.
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutor>(sp =>
+    new Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor(
+        Foundry.Core.Models.Build.BackfillKind.BaseTreeRefresh,
+        sp.GetRequiredService<ILogger<Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor>>()));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutor>(sp =>
+    new Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor(
+        Foundry.Core.Models.Build.BackfillKind.SmokeMatrix,
+        sp.GetRequiredService<ILogger<Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor>>()));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutor>(sp =>
+    new Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor(
+        Foundry.Core.Models.Build.BackfillKind.SpeculativePrebuild,
+        sp.GetRequiredService<ILogger<Foundry.Core.Services.Build.Cloud.NoOpBackfillExecutor>>()));
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBackfillExecutorRegistry, Foundry.Core.Services.Build.Cloud.BackfillExecutorRegistry>();
+builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.BackfillScheduler>();
+
 // Artifact serving: a booting box fetches its self-contained forge-agent + base bundle from
 // GET /forge/artifacts/{name}, gated by a SHORT-LIVED HMAC-signed bearer token the provisioner mints. This
 // is INDEPENDENT of Hyperstack:Enabled (a box boots and fetches regardless) but useless without a valid

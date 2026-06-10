@@ -80,9 +80,25 @@ tr[data-href]:hover { background-color: rgba(128, 128, 128, .08); }
 .dt-admin table.dataTable td code { white-space: normal; }
 
 /* =========================================================================
+   Desktop sidebar — FORCE it visible/in-flow on lg+.
+   The theme's compiled Tailwind never generated `lg:translate-x-0` (it's
+   admin-only), so the off-canvas `-translate-x-full` (Tailwind v4 sets the
+   CSS `translate` property, not `transform`) was never reset at desktop and
+   the sidebar sat off-screen at translate:-100% — i.e. NO admin nav on wide
+   screens. We reset it here explicitly instead of relying on that utility.
+   ========================================================================= */
+@media (min-width: 1024px) {
+    .admin-sidebar {
+        position: static !important;
+        translate: none !important;
+        transform: none !important;
+    }
+    .admin-nav-backdrop { display: none !important; }
+}
+
+/* =========================================================================
    Focus / wide mode — collapses the sidebar to an icon rail on lg+ instead of
-   removing it, so the nav is NEVER lost (fixes "no navigation in full-screen
-   mode"). Toggled by #admin-focus-toggle; state persisted in localStorage.
+   removing it. Toggled by #admin-focus-toggle; state persisted in localStorage.
    ========================================================================= */
 .admin-nav-label { transition: opacity .15s ease; }
 

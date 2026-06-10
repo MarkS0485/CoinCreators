@@ -168,6 +168,8 @@ builder.Services.AddHostedService<Foundry.Core.Services.Settings.SettingsSeeder>
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddHostedService<Foundry.Core.Services.Startup.DevDataSeeder>();
+    // Dev-only admin login, additionally gated by the SeedDevAdmin flag (env SEED_DEV_ADMIN=true).
+    builder.Services.AddHostedService<Foundry.Core.Areas.Admin.Services.DevAdminSeeder>();
 }
 
 // ---- Cookie hardening (auth / session / antiforgery) ----

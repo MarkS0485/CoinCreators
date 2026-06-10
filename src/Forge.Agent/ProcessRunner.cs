@@ -44,7 +44,19 @@ public static class ProcessRunner
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
 
-        await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Timeout / shutdown: kill the whole tree so a runaway compiler can't keep running detached.
+            try { proc.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { /* already exited */ }
+            catch (System.ComponentModel.Win32Exception) { /* race on exit */ }
+            throw;
+        }
+
         await Task.WhenAll(pending).ConfigureAwait(false);
         return proc.ExitCode;
     }

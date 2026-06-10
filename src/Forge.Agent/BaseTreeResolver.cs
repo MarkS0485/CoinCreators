@@ -29,9 +29,16 @@ public sealed class BaseTreeResolver : IBaseTreeResolver
     public string Resolve(string baseId, string? @ref = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseId);
-        if (baseId.Contains("..", StringComparison.Ordinal) || Path.IsPathRooted(baseId))
+        if (!IsSafeSegment(baseId))
         {
             throw new ArgumentException($"invalid base id '{baseId}'", nameof(baseId));
+        }
+
+        // @ref is currently advisory (the default resolver keys only on baseId), but it is wire-controlled,
+        // so validate it now so a future ref-aware resolver inherits the guard instead of a traversal hole.
+        if (@ref is not null && !IsSafeSegment(@ref))
+        {
+            throw new ArgumentException($"invalid base ref '{@ref}'", nameof(@ref));
         }
 
         foreach (string candidate in new[] { Path.Combine(_root, "base-" + baseId), Path.Combine(_root, baseId) })
@@ -45,4 +52,11 @@ public sealed class BaseTreeResolver : IBaseTreeResolver
         throw new DirectoryNotFoundException(
             $"base tree for '{baseId}' not found under {_root} (expected base-{baseId} or {baseId}).");
     }
+
+    /// <summary>A safe path segment: a non-rooted slug with no traversal and no separators/invalid chars.</summary>
+    private static bool IsSafeSegment(string s) =>
+        s.Length <= 128
+        && !s.Contains("..", StringComparison.Ordinal)
+        && !Path.IsPathRooted(s)
+        && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 }

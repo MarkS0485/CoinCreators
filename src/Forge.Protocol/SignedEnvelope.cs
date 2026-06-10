@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -32,6 +31,13 @@ public sealed record SignedEnvelope(FrameKind Kind, string Payload, string Nonce
     public bool VerifyMac(byte[] key)
     {
         ArgumentNullException.ThrowIfNull(key);
+
+        // Reject implausible nonces before doing work, and bound the payload size considered.
+        if (string.IsNullOrEmpty(Nonce) || Nonce.Length > 256 || Payload.Length > 32 * 1024 * 1024)
+        {
+            return false;
+        }
+
         byte[] expected = Compute(key, Kind, Payload, Nonce, TimestampUnix);
         byte[] actual;
         try { actual = Convert.FromBase64String(Hmac); }
@@ -41,9 +47,23 @@ public sealed record SignedEnvelope(FrameKind Kind, string Payload, string Nonce
 
     private static byte[] Compute(byte[] key, FrameKind kind, string payload, string nonce, long ts)
     {
-        // Canonical message: newline-joined, fixed field order. The payload is included verbatim.
-        string canonical = string.Create(CultureInfo.InvariantCulture, $"{(int)kind}\n{ts}\n{nonce}\n{payload}");
-        return HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(canonical));
+        // Length-prefixed canonical encoding: no field separator can be confused with field content, so
+        // the boundary between nonce and (newline-bearing) payload is unambiguous regardless of contents.
+        byte[] nonceBytes = Encoding.UTF8.GetBytes(nonce);
+        byte[] payloadBytes = Encoding.UTF8.GetBytes(payload);
+
+        using var ms = new MemoryStream(20 + nonceBytes.Length + payloadBytes.Length);
+        Span<byte> i32 = stackalloc byte[4];
+        Span<byte> i64 = stackalloc byte[8];
+
+        BitConverter.TryWriteBytes(i32, (int)kind); ms.Write(i32);
+        BitConverter.TryWriteBytes(i64, ts); ms.Write(i64);
+        BitConverter.TryWriteBytes(i32, nonceBytes.Length); ms.Write(i32);
+        ms.Write(nonceBytes);
+        BitConverter.TryWriteBytes(i32, payloadBytes.Length); ms.Write(i32);
+        ms.Write(payloadBytes);
+
+        return HMACSHA256.HashData(key, ms.ToArray());
     }
 }
 
@@ -53,6 +73,9 @@ public sealed record SignedEnvelope(FrameKind Kind, string Payload, string Nonce
 /// </summary>
 public sealed class ReplayGuard
 {
+    /// <summary>Upper bound on retained nonces — caps memory even under a high-rate (authenticated) flood.</summary>
+    private const int MaxEntries = 1_000_000;
+
     private readonly ConcurrentDictionary<string, long> _seen = new(StringComparer.Ordinal);
     private long _lastPrune;
 
@@ -79,6 +102,19 @@ public sealed class ReplayGuard
         }
 
         Prune(nowUnix);
+
+        // Bound memory: if the store is saturated, force a sweep; if it is still full, refuse new nonces
+        // rather than grow without limit (an authenticated flood degrades to rejection, not OOM).
+        if (_seen.Count >= MaxEntries)
+        {
+            Interlocked.Exchange(ref _lastPrune, 0);
+            Prune(nowUnix);
+            if (_seen.Count >= MaxEntries)
+            {
+                return false;
+            }
+        }
+
         // TryAdd is atomic: it succeeds only for the first sighting of this nonce.
         return _seen.TryAdd(nonce, timestampUnix + WindowSeconds);
     }

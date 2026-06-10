@@ -50,7 +50,7 @@ public sealed class JobRunner
             };
         }
         catch (Exception ex) when (ex is IOException or FormatException or InvalidOperationException
-            or ArgumentException or DirectoryNotFoundException or KeyNotFoundException)
+            or ArgumentException or DirectoryNotFoundException or KeyNotFoundException or OverflowException)
         {
             await log("stderr", ex.Message).ConfigureAwait(false);
             return Result(job, "failed", 1, ex.Message);
@@ -149,15 +149,25 @@ public sealed class JobRunner
 
     private string JobOut(JobRequest job)
     {
-        // jobId is validated to a safe slug so it cannot escape the work root.
+        // jobId is wire-controlled and used as a directory name. Reject anything that isn't a plain slug,
+        // then re-confirm with a canonical-path containment check (GetInvalidFileNameChars differs per OS,
+        // so the string check alone is not authoritative on Linux).
         string id = job.JobId;
-        if (string.IsNullOrWhiteSpace(id) || id.Contains("..", StringComparison.Ordinal)
-            || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (string.IsNullOrWhiteSpace(id) || id.Length > 128 || id.Contains("..", StringComparison.Ordinal)
+            || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
         {
             throw new ArgumentException($"invalid jobId '{id}'");
         }
 
-        return Path.Combine(_workRoot, id);
+        string root = Path.GetFullPath(_workRoot);
+        string full = Path.GetFullPath(Path.Combine(root, id));
+        if (full != root && !full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"jobId '{id}' escapes the work root");
+        }
+
+        return full;
     }
 
     private static IReadOnlyList<PatchEntry> ToEntries(IReadOnlyList<GeneratedFile> files, string baseTreeRoot) =>

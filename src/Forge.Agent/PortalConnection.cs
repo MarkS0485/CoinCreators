@@ -18,20 +18,26 @@ namespace Forge.Agent;
         "Making the connection IDisposable would force a CA2000 dance in the reconnect loop for no benefit.")]
 public sealed class PortalConnection
 {
+    /// <summary>Max accepted inbound frame size (bytes) — guards against an endless/huge message exhausting memory.</summary>
+    private const int MaxMessageBytes = 16 * 1024 * 1024;
+
     private readonly Uri _url;
     private readonly byte[] _key;
     private readonly string _agentId;
     private readonly JobRunner _runner;
+    private readonly TimeSpan _jobTimeout;
     private readonly ReplayGuard _replay = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private long _rejected;
 
-    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>.</summary>
-    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner)
+    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime.</summary>
+    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout)
     {
         _url = portalUrl ?? throw new ArgumentNullException(nameof(portalUrl));
         _key = secret ?? throw new ArgumentNullException(nameof(secret));
         _agentId = !string.IsNullOrWhiteSpace(agentId) ? agentId : throw new ArgumentNullException(nameof(agentId));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
+        _jobTimeout = jobTimeout > TimeSpan.Zero ? jobTimeout : throw new ArgumentOutOfRangeException(nameof(jobTimeout));
     }
 
     /// <summary>Connects, announces the agent, then serves jobs until the socket closes or <paramref name="ct"/> fires.</summary>
@@ -58,7 +64,15 @@ public sealed class PortalConnection
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!env.VerifyMac(_key) || !_replay.Accept(env.Nonce, env.TimestampUnix, now) || env.Kind != FrameKind.Job)
             {
-                continue; // unauthenticated / replayed / not a job — drop
+                // Drop silently on the wire (no oracle), but surface a throttled local count so an
+                // operator can see probing / a misconfigured/compromised peer.
+                long n = Interlocked.Increment(ref _rejected);
+                if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, …
+                {
+                    Console.Error.WriteLine($"forge-agent: dropped {n} unauthenticated/replayed frame(s)");
+                }
+
+                continue;
             }
 
             JobRequest job;
@@ -72,6 +86,11 @@ public sealed class PortalConnection
     private async Task HandleJobAsync(ClientWebSocket ws, JobRequest job, CancellationToken ct)
     {
         long seq = 0;
+        // Per-job deadline linked to the connection token: a hung/runaway job fails on its own without
+        // bringing the agent down. Shutdown (ct) is distinguished from a job timeout by the `when` filter.
+        using var jobCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        jobCts.CancelAfter(_jobTimeout);
+
         Task Log(string stream, string text) =>
             SendAsync(ws, FrameKind.Log, ProtocolJson.Serialize(new LogFrame
             {
@@ -81,7 +100,16 @@ public sealed class PortalConnection
                 Text = text,
             }), ct);
 
-        JobResult result = await _runner.RunAsync(job, Log, ct).ConfigureAwait(false);
+        JobResult result;
+        try
+        {
+            result = await _runner.RunAsync(job, Log, jobCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            result = new JobResult { JobId = job.JobId, Status = "failed", ExitCode = 124, Message = "job timed out" };
+        }
+
         await SendAsync(ws, FrameKind.Result, ProtocolJson.Serialize(result), ct).ConfigureAwait(false);
     }
 
@@ -118,6 +146,11 @@ public sealed class PortalConnection
             }
 
             ms.Write(buffer, 0, r.Count);
+            if (ms.Length > MaxMessageBytes)
+            {
+                return null; // oversized / never-ending frame — drop the connection rather than OOM
+            }
+
             if (r.EndOfMessage)
             {
                 return Encoding.UTF8.GetString(ms.ToArray());

@@ -41,9 +41,19 @@ public static class PatchApplier
         return new ApplyResult(results.All(r => r.Applied), results);
     }
 
+    /// <summary>Hard cap on how far the offset search may roam when locating a hunk (bounds adversarial O(n²) apply work).</summary>
+    private const int MaxLocateWindow = 50_000;
+
     private static FileApply ApplyFile(FilePatch fp, string targetRoot, bool writeFiles)
     {
-        string targetPath = Path.Combine(targetRoot, fp.NewPath.Replace('/', Path.DirectorySeparatorChar));
+        // SECURITY: the patch's target path is attacker-influenceable. Contain every write strictly
+        // under the target root — a "+++ b/../../etc/cron.d/x" or absolute path must NOT escape.
+        string root = Path.GetFullPath(targetRoot);
+        string targetPath = Path.GetFullPath(Path.Combine(root, fp.NewPath.Replace('/', Path.DirectorySeparatorChar)));
+        if (targetPath != root && !targetPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            return new FileApply(fp.NewPath, false, 0, fp.Hunks.Count, "path escapes the target root");
+        }
 
         if (fp.IsNew)
         {
@@ -107,7 +117,7 @@ public static class PatchApplier
             return Math.Clamp(expected, 0, target.Count); // pure insertion
         }
 
-        int maxOffset = target.Count + 1;
+        int maxOffset = Math.Min(target.Count + 1, MaxLocateWindow);
         for (int off = 0; off <= maxOffset; off++)
         {
             foreach (int pos in off == 0 ? [expected] : new[] { expected + off, expected - off })
@@ -266,13 +276,19 @@ public static class PatchApplier
     private static (int Start, int Count) ParsePair(ReadOnlySpan<char> s)
     {
         int comma = s.IndexOf(',');
-        if (comma < 0)
+        return comma < 0 ? (ParseInt(s), 1) : (ParseInt(s[..comma]), ParseInt(s[(comma + 1)..]));
+    }
+
+    // int.TryParse fails (not throws) on overflow/garbage, so a hostile hunk header yields a handled
+    // FormatException instead of an uncaught OverflowException.
+    private static int ParseInt(ReadOnlySpan<char> s)
+    {
+        if (!int.TryParse(s, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int v) || v < 0)
         {
-            return (int.Parse(s, System.Globalization.CultureInfo.InvariantCulture), 1);
+            throw new FormatException($"malformed patch hunk number '{s}'");
         }
 
-        int start = int.Parse(s[..comma], System.Globalization.CultureInfo.InvariantCulture);
-        int count = int.Parse(s[(comma + 1)..], System.Globalization.CultureInfo.InvariantCulture);
-        return (start, count);
+        return v;
     }
 }

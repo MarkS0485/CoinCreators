@@ -47,6 +47,11 @@ internal static class Program
         string work = Env("FORGE_WORK") ?? Path.Combine(Path.GetTempPath(), "forge-agent");
         Directory.CreateDirectory(work);
 
+        // Per-job runtime cap (minutes); generous default for a big compile, but bounded so a hung job
+        // cannot wedge the agent forever. 1..1440 min.
+        int timeoutMin = int.TryParse(Env("FORGE_JOB_TIMEOUT_MIN"), out int t) ? Math.Clamp(t, 1, 1440) : 180;
+        var jobTimeout = TimeSpan.FromMinutes(timeoutMin);
+
         var pipeline = new GenerationPipeline(BuildGenerators(), new AlgorithmCatalogue());
         var runner = new JobRunner(
             pipeline, new BaseTreeResolver(Env("FORGE_BASES")), work,
@@ -64,7 +69,7 @@ internal static class Program
             bool cleanExit = false;
             try
             {
-                await new PortalConnection(portal, key, agentId, runner).RunAsync(cts.Token).ConfigureAwait(false);
+                await new PortalConnection(portal, key, agentId, runner, jobTimeout).RunAsync(cts.Token).ConfigureAwait(false);
                 backoff = 1; // clean disconnect — reconnect promptly
             }
             catch (OperationCanceledException)

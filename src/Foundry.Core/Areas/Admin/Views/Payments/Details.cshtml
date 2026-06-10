@@ -1,0 +1,49 @@
+@model PaymentDetailsViewModel
+@using Foundry.Core.Areas.Admin.Models
+@{
+    ViewData["Title"] = $"Payment #{Model.Intent.Id}";
+    var i = Model.Intent;
+    var ticker = Foundry.Core.Services.Payments.CoinMeta.Ticker(i.Coin);
+    var unit = Foundry.Core.Services.Payments.CoinMeta.SmallestUnitName(i.Coin);
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Payment intent #@i.Id</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; Ledger</span></a>
+</div>
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 max-w-[720px]">
+    <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+        <dt class="text-secondary/60 dark:text-accent/60">Order</dt>
+        <dd class="col-span-2">
+            <a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@i.CoinRequestId">#@i.CoinRequestId</a>
+            @if (Model.Request is { } req) { <span class="text-secondary/60 dark:text-accent/60">@req.Name (@req.Ticker)</span> }
+        </dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Coin</dt><dd class="col-span-2"><span class="badge badge-primary">@Foundry.Core.Services.Payments.CoinMeta.Name(i.Coin) (@ticker)</span></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="badge badge-gray">@i.Status</span></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Address</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@i.Address</code></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ExpectedSatoshis) @ticker (@Sats.Format(i.ExpectedSatoshis) @unit)</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Expires</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Confirmed</dt><dd class="col-span-2 text-secondary dark:text-accent">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? "—" : i.ConfirmedTxId)</code></dd>
+    </dl>
+</div>
+
+@if (i.Status == Foundry.Core.Models.PaymentStatus.AwaitingDeposit)
+{
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 max-w-[720px] mt-6">
+        <div class="text-tagline-1 font-medium text-secondary dark:text-accent mb-1">Manual approval</div>
+        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-4">
+            Settle this intent as if the full expected amount were received on chain — marks it Paid and
+            queues the build. Use for out-of-band settlements or for driving payments while debugging.
+        </p>
+        <form asp-action="Approve" asp-route-id="@i.Id" method="post"
+              onsubmit="return confirm('Manually approve payment intent #@i.Id as fully paid?');">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-green" type="submit"><span>Approve payment</span></button>
+        </form>
+    </div>
+}

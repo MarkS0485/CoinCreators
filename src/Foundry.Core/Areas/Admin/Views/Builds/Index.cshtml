@@ -1,0 +1,177 @@
+@model BuildsViewModel
+@{
+    ViewData["Title"] = "Builds";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Size(long? b) => b is null ? "—" : $"{b.Value:N0} bytes";
+
+    static string StatusBadge(Foundry.Core.Models.CoinRequestStatus s) => s switch
+    {
+        Foundry.Core.Models.CoinRequestStatus.Ready => "badge-green",
+        Foundry.Core.Models.CoinRequestStatus.Failed => "badge-yellow",
+        Foundry.Core.Models.CoinRequestStatus.Building => "badge-primary",
+        Foundry.Core.Models.CoinRequestStatus.Queued => "badge-cyan",
+        _ => "badge-gray",
+    };
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Builds</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    In-app coin generation. The build worker generates coin source <strong>in-process</strong> via the
+    Forge foundry library, then zips it as the downloadable artifact.
+    Engine:
+    @if (Model.EngineAvailable)
+    {
+        <span class="badge badge-green">available</span>
+    }
+    else
+    {
+        <span class="badge badge-yellow">unavailable</span> <span>(jobs will fail with a clear message)</span>
+    }
+    &middot; max concurrent @Model.MaxConcurrent &middot; poll @Model.PollIntervalSeconds s
+    &middot; auto-clone @(Model.AutoClone ? "on" : "off")
+    &middot; work dir <code>@Model.WorkDir</code>
+</p>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Base source trees</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Base</th><th class="px-3 py-2 font-medium">Path</th><th class="px-3 py-2 font-medium">On disk?</th><th class="px-3 py-2 font-medium">Repo</th><th class="px-3 py-2 font-medium">Tag</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var bt in Model.BaseTrees)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><strong>@bt.Base</strong></td>
+                <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(bt.Path ?? "—")</code></td>
+                <td class="px-3 py-2">
+                    @if (bt.Exists) { <span class="badge badge-green">yes</span> }
+                    else { <span class="badge badge-gray">no</span> }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">@(bt.Repo ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(bt.Tag ?? "—")</td>
+                <td class="px-3 py-2">
+                    @if (!bt.Exists && (bt.Repo is not null || bt.Path is not null))
+                    {
+                        <form asp-action="Prefetch" method="post" class="inline">
+                            <input type="hidden" name="baseName" value="@bt.Base" />
+                            <button class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" type="submit"><span>Prefetch</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.BaseTrees.Any())
+        {
+            <tr><td colspan="6" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No base trees configured (BuildEngine:BaseTrees).</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Queue (Queued / Building)</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Tier</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Attempts</th><th class="px-3 py-2 font-medium">Started</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Active)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
+                <td class="px-3 py-2">@b.Name</td>
+                <td class="px-3 py-2">@b.Ticker</td>
+                <td class="px-3 py-2">@b.Tier</td>
+                <td class="px-3 py-2"><span class="badge @StatusBadge(b.Status)">@b.Status</span></td>
+                <td class="px-3 py-2">@b.Attempts</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(b.StartedUtc)</td>
+                <td class="px-3 py-2">
+                    @if (b.Status == Foundry.Core.Models.CoinRequestStatus.Building)
+                    {
+                        <form asp-action="Requeue" method="post" class="inline">
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button class="btn btn-sm btn-white dark:btn-accent" type="submit"><span>Re-queue (stuck)</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Active.Any())
+        {
+            <tr><td colspan="8" class="px-3 py-4 text-secondary/60 dark:text-accent/60">Queue is empty.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Recent (Ready / Failed)</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Att.</th><th class="px-3 py-2 font-medium">Finished</th><th class="px-3 py-2 font-medium">Artifact</th><th class="px-3 py-2 font-medium">Log</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Recent)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
+                <td class="px-3 py-2">@b.Name <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@b.Ticker)</span></td>
+                <td class="px-3 py-2"><span class="badge @StatusBadge(b.Status)">@b.Status</span></td>
+                <td class="px-3 py-2">@b.Attempts</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(b.FinishedUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@(b.ArtifactFileName is null ? "—" : $"{b.ArtifactFileName} ({Size(b.ArtifactSizeBytes)})")</td>
+                <td class="px-3 py-2">
+                    @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
+                    {
+                        <button class="footer-link-v2 text-primary-500 text-tagline-3 js-log-toggle" type="button" data-target="log-@b.Id">view log</button>
+                    }
+                </td>
+                <td class="px-3 py-2">
+                    @if (b.Status == Foundry.Core.Models.CoinRequestStatus.Failed)
+                    {
+                        <form asp-action="Requeue" method="post" class="inline">
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" type="submit"><span>Retry</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+            @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
+            {
+                <tr class="hidden js-log-row" id="log-@b.Id">
+                    <td colspan="8" class="px-3 py-3">
+                        @if (!string.IsNullOrWhiteSpace(b.LastBuildError))
+                        {
+                            <div class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-tagline-3 text-secondary dark:text-accent mb-2"><strong>Error:</strong> @b.LastBuildError</div>
+                        }
+                        <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 320px;">@b.BuildLog</pre>
+                    </td>
+                </tr>
+            }
+        }
+        @if (!Model.Recent.Any())
+        {
+            <tr><td colspan="8" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No finished builds yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.js-log-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var row = document.getElementById(btn.getAttribute('data-target'));
+                if (row) row.classList.toggle('hidden');
+            });
+        });
+    </script>
+}

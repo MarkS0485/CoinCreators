@@ -1,0 +1,225 @@
+@{
+    ViewData["Title"] = "Changelog";
+}
+@*
+    Changelog / release-notes page — versioned entries, newest first.
+    Current version is v0.9.98 (CoinGenerators, powered by Forge); what's next lives on
+    the Roadmap. Content view only; header/footer/scripts live in _Layout. Theme classes
+    per THEME-CONVENTIONS.md; dark-mode-safe throughout (dark cards use text-accent in both modes).
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[780px] space-y-4 text-center">
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <span data-ns-animate data-delay="0.1" class="badge badge-primary">v0.9.98</span>
+                <span data-ns-animate data-delay="0.15" class="badge badge-gray">powered by Forge</span>
+            </div>
+            <h1 data-ns-animate data-delay="0.2">Changelog</h1>
+            <p data-ns-animate data-delay="0.3">
+                Where the foundry and this site stand today, version by version. We're at
+                <strong class="text-secondary dark:text-accent">v0.9.98</strong>, with nine coin bases buildable.
+                What's next lives on the <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     v0.9.98 — current (full categorised feature list)
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
+            <span class="badge badge-primary">v0.9.98</span>
+            <span class="badge badge-green">Current</span>
+        </div>
+        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">v0.9.98 &mdash; everything shipped to date</h2>
+        <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
+            This is the full, deployed feature set: in-app coin generation over the Forge
+            foundry library, end-to-end commerce with crypto checkout, a white-label reseller API,
+            and an operator console behind it. Our test suite deployed 62 random coins in 4 hours
+            with zero build or generation issues.
+        </p>
+
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <!-- Coin generation -->
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Coin generation</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>In-app, in-process generation over the Forge foundry library &mdash; no external CLI.</li>
+                    <li>Full coin-spec form: coin type &amp; economics, supply, rewards, dynamic rewards, halvings, difficulty &amp; retarget, checkpointing, lottery blocks, networks and branding.</li>
+                    <li>Live recipe validation against <code>Forge.Core</code> via the on-disk dev-switch before a build is queued.</li>
+                    <li>Base-tree provider with auto-clone &mdash; nine build-proven bases: Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin and DigiByte (PoW), Dash (masternode), PIVX (PoS) and Ravencoin (token), with more on the roadmap.</li>
+                    <li>Background build worker: queue, genesis mining, source zip, retry of stuck jobs, and a full step log.</li>
+                    <li>Wallet compile pipeline delivering Windows (CLI + Qt), Linux (GUI + Qt) and macOS clients.</li>
+                    <li>Themed multi-coin catalogue &mdash; 67 seeded coin variants &mdash; with a free demo tier (self-terminating builds).</li>
+                </ul>
+            </div>
+
+            <!-- Payments & checkout -->
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Payments &amp; checkout</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>Full order pipeline with live BTC rate, dynamic GBP pricing, invoices and receipts.</li>
+                    <li>Multi-coin crypto payments &mdash; Bitcoin and Litecoin &mdash; with per-coin receive-address pools, rotating explorers and timed payment windows.</li>
+                    <li>Internal address-pool processor (receive-only) with server-side settlement and machine-readable order flags.</li>
+                    <li>Custom-build SKUs (&pound;1,000 / &pound;2,000) and credit-pack orders with server-side settlement.</li>
+                    <li>Failed-build token refund plus a free retry; crypto refunds for support cases.</li>
+                    <li>Manual payment-approve action for operators.</li>
+                </ul>
+            </div>
+
+            <!-- White-label / reseller -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">White-label &amp; reseller</h3>
+                    <span class="badge badge-cyan">Partner tier</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>HMAC-signed reseller API backed by prepaid build tokens.</li>
+                    <li>Reseller portal: API key management, signing guide, credit purchase and token volume tiers.</li>
+                    <li>White-label discount, build limits and priority handling.</li>
+                    <li>Admin reseller management with per-account detail views.</li>
+                </ul>
+            </div>
+
+            <!-- Admin & operations -->
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Admin &amp; operations</h3>
+                    <span class="badge badge-cyan">Operator console</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>Operator area: Dashboard, Orders, Payments / accounting, Wallets, Builds, Users, Catalog, Resellers and Tickets.</li>
+                    <li>Builds console &mdash; queue, recent jobs with view-log, per-base tree status, Retry / Re-queue and Prefetch.</li>
+                    <li>Support-ticket system with crypto refunds and customer correspondence.</li>
+                    <li>Catalogue admin over the seeded price-book and 67 coin variants.</li>
+                    <li>Wallets table contained with DataTables; manual payment review tooling.</li>
+                </ul>
+            </div>
+
+            <!-- Accounts & security -->
+            <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Accounts &amp; security</h3>
+                    <span class="badge badge-cyan">Hardened</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>ASP.NET Core Identity with email confirmation, password reset and real SMTP (MailKit / Proton).</li>
+                    <li>Two-factor authentication with QR-code enrolment and recovery codes.</li>
+                    <li>GDPR privacy controls &mdash; personal-data download and account deletion.</li>
+                    <li>HTTPS redirection, HSTS and security headers (CSP, <code>X-Frame-Options</code> and more) applied by the app.</li>
+                    <li>Defensive programming throughout, compiled to the strictest rules (warnings as errors).</li>
+                </ul>
+            </div>
+
+            <!-- Platform -->
+            <div data-ns-animate data-delay="0.6" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Platform</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>ASP.NET Core 10 MVC on a self-contained SQLite database &mdash; no external server.</li>
+                    <li>Portable configuration: no machine-specific paths committed; content-root-relative defaults resolved at startup.</li>
+                    <li>Startup validator that logs go-live warnings for placeholder or missing config, plus a <code>/health</code> endpoint.</li>
+                    <li>Public site: home, coin options, pricing, about, security, FAQ, updates, Git workflow, other software, privacy and terms.</li>
+                    <li>Server-side contact form, newsletter sign-up and a development-only demo-data seeder.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Earlier milestones (brief, honest — no fabricated dates)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[50px]">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How we got here</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[640px] mx-auto">Earlier milestones</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto text-secondary/80 dark:text-accent/80">
+                A short, honest trail of the versions that led to where we are now.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">v0.9.9 &mdash; hardening</h3>
+                    <span class="badge badge-gray">Earlier release</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Production hardening and the public-site polish pass &mdash; navigation overhaul, the
+                    electric-blue hero, the detailed Features and expanded Security pages, GDPR Privacy, and
+                    the in-app payment generator and monitor. The 62-coin test suite proved the engine end to
+                    end.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">v0.9.0 &mdash; foundation</h3>
+                    <span class="badge badge-gray">Earlier release</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The first working platform: the sales site and customer portal scaffold, in-app coin
+                    generation via the library pipeline, the full coin-spec form, the order pipeline with
+                    crypto payments, the seeded catalogue and the operator admin area.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Coming in v1.0
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
+            <div class="col-span-12 lg:col-span-6 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span data-ns-animate data-delay="0.1" class="badge badge-primary">Coming in v1.0</span>
+                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">1 July 2026</span>
+                </div>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">The path to v1.0</h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                    We're holding the v1.0 label until the foundry earns it. The launch is planned for
+                    <strong class="text-secondary dark:text-accent">1 July 2026</strong>, and it's gated on a
+                    successful test of <strong class="text-secondary dark:text-accent">at least 10 builds</strong>
+                    back to back &mdash; the same way the 62-coin suite proved the engine, but as the final
+                    pre-launch gate. Clear that gate and v0.9.98 becomes v1.0; if it doesn't, we hold and fix
+                    rather than ship. The full picture lives on the
+                    <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <span class="badge badge-green">The v1.0 gate</span>
+                <h3 class="text-accent">&ge;10 builds, zero failures</h3>
+                <p class="text-accent/80">
+                    A successful run of at least 10 builds is the bar for v1.0. Public demos land alongside the
+                    launch, with the surrounding software &mdash; web wallet, staking, exchange and prediction
+                    market &mdash; following on.
+                </p>
+            </div>
+        </div>
+        <div class="mt-12 text-center flex items-center justify-center gap-3 flex-col sm:flex-row" data-ns-animate data-delay="0.4">
+            <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                <span>Build a coin</span>
+            </a>
+            <a asp-controller="Home" asp-action="Updates" class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
+                <span>How updates work</span>
+            </a>
+        </div>
+    </div>
+</section>

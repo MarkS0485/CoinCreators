@@ -1,0 +1,106 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>aspnet-Foundry.Core-57538dfc-205d-470d-85e5-14a5a7cc54ad</UserSecretsId>
+
+    <!-- Release versioning (build/assembly metadata only; displayed version strings live in views). -->
+    <Version>0.9.98</Version>
+    <AssemblyVersion>0.9.98.0</AssemblyVersion>
+    <FileVersion>0.9.98.0</FileVersion>
+    <InformationalVersion>0.9.98</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="app.db" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- Public receive-address pools (BTC/LTC). Copied next to the app so they resolve against the content root. -->
+    <None Update="payment-pools\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Committed coin-variant catalogue snapshot. Copied to the content root so the seeder can load it. -->
+    <None Update="Data\Catalog\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Production config template (the real appsettings.Production.json is gitignored). Shipped
+         alongside the app so an operator can copy + fill it in on the server. -->
+    <None Update="appsettings.Production.json.example" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- Forge foundry dev-switch (NuGet-eventually pattern)             -->
+  <!--                                                                       -->
+  <!-- The real foundry libraries are referenced FROM DISK while they are    -->
+  <!-- not yet published. The reference is OPT-IN: it engages only when the   -->
+  <!-- sibling repo is present on this machine, so the site still compiles    -->
+  <!-- when the library is absent (the FORGE_LIB constant is simply    -->
+  <!-- undefined and all direct library calls are #if-compiled out, so both   -->
+  <!-- recipe validation AND in-app generation gracefully compile out).       -->
+  <!--                                                                       -->
+  <!-- In addition to Forge.Core (recipe parse/validate) we reference  -->
+  <!-- the four generator projects so the GenerationPipeline can actually     -->
+  <!-- produce coin source in-process. The generators transitively pull in   -->
+  <!-- Core/Genesis/Algorithms/Templates/Common.                             -->
+  <!-- ===================================================================== -->
+  <PropertyGroup>
+    <ForgeSrcRoot>$(MSBuildThisFileDirectory)..\..\..\Forge\src\</ForgeSrcRoot>
+    <ForgeCorePath>$(ForgeSrcRoot)Forge.Core\Forge.Core.csproj</ForgeCorePath>
+    <ForgePowPath>$(ForgeSrcRoot)Forge.Generators.Pow\Forge.Generators.Pow.csproj</ForgePowPath>
+    <ForgeMasternodePath>$(ForgeSrcRoot)Forge.Generators.Masternode\Forge.Generators.Masternode.csproj</ForgeMasternodePath>
+    <ForgePosPath>$(ForgeSrcRoot)Forge.Generators.Pos\Forge.Generators.Pos.csproj</ForgePosPath>
+    <ForgeTokenPath>$(ForgeSrcRoot)Forge.Generators.Token\Forge.Generators.Token.csproj</ForgeTokenPath>
+    <ForgeCoreOnDisk Condition="Exists('$(ForgeCorePath)')">true</ForgeCoreOnDisk>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ForgeCoreOnDisk)' == 'true'">
+    <ProjectReference Include="$(ForgeCorePath)" />
+    <ProjectReference Include="$(ForgePowPath)" Condition="Exists('$(ForgePowPath)')" />
+    <ProjectReference Include="$(ForgeMasternodePath)" Condition="Exists('$(ForgeMasternodePath)')" />
+    <ProjectReference Include="$(ForgePosPath)" Condition="Exists('$(ForgePosPath)')" />
+    <ProjectReference Include="$(ForgeTokenPath)" Condition="Exists('$(ForgeTokenPath)')" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(ForgeCoreOnDisk)' == 'true'">
+    <DefineConstants>$(DefineConstants);FORGE_LIB</DefineConstants>
+  </PropertyGroup>
+
+  <!--
+    TO FLIP TO NUGET LATER: once Forge.Core AND the four generator
+    packages (Forge.Generators.Pow/.Masternode/.Pos/.Token) are published
+    to nuget.org, delete the on-disk <ProjectReference>/<PropertyGroup> blocks
+    above and enable the package references below (keeps FORGE_LIB defined
+    so both recipe validation and in-app generation stay compiled in). Replace the
+    Versions with the published ones.
+  -->
+  <!--
+  <ItemGroup>
+    <PackageReference Include="Forge.Core" Version="0.1.0" />
+    <PackageReference Include="Forge.Generators.Pow" Version="0.1.0" />
+    <PackageReference Include="Forge.Generators.Masternode" Version="0.1.0" />
+    <PackageReference Include="Forge.Generators.Pos" Version="0.1.0" />
+    <PackageReference Include="Forge.Generators.Token" Version="0.1.0" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);FORGE_LIB</DefineConstants>
+  </PropertyGroup>
+  -->
+
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7" />
+
+    <!-- Real email: MailKit-backed SMTP sender (matches TSGBWebsite's proven version). -->
+    <PackageReference Include="MailKit" Version="4.17.0" />
+
+    <!-- Observability: structured logging (console + rolling file) and health checks. -->
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.7" />
+
+    <!-- Bundling + minification of the site's OWN (non-prebuilt) assets. Minify-in-place mode is
+         used in Program.cs so request paths are unchanged (no view edits needed). -->
+    <PackageReference Include="LigerShark.WebOptimizer.Core" Version="3.0.477" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,151 @@
+using Foundry.Core.Data;
+using Foundry.Core.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Foundry.Core.Services.Payments;
+
+/// <summary>
+/// The single settlement path for a paid <see cref="PaymentIntent"/>, shared by the on-chain
+/// <see cref="PaymentMonitor"/> and the admin "approve payment" action. Given a tracked,
+/// <see cref="PaymentStatus.AwaitingDeposit"/> intent that has reached its expected amount, it marks
+/// the intent Paid, settles the linked <see cref="Order"/> (idempotently), and drives the rest of the
+/// workflow — queue the build for a buildable request, or grant credit-pack tokens / re-anchor a
+/// custom order's support window. Keeping this in one place means a manual approval follows the
+/// exact same path a real deposit would, so the workflow stays intact under either trigger.
+/// </summary>
+public sealed class PaymentSettlementService(
+    AppDbContext db,
+    IBuildHandoff handoff,
+    IServiceProvider sp,
+    ILogger<PaymentSettlementService> logger)
+{
+    /// <summary>
+    /// Settle a tracked, already-funded intent. <paramref name="intent"/> must be tracked by the same
+    /// <see cref="AppDbContext"/> this service was resolved with (true for both the monitor's per-cycle
+    /// scope and an MVC request scope). Idempotent: a second call for an already-Paid order is a no-op.
+    /// </summary>
+    public async Task SettleAsync(PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
+    {
+        // ---- No-CoinRequest order (white-label credit pack OR bespoke custom order): settle the
+        //      order server-side, independent of any browser. The customer may pay and close the tab. ----
+        if (intent.CoinRequestId is null)
+        {
+            await SettleNonBuildOrderAsync(intent, txId, now, ct);
+            return;
+        }
+
+        var request = await db.CoinRequests.FirstOrDefaultAsync(r => r.Id == intent.CoinRequestId, ct);
+        if (request is null)
+        {
+            intent.Status = PaymentStatus.Cancelled;
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        intent.Status = PaymentStatus.Paid;
+        intent.ConfirmedUtc = now;
+        intent.ConfirmedTxId = txId;
+
+        // Settle the order this intent belongs to (idempotent: only the first transition marks it
+        // Paid, stamps the receipt/txid and refreshes the machine-readable flags for other systems).
+        if (intent.OrderId is { } orderId)
+        {
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+            if (order is not null && order.Status != OrderStatus.Paid)
+            {
+                order.Status = OrderStatus.Paid;
+                order.PaidUtc = now;
+                order.TxId = txId;
+                order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+                // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
+                order.SetRefundFromIntent(intent);
+                order.Flags = order.BuildFlags();
+                logger.LogInformation(
+                    "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
+                    order.OrderNumber, intent.Id, txId);
+            }
+        }
+
+        // Idempotency: only queue once. Anything past AwaitingPayment is already moving.
+        if (request.Status is CoinRequestStatus.Submitted or CoinRequestStatus.AwaitingPayment)
+        {
+            request.Status = CoinRequestStatus.Queued;
+            await db.SaveChangesAsync(ct);
+
+            await handoff.QueueAsync(request, ct);
+            logger.LogInformation(
+                "Intent {IntentId} paid ({Received}/{Expected} sat); request {RequestId} queued (tx {TxId})",
+                intent.Id, intent.ReceivedSatoshis, intent.ExpectedSatoshis, request.Id, txId);
+        }
+        else
+        {
+            // Still persist the order settlement even when the request is already moving.
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation(
+                "Intent {IntentId} paid but request {RequestId} already at {Status}; not re-queued",
+                intent.Id, request.Id, request.Status);
+        }
+    }
+
+    /// <summary>
+    /// Settles a paid order that carries no buildable <see cref="CoinRequest"/> — a white-label
+    /// CREDIT-PACK token purchase or a bespoke CUSTOM order (Wallet / Full Suite). Marks the intent +
+    /// order Paid, stamps the receipt + refund basis, and then:
+    ///  • CREDIT-PACK: grants the order's <see cref="Order.TokenQuantity"/> tokens (idempotent via the
+    ///    ledger's per-order Purchase guard);
+    ///  • CUSTOM (crypto): re-anchors the support/updates window from the payment date — manual
+    ///    fulfilment, so nothing is enqueued.
+    /// Idempotent: a second settlement for an already-Paid order is a no-op.
+    /// </summary>
+    private async Task SettleNonBuildOrderAsync(PaymentIntent intent, string? txId, DateTime now, CancellationToken ct)
+    {
+        intent.Status = PaymentStatus.Paid;
+        intent.ConfirmedUtc = now;
+        intent.ConfirmedTxId = txId;
+
+        if (intent.OrderId is not { } orderId)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+        if (order is null)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        // Common Paid transition (idempotent: only the first transition stamps receipt/refund basis).
+        if (order.Status != OrderStatus.Paid)
+        {
+            order.Status = OrderStatus.Paid;
+            order.PaidUtc = now;
+            order.TxId = txId;
+            order.ReceiptNumber ??= Pricing.OrderNumberService.ReceiptNumber(order);
+            // Capture the ORIGINAL crypto amount paid so any later refund is denominated correctly.
+            order.SetRefundFromIntent(intent);
+            // Custom orders: re-anchor the support / updates window from the payment date.
+            if (order.IsCustom)
+            {
+                order.SupportUntilUtc = now.AddDays(Models.Pricing.CustomSupportDays);
+            }
+            order.Flags = order.BuildFlags();
+            logger.LogInformation(
+                "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
+                order.OrderNumber, intent.Id, txId);
+        }
+        await db.SaveChangesAsync(ct);
+
+        // Credit-pack only: grant the purchased tokens (idempotent).
+        if (order.ProductCode == ProductCode.CreditPack
+            && order.ResellerId is { } resellerId && order.TokenQuantity is { } qty)
+        {
+            var resellers = sp.GetRequiredService<Api.ResellerService>();
+            var granted = await resellers.GrantTokensForOrderAsync(resellerId, qty, order.Id, order.OrderNumber, ct);
+            logger.LogInformation(
+                "Credit-pack order {OrderNumber} paid via intent {IntentId}; {Qty} tokens {Result} (tx {TxId})",
+                order.OrderNumber, intent.Id, qty, granted ? "granted" : "already granted", txId);
+        }
+    }
+}

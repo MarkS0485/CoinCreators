@@ -1,0 +1,185 @@
+@using Foundry.Core.Models
+@using Foundry.Core.Models.Support
+@using Foundry.Core.Services.Payments
+@model TicketDetailsViewModel
+@{
+    ViewData["Title"] = $"Ticket #{Model.Ticket.Id}";
+    var t = Model.Ticket;
+    var ord = Model.Order;
+}
+
+@functions {
+    static string BadgeClass(TicketStatus s) => s switch
+    {
+        TicketStatus.Open => "badge-primary",
+        TicketStatus.AwaitingCustomer => "badge-yellow",
+        TicketStatus.Resolved => "badge-green",
+        TicketStatus.Closed => "badge-gray",
+        _ => "badge-gray",
+    };
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Ticket #@t.Id — @t.Subject</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All tickets</span></a>
+</div>
+
+<div class="grid grid-cols-12 gap-4">
+    @* ---- Thread ---- *@
+    <div class="col-span-12 lg:col-span-7 space-y-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 flex items-center justify-between">
+                <span class="text-tagline-1 font-medium text-secondary dark:text-accent">Conversation</span>
+                <span class="badge @BadgeClass(t.Status)">@t.Status</span>
+            </div>
+            <div class="px-6 py-4 space-y-4">
+                @foreach (var m in Model.Messages)
+                {
+                    var staff = m.AuthorIsStaff;
+                    <div class="rounded-2xl p-4 @(staff ? "bg-primary-500/10 border border-primary-500/30" : "bg-background-3 dark:bg-background-7")">
+                        <div class="flex items-center justify-between mb-1 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            <span class="font-medium @(staff ? "text-primary-500" : "text-secondary dark:text-accent")">@(staff ? "Staff" : Model.OwnerEmail)</span>
+                            <span>@m.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                        </div>
+                        <p class="text-secondary dark:text-accent whitespace-pre-line mb-0 text-tagline-2">@m.Body</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* ---- Staff reply ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Reply as staff</div>
+            <div class="px-6 py-4">
+                <form asp-action="Reply" asp-route-id="@t.Id" method="post" class="space-y-3">
+                    @Html.AntiForgeryToken()
+                    <textarea name="body" rows="4" class="auth-form-input" placeholder="Type your reply…" required></textarea>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="text-tagline-3 text-secondary/60 dark:text-accent/60">Set status</label>
+                        <select name="newStatus" class="auth-form-input !h-10 !py-1 min-w-[180px]">
+                            @foreach (var s in Enum.GetValues<TicketStatus>())
+                            {
+                                <option value="@s" selected="@(s == TicketStatus.AwaitingCustomer)">@s</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Send reply</span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @* ---- Sidebar: details, status, refund ---- *@
+    <div class="col-span-12 lg:col-span-5 space-y-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Ticket</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Customer</dt><dd class="col-span-2 text-secondary dark:text-accent break-all">@Model.OwnerEmail</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Type</dt><dd class="col-span-2 text-secondary dark:text-accent">@t.Type</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@t.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Updated</dt><dd class="col-span-2 text-secondary dark:text-accent">@t.UpdatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    @if (t.ResolvedUtc is { } rv)
+                    {
+                        <dt class="text-secondary/60 dark:text-accent/60">Resolved</dt><dd class="col-span-2 text-secondary dark:text-accent">@rv.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    }
+                    @if (t.CoinRequestId is { } crid)
+                    {
+                        <dt class="text-secondary/60 dark:text-accent/60">Coin</dt>
+                        <dd class="col-span-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@crid">Request #@crid</a></dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @* ---- Quick status ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Set status</div>
+            <div class="px-6 py-4 flex flex-wrap gap-2">
+                @foreach (var s in Enum.GetValues<TicketStatus>())
+                {
+                    <form asp-action="SetStatus" asp-route-id="@t.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="status" value="@s" />
+                        <button type="submit" class="btn btn-sm @(s == t.Status ? "btn-primary" : "btn-white dark:btn-accent")"><span>@s</span></button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @* ---- Refund (manual, no server payout) ---- *@
+        @if (t.Type == TicketType.RefundRequest)
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+                <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Refund</div>
+                <div class="px-6 py-4 space-y-3">
+                    @if (ord is null)
+                    {
+                        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">No order is linked to this ticket, so there is nothing to refund.</p>
+                    }
+                    else
+                    {
+                        <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                            <dt class="text-secondary/60 dark:text-accent/60">Order</dt>
+                            <dd class="col-span-2">
+                                @if (ord.CoinRequestId is { } ocrid)
+                                {
+                                    <a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@ocrid">@ord.OrderNumber</a>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary dark:text-accent">@ord.OrderNumber</span>
+                                }
+                            </dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="badge badge-cyan">@ord.Status</span></dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">GBP (ref)</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("£#,##0.00")</dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">Paid in</dt><dd class="col-span-2 text-secondary dark:text-accent">@CoinMeta.Name(Model.RefundCoin)</dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">Refundable</dt>
+                            <dd class="col-span-2 text-secondary dark:text-accent font-medium">@Model.RefundableSmallestUnits.ToString("N0") @CoinMeta.SmallestUnitName(Model.RefundCoin)</dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">Refund status</dt><dd class="col-span-2"><span class="badge badge-gray">@ord.RefundStatus</span></dd>
+                            @if (ord.RefundStatus is RefundStatus.Approved or RefundStatus.Paid)
+                            {
+                                <dt class="text-secondary/60 dark:text-accent/60">Approved amt</dt>
+                                <dd class="col-span-2 text-secondary dark:text-accent">@ord.RefundAmountSatoshis.ToString("N0") @CoinMeta.SmallestUnitName(ord.RefundCoin)</dd>
+                            }
+                            @if (ord.RefundTxId is { } tx)
+                            {
+                                <dt class="text-secondary/60 dark:text-accent/60">Refund tx</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@tx</code></dd>
+                            }
+                        </dl>
+
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            Refunds are <strong>manual</strong>: the server holds no keys and moves no coin. Approving records the
+                            <strong>original crypto amount</strong> owed (sat/litoshi) and frees the order. Pay it off-site, then record the txid.
+                        </p>
+
+                        @if (Model.CanApproveRefund)
+                        {
+                            <form asp-action="ApproveRefund" asp-route-id="@t.Id" method="post"
+                                  onsubmit="return confirm('Approve a refund of @Model.RefundableSmallestUnits.ToString("N0") @CoinMeta.SmallestUnitName(Model.RefundCoin) on @ord.OrderNumber? No coin is moved by the server.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-green"><span>Approve refund</span></button>
+                            </form>
+                        }
+                        else if (ord.RefundStatus == RefundStatus.Approved)
+                        {
+                            <form asp-action="MarkRefundPaid" asp-route-id="@t.Id" method="post" class="space-y-2">
+                                @Html.AntiForgeryToken()
+                                <input type="text" name="txId" class="auth-form-input !h-10 !py-1" placeholder="On-chain refund txid (optional)" />
+                                <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Mark refund Paid</span></button>
+                            </form>
+                        }
+                        else if (ord.RefundStatus == RefundStatus.Paid)
+                        {
+                            <p class="text-tagline-2 text-green-500">Refund paid off-site.</p>
+                        }
+                        else if (ord.Status != OrderStatus.Paid)
+                        {
+                            <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">Only a paid order can be refunded.</p>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

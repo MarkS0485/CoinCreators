@@ -1,9 +1,9 @@
-# CoinCreators — open questions for the product/pricing/policy pass
+# Forge — open questions for the product/pricing/policy pass
 
 Mark: edit answers inline under each **A:**. Where I've written an **Assumption**, I'll proceed
 with that default unless you change it. Tick/strike or just type — I check this file periodically.
 
-_Last updated by Claude: 2026-06-09 (from your CoinCreators spec message)._
+_Last updated by Claude: 2026-06-09 (from your Forge spec message)._
 
 ---
 

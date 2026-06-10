@@ -1,0 +1,86 @@
+@model CatalogVariantsViewModel
+@using Foundry.Core.Models
+@{
+    ViewData["Title"] = "Catalog — Coin variants";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Catalog — Coin variants</h1>
+    <div class="flex items-center gap-2">
+        <a asp-action="Products" class="btn btn-sm btn-white dark:btn-accent"><span>Products</span></a>
+        <a asp-action="Variants" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Coin variants</span></a>
+    </div>
+</div>
+
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-4">
+    @Model.TotalCount buildable variant(s) — @Model.Variants.Count shown.
+</p>
+
+<form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Base</label>
+        <select name="base" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+            <option value="">All</option>
+            @foreach (var b in Model.Bases)
+            {
+                <option value="@b" selected="@(Model.Base == b)">@b</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Family</label>
+        <select name="family" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+            <option value="">All</option>
+            @foreach (var f in Enum.GetValues<CoinFamily>())
+            {
+                <option value="@f" selected="@(Model.Family == f)">@f</option>
+            }
+        </select>
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Filter</span></button>
+        <a asp-action="Variants" class="btn btn-sm btn-white dark:btn-accent"><span>Reset</span></a>
+    </div>
+</form>
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Base</th><th class="px-3 py-2 font-medium">Family</th><th class="px-3 py-2 font-medium">Algorithm</th><th class="px-3 py-2 font-medium">Version</th><th class="px-3 py-2 font-medium">Knobs</th><th class="px-3 py-2 font-medium">Binary</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var v in Model.Variants)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">@v.VariantNo</td>
+                <td class="px-3 py-2">@v.Name</td>
+                <td class="px-3 py-2"><span class="badge badge-primary">@v.Ticker</span></td>
+                <td class="px-3 py-2">@v.Base</td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@v.Family</span></td>
+                <td class="px-3 py-2 text-tagline-3">@v.Algorithm</td>
+                <td class="px-3 py-2 text-tagline-3">@v.BaseVersion</td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @if (string.IsNullOrEmpty(v.KnobBlocks))
+                    {
+                        <span class="text-secondary/60 dark:text-accent/60">baseline</span>
+                    }
+                    else
+                    {
+                        @foreach (var k in v.KnobBlocks.Split(','))
+                        {
+                            <span class="badge badge-cyan mr-1">@k</span>
+                        }
+                    }
+                </td>
+                <td class="px-3 py-2 text-tagline-3"><code>@v.BinaryName</code></td>
+            </tr>
+        }
+        @if (!Model.Variants.Any())
+        {
+            <tr><td colspan="9" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No variants match the filter.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

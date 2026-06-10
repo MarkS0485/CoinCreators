@@ -1,0 +1,240 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+
+namespace Foundry.Core.Models;
+
+/// <summary>
+/// One commercial order: the customer's purchase of a coin build (plus optional maintenance).
+/// Money is held as GBP <see cref="decimal"/> (never float) and, for payment, as integer
+/// satoshis snapshotted at the live rate. An order usually maps 1:1 to a <see cref="CoinRequest"/>
+/// but the FK is nullable so non-coin orders can exist later.
+/// </summary>
+public class Order
+{
+    public int Id { get; set; }
+
+    /// <summary>Human-friendly reference, e.g. <c>CG-2026-0007</c> (per-year sequence).</summary>
+    public string OrderNumber { get; set; } = string.Empty;
+
+    /// <summary>ASP.NET Identity user id of the owner.</summary>
+    public string OwnerUserId { get; set; } = string.Empty;
+
+    /// <summary>The coin spec this order pays for (nullable for future non-coin orders).</summary>
+    public int? CoinRequestId { get; set; }
+    public CoinRequest? CoinRequest { get; set; }
+
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+
+    // ---- What was bought ----
+
+    public ProductCode ProductCode { get; set; } = ProductCode.Demo;
+
+    /// <summary>Number of modifications when <see cref="ProductCode"/> is <see cref="ProductCode.Custom"/>.</summary>
+    public int ModificationCount { get; set; }
+
+    /// <summary>
+    /// Number of build tokens purchased when <see cref="ProductCode"/> is
+    /// <see cref="ProductCode.CreditPack"/> (a white-label credit-pack order). Null for coin orders.
+    /// On payment the <see cref="Services.Payments.PaymentMonitor"/> grants this many tokens.
+    /// </summary>
+    public int? TokenQuantity { get; set; }
+
+    /// <summary>The reseller this order belongs to, when it is a Whitelabel order (for token grants/discount audit).</summary>
+    public int? ResellerId { get; set; }
+
+    public MaintenancePlan MaintenancePlan { get; set; } = MaintenancePlan.None;
+
+    /// <summary>
+    /// JSON array of itemised <see cref="OrderLine"/> records for invoice/receipt rendering.
+    /// Stored rather than recomputed so an invoice always shows what was actually charged.
+    /// </summary>
+    public string LinesJson { get; set; } = "[]";
+
+    public decimal SubtotalGbp { get; set; }
+    public decimal TotalGbp { get; set; }
+    public string Currency { get; set; } = "GBP";
+
+    public OrderStatus Status { get; set; } = OrderStatus.Draft;
+
+    // ---- Payment snapshot ----
+
+    /// <summary>
+    /// The cryptocurrency the customer chose to settle this order in. Defaults to Bitcoin so all
+    /// existing rows keep their meaning. The GBP total is unaffected by this choice — only the
+    /// crypto amount/address/explorer differ.
+    /// </summary>
+    public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
+
+    /// <summary>
+    /// The GBP/coin rate at the moment payment was created (0 for free orders). For a Bitcoin
+    /// order this is £/BTC; for a Litecoin order it is £/LTC. Named historically for BTC.
+    /// </summary>
+    public decimal BtcGbpRateUsed { get; set; }
+
+    /// <summary>The expected deposit in integer satoshis (0 for free orders).</summary>
+    public long ExpectedSatoshis { get; set; }
+
+    public DateTime? PaidUtc { get; set; }
+    public string? TxId { get; set; }
+
+    public string InvoiceNumber { get; set; } = string.Empty;
+    public string? ReceiptNumber { get; set; }
+
+    // ---- Refund (crypto-denominated; manual, admin-approved) ----
+
+    /// <summary>Where this order is in the manual refund lifecycle (defaults to <see cref="RefundStatus.None"/>).</summary>
+    public RefundStatus RefundStatus { get; set; } = RefundStatus.None;
+
+    /// <summary>
+    /// The cryptocurrency the refund is owed in (defaults to the order's <see cref="Coin"/>). Refunds
+    /// are paid in the ORIGINAL crypto, not GBP — fiat varies, so GBP is reference only.
+    /// </summary>
+    public PaymentCoin RefundCoin { get; set; } = PaymentCoin.Bitcoin;
+
+    /// <summary>
+    /// The refund amount in the ORIGINAL crypto smallest-units (satoshis / litoshi, both 1e8) — the
+    /// amount the customer actually paid. GBP is reference only. 0 until a refund is recorded.
+    /// </summary>
+    public long RefundAmountSatoshis { get; set; }
+
+    /// <summary>The off-site payout transaction id, recorded by the operator once the refund is paid.</summary>
+    public string? RefundTxId { get; set; }
+
+    /// <summary>When the refund was paid out (off-site), recorded by the operator.</summary>
+    public DateTime? RefundedUtc { get; set; }
+
+    // ---- Custom-build entitlement (for the later custom-coin flow) ----
+
+    /// <summary>True when this is a bespoke custom-coin order (Custom Wallet / Full Suite).</summary>
+    public bool IsCustom { get; set; }
+
+    /// <summary>The custom-build flavour (drives the entitlement recorded on payment).</summary>
+    public CustomFlavour CustomFlavour { get; set; } = CustomFlavour.None;
+
+    /// <summary>Total update sessions the custom order is entitled to (e.g. 3 monthly sessions for a Wallet).</summary>
+    public int UpdateSessionsTotal { get; set; }
+
+    /// <summary>How many of the entitled update sessions have been consumed.</summary>
+    public int UpdateSessionsUsed { get; set; }
+
+    /// <summary>The end of the support / updates window for a custom order (e.g. +90 days from payment).</summary>
+    public DateTime? SupportUntilUtc { get; set; }
+
+    // ---- Delivery / GitHub (a later wave) ----
+
+    /// <summary>The private GitHub repo provisioned for this order, once created (<c>{OrderNumber}-{CoinName}</c>).</summary>
+    public string? RepoUrl { get; set; }
+
+    /// <summary>True once the customer has been granted access to <see cref="RepoUrl"/>.</summary>
+    public bool RepoAccessGranted { get; set; }
+
+    /// <summary>
+    /// Compact, machine-readable key=value;… string for OTHER SYSTEMS (the "flags at the end of
+    /// the data"). Built by <see cref="BuildFlags"/>. Stable, documented format — see that method.
+    /// </summary>
+    public string Flags { get; set; } = string.Empty;
+
+    // ---- Helpers ----
+
+    private static readonly JsonSerializerOptions LinesJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false,
+    };
+
+    /// <summary>Deserialise <see cref="LinesJson"/> into the itemised lines (empty list on any error).</summary>
+    public IReadOnlyList<OrderLine> GetLines()
+    {
+        if (string.IsNullOrWhiteSpace(LinesJson))
+        {
+            return [];
+        }
+        try
+        {
+            return JsonSerializer.Deserialize<List<OrderLine>>(LinesJson, LinesJsonOptions) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Store the itemised lines into <see cref="LinesJson"/>.</summary>
+    public void SetLines(IEnumerable<OrderLine> lines)
+        => LinesJson = JsonSerializer.Serialize(lines.ToList(), LinesJsonOptions);
+
+    /// <summary>
+    /// Records that this order's refund should be the ORIGINAL crypto amount the customer paid,
+    /// taken from the settling <paramref name="paidIntent"/> (its coin + the satoshis actually
+    /// received, falling back to the expected amount). GBP is reference only — the refund is
+    /// denominated in the original crypto. Sets <see cref="RefundCoin"/> and
+    /// <see cref="RefundAmountSatoshis"/> but leaves <see cref="RefundStatus"/> for the admin flow to set.
+    /// </summary>
+    public void SetRefundFromIntent(PaymentIntent paidIntent)
+    {
+        ArgumentNullException.ThrowIfNull(paidIntent);
+        RefundCoin = paidIntent.Coin;
+        var paidSats = paidIntent.ReceivedSatoshis > 0 ? paidIntent.ReceivedSatoshis : paidIntent.ExpectedSatoshis;
+        RefundAmountSatoshis = paidSats > 0 ? paidSats : ExpectedSatoshis;
+    }
+
+    /// <summary>
+    /// Builds the canonical machine-readable <see cref="Flags"/> string. Format is a stable,
+    /// semicolon-separated list of <c>key=value</c> pairs (no spaces), keys in this fixed order:
+    /// <code>
+    /// order=CG-2026-0007;product=custom;mods=2;maintenance=weekly;currency=gbp;
+    /// subtotal_gbp=108.00;total_gbp=108.00;coin=litecoin;sats=270000000;rate_gbp_btc=60.00;
+    /// status=paid;paid=1;txid=&lt;hex or empty&gt;
+    /// </code>
+    /// Values are invariant-culture; GBP amounts are 2dp; <c>paid</c> is 1/0. <c>coin</c> is
+    /// <c>bitcoin</c>|<c>litecoin</c>; <c>sats</c> is the integer smallest-units (sat/litoshi, both
+    /// 1e8) and <c>rate_gbp_btc</c> is the £/coin rate snapshotted for the chosen coin (key kept
+    /// historically). Add-ons are listed (unpriced) as <c>addons=web_wallet,exchange</c> only when
+    /// present. Downstream systems parse by splitting on ';' then '='. Single producer of that string.
+    /// </summary>
+    public string BuildFlags(IReadOnlyList<string>? addons = null)
+    {
+        var sb = new StringBuilder();
+        void Add(string key, string value) => sb.Append(key).Append('=').Append(value).Append(';');
+
+        Add("order", OrderNumber);
+        Add("product", ProductCode.ToString().ToLowerInvariant());
+        Add("mods", ModificationCount.ToString(CultureInfo.InvariantCulture));
+        if (TokenQuantity is { } tq)
+        {
+            Add("tokens", tq.ToString(CultureInfo.InvariantCulture));
+        }
+        Add("maintenance", MaintenancePlan.ToString().ToLowerInvariant());
+        Add("currency", Currency.ToLowerInvariant());
+        Add("subtotal_gbp", SubtotalGbp.ToString("0.00", CultureInfo.InvariantCulture));
+        Add("total_gbp", TotalGbp.ToString("0.00", CultureInfo.InvariantCulture));
+        Add("coin", Coin.ToString().ToLowerInvariant());
+        Add("sats", ExpectedSatoshis.ToString(CultureInfo.InvariantCulture));
+        Add("rate_gbp_btc", BtcGbpRateUsed.ToString("0.00", CultureInfo.InvariantCulture));
+        Add("status", Status.ToString().ToLowerInvariant());
+        Add("paid", Status == OrderStatus.Paid ? "1" : "0");
+        Add("txid", TxId ?? string.Empty);
+
+        if (addons is { Count: > 0 })
+        {
+            Add("addons", string.Join(',', addons));
+        }
+
+        // Trim trailing ';' for a clean, canonical string.
+        if (sb.Length > 0 && sb[^1] == ';')
+        {
+            sb.Length--;
+        }
+        return sb.ToString();
+    }
+}
+
+/// <summary>One itemised line on an invoice/receipt. All money is GBP decimal.</summary>
+public sealed class OrderLine
+{
+    public string Description { get; set; } = string.Empty;
+    public decimal UnitGbp { get; set; }
+    public int Qty { get; set; } = 1;
+    public decimal LineGbp { get; set; }
+}

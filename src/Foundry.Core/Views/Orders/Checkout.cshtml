@@ -1,0 +1,211 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    var modTiers = Pricing.ModificationTiers;
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[760px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
+                <h1 class="text-secondary dark:text-accent">Checkout</h1>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Pricing for <strong class="text-secondary dark:text-accent">@Model.CoinName</strong> (@Model.CoinTicker).
+                    Choose your product and maintenance plan; the BTC equivalent is locked when you pay.
+                </p>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4"></div>
+
+            <form id="checkout-form" asp-action="Checkout" method="post" class="space-y-8">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="CoinRequestId" />
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
+                    <h3 class="text-secondary dark:text-accent">Product</h3>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Demo" />
+                            <span class="text-secondary dark:text-accent">
+                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0)
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                    Free evaluation build, expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
+                                </span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Mirror" />
+                            <span class="text-secondary dark:text-accent">
+                                <strong>Mirror</strong> &mdash; @Pricing.Gbp(Pricing.MirrorGbp)
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Faithful clone of an existing coin's native spec.</span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Custom" />
+                            <span class="text-secondary dark:text-accent">
+                                <strong>Custom</strong> &mdash; priced by modifications
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">From @Pricing.Gbp(modTiers[0].Gbp) for one change.</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div id="mods-block" class="pl-7 pt-2">
+                        <label asp-for="ModificationCount" class="block text-tagline-2 font-medium text-secondary dark:text-accent mb-2">Number of modifications</label>
+                        <select asp-for="ModificationCount" class="auth-form-input max-w-[280px]">
+                            @foreach (var t in modTiers)
+                            {
+                                var label = t.Modifications >= 4
+                                    ? $"4 or more — {Pricing.Gbp(t.Gbp)}"
+                                    : $"{t.Modifications} — {Pricing.Gbp(t.Gbp)}";
+                                <option value="@t.Modifications">@label</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ModificationCount" class="block text-red-500 text-tagline-3 mt-1"></span>
+                    </div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                    <h3 class="text-secondary dark:text-accent">Maintenance</h3>
+                    <select asp-for="MaintenancePlan" class="auth-form-input max-w-[360px]">
+                        <option value="Monthly">Monthly updates — included (@Pricing.Gbp(0))</option>
+                        <option value="Weekly">Weekly updates — @Pricing.Gbp(Pricing.MaintenanceTiers[1].Gbp) / year</option>
+                        <option value="Daily">Daily updates — @Pricing.Gbp(Pricing.MaintenanceTiers[2].Gbp) / year</option>
+                        <option value="None">No maintenance</option>
+                    </select>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Pricing.MaintenanceCaveat</p>
+                </div>
+
+                @if (Model.AvailableCoins.Count > 0)
+                {
+                    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                        <h3 class="text-secondary dark:text-accent">Pay with</h3>
+                        <div class="space-y-3">
+                            @foreach (var c in Model.AvailableCoins)
+                            {
+                                var ticker = Foundry.Core.Services.Payments.CoinMeta.Ticker(c);
+                                var name = Foundry.Core.Services.Payments.CoinMeta.Name(c);
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 coin-radio" type="radio" asp-for="Coin" value="@c" />
+                                    <span class="text-secondary dark:text-accent">
+                                        <strong>@name</strong> (@ticker)
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Settle this order in @name. The GBP total is unchanged.</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-secondary dark:text-accent mb-0">Additional software</h3>
+                        <span class="badge badge-yellow">Coming soon</span>
+                    </div>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">Not yet orderable — these do not affect your total.</p>
+                    <ul class="space-y-1">
+                        @foreach (var a in Pricing.AddonProducts)
+                        {
+                            <li class="text-secondary/70 dark:text-accent/70 text-tagline-2 flex justify-between">
+                                <span>@a.Name</span>
+                                <span class="text-secondary/50 dark:text-accent/70">@a.NoUpdatesDisplay / @a.WithUpdatesDisplay</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8">
+                    <h3 class="text-secondary dark:text-accent mb-4">Your order</h3>
+                    <table class="w-full text-left mb-4" id="quote-table">
+                        <tbody>
+                        @foreach (var l in Model.Lines)
+                        {
+                            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                                <td class="py-2 text-secondary dark:text-accent">@l.Description</td>
+                                <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@Pricing.Gbp(l.LineGbp)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                    <div class="flex items-center justify-between text-heading-6">
+                        <span class="text-secondary dark:text-accent font-semibold">Total</span>
+                        <span class="text-secondary dark:text-accent font-semibold"><span id="quote-total">@Pricing.Gbp(Model.TotalGbp)</span></span>
+                    </div>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
+                        ≈ <span id="quote-btc">@Model.TotalCoin.ToString("0.########")</span> <span id="quote-ticker">@Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin)</span>
+                        <span class="block">at <span id="quote-rate">@Pricing.Gbp(Model.RateGbpPerCoin)</span> / <span id="quote-ticker-2">@Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin)</span> (live). Exact amount is locked at payment.</span>
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Continue to confirm</span>
+                    </button>
+                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Coins" asp-action="Index"><span>Cancel</span></a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var form = document.getElementById("checkout-form");
+            var modsBlock = document.getElementById("mods-block");
+            var quoteUrl = "@Url.Action("Quote")";
+
+            function selectedProduct() {
+                var r = form.querySelector(".product-radio:checked");
+                return r ? r.value : "Demo";
+            }
+            function selectedCoin() {
+                var r = form.querySelector(".coin-radio:checked");
+                return r ? r.value : "Bitcoin";
+            }
+            function toggleMods() {
+                modsBlock.style.display = selectedProduct() === "Custom" ? "" : "none";
+            }
+            function refresh() {
+                var product = selectedProduct();
+                var mods = form.querySelector("[name='ModificationCount']").value || "1";
+                var plan = form.querySelector("[name='MaintenancePlan']").value || "Monthly";
+                var coin = selectedCoin();
+                var qs = "?productCode=" + encodeURIComponent(product) +
+                         "&modificationCount=" + encodeURIComponent(mods) +
+                         "&maintenancePlan=" + encodeURIComponent(plan) +
+                         "&coin=" + encodeURIComponent(coin);
+                fetch(quoteUrl + qs, { headers: { "Accept": "application/json" } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) {
+                        if (!d) { return; }
+                        var tbody = document.querySelector("#quote-table tbody");
+                        tbody.innerHTML = "";
+                        d.lines.forEach(function (l) {
+                            var tr = document.createElement("tr");
+                            tr.className = "border-b border-stroke-1 dark:border-stroke-8";
+                            tr.innerHTML = '<td class="py-2 text-secondary dark:text-accent"></td>' +
+                                           '<td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap"></td>';
+                            tr.children[0].textContent = l.description;
+                            tr.children[1].textContent = "£" + Number(l.lineGbp).toLocaleString(undefined, { minimumFractionDigits: 0 });
+                            tbody.appendChild(tr);
+                        });
+                        document.getElementById("quote-total").textContent = d.totalGbpDisplay;
+                        document.getElementById("quote-btc").textContent = d.totalCoin;
+                        var t1 = document.getElementById("quote-ticker");
+                        var t2 = document.getElementById("quote-ticker-2");
+                        if (t1) { t1.textContent = d.coinTicker; }
+                        if (t2) { t2.textContent = d.coinTicker; }
+                        var rateEl = document.getElementById("quote-rate");
+                        if (rateEl && typeof d.rateGbpPerCoin === "number") {
+                            rateEl.textContent = "£" + Number(d.rateGbpPerCoin).toLocaleString(undefined, { minimumFractionDigits: 0 });
+                        }
+                    })
+                    .catch(function () { /* keep server-rendered values */ });
+            }
+
+            form.addEventListener("change", function () { toggleMods(); refresh(); });
+            toggleMods();
+        })();
+    </script>
+}

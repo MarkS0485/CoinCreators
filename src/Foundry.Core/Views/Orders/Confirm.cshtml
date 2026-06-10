@@ -1,0 +1,74 @@
+@model Order
+@{
+    ViewData["Title"] = "Confirm your order";
+    var rateGbpPerCoin = (decimal)(ViewData["RateGbpPerCoin"] ?? Pricing.GbpPerBtc);
+    var totalCoin = (decimal)(ViewData["TotalCoin"] ?? 0m);
+    var coinTicker = Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin);
+    var coinName = Foundry.Core.Services.Payments.CoinMeta.Name(Model.Coin);
+    var isFree = Model.TotalGbp <= 0m;
+    var lines = Model.GetLines();
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[680px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
+                <h1 class="text-secondary dark:text-accent">Confirm your order</h1>
+                <p class="text-secondary/70 dark:text-accent/70">Order <strong class="text-secondary dark:text-accent">@Model.OrderNumber</strong></p>
+            </div>
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 mb-8">
+                <table class="w-full text-left mb-4">
+                    <tbody>
+                    @foreach (var l in lines)
+                    {
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                            <td class="py-2 text-secondary dark:text-accent">@l.Description</td>
+                            <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@Pricing.Gbp(l.LineGbp)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="flex items-center justify-between text-heading-6">
+                    <span class="text-secondary dark:text-accent font-semibold">Total</span>
+                    <span class="text-secondary dark:text-accent font-semibold">@Pricing.Gbp(Model.TotalGbp)</span>
+                </div>
+                @if (!isFree)
+                {
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
+                        ≈ @totalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(rateGbpPerCoin) / @coinTicker (live).
+                        The exact @coinTicker amount is locked when you confirm.
+                    </p>
+                }
+            </div>
+
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-10 text-center max-w-[36rem] mx-auto space-y-2 mb-10">
+                <span class="badge @(isFree ? "badge-green" : "badge-yellow")">Payment</span>
+                @if (isFree)
+                {
+                    <p class="text-secondary dark:text-accent font-medium"><strong>No payment required.</strong></p>
+                    <p class="text-secondary/60 dark:text-accent/60">Confirm to queue your build and get a £0 receipt.</p>
+                }
+                else
+                {
+                    <p class="text-secondary dark:text-accent font-medium"><strong>Settled in @coinName.</strong></p>
+                    <p class="text-secondary/60 dark:text-accent/60">On the next step we show a @coinName address. Your build queues automatically once the deposit is seen.</p>
+                }
+            </div>
+
+            <form asp-action="Confirm" asp-route-id="@Model.Id" method="post"
+                  class="text-center mb-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                    <span>@(isFree ? "Confirm & queue build" : $"Confirm & pay with {coinName}")</span>
+                </button>
+                <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full"
+                   asp-action="Checkout" asp-route-coinRequestId="@Model.CoinRequestId"><span>Back</span></a>
+            </form>
+
+            <p class="text-center">
+                <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-action="Invoice" asp-route-id="@Model.Id">View invoice</a>
+            </p>
+        </div>
+    </div>
+</section>

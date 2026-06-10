@@ -1,0 +1,74 @@
+@model Order
+@using Foundry.Core.Services.Payments
+@{
+    ViewData["Title"] = "Pay for custom build";
+    var intent = ViewData["Intent"] as PaymentIntent;
+    var coinName = (string)(ViewData["CoinName"] ?? CoinMeta.Name(Model.Coin));
+    var coinTicker = (string)(ViewData["CoinTicker"] ?? CoinMeta.Ticker(Model.Coin));
+    var coinAmount = (intent?.ExpectedSatoshis ?? Model.ExpectedSatoshis) / 100_000_000m;
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="max-w-[640px] mx-auto w-full">
+            <div class="text-center mb-8">
+                <h1 class="text-secondary dark:text-accent mb-2">Pay with @coinName</h1>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Order <strong class="text-secondary dark:text-accent">@Model.OrderNumber</strong> —
+                    total <strong class="text-secondary dark:text-accent">@Pricing.Gbp(Model.TotalGbp)</strong>
+                </p>
+            </div>
+
+            @if (TempData["Error"] is string err)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-red-500/40 rounded-[16px] p-4 mb-6 text-red-500 text-tagline-2">@err</div>
+            }
+
+            @if (intent is null)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 text-center space-y-3">
+                    <span class="badge badge-yellow">Unavailable</span>
+                    <p class="text-secondary/70 dark:text-accent/70">This payment could not be set up. Please start again from
+                        <a asp-controller="Custom" asp-action="Index" class="footer-link-v2 underline">Custom coin build</a>.</p>
+                </div>
+            }
+            else
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
+                    <div>
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Send exactly</p>
+                        <p class="text-heading-5 font-semibold text-secondary dark:text-accent">@coinAmount.ToString("0.########") @coinTicker</p>
+                    </div>
+                    <div>
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">To address</p>
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent break-all select-all"><code>@intent.Address</code></p>
+                    </div>
+                    <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                        Window closes @intent.ExpiresUtc.ToString("HH:mm 'UTC'"). This page updates automatically when your deposit is seen.
+                    </div>
+                    <div id="pay-status" class="text-tagline-2 text-secondary dark:text-accent">Waiting for deposit…</div>
+                </div>
+
+                <script>
+                    (function () {
+                        var url = '@Url.Action("CustomPayStatus", "Orders", new { id = Model.Id })';
+                        var statusEl = document.getElementById('pay-status');
+                        function poll() {
+                            fetch(url, { headers: { 'Accept': 'application/json' } })
+                                .then(function (r) { return r.json(); })
+                                .then(function (d) {
+                                    if (d.paid) { location.href = '@Url.Action("Receipt", "Orders", new { id = Model.Id })'; return; }
+                                    if (d.expected > 0) {
+                                        statusEl.textContent = 'Received ' + (d.received / 1e8).toFixed(8) + ' of ' + (d.expected / 1e8).toFixed(8) + ' @coinTicker…';
+                                    }
+                                    setTimeout(poll, 8000);
+                                })
+                                .catch(function () { setTimeout(poll, 12000); });
+                        }
+                        setTimeout(poll, 8000);
+                    })();
+                </script>
+            }
+        </div>
+    </div>
+</section>

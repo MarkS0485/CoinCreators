@@ -1,0 +1,71 @@
+namespace Foundry.Core.Services.Build.Compile;
+
+/// <summary>
+/// Bound from the <c>Compile</c> config section. Controls post-build wallet compilation: turn the
+/// generated coin source into per-platform wallet downloads, either LOCALLY (run cmake/make on this
+/// box when a toolchain is present) or over SSH to a dedicated build box (scp source out, run the
+/// box-build recipe with <c>-j{Jobs}</c>, scp artifacts back).
+///
+/// DISABLED BY DEFAULT (<see cref="Enabled"/> = false). When disabled, or when the toolchain/box is
+/// unavailable, the step performs a CLEAR-LOGGED no-op and NEVER fails the build. The SSH path is the
+/// primary route (full Win/macOS cross-compile needs the box); local is best-effort (typically the
+/// Linux daemon only).
+/// </summary>
+public sealed class CompileOptions
+{
+    public const string SectionName = "Compile";
+
+    /// <summary>Master switch. Default <c>false</c> — the compile step no-ops until an operator turns it on.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>"local" (cmake/make on this box) or "ssh" (offload to a build box). Default "ssh".</summary>
+    public string Mode { get; set; } = "ssh";
+
+    /// <summary>Parallel build jobs (<c>cmake --build -j{Jobs}</c> / box recipe). Mark runs <c>-j128</c> on the big box.</summary>
+    public int Jobs { get; set; } = 4;
+
+    /// <summary>
+    /// Platforms to produce. Local mode realistically only yields the host (e.g. "linux"); Windows/
+    /// macOS need the build box's cross-toolchains. Unknown/unsupported targets are skipped + logged.
+    /// </summary>
+    public List<string> Targets { get; set; } = new() { "linux", "windows", "macos" };
+
+    /// <summary>How long each compile sub-process may run before being killed. Default 2h (genesis mining + full build).</summary>
+    public int CommandTimeoutSeconds { get; set; } = 7200;
+
+    /// <summary>SSH build-box connection + remote layout (used when <see cref="Mode"/> is "ssh").</summary>
+    public SshOptions Ssh { get; set; } = new();
+
+    public bool IsSsh => string.Equals(Mode, "ssh", StringComparison.OrdinalIgnoreCase);
+    public bool IsLocal => string.Equals(Mode, "local", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>SSH/scp connection details + the remote build-box layout the box-build scripts expect.</summary>
+public sealed class SshOptions
+{
+    /// <summary>Build-box hostname / IP. Empty disables the SSH path (graceful no-op).</summary>
+    public string Host { get; set; } = string.Empty;
+
+    /// <summary>SSH user (e.g. <c>ubuntu</c>).</summary>
+    public string User { get; set; } = "ubuntu";
+
+    /// <summary>SSH port. Default 22.</summary>
+    public int Port { get; set; } = 22;
+
+    /// <summary>Path to the private key used for <c>ssh -i</c>/<c>scp -i</c>. Empty falls back to the agent/default key.</summary>
+    public string KeyPath { get; set; } = string.Empty;
+
+    /// <summary>Remote working directory under which per-build source + output dirs are created (e.g. <c>/home/ubuntu/cc-web</c>).</summary>
+    public string RemoteWorkDir { get; set; } = "/home/ubuntu/cc-web";
+
+    /// <summary>
+    /// Remote command that compiles the source at <c>$SRC</c> for one <c>$TARGET</c> and writes
+    /// packaged artifacts to <c>$OUT</c>, honouring <c>$JOBS</c>. If set, this OVERRIDES the built-in
+    /// local-Linux cmake recipe used over SSH — point it at the box-build script
+    /// (see <c>D:\Claude\Forge\_scripts\box-build-*.sh</c>). The step exports SRC/OUT/TARGET/JOBS
+    /// then runs this via <c>bash -lc</c>.
+    /// </summary>
+    public string? RemoteBuildCommand { get; set; }
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Host);
+}

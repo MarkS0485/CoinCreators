@@ -7,7 +7,7 @@ using NBitcoin.Altcoins;
 namespace CoinKeyGen;
 
 /// <summary>
-/// Standalone key-generation tool for the CoinCreatorsWebsite payment pool.
+/// Standalone key-generation tool for the Foundry.Core payment pool.
 ///
 /// Generates mainnet P2WPKH (native SegWit / bech32) receive addresses and their
 /// corresponding private keys for Bitcoin and Litecoin using NBitcoin's secure RNG.
@@ -171,7 +171,7 @@ internal static class Program
         string readmePath = Path.Combine(outDir, "README-SENSITIVE.txt");
         var readme = new StringBuilder();
         readme.AppendLine("=================================================================");
-        readme.AppendLine(" CoinCreatorsWebsite payment pool — LIVE PRIVATE KEYS");
+        readme.AppendLine(" Foundry.Core payment pool — LIVE PRIVATE KEYS");
         readme.AppendLine("=================================================================");
         readme.AppendLine();
         readme.AppendLine($"Generated (UTC): {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z");

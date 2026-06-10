@@ -1,0 +1,65 @@
+@using Foundry.Core.Models.Support
+@model IEnumerable<Ticket>
+@{
+    ViewData["Title"] = "Support";
+}
+
+@functions {
+    static string BadgeClass(TicketStatus s) => s switch
+    {
+        TicketStatus.Open => "badge-primary",
+        TicketStatus.AwaitingCustomer => "badge-yellow",
+        TicketStatus.Resolved => "badge-green",
+        TicketStatus.Closed => "badge-gray",
+        _ => "badge-gray",
+    };
+}
+
+<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+    <div class="main-container">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
+            <h1 class="text-secondary dark:text-accent">Support</h1>
+            <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full" asp-action="New"><span>Raise a ticket</span></a>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-10 text-center">
+                <p class="text-secondary/70 dark:text-accent/70">You have no support tickets yet.
+                    <a asp-action="New" class="footer-link-v2 font-medium text-secondary dark:text-accent">Raise one.</a></p>
+            </div>
+        }
+        else
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 sm:p-6 overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">
+                            <th class="py-3 px-3">Ticket</th>
+                            <th class="py-3 px-3">Subject</th>
+                            <th class="py-3 px-3">Type</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Updated</th>
+                            <th class="py-3 px-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 last:border-0 align-middle">
+                            <td class="py-4 px-3 text-secondary dark:text-accent font-medium">#@t.Id</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@t.Subject</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@t.Type</td>
+                            <td class="py-4 px-3"><span class="badge @BadgeClass(t.Status)">@t.Status</span></td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@t.UpdatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="py-4 px-3">
+                                <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Details" asp-route-id="@t.Id"><span>View</span></a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

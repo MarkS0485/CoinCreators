@@ -1,8 +1,8 @@
-# CoinCreatorsWebsite
+# Foundry.Core
 
-Public sales/marketing website and customer portal for the **CoinCreators** coin-foundry
+Public sales/marketing website and customer portal for the **Forge** coin-foundry
 service (JACK org). Customers describe a coin; the site generates the full forkable coin
-source **in-process** using the CoinCreators foundry library, and delivers it as a downloadable
+source **in-process** using the Forge foundry library, and delivers it as a downloadable
 source zip.
 
 This repo is the **core web app**: marketing pages, accounts, a coin-spec submission form,
@@ -13,14 +13,14 @@ seams.
 ## Stack
 
 - **ASP.NET Core 10 MVC** with ASP.NET Core Identity (individual user accounts).
-- **EF Core + SQLite** — a single self-contained file DB (`coincreators.db`), no external
+- **EF Core + SQLite** — a single self-contained file DB (`foundry.db`), no external
   server. One `AppDbContext : IdentityDbContext` holds both Identity and app tables.
 
 ## Project layout
 
 ```
-CoinCreatorsWebsite.sln
-src/CoinCreatorsWebsite/
+Foundry.Core.sln
+src/Foundry.Core/
   Program.cs                      Identity, EF Core SQLite, DI, hosted services
   appsettings.json                connection string + BuildIntake/BuildOutput + BuildEngine
   Data/AppDbContext.cs            single context (Identity + app tables)
@@ -39,15 +39,15 @@ src/CoinCreatorsWebsite/
 ## Running locally
 
 ```powershell
-dotnet run --project src/CoinCreatorsWebsite
+dotnet run --project src/Foundry.Core
 ```
 
-Migrations are applied automatically on startup, so `coincreators.db` is created on first run.
+Migrations are applied automatically on startup, so `foundry.db` is created on first run.
 To manage migrations manually:
 
 ```powershell
-dotnet ef migrations add <Name> --project src/CoinCreatorsWebsite
-dotnet ef database update      --project src/CoinCreatorsWebsite
+dotnet ef migrations add <Name> --project src/Foundry.Core
+dotnet ef database update      --project src/Foundry.Core
 ```
 
 ## In-app build engine
@@ -56,7 +56,7 @@ Coin generation runs **in-process** — there is no external CLI or daily engine
 demo request (or a paid request once payment clears), the request goes to `Queued`; the
 `BuildWorker` background service consumes the queue and, per job:
 
-1. Re-assembles the canonical `coincreators-recipe/v1` from the stored form (`RecipeAssembler`).
+1. Re-assembles the canonical `forge-recipe/v1` from the stored form (`RecipeAssembler`).
 2. Validates it with the real engine validator (`IRecipeValidationService`).
 3. Ensures the base source tree exists (`BaseTreeProvider`) — using a configured local path or
    shallow-cloning it from the configured repo/tag when authorised.
@@ -72,14 +72,14 @@ carry `LastBuildError`. The **Admin → Builds** page is the operator console (q
 jobs with view-log, per-base tree status, Retry/Re-queue and Prefetch).
 
 The foundry library is wired via an **opt-in dev-switch** in the csproj: when the sibling
-`CoinCreators` repo is present on disk, the four generator projects are referenced and
-`COINCREATORS_LIB` is defined. When absent, generation cleanly compiles out and jobs fail with
+`Forge` repo is present on disk, the four generator projects are referenced and
+`FORGE_LIB` is defined. When absent, generation cleanly compiles out and jobs fail with
 "generation engine not available on this deployment" — the site still builds and runs.
 
 ### Which coin families build locally today
 
 - **Bitcoin / PoW (sha256d)** — fully wired. The base tree (`bitcoin v29.1`, from
-  `CoinCreators/templates/bases/manifest.json`) is the only documented base; AutoClone fetches
+  `Forge/templates/bases/manifest.json`) is the only documented base; AutoClone fetches
   it on first build.
 - **Dash / PIVX / Ravencoin** — no base tree is configured, so those jobs **fail gracefully**
   with `automated build for <base> is not yet available`. To enable a family, add a
@@ -105,7 +105,7 @@ the work copy. Base trees and the work dir live **outside the repo** by default.
 
 `appsettings.json`:
 
-- `ConnectionStrings:DefaultConnection` — `Data Source=coincreators.db;Cache=Shared`
+- `ConnectionStrings:DefaultConnection` — `Data Source=foundry.db;Cache=Shared`
 - `BuildIntake:Path` — recipe audit drop folder (default `App_Data/intake`, under the content root)
 - `BuildOutput:Path` — artifact folder (default `App_Data/output`, under the content root)
 - `BuildEngine` — the in-app engine:
@@ -136,7 +136,7 @@ startup (same pattern as `PaymentPoolProvider`). The dev box's absolute paths li
 
 The app is functionally complete; to deploy a release candidate:
 
-1. **Config** — copy `src/CoinCreatorsWebsite/appsettings.Production.json.example` to
+1. **Config** — copy `src/Foundry.Core/appsettings.Production.json.example` to
    `appsettings.Production.json` (gitignored) on the server, or supply the same keys via env vars
    / `dotnet user-secrets`. Fill in:
    - `AllowedHosts` — the real public hostname(s) (never `*`).

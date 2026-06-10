@@ -168,7 +168,7 @@ public sealed class HyperstackBuildBoxAllocator(
             }
 
             // c. Attempt to provision. Create is still racy even when stock said yes.
-            var spec = new CloudBoxSpec(Name: agentId, FlavorName: candidate.FlavorName);
+            var spec = new CloudBoxSpec(Name: agentId, FlavorName: candidate.FlavorName, Region: candidate.Region);
             var labels = BuildLabels(tier, jobClass, candidate.Gpu);
             try
             {

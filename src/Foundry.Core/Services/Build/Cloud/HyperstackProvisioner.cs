@@ -44,13 +44,17 @@ public sealed class HyperstackProvisioner(
         ArgumentNullException.ThrowIfNull(spec);
         var opts = Ready();
 
+        // Derive environment_name + key_name + image_name from the SPEC's region (A4000⇒NORWAY-1,
+        // A6000⇒CANADA-1); falls back to the global options when the region is unknown/blank.
+        var (environment, key, image) = opts.ResolveRegion(spec.Region);
+
         var body = new CreateVmRequest
         {
             Name = spec.Name,
-            EnvironmentName = opts.EnvironmentName,
-            ImageName = opts.ImageName,
+            EnvironmentName = environment,
+            ImageName = image,
             FlavorName = spec.FlavorName,
-            KeyName = opts.KeyName,
+            KeyName = key,
             UserData = userData ?? spec.UserData,
             AssignFloatingIp = opts.AssignFloatingIp,
             Count = 1,

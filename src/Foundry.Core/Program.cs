@@ -332,6 +332,15 @@ builder.Services.AddSingleton<Foundry.Core.Services.Forge.ICloudAgentSecretStore
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IGpuPriceBook, Foundry.Core.Services.Build.Cloud.HyperstackGpuPriceBook>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxAllocator, Foundry.Core.Services.Build.Cloud.HyperstackBuildBoxAllocator>();
 
+// Provision-orchestration glue ABOVE the allocator: mints a per-box id + HMAC secret, registers the secret,
+// builds the box's cloud-init, allocates a box, and records the on-demand RemoteServer row on success
+// (invalidating the secret with no row on exhaustion). Always SAFE to register: it does nothing until
+// invoked, the cloud-init builder is a pure deterministic template, and it stays inert while disabled
+// (the allocator exhausts via the disabled provisioner — no HTTP, no box, no leaked secret).
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.CloudInitBuilder>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IAgentIdentityFactory, Foundry.Core.Services.Build.Cloud.AgentIdentityFactory>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxProvisioner, Foundry.Core.Services.Build.Cloud.BuildBoxProvisioner>();
+
 // ---- Scheduled "continuous update" jobs (clockwork plan-cadence rebuilds, task #35) ----
 // Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
 // upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are

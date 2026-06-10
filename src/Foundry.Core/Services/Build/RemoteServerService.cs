@@ -118,6 +118,49 @@ public sealed class RemoteServerService(AppDbContext db)
         return true;
     }
 
+    // ---- Cloud build-farm upsert (called by the orchestrator when it provisions an on-demand box) ----
+
+    /// <summary>
+    /// Create or update the <see cref="RemoteServer"/> row for an on-demand cloud build box the orchestrator
+    /// just provisioned. Keyed by <paramref name="agentId"/> (the same id the box presents on its Forge
+    /// Hello), so a later Hello upsert reconciles onto this same row. Records the cloud fields
+    /// (<see cref="RemoteServer.CloudBoxId"/> / <see cref="RemoteServer.Tier"/> /
+    /// <see cref="RemoteServer.CloudProvisionedUtc"/>) and the candidate's hardware; the row starts Offline
+    /// (the box has not yet dialled in) and Enabled so it is usable the moment its Hello lands.
+    /// </summary>
+    public async Task<RemoteServer> UpsertCloudBoxAsync(
+        string agentId, string cloudBoxId, string tier, int cores, int ramGb,
+        DateTime provisionedUtc, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+
+        var now = DateTime.UtcNow;
+        var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.AgentId == agentId, ct);
+        if (server is null)
+        {
+            server = new RemoteServer
+            {
+                Name = agentId.Trim(),
+                Kind = RemoteServerKind.Remote,
+                AgentId = agentId.Trim(),
+                Enabled = true,
+                Status = RemoteServerStatus.Offline,
+                CreatedUtc = now,
+            };
+            db.RemoteServers.Add(server);
+        }
+
+        server.Cores = Math.Max(0, cores);
+        server.RamGb = Math.Max(0, ramGb);
+        server.CloudBoxId = string.IsNullOrWhiteSpace(cloudBoxId) ? null : cloudBoxId.Trim();
+        server.Tier = string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
+        server.CloudProvisionedUtc = provisionedUtc;
+        server.UpdatedUtc = now;
+
+        await db.SaveChangesAsync(ct);
+        return server;
+    }
+
     // ---- Forge agent upsert (called from the Hello handler, fully under #if FORGE_LIB) ----
 
     /// <summary>

@@ -189,4 +189,96 @@ public class HyperstackProvisionerTests
             provisioner.ProvisionAsync(new CloudBoxSpec("box-a", "bogus"), null, null, CancellationToken.None));
         Assert.Contains("400", ex.Message);
     }
+
+    /// <summary>The locked per-region map (LIVE 2026-06-10) + the locked image, built over a stubbed handler.</summary>
+    private static (HyperstackProvisioner provisioner, StubHandler handler) BuildWithRegions(
+        Func<HttpRequestMessage, HttpResponseMessage> responder)
+    {
+        Environment.SetEnvironmentVariable(ApiKeyVar, "test-api-key-value");
+
+        var opts = new HyperstackOptions
+        {
+            Enabled = true,
+            ApiKeyEnvVar = ApiKeyVar,
+            BaseUrl = "https://infrahub-api.example/v1/",
+            // Global values present but DELIBERATELY different so a region-derived value is observable.
+            EnvironmentName = "global-env",
+            KeyName = "global-key",
+            ImageName = "Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker",
+            AssignFloatingIp = true,
+            RegionDefaults =
+            {
+                ["NORWAY-1"] = new HyperstackRegionDefault { EnvironmentName = "default-NORWAY-1", KeyName = "Norway" },
+                ["CANADA-1"] = new HyperstackRegionDefault { EnvironmentName = "default-CANADA-1", KeyName = "canada" },
+            },
+        };
+
+        var handler = new StubHandler(responder);
+        var provisioner = new HyperstackProvisioner(
+            new StubHttpClientFactory(handler),
+            new StaticOptionsMonitor<HyperstackOptions>(opts),
+            NullLogger<HyperstackProvisioner>.Instance);
+        return (provisioner, handler);
+    }
+
+    [Fact]
+    public void ResolveRegion_A6000_Region_Maps_To_Canada_Env_And_Key()
+    {
+        var opts = new HyperstackOptions
+        {
+            ImageName = "image-x",
+            EnvironmentName = "global-env",
+            KeyName = "global-key",
+            RegionDefaults =
+            {
+                ["NORWAY-1"] = new HyperstackRegionDefault { EnvironmentName = "default-NORWAY-1", KeyName = "Norway" },
+                ["CANADA-1"] = new HyperstackRegionDefault { EnvironmentName = "default-CANADA-1", KeyName = "canada" },
+            },
+        };
+
+        var (envCa, keyCa, imageCa) = opts.ResolveRegion("CANADA-1");
+        Assert.Equal("default-CANADA-1", envCa);
+        Assert.Equal("canada", keyCa);
+        Assert.Equal("image-x", imageCa); // falls back to the global image
+
+        var (envNo, keyNo, _) = opts.ResolveRegion("NORWAY-1");
+        Assert.Equal("default-NORWAY-1", envNo);
+        Assert.Equal("Norway", keyNo);
+
+        // Unknown / blank region ⇒ global fallback.
+        var (envG, keyG, _) = opts.ResolveRegion("MARS-1");
+        Assert.Equal("global-env", envG);
+        Assert.Equal("global-key", keyG);
+    }
+
+    [Fact]
+    public async Task Provision_A4000_Norway_Region_Sends_Norway_Env_Key_And_LockedImage()
+    {
+        const string response = """
+            { "instances": [ { "id": 1, "name": "box-no", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = BuildWithRegions(_ => Json(HttpStatusCode.Created, response));
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-no", "n3-RTX-A4000x1", Region: "NORWAY-1"), null, null, CancellationToken.None);
+
+        Assert.Contains("\"environment_name\":\"default-NORWAY-1\"", handler.LastBody);
+        Assert.Contains("\"key_name\":\"Norway\"", handler.LastBody);
+        Assert.Contains("\"image_name\":\"Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker\"", handler.LastBody);
+    }
+
+    [Fact]
+    public async Task Provision_A6000_Canada_Region_Sends_Canada_Env_And_Key()
+    {
+        const string response = """
+            { "instances": [ { "id": 2, "name": "box-ca", "status": "BUILD" } ] }
+            """;
+        var (provisioner, handler) = BuildWithRegions(_ => Json(HttpStatusCode.Created, response));
+
+        await provisioner.ProvisionAsync(
+            new CloudBoxSpec("box-ca", "n3-RTX-A6000x2", Region: "CANADA-1"), null, null, CancellationToken.None);
+
+        Assert.Contains("\"environment_name\":\"default-CANADA-1\"", handler.LastBody);
+        Assert.Contains("\"key_name\":\"canada\"", handler.LastBody);
+    }
 }

@@ -32,18 +32,68 @@ public sealed class HyperstackOptions
     /// <summary>The infrahub API base URL. Defaults to <see cref="DefaultBaseUrl"/>; override only for testing.</summary>
     public string BaseUrl { get; set; } = DefaultBaseUrl;
 
-    /// <summary>The Hyperstack region/environment the boxes are launched in (the API's <c>environment_name</c>).</summary>
+    /// <summary>
+    /// GLOBAL fallback Hyperstack environment (the API's <c>environment_name</c>), used only when no
+    /// per-region entry in <see cref="RegionDefaults"/> matches the chosen candidate's region. Per-region
+    /// values are authoritative (A4000⇒NORWAY-1, A6000⇒CANADA-1); this stays for back-compat.
+    /// </summary>
     public string EnvironmentName { get; set; } = string.Empty;
 
     /// <summary>
-    /// The OS image the boxes boot from (the API's <c>image_name</c>). The host is ALWAYS Ubuntu 24.04
-    /// (builds run inside a CUDA docker container); the exact provider image NAME is filled in P2 once the
-    /// catalogue entry is confirmed — left blank here on purpose so no guessed value is ever sent.
+    /// The OS image the boxes boot from (the API's <c>image_name</c>). The host is ALWAYS Ubuntu 24.04 with
+    /// NVIDIA driver + CUDA + Docker preinstalled; the same image serves both regions. Acts as the global
+    /// fallback when a region entry omits its own <see cref="HyperstackRegionDefault.ImageName"/>.
     /// </summary>
     public string ImageName { get; set; } = string.Empty;
 
-    /// <summary>The SSH key (already registered in Hyperstack) to inject — the API's <c>key_name</c>.</summary>
+    /// <summary>
+    /// GLOBAL fallback SSH key (the API's <c>key_name</c>), used only when no per-region entry matches. The
+    /// per-region keypair (NORWAY-1⇒"Norway", CANADA-1⇒"canada") is authoritative; this stays for back-compat.
+    /// </summary>
     public string KeyName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Per-region environment + keypair, keyed by region name (case-insensitive). The region a box lands in
+    /// is implied by the candidate's GPU (A4000⇒NORWAY-1, A6000⇒CANADA-1), so the provisioner derives
+    /// <c>environment_name</c> + <c>key_name</c> from the SPEC's region rather than a single global value.
+    /// When a region is absent here (or this map is empty) the provisioner falls back to the global
+    /// <see cref="EnvironmentName"/> / <see cref="KeyName"/> — preserving the original single-environment behaviour.
+    /// </summary>
+    public Dictionary<string, HyperstackRegionDefault> RegionDefaults { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Resolve the per-region environment, keypair and image for a box landing in <paramref name="region"/>.
+    /// Falls back to the global <see cref="EnvironmentName"/> / <see cref="KeyName"/> / <see cref="ImageName"/>
+    /// for any value a region entry does not override (and for an unknown/blank region entirely). A region
+    /// entry's own <see cref="HyperstackRegionDefault.ImageName"/> wins when set, else the global image.
+    /// </summary>
+    public (string Environment, string Key, string Image) ResolveRegion(string? region)
+    {
+        var image = ImageName;
+        var environment = EnvironmentName;
+        var key = KeyName;
+
+        if (!string.IsNullOrWhiteSpace(region)
+            && RegionDefaults.TryGetValue(region.Trim(), out var rd)
+            && rd is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(rd.EnvironmentName))
+            {
+                environment = rd.EnvironmentName;
+            }
+            if (!string.IsNullOrWhiteSpace(rd.KeyName))
+            {
+                key = rd.KeyName;
+            }
+            if (!string.IsNullOrWhiteSpace(rd.ImageName))
+            {
+                image = rd.ImageName;
+            }
+        }
+
+        return (environment, key, image);
+    }
 
     /// <summary>Whether to assign a floating (public) IP so the box can dial the portal. Default true.</summary>
     public bool AssignFloatingIp { get; set; } = true;
@@ -77,6 +127,27 @@ public sealed class HyperstackOptions
     public int PriceBookCacheSeconds { get; set; } = 300;
 
     /// <summary>
+    /// The portal's Forge agent WSS endpoint a provisioned box dials (<c>FORGE_PORTAL_URL</c> in the box's
+    /// agent env). Blank until set for the first live run. PLACEHOLDER for P2 inert code.
+    /// </summary>
+    public string PortalWssUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Short-lived, portal-signed URL the box fetches the self-contained Forge.Agent binary from. The
+    /// artifact-serving endpoint is produced elsewhere (deferred); this is a PLACEHOLDER until then.
+    /// </summary>
+    public string AgentArtifactUrl { get; set; } = string.Empty;
+
+    /// <summary>Short-lived, portal-signed URL the box fetches the base-tree bundle tarball from. PLACEHOLDER.</summary>
+    public string BaseBundleUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Short-lived bearer token presented (Authorization header) when the box fetches the artifact URLs.
+    /// Minted per box by the (deferred) artifact endpoint; PLACEHOLDER value for now.
+    /// </summary>
+    public string ArtifactToken { get; set; } = string.Empty;
+
+    /// <summary>
     /// Resolves the API key from the environment. Returns null (with <paramref name="error"/> set) when the
     /// env var is unset/blank. The key bytes are never logged.
     /// </summary>
@@ -108,6 +179,22 @@ public sealed class HyperstackOptions
         }
         return Tiers.TryGetValue(tier, out var t) ? t : null;
     }
+}
+
+/// <summary>
+/// The per-region launch defaults: the Hyperstack environment and pre-registered SSH keypair a box in this
+/// region boots with, and optionally a region-specific OS image (else the global <see cref="HyperstackOptions.ImageName"/>).
+/// </summary>
+public sealed class HyperstackRegionDefault
+{
+    /// <summary>The region's Hyperstack environment (the API's <c>environment_name</c>), e.g. <c>default-NORWAY-1</c>.</summary>
+    public string EnvironmentName { get; set; } = string.Empty;
+
+    /// <summary>The region's pre-registered SSH key (the API's <c>key_name</c>), e.g. <c>Norway</c> / <c>canada</c>.</summary>
+    public string KeyName { get; set; } = string.Empty;
+
+    /// <summary>Optional region-specific OS image; blank ⇒ use the global <see cref="HyperstackOptions.ImageName"/>.</summary>
+    public string ImageName { get; set; } = string.Empty;
 }
 
 /// <summary>One capacity tier: a concurrency capacity with an ordered candidate chain (primary → fallbacks).</summary>
@@ -155,6 +242,12 @@ public sealed class TierCandidate
 
     /// <summary>How many GPUs the flavour carries; box hourly cost = <c>GpuCount × pricePerGpuHour</c>.</summary>
     public int GpuCount { get; set; } = 1;
+
+    /// <summary>vCPU the flavour carries (e.g. A4000x1=4, A6000x2=60). Sizes the provisioned RemoteServer row.</summary>
+    public int Cores { get; set; }
+
+    /// <summary>RAM (GB) the flavour carries. Sizes the provisioned RemoteServer row; 0 ⇒ let capacity follow the tier.</summary>
+    public int RamGb { get; set; }
 }
 
 /// <summary>

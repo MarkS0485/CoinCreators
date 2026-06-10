@@ -30,11 +30,16 @@ public enum CloudBoxStatus
 /// <param name="FlavorName">Provider flavour (instance size) to launch.</param>
 /// <param name="UserData">cloud-init script run on first boot (carries the per-box agent secret); may be null.</param>
 /// <param name="Labels">Provider labels (≤ 10) — the orchestrator/reaper key off these (e.g. <c>role=forge-build</c>).</param>
+/// <param name="Region">
+/// The candidate's region (A4000⇒NORWAY-1, A6000⇒CANADA-1). The provisioner resolves the per-region
+/// <c>environment_name</c> + <c>key_name</c> + <c>image_name</c> from this; null falls back to the global values.
+/// </param>
 public sealed record CloudBoxSpec(
     string Name,
     string FlavorName,
     string? UserData = null,
-    IReadOnlyList<string>? Labels = null);
+    IReadOnlyList<string>? Labels = null,
+    string? Region = null);
 
 /// <summary>The result of a provision/get call: the provider box id, its first public IP (if assigned), and status.</summary>
 /// <param name="BoxId">The provider's box id (Hyperstack virtual-machine id).</param>

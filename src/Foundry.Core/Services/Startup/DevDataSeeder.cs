@@ -41,6 +41,7 @@ namespace Foundry.Core.Services.Startup;
 public sealed class DevDataSeeder(
     IServiceScopeFactory scopeFactory,
     IHostEnvironment environment,
+    IConfiguration config,
     ILogger<DevDataSeeder> logger) : IHostedService
 {
     /// <summary>Minimum rows every domain table is topped up to.</summary>
@@ -61,6 +62,17 @@ public sealed class DevDataSeeder(
         if (!environment.IsDevelopment())
         {
             logger.LogInformation("DevDataSeeder skipped: not the Development environment.");
+            return;
+        }
+
+        // Opt-out for clean-install / factory-default testing. Demo data seeds by DEFAULT in
+        // Development; set SeedDevData=false (config) or SEED_DEV_DATA=false (env) to get a pristine
+        // DB (schema + catalogue/settings/admin only, no fake users/orders/payments).
+        var seedDevData = !(config.GetValue<bool?>("SeedDevData") == false
+            || string.Equals(Environment.GetEnvironmentVariable("SEED_DEV_DATA"), "false", StringComparison.OrdinalIgnoreCase));
+        if (!seedDevData)
+        {
+            logger.LogInformation("DevDataSeeder skipped: SeedDevData=false (clean-install mode) — no demo data seeded.");
             return;
         }
 

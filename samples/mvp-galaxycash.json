@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGalaxy",
+    "ticker": "MGLX",
+    "pszTimestamp": "MoonGalaxy 11/Jun/2026 a from-scratch GalaxyCash X12 PoS-hybrid demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moongalaxy",
+    "brandName": "MoonGalaxy"
+  },
+  "base": "GalaxyCash",
+  "baseVersion": "master",
+  "algorithm": "x12",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "4d474c31",
+      "p2pPort": 7644,
+      "rpcPort": 7645,
+      "bech32Hrp": "mglx",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 110,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "4d474c32",
+      "p2pPort": 17644,
+      "rpcPort": 17645,
+      "bech32Hrp": "tmglx",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1749600000,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d474c33",
+      "p2pPort": 27644,
+      "rpcPort": 27645,
+      "bech32Hrp": "rmglx",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

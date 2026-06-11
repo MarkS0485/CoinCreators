@@ -1,0 +1,30 @@
+# Minimal GalaxyCash-shaped src/Makefile.am fixture for GalaxyCashPosGenerator tests.
+# Lowercase galaxycash triple; cli+tx share one bin_PROGRAMS += line (as upstream).
+bin_PROGRAMS =
+noinst_PROGRAMS =
+
+if BUILD_BITCOIND
+  bin_PROGRAMS += galaxycashd
+endif
+
+if BUILD_BITCOIN_UTILS
+  bin_PROGRAMS += galaxycash-cli galaxycash-tx
+endif
+
+# galaxycashd binary #
+galaxycashd_SOURCES = galaxycashd.cpp
+galaxycashd_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+galaxycashd_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+galaxycashd_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+galaxycashd_SOURCES += galaxycashd-res.rc
+galaxycashd_LDADD = $(LIBBITCOIN_SERVER) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+# galaxycash-cli binary #
+galaxycash_cli_SOURCES = galaxycash-cli.cpp
+galaxycash_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES) $(EVENT_CFLAGS)
+galaxycash_cli_LDADD = $(LIBBITCOIN_CLI) $(LIBUNIVALUE) $(LIBBITCOIN_UTIL)
+
+# galaxycash-tx binary #
+galaxycash_tx_SOURCES = galaxycash-tx.cpp
+galaxycash_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+galaxycash_tx_LDADD = $(LIBUNIVALUE) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)

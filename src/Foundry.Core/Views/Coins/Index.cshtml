@@ -116,8 +116,12 @@
                                         @if (downloads.Any())
                                         {
                                             <details class="group relative">
-                                                <summary class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm cursor-pointer list-none select-none">
+                                                @* inline-flex + justify-center + a stable min-width keep the label and the
+                                                   animated chevron centred so the button never skews when the dropdown opens.
+                                                   The chevron is a fixed size (size-4, flex-none) and only rotates — no reflow. *@
+                                                <summary class="dl-summary btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm inline-flex items-center justify-center gap-2 min-w-36 cursor-pointer list-none select-none">
                                                     <span>Download (@downloads.Count)</span>
+                                                    <svg class="size-4 flex-none transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                                                 </summary>
                                                 <div class="dark:bg-background-6 border-stroke-1 absolute right-0 z-50 mt-2 w-[280px] rounded-[20px] border bg-white p-2 shadow-1 dark:border-white/10">
                                                     <ul class="space-y-1">

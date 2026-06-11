@@ -301,6 +301,23 @@
 .btn:hover span   { --tw-translate-x: calc(var(--spacing) * -2); }  /* label clears the chevron */
 
 /* ============================================================================
+   Coins download dropdown — open-state chevron rotation.
+   The My Coins / Build-status download control is a native <details class="group">
+   with a <summary> button + a chevron SVG. main.css only ships .group:hover
+   variants (no open-state), so add the group-open rotate the JIT would have made.
+   The chevron has a fixed size (size-4) and transition-transform; rotating it does
+   NOT change layout, so the summary button never reflows/skews when toggled.
+   ============================================================================ */
+details.group[open] .group-open\:rotate-180 { rotate: 180deg; }
+
+/* The download summary supplies its OWN down-chevron (the SVG), so suppress the
+   theme's hover ">" pseudo-chevron and the label's hover slide for that button —
+   otherwise the two chevrons collide and the label shifts under the SVG on hover.
+   Marker class .dl-summary keeps this scoped to the dropdown trigger only. */
+.dl-summary:before { content: none; }
+.dl-summary:hover span { --tw-translate-x: 0; translate: 0 0; }
+
+/* ============================================================================
    Pass 4 — utility classes used in views but absent from main.css.
    (!important height/padding for admin ticket controls; the Error page's big
    number; the home hero 2xl cap; the Technology detail bottom padding.)

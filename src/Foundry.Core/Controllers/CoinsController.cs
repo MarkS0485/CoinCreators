@@ -74,12 +74,16 @@ public class CoinsController(
             .Select(b => new BuildAttemptSummary(b.Attempt, b.Outcome, b.FinishedUtc))
             .ToListAsync();
 
-        var artifact = await db.BuildArtifacts
+        // ALL artifacts for this build (not just the latest) — the Details page renders the same
+        // download dropdown as My Coins. Wallets first, the source zip last; the view filters out
+        // any that have passed their 90-day demo window before rendering.
+        var artifacts = await db.BuildArtifacts
             .AsNoTracking()
             .Where(a => a.CoinRequestId == request.Id)
-            .OrderByDescending(a => a.CreatedUtc)
-            .Select(a => new { a.Id, a.FileName, a.SizeBytes, a.ExpiresUtc })
-            .FirstOrDefaultAsync();
+            .OrderBy(a => a.FileName.EndsWith("-src.zip"))
+            .ThenBy(a => a.FileName)
+            .Select(a => new BuildArtifactRow(a.Id, a.FileName, a.SizeBytes, a.ExpiresUtc))
+            .ToListAsync();
 
         var vm = new BuildStatusViewModel(
             request.Id,
@@ -95,10 +99,9 @@ public class CoinsController(
             BuildLogSanitizer.Sanitize(request.BuildLog),
             request.RetryAllowedFree,
             runs,
-            artifact?.Id,
-            artifact?.FileName,
-            artifact?.SizeBytes,
-            artifact?.ExpiresUtc);
+            artifacts,
+            request.RepoUrl,
+            request.RepoAccessGranted);
 
         return View(vm);
     }

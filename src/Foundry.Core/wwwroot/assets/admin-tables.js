@@ -23,7 +23,11 @@
             var orderCol = $t.data('order-col');
             var orderDir = ($t.data('order-dir') || 'desc').toString();
             var opts = {
-                scrollX: true,
+                // NB: do NOT enable scrollX together with responsive — DataTables wraps the
+                // table in a scroll container that Responsive cannot measure, which collapses
+                // column widths and leaves every admin table rendering broken. The views wrap
+                // each table in `.overflow-x-auto`, so horizontal overflow is handled in CSS
+                // and Responsive owns column collapse on narrow viewports.
                 responsive: true,
                 paging: true,
                 pageLength: parseInt($t.data('page-length'), 10) || 25,

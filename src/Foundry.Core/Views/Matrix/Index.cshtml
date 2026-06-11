@@ -13,10 +13,41 @@
     THEME-CONVENTIONS.md. The wide table scrolls horizontally on small screens.
 *@
 @{
-    // Cell renderers — one small markup helper per state, so the table loop stays readable. Each
-    // returns the tick glyph + (for editable numeric knobs) the safe range under it, or the forbidden
-    // reason as a hover title. Colours track the legend below.
+    // The table now renders icons ONLY — one glyph per cell (editable / locked / coming-soon / forbidden),
+    // with the safe range / reason on a hover title. The numeric safe ranges live in the per-family key
+    // cards at the foot of the page (see RangeColumnsFor below). Colours track the legend.
     string GroupColspan(string group) => Model.Columns.Count(c => c.Group == group).ToString();
+
+    // Per-family safe-range key. Within a family every base shares the same knob policy and the same
+    // numeric safe ranges (capability is assigned by family in PolicyCatalog, and the safe bounds are
+    // identical wherever a knob is capable), so the first row of each family group is a faithful
+    // representative for the whole family. We surface the editable numeric knobs (those carrying a
+    // Detail safe range) plus the planned/coming-soon ones, grouped by their section header — this is
+    // exactly the numeric detail removed from the table cells, now collected per consensus family.
+    IEnumerable<MatrixColumn> RangeColumnsFor(MatrixFamilyGroup fam, string group)
+    {
+        var rep = fam.Rows.FirstOrDefault();
+        if (rep is null)
+        {
+            yield break;
+        }
+
+        foreach (var col in Model.Columns.Where(c => c.Group == group))
+        {
+            if (!rep.Cells.TryGetValue(col.Key, out var cell))
+            {
+                continue;
+            }
+
+            // Only knobs with a concrete numeric range to state (editable-with-detail or coming-soon-with-detail).
+            var hasRange = (cell.State == MatrixCellState.Editable || cell.State == MatrixCellState.ComingSoon)
+                           && !string.IsNullOrEmpty(cell.Detail);
+            if (hasRange)
+            {
+                yield return col;
+            }
+        }
+    }
 }
 
 <!-- =========================
@@ -51,7 +82,8 @@
                         <span class="text-green-500 text-lg leading-none mt-0.5">&#10003;</span>
                         <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
                             <strong class="text-secondary dark:text-accent">Editable</strong> &mdash; you can set this.
-                            For numbers, the safe range is shown; values outside it are still allowed (see below).
+                            Safe ranges for the numeric knobs are listed in the key cards below; values outside them
+                            are still allowed (see right).
                         </span>
                     </li>
                     <li class="flex items-start gap-3">
@@ -103,7 +135,7 @@
             var thBase = "sticky left-0 z-20 bg-background-3 dark:bg-background-7 text-left text-tagline-2 font-semibold text-secondary dark:text-accent px-4 py-3 border-b border-stroke-1 dark:border-stroke-8";
             var thCol = "text-tagline-3 font-medium text-secondary/80 dark:text-accent/80 px-3 py-3 align-bottom border-b border-stroke-1 dark:border-stroke-8 min-w-[7.5rem]";
             var tdBase = "sticky left-0 z-10 bg-background-1 dark:bg-background-6 px-4 py-3 border-b border-stroke-1 dark:border-stroke-8 align-top";
-            var tdCell = "px-3 py-3 text-center border-b border-stroke-1 dark:border-stroke-8 align-top";
+            var tdCell = "px-3 py-3 text-center border-b border-stroke-1 dark:border-stroke-8 align-middle";
         }
 
         <div data-ns-animate data-delay="0.1"
@@ -153,25 +185,24 @@
                                 {
                                     var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
                                     <td class="@tdCell">
+                                        @{
+                                            // Icons only — at-a-glance grid. The numeric safe ranges live in the
+                                            // per-family key cards at the foot of the page; a hover title still
+                                            // surfaces the detail/reason on the icon itself.
+                                            var editableTitle = !string.IsNullOrEmpty(cell.Detail)
+                                                ? $"Editable — safe range {cell.Detail}"
+                                                : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
+                                        }
                                         @switch (cell.State)
                                         {
                                             case MatrixCellState.Editable:
-                                                <span class="text-green-500 text-base leading-none" title="Editable">&#10003;</span>
-                                                @if (!string.IsNullOrEmpty(cell.Detail))
-                                                {
-                                                    <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1 whitespace-nowrap">@cell.Detail</div>
-                                                }
-                                                else if (!string.IsNullOrEmpty(cell.Reason))
-                                                {
-                                                    <div class="text-tagline-3 text-amber-600 dark:text-amber-400 mt-1" title="@cell.Reason">experimental</div>
-                                                }
+                                                <span class="text-green-500 text-base leading-none cursor-help" title="@editableTitle">&#10003;</span>
                                                 break;
                                             case MatrixCellState.Locked:
                                                 <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
                                                 break;
                                             case MatrixCellState.ComingSoon:
-                                                <span class="text-amber-500 text-base leading-none" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
-                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">soon</div>
+                                                <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
                                                 break;
                                             case MatrixCellState.Forbidden:
                                                 <span class="text-red-500 text-base leading-none cursor-help"
@@ -204,6 +235,71 @@
                 not a hard engine guarantee.
             </p>
         </div>
+    </div>
+</section>
+
+<!-- =========================
+     Safe-range key — one card per consensus family
+========================== -->
+<section class="lg:pb-[100px] pb-[60px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-3 text-center mb-10">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Safe ranges</span>
+            <h2 data-ns-animate data-delay="0.2">The numbers behind each tick</h2>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                The table above is the at-a-glance view. Here are the conservative, build-tested safe ranges
+                for every editable number, grouped by consensus family &mdash; within a family, every base
+                shares the same ranges. Values outside these are still allowed (&pound;10 each, no future-compat
+                guarantee).
+            </p>
+        </div>
+
+        <div data-ns-animate data-delay="0.1" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            @foreach (var fam in Model.Families)
+            {
+                <div class="flex flex-col h-full bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 p-6 sm:p-7">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent mb-1">@fam.Heading</h3>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">@fam.Blurb</p>
+
+                    <div class="flex-1 space-y-5">
+                        @foreach (var group in Model.ColumnGroups)
+                        {
+                            var rangeCols = RangeColumnsFor(fam, group).ToList();
+                            if (rangeCols.Count == 0)
+                            {
+                                continue;
+                            }
+                            var rep = fam.Rows.First();
+                            <div>
+                                <div class="text-tagline-3 font-semibold uppercase tracking-wide text-secondary/50 dark:text-accent/50 mb-2">@group</div>
+                                <dl class="space-y-2">
+                                    @foreach (var col in rangeCols)
+                                    {
+                                        var cell = rep.Cells[col.Key];
+                                        <div class="flex items-baseline justify-between gap-3">
+                                            <dt class="text-tagline-2 text-secondary/80 dark:text-accent/80">@col.Label</dt>
+                                            <dd class="text-tagline-2 font-mono font-medium text-secondary dark:text-accent text-right whitespace-nowrap">
+                                                @cell.Detail
+                                                @if (cell.State == MatrixCellState.ComingSoon)
+                                                {
+                                                    <span class="text-amber-500" title="Coming soon — captured but not yet patched">&#9203;</span>
+                                                }
+                                            </dd>
+                                        </div>
+                                    }
+                                </dl>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-6 text-center">
+            Boolean and list knobs (such as min-difficulty blocks, disable-retargeting and static checkpoints)
+            have no numeric range &mdash; they're simply on or off. Masternode reward-split ranges are shown via
+            Dash, where the engine patches them today.
+        </p>
     </div>
 </section>
 

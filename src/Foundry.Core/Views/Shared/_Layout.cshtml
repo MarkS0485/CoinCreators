@@ -174,66 +174,6 @@
                     </div>
                 </li>
 
-                <!-- Company / Help dropdown -->
-                <li class="nav-item relative cursor-pointer py-2.5" data-menu="company-menu">
-                    <a href="#" class="@navLink" onclick="return false;">
-                        <span>Company</span>
-                        <span class="nav-arrow flex items-center origin-center transition-all duration-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                            </svg>
-                        </span>
-                    </a>
-                    <div>
-                        <div class="dropdown-menu-bridge pointer-events-none absolute top-full left-1/2 z-40 h-3 w-full min-w-[340px] -translate-x-1/2 bg-transparent opacity-0"></div>
-                        <div id="company-menu"
-                             class="dropdown-menu dark:bg-background-6 border-stroke-1 pointer-events-none absolute top-full left-1/2 z-50 mt-2 w-[340px] -translate-x-1/2 rounded-[20px] border bg-white p-3 opacity-0 transition-all duration-300 dark:border-white/10">
-                            <ul class="space-y-1">
-                                <li class="@ddHead">Company</li>
-                                <li>
-                                    <a asp-controller="Home" asp-action="About" class="@ddItem">
-                                        <div class="@ddOverlay"></div>
-                                        <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 18.333A8.333 8.333 0 1010 1.667a8.333 8.333 0 000 16.666zM10 13.333V10m0-3.333h.008" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                                        <div class="relative z-10"><p class="@ddTitle">About</p><p class="@ddDesc">The Forge foundry</p></div>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a asp-controller="Home" asp-action="Security" class="@ddItem">
-                                        <div class="@ddOverlay"></div>
-                                        <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 18.333s6.667-3.333 6.667-8.333V4.167L10 1.667 3.333 4.167V10c0 5 6.667 8.333 6.667 8.333z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                                        <div class="relative z-10"><p class="@ddTitle">Security</p><p class="@ddDesc">How we protect your build</p></div>
-                                    </a>
-                                </li>
-                                <li class="@ddHead">Help</li>
-                                <li>
-                                    <a asp-controller="Home" asp-action="Faq" class="@ddItem">
-                                        <div class="@ddOverlay"></div>
-                                        <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M7.575 7.5a2.5 2.5 0 014.858.833c0 1.667-2.5 2.5-2.5 2.5M10 14.167h.008M10 18.333A8.333 8.333 0 1010 1.667a8.333 8.333 0 000 16.666z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                                        <div class="relative z-10"><p class="@ddTitle">FAQ</p><p class="@ddDesc">Common questions, answered</p></div>
-                                    </a>
-                                </li>
-                                @if (isSignedIn)
-                                {
-                                    <li>
-                                        <a asp-controller="Support" asp-action="Index" class="@ddItem">
-                                            <div class="@ddOverlay"></div>
-                                            <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M16.667 11.667A1.667 1.667 0 0115 13.333h-10L1.667 16.667V3.333A1.667 1.667 0 013.333 1.667H15a1.667 1.667 0 011.667 1.666v8.334z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                                            <div class="relative z-10"><p class="@ddTitle">Support</p><p class="@ddDesc">Open or track a ticket</p></div>
-                                        </a>
-                                    </li>
-                                }
-                                <li>
-                                    <a asp-controller="Home" asp-action="Contact" class="@ddItem">
-                                        <div class="@ddOverlay"></div>
-                                        <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M18.333 5c0-.917-.75-1.667-1.666-1.667H3.333C2.417 3.333 1.667 4.083 1.667 5m16.666 0v10c0 .917-.75 1.667-1.666 1.667H3.333A1.667 1.667 0 011.667 15V5m16.666 0L10 10.833 1.667 5" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                                        <div class="relative z-10"><p class="@ddTitle">Contact</p><p class="@ddDesc">Get in touch with the team</p></div>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </li>
-
                 <li class="nav-item py-2.5">
                     <a asp-controller="Technology" asp-action="Index" class="@navLink">Technology</a>
                 </li>

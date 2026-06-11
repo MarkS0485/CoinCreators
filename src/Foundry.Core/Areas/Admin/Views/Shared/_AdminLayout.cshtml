@@ -69,12 +69,20 @@
     @* Mobile top bar (visible below lg) *@
     <div class="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-background-1 dark:bg-background-6 border-b border-stroke-1 dark:border-stroke-8 px-4 py-3">
         <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinGenerators <span class="text-primary-500">Admin</span></a>
-        <button type="button" aria-label="Open menu"
-                class="admin-nav-toggle bg-background-4 dark:bg-background-7 flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full">
-            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
-            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
-            <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
-        </button>
+        <div class="flex items-center gap-2">
+            @* Always-visible escape out of the admin area on mobile (sidebar may be closed) *@
+            <a asp-area="" asp-controller="Home" asp-action="Index" title="Back to site"
+               class="text-tagline-2 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent flex items-center gap-1.5 rounded-full border border-stroke-1 dark:border-stroke-8 px-3 py-1.5 font-medium transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+                <span>View site</span>
+            </a>
+            <button type="button" aria-label="Open menu"
+                    class="admin-nav-toggle bg-background-4 dark:bg-background-7 flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full">
+                <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+                <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+                <span class="bg-secondary dark:bg-accent block h-0.5 w-5 rounded-full"></span>
+            </button>
+        </div>
     </div>
 
     <div class="flex min-h-screen">
@@ -112,8 +120,9 @@
             </nav>
 
             <div class="border-t border-stroke-1 dark:border-stroke-8 px-4 py-4">
+                @* Clear, always-visible escape out of the admin area back to the public site. *@
                 <a asp-area="" asp-controller="Home" asp-action="Index" title="Back to site"
-                   class="admin-backlink text-tagline-1 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent flex items-center gap-3 rounded-xl px-4 py-2.5 font-normal transition-all duration-200">
+                   class="admin-backlink text-tagline-1 text-secondary hover:text-white dark:text-accent flex items-center gap-3 rounded-xl border border-stroke-1 dark:border-stroke-8 hover:bg-primary-500 hover:border-primary-500 px-4 py-2.5 font-medium transition-all duration-200">
                     <svg class="admin-nav-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
                     <span class="admin-backlink-text">Back to site</span>
                 </a>

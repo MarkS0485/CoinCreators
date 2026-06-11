@@ -20,8 +20,16 @@
         return (v && v.trim()) || fallback;
     }
     function textColor() {
-        // Follow the actual rendered body text colour so charts read in either theme.
-        return getComputedStyle(document.body).color || '#333';
+        // The admin <body> has no explicit `color` set, so getComputedStyle(body).color
+        // resolves to the UA default (black) — which is invisible on the dark admin theme.
+        // Derive the colour from the active theme instead: --color-accent (near-white) in
+        // dark mode, --color-secondary (near-black) in light mode. Falls back to a readable
+        // light value so chart text is never dark-on-dark.
+        var dark = document.documentElement.classList.contains('dark');
+        if (dark) {
+            return cssVar('--color-accent', '#fcfcfc');
+        }
+        return cssVar('--color-secondary', '#1a1a1c');
     }
 
     var colors = {
@@ -103,7 +111,20 @@
             // main.js toggles the class; let it settle, then re-apply + redraw.
             setTimeout(function () {
                 applyTheme();
-                H.charts.forEach(function (c) { if (c) { c.update({}, true, true); } });
+                // setOptions only affects charts created afterwards, so push the new text
+                // colour into every live chart explicitly (axes, legend, title, data labels).
+                var tc = textColor();
+                H.charts.forEach(function (c) {
+                    if (!c) { return; }
+                    c.update({
+                        title: { style: { color: tc } },
+                        subtitle: { style: { color: tc } },
+                        xAxis: { labels: { style: { color: tc } }, title: { style: { color: tc } } },
+                        yAxis: { labels: { style: { color: tc } }, title: { style: { color: tc } } },
+                        legend: { itemStyle: { color: tc } },
+                        plotOptions: { pie: { dataLabels: { style: { color: tc } } } }
+                    }, true, true);
+                });
             }, 60);
         });
     }

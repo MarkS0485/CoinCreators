@@ -57,12 +57,46 @@ public sealed class LibraryGenerationRunner(
             CoinSpec spec = RecipeLoader.Parse(recipeJson);
             log.AppendLine($"Recipe parsed: {spec.Identity.Name} ({spec.Identity.Ticker}), base {spec.Base} {spec.BaseVersion}, algorithm {spec.Algorithm}.");
 
+            // Register EVERY build-proven generator (mirrors Forge.Cli) so the in-app runner can build
+            // all the bases BaseCatalog advertises — not just the four originals.
             ICoinGenerator[] generators =
             [
+                // Pow
                 new BitcoinPowGenerator(),
+                new LitecoinPowGenerator(),
+                new MonacoinPowGenerator(),
+                new GroestlcoinPowGenerator(),
+                new NamecoinPowGenerator(),
+                new DigiBytePowGenerator(),
+                new VertcoinPowGenerator(),
+                new DogecoinPowGenerator(),
+                new EcashPowGenerator(),
+                new BitcoinGoldPowGenerator(),
+                new FeathercoinPowGenerator(),
+                new VergePowGenerator(),
+                new PepecoinPowGenerator(),
+                new FlorincoinPowGenerator(),
+                new KomodoPowGenerator(),
+                new MyriadcoinPowGenerator(),
+                // Masternode
                 new DashMasternodeGenerator(),
+                new SyscoinMasternodeGenerator(),
+                new ChaincoinMasternodeGenerator(),
+                new RaptoreumMasternodeGenerator(),
+                // Pos
                 new PivxPosGenerator(),
+                new ParticlPosGenerator(),
+                new PeercoinPosGenerator(),
+                new KobocoinPosGenerator(),
+                new GalaxyCashPosGenerator(),
+                new QtumPosGenerator(),
+                new VeilPosGenerator(),
+                // Token
                 new RavencoinTokenGenerator(),
+                new MeowcoinTokenGenerator(),
+                new EvrmoreTokenGenerator(),
+                new NeoxaTokenGenerator(),
+                new FiroTokenGenerator(),
             ];
             var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());
 

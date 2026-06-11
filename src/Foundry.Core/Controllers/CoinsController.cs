@@ -24,7 +24,8 @@ public class CoinsController(
     IRecipeValidationService recipeValidation,
     NotificationDispatcher notifications,
     Foundry.Core.Services.Pricing.OrderNumberService orderNumbers,
-    IConfiguration config) : Controller
+    IConfiguration config,
+    ILogger<CoinsController> logger) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
@@ -160,6 +161,7 @@ public class CoinsController(
     {
         if (!ModelState.IsValid)
         {
+            LogModelStateErrors("ModelState");
             return View(form);
         }
 
@@ -188,6 +190,8 @@ public class CoinsController(
                 // summary error), so it binds to the right input exactly like an engine diagnostic.
                 ModelState.AddModelError(error.FieldKey, error.Message);
             }
+            logger.LogWarning("Coin submit '{Name}' rejected by policy: {Errors}",
+                form.Identity?.Name, string.Join(" | ", policy.Errors.Select(e => $"{e.FieldKey}: {e.Message}")));
             return View(form);
         }
 
@@ -196,6 +200,7 @@ public class CoinsController(
         var recipeJson = recipeAssembler.BuildJson(form);
         if (!ApplyEngineValidation(recipeJson))
         {
+            LogModelStateErrors("EngineValidation");
             return View(form);
         }
 
@@ -262,6 +267,17 @@ public class CoinsController(
     /// downstream pipeline (queue → in-app generation) is exercised unchanged. Guarded by the
     /// Testing:AutoCompleteOnSubmit flag at the only call site.
     /// </summary>
+    /// <summary>Log every current ModelState error (field + message) at Warning, for diagnosing rejected submits.</summary>
+    private void LogModelStateErrors(string stage)
+    {
+        var errs = ModelState
+            .Where(kv => kv.Value is { Errors.Count: > 0 })
+            .SelectMany(kv => kv.Value!.Errors.Select(e => $"{kv.Key}: {e.ErrorMessage}"))
+            .ToList();
+        logger.LogWarning("Coin submit rejected at {Stage} ({Count} error(s)): {Errors}",
+            stage, errs.Count, string.Join(" | ", errs));
+    }
+
     private async Task<IActionResult> AutoCompleteForTestAsync(CoinRequest request)
     {
         var now = DateTime.UtcNow;

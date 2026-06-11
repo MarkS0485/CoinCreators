@@ -61,7 +61,18 @@ public class SettingsController(
             }
             else
             {
-                await settings.SetAsync(def.Key, item.NewValue, isSecret: false, userId, ct);
+                // Normalise by field kind so what we persist round-trips cleanly through the overlay's
+                // GetBool/Get readers and matches the effective value shown on reload.
+                var value = def.Kind switch
+                {
+                    // A checkbox posts a hidden "false" plus (when ticked) "true"; the binder may hand us
+                    // "true,false". Treat the presence of any "true" token as on, anything else as off,
+                    // and ALWAYS store an explicit "true"/"false" so it round-trips.
+                    SettingKind.Bool => ParseCheckbox(item.NewValue) ? "true" : "false",
+                    SettingKind.Select when !IsAllowedChoice(def, item.NewValue) => def.Placeholder ?? item.NewValue,
+                    _ => item.NewValue,
+                };
+                await settings.SetAsync(def.Key, value, isSecret: false, userId, ct);
                 changed++;
             }
         }
@@ -125,6 +136,18 @@ public class SettingsController(
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>A checkbox group ("true"/"false", possibly "true,false") is on when any token parses true.</summary>
+    private static bool ParseCheckbox(string? posted)
+        => !string.IsNullOrEmpty(posted)
+           && posted.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Any(t => bool.TryParse(t, out var b) && b);
+
+    /// <summary>True when the posted value is one of the definition's allowed select choices.</summary>
+    private static bool IsAllowedChoice(SettingDefinition def, string? posted)
+        => def.Choices is not null
+           && posted is not null
+           && def.Choices.Contains(posted, StringComparer.OrdinalIgnoreCase);
+
     private SettingsViewModel BuildViewModel()
     {
         var groups = SettingsCatalog.Definitions
@@ -143,8 +166,12 @@ public class SettingsController(
                         Label = def.Label,
                         Group = def.Group,
                         IsSecret = def.IsSecret,
+                        Kind = def.Kind,
+                        Choices = def.Choices ?? [],
                         HasValue = hasValue,
                         // SECRETS: never surface plaintext — value left empty, masked in the view.
+                        // NON-secrets show the EFFECTIVE value (DB overlay over appsettings/env), exactly
+                        // what the running app's IOptions sees — so e.g. the GitHub toggle matches config.
                         Value = def.IsSecret ? string.Empty : (settings.Get(def.Key) ?? string.Empty),
                         Placeholder = def.Placeholder,
                     };

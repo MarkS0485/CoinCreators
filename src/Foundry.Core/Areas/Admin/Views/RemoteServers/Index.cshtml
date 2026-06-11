@@ -5,6 +5,24 @@
 
     static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
 
+    // Relative "x ago" for a heartbeat (the value is UTC). "never" when the agent has never reported in.
+    static string HeartbeatAgo(DateTime? d)
+    {
+        if (d is null)
+        {
+            return "never";
+        }
+        var delta = DateTime.UtcNow - DateTime.SpecifyKind(d.Value, DateTimeKind.Utc);
+        if (delta < TimeSpan.Zero) { delta = TimeSpan.Zero; }
+        return delta switch
+        {
+            { TotalSeconds: < 60 } => "just now",
+            { TotalMinutes: < 60 } => $"{(int)delta.TotalMinutes} min ago",
+            { TotalHours: < 24 } => $"{(int)delta.TotalHours} h ago",
+            _ => $"{(int)delta.TotalDays} d ago",
+        };
+    }
+
     static string StatusBadge(RemoteServerStatus s) => s switch
     {
         RemoteServerStatus.Online => "badge-green",
@@ -58,7 +76,21 @@
                 <td class="px-3 py-2"><strong>@s.Capacity</strong></td>
                 <td class="px-3 py-2">@s.FreeSlots <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@s.InFlight in flight)</span></td>
                 <td class="px-3 py-2"><span class="badge @StatusBadge(s.Status)">@s.Status.Humanize()</span></td>
-                <td class="px-3 py-2 text-tagline-3">@(s.IsInternal ? "—" : Fmt(s.LastHeartbeatUtc))</td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @if (s.IsInternal)
+                    {
+                        <text>—</text>
+                    }
+                    else if (s.LastHeartbeatUtc is null)
+                    {
+                        <span class="text-secondary/60 dark:text-accent/60">never</span>
+                    }
+                    else
+                    {
+                        <span title="@Fmt(s.LastHeartbeatUtc)">@HeartbeatAgo(s.LastHeartbeatUtc)</span>
+                        <div class="text-secondary/60 dark:text-accent/60">@Fmt(s.LastHeartbeatUtc)</div>
+                    }
+                </td>
                 <td class="px-3 py-2">
                     @if (s.Enabled) { <span class="badge badge-green">enabled</span> }
                     else { <span class="badge badge-gray">disabled</span> }

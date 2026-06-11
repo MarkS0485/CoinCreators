@@ -28,9 +28,13 @@ public static class SecurityHeadersExtensions
             // MIME-sniffing protection.
             headers["X-Content-Type-Options"] = "nosniff";
 
-            // Clickjacking protection. DENY (no framing at all) — the site is not
-            // framed by itself or anyone. Reinforced by CSP frame-ancestors 'none'.
-            headers["X-Frame-Options"] = "DENY";
+            // Clickjacking protection. SAMEORIGIN (not DENY) — the site never allows
+            // cross-origin framing, but the admin session-Replay player legitimately
+            // embeds recorded same-origin pages in an <iframe>. DENY made the browser
+            // refuse to load those pages inside the player ("refused to connect").
+            // Reinforced by CSP frame-ancestors 'self' below; cross-origin framing
+            // (the actual clickjacking threat) is still blocked.
+            headers["X-Frame-Options"] = "SAMEORIGIN";
 
             // Send origin (not full URL) cross-origin; full referrer same-origin.
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
@@ -47,8 +51,9 @@ public static class SecurityHeadersExtensions
 
             // Relaxed CSP (see class remarks). The script-src / style-src allowances
             // are intentional and MUST stay 'unsafe-inline' for the theme to work.
-            // frame-ancestors 'none', object-src 'none' and base-uri 'self' are
-            // inline-policy-independent additions.
+            // frame-ancestors 'self' (same-origin framing only, for the admin Replay
+            // player), object-src 'none' and base-uri 'self' are inline-policy-
+            // independent additions.
             headers["Content-Security-Policy"] =
                 "default-src 'self'; " +
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
@@ -57,7 +62,7 @@ public static class SecurityHeadersExtensions
                 "font-src 'self' data: https://fonts.gstatic.com; " +
                 "connect-src 'self' https:; " +
                 "object-src 'none'; " +
-                "frame-ancestors 'none'; " +
+                "frame-ancestors 'self'; " +
                 "base-uri 'self'; " +
                 "form-action 'self'";
 

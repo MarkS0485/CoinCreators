@@ -1,7 +1,28 @@
 namespace Foundry.Core.Services.Settings;
 
-/// <summary>One editable setting in the operator UI: its config key, label, group, and secret flag.</summary>
-public sealed record SettingDefinition(string Key, string Label, string Group, bool IsSecret, string? Placeholder = null);
+/// <summary>How a setting is rendered/edited in the operator UI.</summary>
+public enum SettingKind
+{
+    /// <summary>Free text (or password when <see cref="SettingDefinition.IsSecret"/>).</summary>
+    Text,
+    /// <summary>An on/off toggle backed by a <c>bool</c> (stored as <c>"true"</c>/<c>"false"</c>).</summary>
+    Bool,
+    /// <summary>A fixed-choice dropdown; the allowed values live in <see cref="SettingDefinition.Choices"/>.</summary>
+    Select,
+}
+
+/// <summary>
+/// One editable setting in the operator UI: its config key, label, group, secret flag and field kind.
+/// <paramref name="Choices"/> is used only when <paramref name="Kind"/> is <see cref="SettingKind.Select"/>.
+/// </summary>
+public sealed record SettingDefinition(
+    string Key,
+    string Label,
+    string Group,
+    bool IsSecret,
+    string? Placeholder = null,
+    SettingKind Kind = SettingKind.Text,
+    IReadOnlyList<string>? Choices = null);
 
 /// <summary>
 /// The single source of truth for the operator-editable settings: the keys the <c>/Admin/Settings</c>
@@ -22,12 +43,13 @@ public static class SettingsCatalog
         new("Email:FromName",    "From name",        GroupEmail, IsSecret: false, "CoinGen"),
         new("Email:Username",    "SMTP username",    GroupEmail, IsSecret: false),
         new("Email:Password",    "SMTP token / password", GroupEmail, IsSecret: true),
-        new("Email:UseStartTls", "Use StartTLS (port 587)", GroupEmail, IsSecret: false),
+        new("Email:UseStartTls", "Use StartTLS (port 587)", GroupEmail, IsSecret: false, Kind: SettingKind.Bool),
 
         // --- GitHub repo provisioning ---
-        new("GitHub:Enabled",    "GitHub provisioning enabled", GroupGitHub, IsSecret: false),
+        new("GitHub:Enabled",    "GitHub provisioning enabled", GroupGitHub, IsSecret: false, Kind: SettingKind.Bool),
         new("GitHub:Org",        "Org / owner",      GroupGitHub, IsSecret: false, "REPLACE_WITH_ORG"),
-        new("GitHub:Visibility", "Customer collaborator permission", GroupGitHub, IsSecret: false, "pull"),
+        new("GitHub:Visibility", "Customer collaborator permission", GroupGitHub, IsSecret: false, "pull",
+            Kind: SettingKind.Select, Choices: ["pull", "triage", "push", "maintain", "admin"]),
         // Optional encrypted PAT override. When unset, the live GH_TOKEN env var is used (never moved into the DB).
         new("GitHub:Token",      "PAT override (optional — leave blank to use the GH_TOKEN env var)", GroupGitHub, IsSecret: true),
     ];

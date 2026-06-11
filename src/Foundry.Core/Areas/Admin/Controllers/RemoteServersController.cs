@@ -1,6 +1,7 @@
 using Foundry.Core.Areas.Admin.Models;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Build;
+using Foundry.Core.Services.Forge;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,11 +17,23 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin")]
 public class RemoteServersController(
     RemoteServerService servers,
+    IForgeAgentRegistry forgeAgents,
     ILogger<RemoteServersController> logger) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var all = await servers.ListAsync(ct);
+
+        // The persisted RemoteServer.LastHeartbeatUtc is only stamped on connect (Hello) and disconnect:
+        // a steady-state agent never re-writes it, so the stored value goes stale while the box is happily
+        // connected. The live per-frame liveness lives in the agent registry's in-memory snapshot
+        // (LastSeenUtc advances on EVERY verified frame). Overlay that live value so "last heartbeat"
+        // reflects the most recent contact, not just when the box first dialled in.
+        var liveSeen = forgeAgents.Snapshot()
+            .Where(a => !string.IsNullOrWhiteSpace(a.AgentId))
+            .GroupBy(a => a.AgentId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Max(a => a.LastSeenUtc), StringComparer.Ordinal);
+
         var rows = all
             .Select(s => new RemoteServerRow(
                 Id: s.Id,
@@ -35,12 +48,28 @@ public class RemoteServersController(
                 FreeSlots: s.FreeSlots,
                 Enabled: s.Enabled,
                 Status: s.Status,
-                LastHeartbeatUtc: s.LastHeartbeatUtc,
+                LastHeartbeatUtc: MostRecentHeartbeat(s, liveSeen),
                 AllowedVerbsCsv: s.AllowedVerbsCsv,
                 AllowedBasesCsv: s.AllowedBasesCsv))
             .ToList();
 
         return View(new RemoteServersIndexViewModel(rows));
+    }
+
+    /// <summary>
+    /// The freshest heartbeat for a row: the later of the persisted <see cref="RemoteServer.LastHeartbeatUtc"/>
+    /// (written on connect/disconnect) and the live registry's per-frame <c>LastSeenUtc</c> (advances on every
+    /// verified frame). Returns null only when neither source has ever seen the agent.
+    /// </summary>
+    private static DateTime? MostRecentHeartbeat(
+        RemoteServer s, IReadOnlyDictionary<string, DateTime> liveSeen)
+    {
+        var persisted = s.LastHeartbeatUtc;
+        if (string.IsNullOrWhiteSpace(s.AgentId) || !liveSeen.TryGetValue(s.AgentId, out var live))
+        {
+            return persisted;
+        }
+        return persisted is { } p && p > live ? p : live;
     }
 
     [HttpGet]

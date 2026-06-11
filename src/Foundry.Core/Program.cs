@@ -575,8 +575,10 @@ app.UseHttpsRedirection();
 // CSP is deliberately RELAXED (keeps 'unsafe-inline'/'unsafe-eval') because the CoinGen theme +
 // the checkout/countdown/payment pages rely on inline <script>/<style> and inline event handlers;
 // a strict script-src/style-src would break the site. See SecurityHeadersExtensions for the full
-// rationale. The inline-policy-independent hardening (frame-ancestors 'none', object-src 'none',
+// rationale. The inline-policy-independent hardening (frame-ancestors 'self', object-src 'none',
 // base-uri 'self') is applied there alongside the X-* / Referrer / Permissions / COOP headers.
+// frame-ancestors/X-Frame-Options allow SAME-ORIGIN framing only, so the admin session-Replay
+// player can embed its own recorded pages while cross-origin clickjacking stays blocked.
 // TODO (post-RC hardening): tighten to a nonce/hash-based CSP once inline JS/CSS is externalised.
 app.UseSecurityHeaders();
 

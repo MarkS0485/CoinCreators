@@ -1,5 +1,6 @@
 @model SettingsViewModel
 @using Foundry.Core.Areas.Admin.Models
+@using Foundry.Core.Services.Settings
 @{
     ViewData["Title"] = "Settings";
 }
@@ -29,34 +30,59 @@
                         <div>
                             <input type="hidden" name="Items[@idx].Key" value="@item.Key" />
                             <input type="hidden" name="Items[@idx].IsSecret" value="@item.IsSecret.ToString().ToLowerInvariant()" />
-                            <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">
-                                @item.Label
-                                @if (item.IsSecret)
-                                {
-                                    <span class="badge @AdminUi.BadgeClass(item.HasValue ? UiIntent.Success : UiIntent.Neutral) ml-2">@(item.HasValue ? "Set" : "Not set")</span>
-                                }
-                            </label>
-                            @if (item.IsSecret)
+                            @if (!item.IsSecret && item.Kind == SettingKind.Bool)
                             {
-                                <input type="password" autocomplete="new-password"
-                                       name="Items[@idx].NewValue"
-                                       placeholder="@(item.HasValue ? "•••• (leave blank to keep)" : (item.Placeholder ?? "Enter a value"))"
-                                       class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
-                                @if (item.HasValue)
-                                {
-                                    <label class="inline-flex items-center gap-2 mt-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                        <input type="checkbox" name="Items[@idx].Clear" value="true" class="rounded border-stroke-3 dark:border-stroke-7" />
-                                        Clear this secret
-                                    </label>
-                                }
+                                @* On/off toggle. The hidden "false" is posted ALWAYS; ticking the box adds
+                                   "true", so an unchecked box still persists an explicit false (round-trips). *@
+                                <input type="hidden" name="Items[@idx].NewValue" value="false" />
+                                <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+                                    <input type="checkbox" name="Items[@idx].NewValue" value="true"
+                                           @(item.BoolValue ? "checked" : "")
+                                           class="rounded border-stroke-3 dark:border-stroke-7" />
+                                    @item.Label
+                                </label>
                             }
                             else
                             {
-                                <input type="text"
-                                       name="Items[@idx].NewValue"
-                                       value="@item.Value"
-                                       placeholder="@item.Placeholder"
-                                       class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">
+                                    @item.Label
+                                    @if (item.IsSecret)
+                                    {
+                                        <span class="badge @AdminUi.BadgeClass(item.HasValue ? UiIntent.Success : UiIntent.Neutral) ml-2">@(item.HasValue ? "Set" : "Not set")</span>
+                                    }
+                                </label>
+                                @if (item.IsSecret)
+                                {
+                                    <input type="password" autocomplete="new-password"
+                                           name="Items[@idx].NewValue"
+                                           placeholder="@(item.HasValue ? "•••• (leave blank to keep)" : (item.Placeholder ?? "Enter a value"))"
+                                           class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                    @if (item.HasValue)
+                                    {
+                                        <label class="inline-flex items-center gap-2 mt-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                            <input type="checkbox" name="Items[@idx].Clear" value="true" class="rounded border-stroke-3 dark:border-stroke-7" />
+                                            Clear this secret
+                                        </label>
+                                    }
+                                }
+                                else if (item.Kind == SettingKind.Select)
+                                {
+                                    <select name="Items[@idx].NewValue"
+                                            class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+                                        @foreach (var choice in item.Choices)
+                                        {
+                                            <option value="@choice" selected="@(string.Equals(choice, item.Value, StringComparison.OrdinalIgnoreCase))">@choice</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input type="text"
+                                           name="Items[@idx].NewValue"
+                                           value="@item.Value"
+                                           placeholder="@item.Placeholder"
+                                           class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                }
                             }
                         </div>
                     }

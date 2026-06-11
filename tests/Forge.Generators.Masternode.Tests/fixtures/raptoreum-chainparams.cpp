@@ -47,9 +47,21 @@ static void VerifyGenesisPOW(const CBlock &genesis) {
 class CMainParams : public CChainParams {
 public:
     CMainParams() {
+        consensus.nMinimumChainWork = uint256S(
+                "000000000000000000000000000000000000000000000000000eead474ccbc59");
+        consensus.defaultAssumeValid = uint256S(
+                "ox6fb0b649723f51b67484019409fef94d077f17c8d88645e08c000b2e4fd3e28a");
         genesis = CreateGenesisBlock(1614369600, 1130, 0x20001fff, 4, 5000 * COIN);
         VerifyGenesisPOW(genesis);
         consensus.hashGenesisBlock = genesis.GetHash();
+        assert(consensus.hashGenesisBlock ==
+               uint256S("0xb79e5df07278b9567ada8fc655ffbfa9d3f586dc38da3dd93053686f41caeea0"));
+        assert(genesis.hashMerkleRoot ==
+               uint256S("0x87a48bc22468acdd72ee540aab7c086a5bbcddc12b51c6ac925717a74c269453"));
+        checkpointData = {
+                {{5145, uint256S("0x64c9cc82f05f4326e49fd4b21a48494b02b12a707de67a47c7e8e1102b0f1d9b")},
+                 {35000, uint256S("0xb4fb191f3ef4141557aef8aafa700d312e5499cbde4a3079faa78cf58c0c414f")}}
+        };
 
         pchMessageStart[0] = 0x72;//r
         pchMessageStart[1] = 0x74;//t

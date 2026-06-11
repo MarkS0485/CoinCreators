@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Forge.Core;
 using Forge.Generators.Common;
 using Forge.Genesis;
@@ -143,7 +144,52 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
             origGenesisCall: "genesis = CreateGenesisBlock(1614369600, 2, 0x207fffff, 4, 5000 * COIN);",
             origPubkey: 140, origScript: 19, origSecret: 239, origFixedSeeds: null);
 
+        // VerifyGenesisPOW adopts the mined nonce + sets hashGenesisBlock, but the base STILL guards the
+        // old genesis in several places that would now abort the daemon: the (multi-line) hashGenesisBlock
+        // + merkle asserts, the height-0 checkpoints, and nMinimumChainWork/defaultAssumeValid. Neutralise
+        // them so the freshly self-mined genesis is accepted.
+        c = NeutraliseGenesisGuards(c);
+
         File.WriteAllText(path, c);
+    }
+
+    /// <summary>
+    /// Drops/zeroes every reference to the BASE's genesis that would reject a freshly self-mined one:
+    /// the multi-line <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c> and
+    /// <c>assert(genesis.hashMerkleRoot == uint256S("0x..."))</c> (all networks), the
+    /// <c>nMinimumChainWork</c>/<c>defaultAssumeValid</c> seeds (note the upstream <c>"ox"</c> typo), and
+    /// the <c>checkpointData</c> maps (which pin height-0/early-height hashes of a chain that no longer
+    /// exists). Uses raw regex (multi-occurrence, newline-tolerant) — fail-quiet: if a guard isn't
+    /// present the replace is a no-op.
+    /// </summary>
+    private static string NeutraliseGenesisGuards(string c)
+    {
+        var rxOpts = RegexOptions.None;
+        var timeout = TimeSpan.FromSeconds(5);
+
+        // Multi-line hashGenesisBlock + merkle asserts (the `==` and uint256S may be on separate lines).
+        c = Regex.Replace(c,
+            @"assert\(consensus\.hashGenesisBlock\s*==\s*uint256S\(""[0-9a-fA-Fox]+""\)\);",
+            "/* hashGenesisBlock self-mined by VerifyGenesisPOW */;", rxOpts, timeout);
+        c = Regex.Replace(c,
+            @"assert\(genesis\.hashMerkleRoot\s*==\s*uint256S\(""[0-9a-fA-Fox]+""\)\);",
+            "/* merkle self-derived from the new coinbase */;", rxOpts, timeout);
+
+        // Chain-work / assume-valid seeds (multi-line; tolerate the upstream `ox`/missing-0x literals).
+        c = Regex.Replace(c,
+            @"consensus\.nMinimumChainWork\s*=\s*uint256S\(\s*""[0-9a-fA-Fox]+""\);",
+            "consensus.nMinimumChainWork = uint256S(\"0x00\");", rxOpts, timeout);
+        c = Regex.Replace(c,
+            @"consensus\.defaultAssumeValid\s*=\s*uint256S\(\s*""[0-9a-fA-Fox]+""\);",
+            "consensus.defaultAssumeValid = uint256S(\"0x00\");", rxOpts, timeout);
+
+        // checkpointData maps → empty. Matches `checkpointData = [(CCheckpointData)] { ...nested... } };`
+        // via the two-closing-brace sentinel (same shape DashMasternodeGenerator relies on).
+        c = Regex.Replace(c,
+            @"checkpointData\s*=\s*(?:\(CCheckpointData\)\s*)?\{[\s\S]*?\}\s*\}\s*;",
+            "checkpointData = (CCheckpointData) { {} };", rxOpts, timeout);
+
+        return c;
     }
 
     private static string PatchNetwork(

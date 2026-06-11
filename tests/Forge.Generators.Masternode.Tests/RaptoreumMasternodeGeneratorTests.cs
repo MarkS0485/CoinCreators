@@ -116,6 +116,26 @@ public sealed class RaptoreumMasternodeGeneratorTests : IDisposable
         Assert.DoesNotContain("\nraptoreumd_SOURCES", mk, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void neutralises_all_genesis_guards_so_the_self_mined_genesis_is_accepted()
+    {
+        GenerationResult result = new RaptoreumMasternodeGenerator().Generate(MoonRaptSpec(), Context(_baseTree, _outDir));
+        Assert.True(result.Success, string.Join("; ", result.Diagnostics));
+
+        string cp = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
+
+        // Every reference to the BASE's genesis that would reject a freshly mined one is gone:
+        Assert.DoesNotContain("consensus.hashGenesisBlock ==", cp, StringComparison.Ordinal);
+        Assert.DoesNotContain("genesis.hashMerkleRoot ==", cp, StringComparison.Ordinal);
+        Assert.DoesNotContain("b79e5df07278b9567ada8fc655ffbfa9d3f586dc38da3dd93053686f41caeea0", cp, StringComparison.Ordinal);
+        Assert.DoesNotContain("64c9cc82f05f4326e49fd4b21a48494b02b12a707de67a47c7e8e1102b0f1d9b", cp, StringComparison.Ordinal);
+        Assert.Contains("consensus.nMinimumChainWork = uint256S(\"0x00\");", cp, StringComparison.Ordinal);
+        Assert.Contains("consensus.defaultAssumeValid = uint256S(\"0x00\");", cp, StringComparison.Ordinal);
+        Assert.Contains("checkpointData = (CCheckpointData) { {} };", cp, StringComparison.Ordinal);
+        // The adopt rewrite is still in place.
+        Assert.Contains("const_cast<CBlock&>(genesis).nNonce = block.nNonce;", cp, StringComparison.Ordinal);
+    }
+
     private static int CountOccurrences(string haystack, string needle)
     {
         int count = 0;

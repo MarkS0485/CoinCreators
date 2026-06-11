@@ -314,6 +314,7 @@ internal static class Program
             new PeercoinPosGenerator(),
             new RavencoinTokenGenerator(),
             new MeowcoinTokenGenerator(),
+            new EvrmoreTokenGenerator(),
         ];
         return new GenerationPipeline(generators, new AlgorithmCatalogue());
     }

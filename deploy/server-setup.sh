@@ -169,14 +169,18 @@ FROM ubuntu:20.04
 ENV DEBIAN_FRONTEND=noninteractive TZ=UTC
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget git \
-        build-essential g++ make pkg-config \
+        build-essential g++ make cmake pkg-config \
         autoconf automake libtool bsdmainutils python3 \
         zip unzip xz-utils bzip2 \
-        libboost-all-dev libevent-dev libssl-dev \
+        libboost-all-dev libevent-dev libssl-dev libfmt-dev \
         libdb++-dev libsqlite3-dev \
         libminiupnpc-dev libnatpmp-dev libzmq3-dev \
         g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
     && rm -rf /var/lib/apt/lists/*
+# cmake — modern forks' configure + the Bitcoin `depends` system build several packages (e.g. libfmt)
+#         with cmake; without it the cross-build dies "env: 'cmake': No such file or directory".
+# libfmt-dev — newer Litecoin/Bitcoin forks' native ./configure requires the {fmt} library
+#         ("configure: error: libfmt missing").
 # Old forks link std::thread → require the POSIX mingw threading model.
 RUN update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix \
  && update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix

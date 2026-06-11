@@ -588,7 +588,10 @@ public sealed class WalletCompiler(
 
     /// <summary>Linux autotools build → daemon/cli/tx discovered by suffix, packaged as <c>/out/{pkg}</c> (tar.gz).</summary>
     private static string AutotoolsLinuxBody(string pkg, int jobs) =>
-        "set -e; cd /src; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+        // distclean first: the generation step "compile-and-mines" the genesis IN this tree, leaving a stale
+        // daemon build (objects/config from different flags) that would otherwise relink into a broken/no
+        // daemon. Wipe it so we build from pristine source (depends/ is separate, untouched by distclean).
+        "set -e; cd /src; make distclean 2>/dev/null || true; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
         "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
         $"make -k -j{jobs} || true; " +
         "d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); " +
@@ -604,7 +607,10 @@ public sealed class WalletCompiler(
 
     /// <summary>Windows autotools cross-build (depends + mingw) → daemon/cli/tx .exes zipped as <c>/out/{pkg}</c>.</summary>
     private static string AutotoolsWindowsBody(string pkg, int jobs, string triplet, string dependsMake) =>
-        $"set -e; cd /src; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+        // distclean first: wipe the stale genesis-mine build AND any prior linux pass (same tree) so the
+        // mingw cross-build starts from pristine source — otherwise stale native objects relink and the
+        // windows daemon fails with __gxx_personality_v0 undefined. depends/ is built below, untouched by it.
+        $"set -e; cd /src; make distclean 2>/dev/null || true; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
         $"CONFIG_SITE=/src/depends/{triplet}/share/config.site ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
         $"make -k -j{jobs} || true; " +
         "d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); " +

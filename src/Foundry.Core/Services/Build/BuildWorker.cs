@@ -148,6 +148,7 @@ public sealed class BuildWorker(
         catch (Exception ex)
         {
             logger.LogError(ex, "Releasing the Internal build slot for request {RequestId} threw", requestId);
+            notifications.OpsError(SlackChannelKind.Systems, $"build slot release for req-{requestId} threw", ex);
         }
     }
 
@@ -223,6 +224,7 @@ public sealed class BuildWorker(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed-build compensation threw for request {RequestId}", requestId);
+            notifications.OpsError(SlackChannelKind.Systems, $"failed-build compensation for req-{requestId} threw", ex);
         }
     }
 
@@ -441,6 +443,7 @@ public sealed class BuildWorker(
                     {
                         logger.LogError(ex, "Post-build step {Step} threw for request {RequestId}", step.GetType().Name, request.Id);
                         log.AppendLine($"POST-BUILD STEP {step.GetType().Name} failed: {ex.Message}");
+                        notifications.OpsError(SlackChannelKind.Forge, $"post-build step {step.GetType().Name} for req-{request.Id} ({request.Ticker}) threw", ex);
                     }
                 }
                 request.BuildLog = Truncate(log.ToString());
@@ -481,8 +484,9 @@ public sealed class BuildWorker(
                 logger.LogError(saveEx, "Failed to persist Failed status for request {RequestId}", requestId);
             }
 
+            // Discord is user-facing: never leak the raw exception. Slack (#forge-errors) keeps the raw.
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {ex.Message}");
+                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
                 $"[internal] build req-{requestId} threw: {ex.Message}");
         }
@@ -502,8 +506,13 @@ public sealed class BuildWorker(
 
         // Best-effort: notify the owner's Discord channel and the ops Forge channel. Every Fail() is
         // immediately followed by a SaveChangesAsync, so the terminal state is persisted right after this.
+        //
+        // CRITICAL-ERROR SEAM (for Mark): today every failure pings the user's Discord with a sanitized
+        // message. When the "critical, user must act now" set is defined, classify `error` here (e.g. a
+        // CoinFailureKind/severity) and only EnqueueDiscord for the critical kinds — route the rest to
+        // Slack-only. The Slack #forge-errors line below should ALWAYS fire regardless (ops sees all).
         notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-            $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {error}");
+            $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(error)}");
         notifications.EnqueueSlack(SlackChannelKind.Forge,
             $"[internal] build req-{request.Id} ({request.Ticker}) failed: {error}");
     }
@@ -569,6 +578,7 @@ public sealed class BuildWorker(
                 RecordRun(r, CoinRequestStatus.Failed, parkLog, parkError);
                 parkedFailed.Add(r.Id);
                 logger.LogWarning("Request {RequestId} parked Failed after {Attempts} attempts", r.Id, r.BuildAttempts);
+                notifications.OpsError(SlackChannelKind.Forge, $"req-{r.Id} ({r.Ticker}) PARKED Failed after {r.BuildAttempts} attempts: {parkError}");
             }
             else
             {
@@ -610,6 +620,8 @@ public sealed class BuildWorker(
         var failed = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Failed, ct);
         logger.LogInformation("Daily build queue health — Queued {Queued}, Building {Building}, Ready {Ready}, Failed {Failed}",
             queued, building, ready, failed);
+        notifications.OpsInfo(SlackChannelKind.Server,
+            $":clipboard: daily build queue health — queued={queued} · building={building} · ready={ready} · failed={failed}");
     }
 
     private static string Sanitize(string name)

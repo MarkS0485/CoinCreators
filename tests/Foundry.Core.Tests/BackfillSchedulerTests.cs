@@ -103,6 +103,7 @@ public class BackfillSchedulerTests : IDisposable
                 TierOrder = ["small", "medium", "large"],
             }),
             _clock,
+            new Foundry.Core.Services.Notifications.NotificationDispatcher(NullLogger<Foundry.Core.Services.Notifications.NotificationDispatcher>.Instance, new StaticOptionsMonitor<Foundry.Core.Services.Slack.SlackOptions>(new Foundry.Core.Services.Slack.SlackOptions())),
             NullLogger<BackfillScheduler>.Instance);
 
     private async Task<BackfillTask> EnqueueAsync(BackfillKind kind = BackfillKind.BaseBundlePublish, int maxAttempts = 3)

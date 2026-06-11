@@ -53,6 +53,7 @@ public sealed class FleetReaper(
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
     IHostEnvironment environment,
     TimeProvider clock,
+    Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     ILogger<FleetReaper> logger) : BackgroundService
 {
     /// <summary>
@@ -101,6 +102,7 @@ public sealed class FleetReaper(
             catch (Exception ex)
             {
                 logger.LogError(ex, "FleetReaper cycle failed");
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "FleetReaper cycle failed", ex);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -363,6 +365,8 @@ public sealed class FleetReaper(
                 + "${Ceiling}/hr ceiling. NOT killing healthy in-budget boxes (would abort in-flight builds); this "
                 + "is a signal to stop scaling up. Breakdown: {Breakdown}",
                 total, liveBoxes.Count, opts.HourlySpendCeiling, string.Join("; ", breakdown));
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems,
+                $":moneybag: COST ALARM — live forge fleet ${total}/hr across {liveBoxes.Count} box(es), over the ${opts.HourlySpendCeiling}/hr ceiling. Stop scaling up.");
         }
         else
         {

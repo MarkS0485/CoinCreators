@@ -36,6 +36,7 @@ public sealed class BackfillScheduler(
     IOptionsMonitor<BackfillOptions> backfillOptions,
     IOptionsMonitor<AutoScalingOptions> scalingOptions,
     TimeProvider clock,
+    Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     ILogger<BackfillScheduler> logger) : BackgroundService
 {
     /// <summary>The agent id stamped on tasks the portal itself runs (portal-side backfill has no specific box).</summary>
@@ -66,6 +67,7 @@ public sealed class BackfillScheduler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BackfillScheduler cycle failed");
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "BackfillScheduler cycle failed", ex);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

@@ -132,6 +132,7 @@ public class FarmScalerTests : IDisposable
             }),
             new StaticOptionsMonitor<HyperstackOptions>(new HyperstackOptions { Enabled = hyperstack }),
             _clock,
+            new Foundry.Core.Services.Notifications.NotificationDispatcher(NullLogger<Foundry.Core.Services.Notifications.NotificationDispatcher>.Instance, new StaticOptionsMonitor<Foundry.Core.Services.Slack.SlackOptions>(new Foundry.Core.Services.Slack.SlackOptions())),
             NullLogger<FarmScaler>.Instance);
 
     private async Task SeedCloudBoxAsync(

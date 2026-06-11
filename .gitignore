@@ -37,3 +37,6 @@ Thumbs.db
 appsettings.Production.json
 
 # User secrets are stored outside the repo by the SDK; nothing to ignore here.
+
+# DEV portal certs/keys + the E2E probe's throwaway DB/keyring — NEVER committed.
+tools/dev-certs/

@@ -290,6 +290,8 @@ public sealed class CoinUpdateScheduler(
                 request.BuildLog = Append(request.BuildLog, log.ToString());
                 logger.LogWarning("Order {OrderNumber} blocked on upstream; retry {Next:O} (cadence not advanced)",
                     order.OrderNumber, order.NextUpdateDueUtc);
+                notifications.OpsInfo(SlackChannelKind.Systems,
+                    $":hourglass_flowing_sand: scheduled update req-{request.Id} ({request.Ticker}) blocked on upstream; retry {order.NextUpdateDueUtc:yyyy-MM-dd}.");
                 break;
 
             default:
@@ -297,8 +299,9 @@ public sealed class CoinUpdateScheduler(
                 // schedule is NOT advanced to a clean state — a failed update never burns a slot.
                 RecordFailed(order, opts, now, outcome.Message ?? "update failed");
                 request.BuildLog = Append(request.BuildLog, log.ToString());
+                // Discord = user-facing: sanitize; #forge-errors keeps the raw reason.
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateFailed,
-                    $"⚠️ Scheduled update for **{request.Name}** ({request.Ticker}) failed: {outcome.Message ?? "update failed"}. We'll retry automatically.");
+                    $"⚠️ Scheduled update for **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(outcome.Message)}. We'll retry automatically.");
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
                     $"[portal] scheduled update req-{request.Id} ({request.Ticker}) failed: {outcome.Message ?? "update failed"}");
                 break;

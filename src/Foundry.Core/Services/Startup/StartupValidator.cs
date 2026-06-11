@@ -27,6 +27,7 @@ public sealed class StartupValidator(
     IOptions<SlackOptions> slackOptions,
     GitHubTokenValidator gitHubTokenValidator,
     PaymentPoolProvider paymentPools,
+    Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     IHostEnvironment env,
     ILogger<StartupValidator> logger) : IHostedService
 {
@@ -133,6 +134,13 @@ public sealed class StartupValidator(
                 {
                     logger.LogWarning("  GO-LIVE: {Warning}", w);
                 }
+
+                // Surface the go-live gaps to ops on boot (consolidated, one Server line). The dispatcher
+                // is a singleton + O(1) enqueue; the writer drains it once it starts, so this is safe at
+                // startup even though Slack delivery happens slightly later.
+                notifications.OpsInfo(SlackChannelKind.Server,
+                    $":warning: startup config — {warnings.Count} go-live gap(s) (env={env.EnvironmentName}):\n• "
+                    + string.Join("\n• ", warnings));
             }
         }
         catch (Exception ex)

@@ -43,6 +43,7 @@ public sealed class MaintenanceFallback(
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
     IWebHostEnvironment env,
     TimeProvider clock,
+    Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     ILogger<MaintenanceFallback> logger) : BackgroundService
 {
     /// <summary>The tier the fallback box is provisioned at — CPU-only + Testing job class ⇒ spot allowed, ≤$0.50 cap.</summary>
@@ -91,6 +92,7 @@ public sealed class MaintenanceFallback(
             catch (Exception ex)
             {
                 logger.LogError(ex, "MaintenanceFallback cycle failed");
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "MaintenanceFallback cycle failed", ex);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

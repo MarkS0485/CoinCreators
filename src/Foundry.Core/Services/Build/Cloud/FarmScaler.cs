@@ -43,6 +43,7 @@ public sealed class FarmScaler(
     IOptionsMonitor<AutoScalingOptions> scalingOptions,
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
     TimeProvider clock,
+    Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     ILogger<FarmScaler> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -71,6 +72,7 @@ public sealed class FarmScaler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "FarmScaler cycle failed");
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "FarmScaler cycle failed", ex);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -251,6 +253,7 @@ public sealed class FarmScaler(
         catch (Exception ex)
         {
             logger.LogError(ex, "FarmScaler: provisioning tier '{Tier}' threw; treated as no-capacity.", tier);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FarmScaler: provisioning tier '{tier}' threw", ex);
             return ProvisionOutcome.NoCapacity([]);
         }
     }

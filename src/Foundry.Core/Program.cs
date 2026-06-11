@@ -541,6 +541,8 @@ using (var scope = app.Services.CreateScope())
     {
         logger.LogError(ex, "Database migration / WAL setup failed at startup; the app will continue starting. " +
                              "Functionality that needs the database may be degraded until this is resolved.");
+        app.Services.GetRequiredService<Foundry.Core.Services.Notifications.NotificationDispatcher>()
+            .OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Stack, "database migration / WAL setup failed at startup", ex);
     }
 }
 
@@ -560,6 +562,12 @@ else
     // HSTS max-age raised to 365 days for production (default is 30).
     app.UseHsts();
 }
+
+// Mirror unhandled request exceptions to #stack-errors (sanitized + trace id), then re-throw so the
+// exception-page middleware above still renders the user response. Placed downstream of it so the
+// re-thrown exception is caught as before; works in Development too (where the dev page would otherwise
+// short-circuit an IExceptionHandler).
+app.UseMiddleware<Foundry.Core.Services.Web.SlackExceptionMiddleware>();
 
 app.UseHttpsRedirection();
 

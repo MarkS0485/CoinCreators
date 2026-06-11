@@ -366,8 +366,9 @@ public sealed class BuildScheduler(
             else
             {
                 var why = outcome.Message ?? "remote build failed";
+                // Discord = user-facing: sanitize the agent-supplied reason; #forge-errors keeps it raw.
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                    $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {why}");
+                    $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(why)}");
                 // Forward the forge failure we received over the channel to the ops Forge Slack channel.
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
                     $"[portal] forge build req-{request.Id} ({request.Ticker}) on {server.Name} failed: {why}");
@@ -397,7 +398,7 @@ public sealed class BuildScheduler(
             }
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {ex.Message}");
+                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
                 $"[portal] forge dispatch req-{requestId} on {server.Name} threw: {ex.Message}");
         }

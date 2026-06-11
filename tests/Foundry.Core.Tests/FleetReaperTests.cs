@@ -167,6 +167,7 @@ public class FleetReaperTests : IDisposable
             new StaticOptionsMonitor<HyperstackOptions>(Hyper(hyperstackEnabled)),
             new FakeEnv(environmentName),
             _clock,
+            new Foundry.Core.Services.Notifications.NotificationDispatcher(NullLogger<Foundry.Core.Services.Notifications.NotificationDispatcher>.Instance, new StaticOptionsMonitor<Foundry.Core.Services.Slack.SlackOptions>(new Foundry.Core.Services.Slack.SlackOptions())),
             NullLogger<FleetReaper>.Instance);
 
     /// <summary>

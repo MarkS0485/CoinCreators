@@ -83,6 +83,28 @@ public sealed class NotificationDispatcher
     public void EnqueueSlack(SlackChannelKind kind, string text) =>
         Try(Slack.Writer, new SlackNotification(kind, text), "Slack");
 
+    // ---- Ops convenience helpers (consistent emoji + shape across the many call sites) ----
+    // These keep the "log everything ops to Slack" firehose uniform. They are pure routing sugar over
+    // EnqueueSlack — same O(1), never-throw guarantee — so producers stay one-liners.
+
+    /// <summary>An ops ERROR/exception line (e.g. a background-loop cycle failure). Routes to the given
+    /// concern channel. The full <paramref name="ex"/> message is included — Slack is the ops firehose,
+    /// not a user surface, so raw detail belongs here.</summary>
+    public void OpsError(SlackChannelKind kind, string context, Exception ex) =>
+        EnqueueSlack(kind, $":x: {context}: {ex.Message}");
+
+    /// <summary>An ops ERROR line from an already-rendered message (no exception object).</summary>
+    public void OpsError(SlackChannelKind kind, string text) =>
+        EnqueueSlack(kind, $":x: {text}");
+
+    /// <summary>A non-error ops signal (lifecycle / health / informational).</summary>
+    public void OpsInfo(SlackChannelKind kind, string text) =>
+        EnqueueSlack(kind, text);
+
+    /// <summary>An audit line for a manual/admin action, to the Server narrative channel.</summary>
+    public void OpsAudit(string actor, string action) =>
+        EnqueueSlack(SlackChannelKind.Server, $":lock: {actor} {action}");
+
     private void Try<T>(ChannelWriter<T> writer, T item, string label)
     {
         if (!writer.TryWrite(item))

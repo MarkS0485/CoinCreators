@@ -245,7 +245,8 @@ public sealed class WalletCompiler(
                 $"set -e; cd /src; {dependsMake}; " +
                 "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
                 $"CONFIG_SITE=\"$PWD/depends/{Triplet}/share/config.site\" ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
-                $"make -j{opts.Jobs}; " +
+                // Daemon + cli + tx only — skip test_util/bench/fuzz helpers (per-fork compile errors we don't ship).
+                $"make -j{opts.Jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
                 "exes=$(ls src/*.exe 2>/dev/null); [ -n \"$exes\" ] || { echo 'no .exe produced' 1>&2; exit 9; }; " +
                 $"(cd src && zip -j \"/out/{pkgName}\" *.exe)";
             log.AppendLine($"Compile(local): windows cross-compile (docker {image}, mingw {Triplet}) — depends + daemon (long stage)…");
@@ -302,7 +303,9 @@ public sealed class WalletCompiler(
             "set -e; cd /src; " +
             "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
             $"./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
-            $"make -j{opts.Jobs}; " +
+            // Build ONLY the daemon + cli + tx targets — bare `make` also compiles test_util/bench/fuzz
+            // helpers (built even with --disable-tests) which carry per-fork compile errors we don't need.
+            $"make -j{opts.Jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
             "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
             $"for b in src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; do [ -f \"$b\" ] && cp \"$b\" /out/_pkg/ || true; done; " +
             "if [ -z \"$(ls -A /out/_pkg)\" ]; then for b in $(ls src/*d 2>/dev/null | grep -vE 'test'); do cp \"$b\" /out/_pkg/ || true; done; fi; " +

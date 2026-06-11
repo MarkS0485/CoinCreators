@@ -106,7 +106,6 @@ public sealed class WalletCompiler(
             }
 
             var buildDir = Path.Combine(sourceDir, "build");
-            var daemon = $"{binaryName}d";
 
             var configure = await runner.RunAsync("cmake",
                 ["-B", buildDir, "-S", sourceDir,
@@ -118,8 +117,11 @@ public sealed class WalletCompiler(
                 continue;
             }
 
+            // Build the DEFAULT targets, not a guessed "{binary}d": Forge keeps the upstream daemon
+            // target name (bitcoind/dashd/groestlcoind/…), and with GUI/wallet/tests/bench off the
+            // default build is just the daemon + cli + tx, which is exactly what we package.
             var build = await runner.RunAsync("cmake",
-                ["--build", buildDir, "-j", opts.Jobs.ToString(), "--target", daemon],
+                ["--build", buildDir, "-j", opts.Jobs.ToString()],
                 workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
             if (!build.Success)
             {
@@ -296,12 +298,12 @@ public sealed class WalletCompiler(
 
         if (target == "linux")
         {
-            var daemon = $"{binaryName}d";
-            // Mirrors box-build-linux.sh (daemon-only, no GUI/wallet) then packages the bin dir.
+            // Mirrors box-build-linux.sh (daemon-only, no GUI/wallet). Build the DEFAULT targets — Forge
+            // keeps the upstream daemon target name, so a guessed "{binary}d" target doesn't exist.
             return exports +
                 "set -e; " +
                 "cmake -B \"$SRC/build\" -S \"$SRC\" -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
-                $"cmake --build \"$SRC/build\" -j\"$JOBS\" --target {daemon}; " +
+                "cmake --build \"$SRC/build\" -j\"$JOBS\"; " +
                 "tar -czf \"$OUT/$PKG\" -C \"$SRC/build/bin\" .";
         }
 

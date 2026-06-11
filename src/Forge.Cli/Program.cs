@@ -313,6 +313,7 @@ internal static class Program
             new ParticlPosGenerator(),
             new PeercoinPosGenerator(),
             new RavencoinTokenGenerator(),
+            new MeowcoinTokenGenerator(),
         ];
         return new GenerationPipeline(generators, new AlgorithmCatalogue());
     }

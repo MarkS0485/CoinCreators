@@ -549,8 +549,13 @@ public sealed class WalletCompiler(
         IReadOnlyList<string> sshArgs, string remoteSpec, string remoteCommand, CompileOptions opts,
         StringBuilder log, CancellationToken ct)
     {
-        // Run the command through a login bash on the box so PATH (dotnet/cmake/etc.) is set up.
-        var args = new List<string>(sshArgs) { remoteSpec, "bash", "-lc", remoteCommand };
+        // Pass the whole command as a SINGLE ssh argument. ssh joins all post-host argv with spaces into
+        // one remote command string and runs it via the user's shell ($SHELL -c "<cmd>"), so the recipe's
+        // own quoting is preserved. (Passing "bash","-lc",cmd as separate argv is WRONG: ssh concatenates
+        // them, the remote shell re-splits, and `bash -lc` then takes only the first token as its script —
+        // e.g. `mkdir -p '/a' '/b'` degrades to `mkdir` → "missing operand".) docker/cmake/make/mingw all
+        // live in /usr/bin (on the default non-login PATH), so a login shell is not required.
+        var args = new List<string>(sshArgs) { remoteSpec, remoteCommand };
         var r = await runner.RunAsync("ssh", args, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
         if (!r.Started)
         {

@@ -32,10 +32,18 @@ public sealed class WalletCompiler(
     /// <paramref name="artifactDir"/>, named <c>{binaryName}-{platform}-x64.{ext}</c>. Returns the
     /// packages produced (empty when disabled/unavailable). Never throws for a build failure.
     /// </summary>
-    public async Task<IReadOnlyList<CompiledArtifact>> CompileAsync(
+    public Task<IReadOnlyList<CompiledArtifact>> CompileAsync(
         string sourceDir, string artifactDir, string binaryName, StringBuilder log, CancellationToken ct)
+        => CompileAsync(options.CurrentValue, sourceDir, artifactDir, binaryName, log, ct);
+
+    /// <summary>
+    /// As <see cref="CompileAsync(string,string,string,StringBuilder,CancellationToken)"/> but with an
+    /// EXPLICIT options snapshot — used by the parallel box-pool so each lane can target a different box
+    /// (one <c>local</c>, one <c>ssh</c>) from the same shared config.
+    /// </summary>
+    public async Task<IReadOnlyList<CompiledArtifact>> CompileAsync(
+        CompileOptions opts, string sourceDir, string artifactDir, string binaryName, StringBuilder log, CancellationToken ct)
     {
-        var opts = options.CurrentValue;
         if (!opts.Enabled)
         {
             log.AppendLine("Compile: disabled (Compile:Enabled=false) — skipping wallet compilation.");
@@ -362,6 +370,10 @@ public sealed class WalletCompiler(
         var remoteSrc = $"{remoteBase}/src";
         var remoteOut = $"{remoteBase}/out";
 
+        // Detect the build system on the host (the whole tree is shipped up either way) so the remote
+        // recipe matches: modern cmake bases vs older autotools forks.
+        var isCmake = File.Exists(Path.Combine(sourceDir, "CMakeLists.txt"));
+
         var sshArgs = SshBaseArgs(ssh);
         var scpArgs = ScpBaseArgs(ssh);
         var remoteSpec = $"{ssh.User}@{ssh.Host}";
@@ -408,8 +420,8 @@ public sealed class WalletCompiler(
             foreach (var target in targets)
             {
                 var isWindows = target == "windows";
-                var remoteScript = BuildRemoteScript(opts, binaryName, target, remoteSrc, remoteOut);
-                log.AppendLine($"Compile(ssh): building '{target}' on {ssh.Host} (-j{opts.Jobs})…");
+                var remoteScript = BuildRemoteScript(opts, binaryName, target, isCmake, remoteSrc, remoteOut);
+                log.AppendLine($"Compile(ssh): building '{target}' ({(isCmake ? "cmake" : "autotools")}) on {ssh.Host} (-j{opts.Jobs})…");
 
                 var built = await RunRemoteAsync(sshArgs, remoteSpec, remoteScript, opts, log, ct);
                 if (!built)
@@ -450,39 +462,87 @@ public sealed class WalletCompiler(
     }
 
     /// <summary>
-    /// The remote shell snippet that compiles one target and writes a single package to
-    /// <c>$OUT/{pkg}</c>. If the operator supplied <see cref="SshOptions.RemoteBuildCommand"/> we
-    /// export SRC/OUT/TARGET/JOBS/PKG and defer to it (point it at the box-build script). Otherwise we
-    /// run a built-in Linux cmake recipe (matching box-build-linux.sh) and tar the bin dir; non-Linux
-    /// targets without a custom command are reported as needing the box recipe.
+    /// The remote shell snippet that compiles one target on the build box and writes a single package to
+    /// <c>{remoteOut}/{pkg}</c>. MIRRORS the local recipes (<see cref="CompileCmakeHostAsync"/>,
+    /// <see cref="CompileAutotoolsInDockerAsync"/>, <see cref="CrossCompileWindowsAsync"/>) — the box is
+    /// provisioned identically (<c>deploy/server-setup.sh</c>: host cmake/mingw + the <c>coin-build:focal2</c>
+    /// autotools image), so the same four recipes apply. Recipes use ABSOLUTE paths and explicit binary
+    /// names (no <c>$</c>-expansion, no loop vars) so the ssh→bash→docker→bash hops stay quoting-safe. An
+    /// operator <see cref="SshOptions.RemoteBuildCommand"/> still overrides the LINUX route if set.
     /// </summary>
-    private static string BuildRemoteScript(CompileOptions opts, string binaryName, string target, string remoteSrc, string remoteOut)
+    private static string BuildRemoteScript(
+        CompileOptions opts, string binaryName, string target, bool isCmake, string remoteSrc, string remoteOut)
     {
+        const string Triplet = "x86_64-w64-mingw32";
         var isWindows = target == "windows";
         var pkg = PackageName(binaryName, target, isWindows);
-        var exports =
-            $"export SRC='{remoteSrc}'; export OUT='{remoteOut}'; export TARGET='{target}'; " +
-            $"export JOBS='{opts.Jobs}'; export BINARY='{binaryName}'; export PKG='{pkg}'; ";
+        var outPkg = $"{remoteOut}/{pkg}";
+        var jobs = opts.Jobs;
+        var image = opts.AutotoolsDockerImage;
+        var dependsMake =
+            $"make -C depends HOST={Triplet} NO_QT=1 NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{jobs}";
 
-        if (!string.IsNullOrWhiteSpace(opts.Ssh.RemoteBuildCommand))
+        if (!isWindows && !string.IsNullOrWhiteSpace(opts.Ssh.RemoteBuildCommand))
         {
-            // Operator-supplied recipe (e.g. wraps box-build-*.sh). It must write $OUT/$PKG.
+            // Operator-supplied recipe (e.g. wraps a box-build script). It must write $OUT/$PKG.
+            var exports =
+                $"export SRC='{remoteSrc}'; export OUT='{remoteOut}'; export TARGET='{target}'; " +
+                $"export JOBS='{jobs}'; export BINARY='{binaryName}'; export PKG='{pkg}'; ";
             return exports + opts.Ssh.RemoteBuildCommand;
         }
 
-        if (target == "linux")
+        // --- linux, modern cmake base: build on the host, tar build/bin. ---
+        if (target == "linux" && isCmake)
         {
-            // Mirrors box-build-linux.sh (daemon-only, no GUI/wallet). Build the DEFAULT targets — Forge
-            // keeps the upstream daemon target name, so a guessed "{binary}d" target doesn't exist.
-            return exports +
-                "set -e; " +
-                "cmake -B \"$SRC/build\" -S \"$SRC\" -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
-                "cmake --build \"$SRC/build\" -j\"$JOBS\"; " +
-                "tar -czf \"$OUT/$PKG\" -C \"$SRC/build/bin\" .";
+            return
+                $"set -e; cd '{remoteSrc}'; " +
+                "cmake -B build -S . -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
+                $"cmake --build build -j{jobs}; " +
+                $"tar -czf '{outPkg}' -C build/bin .";
         }
 
-        // Windows/macOS need the box cross-toolchain recipe; without a custom command we can't build them here.
-        return $"echo 'no built-in recipe for {target}; set Compile:Ssh:RemoteBuildCommand to the box-build script' 1>&2; exit 42";
+        // --- linux, autotools fork: build inside the focal image (boost1.71/bdb/OpenSSL1.1). ---
+        if (target == "linux")
+        {
+            // Daemon + cli + tx only (skip test_util/bench/fuzz). Absolute container paths; no $-vars.
+            var inner =
+                "set -e; cd /src; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+                "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
+                $"make -j{jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
+                "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
+                $"cp src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx /out/_pkg/ 2>/dev/null || true; " +
+                $"test -e /out/_pkg/{binaryName}d || {{ echo 'no daemon binary produced' 1>&2; exit 7; }}; " +
+                $"tar -czf /out/{pkg} -C /out/_pkg .; rm -rf /out/_pkg";
+            return
+                "set -e; docker run --rm --user 1000:1000 -e HOME=/tmp " +
+                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc \"{inner}\"";
+        }
+
+        // --- windows, modern cmake base: depends + host mingw toolchain, zip the .exes. ---
+        if (target == "windows" && isCmake)
+        {
+            return
+                $"set -e; cd '{remoteSrc}'; {dependsMake}; " +
+                $"cmake -B build-win -S . --toolchain '{remoteSrc}/depends/{Triplet}/toolchain.cmake' " +
+                "-DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
+                $"cmake --build build-win -j{jobs}; " +
+                $"(cd build-win/bin && zip -j '{outPkg}' *.exe)";
+        }
+
+        // --- windows, autotools fork: depends + mingw INSIDE the focal image (lenient GCC9). ---
+        if (target == "windows")
+        {
+            var inner =
+                $"set -e; cd /src; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+                $"CONFIG_SITE=/src/depends/{Triplet}/share/config.site ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
+                $"make -j{jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
+                $"(cd src && zip -j /out/{pkg} *.exe)";
+            return
+                "set -e; docker run --rm --user 1000:1000 -e HOME=/tmp " +
+                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc \"{inner}\"";
+        }
+
+        return $"echo 'no recipe for {target}' 1>&2; exit 42";
     }
 
     private async Task<bool> RunRemoteAsync(

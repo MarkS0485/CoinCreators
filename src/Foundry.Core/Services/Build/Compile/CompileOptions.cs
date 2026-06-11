@@ -44,8 +44,63 @@ public sealed class CompileOptions
     /// <summary>SSH build-box connection + remote layout (used when <see cref="Mode"/> is "ssh").</summary>
     public SshOptions Ssh { get; set; } = new();
 
+    /// <summary>
+    /// Optional build-box POOL for parallel compilation across several machines. When non-empty, the
+    /// BuildWorker runs one concurrent compile lane per box (e.g. box[0] = this host <c>local</c>,
+    /// box[1] = a remote <c>ssh</c> box) — roughly N× throughput on the compile bottleneck. When empty,
+    /// behaviour is exactly as before: a single box derived from the top-level <see cref="Mode"/>/<see cref="Ssh"/>.
+    /// Each box is provisioned identically (see <c>deploy/server-setup.sh</c>) so it runs the SAME recipes.
+    /// </summary>
+    public List<CompileBox> Boxes { get; set; } = new();
+
     public bool IsSsh => string.Equals(Mode, "ssh", StringComparison.OrdinalIgnoreCase);
     public bool IsLocal => string.Equals(Mode, "local", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The concrete set of build lanes for this cycle, as fully-resolved <see cref="CompileOptions"/>
+    /// snapshots (one per lane). If <see cref="Boxes"/> is configured, each box becomes a snapshot that
+    /// inherits the shared settings (Enabled/Targets/Timeout) and overrides Mode/Jobs/Ssh/image. Otherwise
+    /// the single implicit lane is this options object itself (legacy single-box behaviour).
+    /// </summary>
+    public IReadOnlyList<CompileOptions> EffectiveLanes()
+    {
+        if (Boxes.Count == 0)
+        {
+            return new[] { this };
+        }
+        return Boxes.Select(b => new CompileOptions
+        {
+            Enabled = Enabled,
+            Mode = b.Mode,
+            Jobs = b.Jobs > 0 ? b.Jobs : Jobs,
+            Targets = Targets,
+            CommandTimeoutSeconds = CommandTimeoutSeconds,
+            AutotoolsDockerImage = string.IsNullOrWhiteSpace(b.AutotoolsDockerImage) ? AutotoolsDockerImage : b.AutotoolsDockerImage,
+            Ssh = b.Ssh ?? new SshOptions(),
+        }).ToList();
+    }
+}
+
+/// <summary>
+/// One machine in the compile <see cref="CompileOptions.Boxes"/> pool. A box is either this host
+/// (<c>Mode=local</c>) or a remote build box reached over SSH (<c>Mode=ssh</c>, fill <see cref="Ssh"/>).
+/// </summary>
+public sealed class CompileBox
+{
+    /// <summary>Display/label name (e.g. <c>norway-internal</c>, <c>canada</c>).</summary>
+    public string Name { get; set; } = "box";
+
+    /// <summary>"local" (build on this host) or "ssh" (offload to <see cref="Ssh"/>).</summary>
+    public string Mode { get; set; } = "local";
+
+    /// <summary>Parallel jobs for this box (sized to its cores). 0 ⇒ inherit the top-level Jobs.</summary>
+    public int Jobs { get; set; }
+
+    /// <summary>Autotools docker image on this box. Empty ⇒ inherit the top-level image.</summary>
+    public string? AutotoolsDockerImage { get; set; }
+
+    /// <summary>SSH connection (only used when <see cref="Mode"/> is "ssh").</summary>
+    public SshOptions Ssh { get; set; } = new();
 }
 
 /// <summary>SSH/scp connection details + the remote build-box layout the box-build scripts expect.</summary>

@@ -48,8 +48,12 @@ public sealed class CompileStep(
         IReadOnlyList<CompiledArtifact> produced;
         try
         {
-            produced = await compiler.CompileAsync(
-                context.SourceDir, context.ArtifactDir, context.BinaryName, context.Log, ct);
+            // Use the lane (box) the BuildWorker assigned this build to, when running the parallel pool;
+            // otherwise the shared top-level options (single-box legacy behaviour).
+            var lane = context.CompileLane;
+            produced = lane is not null
+                ? await compiler.CompileAsync(lane, context.SourceDir, context.ArtifactDir, context.BinaryName, context.Log, ct)
+                : await compiler.CompileAsync(context.SourceDir, context.ArtifactDir, context.BinaryName, context.Log, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -1,6 +1,7 @@
 using System.Text;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Recipe;
+using Foundry.Core.Services.Build.Compile;
 
 namespace Foundry.Core.Services.Build;
 
@@ -28,4 +29,7 @@ public sealed record PostBuildContext(
     string OutputRoot,
     string ArtifactDir,
     string BinaryName,
-    StringBuilder Log);
+    StringBuilder Log,
+    // The compile lane (box) this build was assigned to by the BuildWorker's box pool. Null ⇒ the
+    // CompileStep uses the shared top-level Compile options (legacy single-box behaviour).
+    CompileOptions? CompileLane = null);

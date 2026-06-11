@@ -6,6 +6,7 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Models.WhiteLabel;
+using Foundry.Core.Services.Build.Compile;
 using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Recipe;
 using Foundry.Core.Services.Slack;
@@ -31,10 +32,19 @@ public sealed class BuildWorker(
     IGenerationRunner runner,
     IOptionsMonitor<BuildEngineOptions> engineOptions,
     IOptionsMonitor<BuildFolderOptions> buildFolders,
+    IOptionsMonitor<CompileOptions> compileOptions,
     NotificationDispatcher notifications,
     ILogger<BuildWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
+
+    /// <summary>
+    /// Serialises the in-process GENERATION phase (recipe assemble → base-tree ensure → Forge generate →
+    /// genesis mine → source zip) across concurrent build lanes. Generation shares the singleton Forge
+    /// runner and can clone a shared base tree, so it must not overlap; the long COMPILE phase that
+    /// follows runs unguarded, so multiple lanes' compiles overlap across boxes (the actual throughput win).
+    /// </summary>
+    private static readonly SemaphoreSlim GenerationGate = new(1, 1);
 
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
@@ -48,10 +58,12 @@ public sealed class BuildWorker(
         var poll = TimeSpan.FromSeconds(Math.Max(1, engineOptions.CurrentValue.PollIntervalSeconds));
         using var timer = new PeriodicTimer(poll);
 
+        var lanes = compileOptions.CurrentValue.EffectiveLanes();
         logger.LogInformation(
-            "BuildWorker started: engine {EngineState}, poll {Poll}s, maxConcurrent {Max}.",
+            "BuildWorker started: engine {EngineState}, poll {Poll}s, compile lanes {Lanes} [{Boxes}].",
             runner.EngineAvailable ? "available" : "UNAVAILABLE (jobs will fail with a clear message)",
-            poll.TotalSeconds, engineOptions.CurrentValue.MaxConcurrent);
+            poll.TotalSeconds, lanes.Count,
+            string.Join(", ", lanes.Select(l => l.IsSsh ? $"ssh:{l.Ssh.Host}" : "local")));
 
         do
         {
@@ -74,30 +86,55 @@ public sealed class BuildWorker(
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>Claim up to MaxConcurrent queued jobs (oldest first) and build each.</summary>
+    /// <summary>
+    /// Claim queued jobs (oldest first) and build them across the compile box POOL, one concurrent lane
+    /// per box. With a single box (default), this is the legacy serial path. With N boxes (e.g. local
+    /// Norway + ssh Canada), up to N coins build at once — generation is gated serial (cheap), the long
+    /// compile overlaps across boxes (the throughput win).
+    /// </summary>
     private async Task RunCycleAsync(CancellationToken ct)
     {
-        var max = Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
-        for (var i = 0; i < max; i++)
+        var lanes = compileOptions.CurrentValue.EffectiveLanes();
+        // Lane count is bounded by the box pool; honour an explicit MaxConcurrent only as an upper cap
+        // when no pool is configured (legacy single-box runs MaxConcurrent serial jobs per cycle).
+        var laneCount = lanes.Count > 1
+            ? lanes.Count
+            : Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
+
+        // Claim up to laneCount jobs up front (atomic per-claim), then build them concurrently.
+        var claims = new List<(int RequestId, CompileOptions Lane)>();
+        for (var i = 0; i < laneCount; i++)
         {
             var claimedId = await ClaimNextAsync(ct);
             if (claimedId is null)
             {
-                return; // queue empty
+                break; // queue drained
             }
-
-            await BuildAsync(claimedId.Value, ct);
-
-            // Build correctness: a Failed build must never burn a token / finalise a retail charge.
-            // Refund a token-funded build (idempotently) and mark it free-to-retry. Runs in its own
-            // scope reading the now-persisted status, so it covers every failure path in BuildAsync.
-            await CompensateIfFailedAsync(claimedId.Value, ct);
-
-            // Scheduler accounting: if this request was assigned to the Internal box by the BuildScheduler,
-            // release its slot now that the build has finished (Ready/Failed/parked). Unassigned legacy
-            // builds were never counted, so this is a no-op for them.
-            await ReleaseInternalSlotAsync(claimedId.Value, ct);
+            claims.Add((claimedId.Value, lanes[i % lanes.Count]));
         }
+
+        if (claims.Count == 0)
+        {
+            return;
+        }
+
+        await Task.WhenAll(claims.Select(c => ProcessClaimAsync(c.RequestId, c.Lane, ct)));
+    }
+
+    /// <summary>Build one claimed request on its assigned lane, then run the post-terminal accounting.</summary>
+    private async Task ProcessClaimAsync(int requestId, CompileOptions lane, CancellationToken ct)
+    {
+        await BuildAsync(requestId, lane, ct);
+
+        // Build correctness: a Failed build must never burn a token / finalise a retail charge.
+        // Refund a token-funded build (idempotently) and mark it free-to-retry. Runs in its own
+        // scope reading the now-persisted status, so it covers every failure path in BuildAsync.
+        await CompensateIfFailedAsync(requestId, ct);
+
+        // Scheduler accounting: if this request was assigned to the Internal box by the BuildScheduler,
+        // release its slot now that the build has finished (Ready/Failed/parked). Unassigned legacy
+        // builds were never counted, so this is a no-op for them.
+        await ReleaseInternalSlotAsync(requestId, ct);
     }
 
     /// <summary>
@@ -287,7 +324,7 @@ public sealed class BuildWorker(
     }
 
     /// <summary>Full per-job pipeline. One job failing never throws out of the loop.</summary>
-    private async Task BuildAsync(int requestId, CancellationToken ct)
+    private async Task BuildAsync(int requestId, CompileOptions lane, CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -302,6 +339,18 @@ public sealed class BuildWorker(
 
         var log = new StringBuilder();
         log.AppendLine($"=== Build of request {request.Id} '{request.Name}' ({request.Ticker}) — {DateTime.UtcNow:O} ===");
+
+        // Generation (steps 1–6) is serialised across lanes via the gate; the compile (step 6b) is not.
+        await GenerationGate.WaitAsync(ct);
+        var genGateReleased = false;
+        void ReleaseGenGate()
+        {
+            if (!genGateReleased)
+            {
+                genGateReleased = true;
+                GenerationGate.Release();
+            }
+        }
 
         string? workTree = null;
         try
@@ -421,13 +470,17 @@ public sealed class BuildWorker(
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
                 $"📦 **{request.Name}** ({request.Ticker}) — genesis mined, source generated. Compiling wallets…");
 
+            // Generation is done — release the gate so another lane can generate while THIS lane compiles
+            // (compilation, the long stage, runs concurrently across boxes below).
+            ReleaseGenGate();
+
             // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
             //     generated source tree is still on disk. Each is resilient and idempotent; a step
             //     failure must not undo the Ready status. Resolved from this job's scope.
             var postSteps = scope.ServiceProvider.GetServices<IPostBuildStep>().ToList();
             if (postSteps.Count > 0)
             {
-                var ctx = new PostBuildContext(request, form, outcome.OutputDirectory, outputRoot, artifactDir, binaryName, log);
+                var ctx = new PostBuildContext(request, form, outcome.OutputDirectory, outputRoot, artifactDir, binaryName, log, lane);
                 foreach (var step in postSteps)
                 {
                     try
@@ -493,6 +546,12 @@ public sealed class BuildWorker(
                 $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
                 $"[internal] build req-{requestId} threw: {ex.Message}", NotificationSeverity.Error);
+        }
+        finally
+        {
+            // Safety net: release the generation gate on any early return/exception during generation
+            // (it's a no-op if generation already released it before the compile stage).
+            ReleaseGenGate();
         }
     }
 

@@ -25,8 +25,45 @@ mkdir -p "$HOME/Build/Linux" "$HOME/out"
 : > "$LOG"
 echo "=== build queue $(date -u +%FT%TZ) ===" > "$SUM"
 
+# ---- Slack notifications (best-effort; the build never fails because of Slack) -------------
+# Posts a line per build job to Slack so an operator sees the box working in real time. The box
+# posts DIRECTLY via the Web API (no portal dependency) using the same bot token the portal uses.
+# Set SLACK_TOKEN in the box env to turn it on; unset ⇒ every slack_* call is a silent no-op.
+# Channels match the portal's defaults; override with SLACK_SERVER_CH / SLACK_FORGE_CH.
+SLACK_TOKEN="${SLACK_TOKEN:-}"
+SLACK_SERVER_CH="${SLACK_SERVER_CH:-#server-messages}"   # progress + successes
+SLACK_FORGE_CH="${SLACK_FORGE_CH:-#forge-errors}"        # build failures
+SLACK_HOST="$(hostname 2>/dev/null || echo box)"
+
+# slack_post <channel> <text> — fire-and-forget chat.postMessage; retries a couple of times on a
+# transient/429, then gives up quietly. python3 builds the JSON so backticks/quotes are escaped safely.
+slack_post(){
+  [ -n "$SLACK_TOKEN" ] || return 0
+  command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || return 0
+  local ch="$1" text="$2" payload i code
+  payload=$(python3 -c 'import json,sys;print(json.dumps({"channel":sys.argv[1],"text":sys.argv[2]}))' "$ch" "$text" 2>/dev/null) || return 0
+  for i in 1 2 3; do
+    code=$(curl -sS -o /tmp/slk_resp -w '%{http_code}' \
+      -H "Authorization: Bearer $SLACK_TOKEN" \
+      -H "Content-type: application/json; charset=utf-8" \
+      -X POST https://slack.com/api/chat.postMessage --data "$payload" 2>/dev/null) || return 0
+    grep -q '"ok":true' /tmp/slk_resp 2>/dev/null && return 0
+    [ "$code" = 429 ] && { sleep 3; continue; }   # rate-limited — back off and retry
+    sleep 2
+  done
+  return 0
+}
+
 note(){ echo "$1" | tee -a "$SUM"; echo "$(date -u +%T) $1" >>"$LOG"; }
-res(){  printf '%-22s %s\n' "$1" "$2" | tee -a "$SUM"; echo "$(date -u +%T) RESULT $1 $2" >>"$LOG"; }
+res(){  printf '%-22s %s\n' "$1" "$2" | tee -a "$SUM"; echo "$(date -u +%T) RESULT $1 $2" >>"$LOG"
+  # Mirror the result to Slack, routed by outcome. SKIP (already-built, instant on resume) is left
+  # off so re-running the queue doesn't burst hundreds of messages.
+  case "$2" in
+    SKIP*) ;;
+    OK*)   slack_post "$SLACK_SERVER_CH" ":white_check_mark: \`$1\` built OK — $2  ($SLACK_HOST)" ;;
+    *)     slack_post "$SLACK_FORGE_CH"  ":x: \`$1\` $2  ($SLACK_HOST)" ;;
+  esac
+}
 
 command -v ccache >/dev/null 2>&1 || sudo apt-get install -y ccache >/dev/null 2>&1 || true
 ccache -M 25G >/dev/null 2>&1 || true; ccache -z >/dev/null 2>&1 || true
@@ -35,6 +72,9 @@ cd "$CC_ROOT" && git pull -q origin master >>"$LOG" 2>&1 || true
 note "building CLI ..."
 dotnet build -c Release "$CLI" >>"$LOG" 2>&1 || { note "FATAL: CLI build failed"; exit 1; }
 DLL="$CC_ROOT/src/Forge.Cli/bin/Release/net10.0/forge.dll"
+
+TOTAL=$(ls "$REC"/*.json 2>/dev/null | wc -l)
+slack_post "$SLACK_SERVER_CH" ":factory: build queue started on \`$SLACK_HOST\` — $TOTAL recipe(s) to build. $(date -u +%FT%TZ)"
 
 binname_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['branding']['binaryName'])" "$1"; }
 base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'])" "$1"; }
@@ -271,6 +311,7 @@ for R in "$REC"/*.json; do
   BN=$(binname_of "$R"); BASE=$(base_of "$R"); D="${BN}d"
   if [ -x "$HOME/Build/Linux/$BN/$D" ]; then res "$BN" "SKIP (already built)"; ok=$((ok+1)); continue; fi
   note ">>> [$n] $BN  ($BASE)  recipe=$(basename "$R")"
+  slack_post "$SLACK_SERVER_CH" ":hammer_and_wrench: building \`$BN\` ($BASE) — [$n/$TOTAL]"
   rm -rf "$HOME/out/$BN"
   case "$BASE" in
     Bitcoin)   BDIR="$HOME/base-bitcoin" ;;
@@ -327,5 +368,6 @@ for R in "$REC"/*.json; do
 done
 
 note "=== queue complete: $ok OK, $genfail genfail, $buildfail buildfail of $n ($(date -u +%FT%TZ)) ==="
+slack_post "$SLACK_SERVER_CH" ":checkered_flag: build queue complete on \`$SLACK_HOST\` — $ok OK · $genfail genfail · $buildfail buildfail of $n. $(date -u +%FT%TZ)"
 echo "## QUEUE_DONE" >>"$LOG"
 ccache -s >>"$LOG" 2>&1 || true

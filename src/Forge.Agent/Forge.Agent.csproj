@@ -7,6 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Public DEV portal trust anchor embedded so a fresh box trusts the dev WSS endpoint with no CA install.
+         Logical name: Forge.Agent.Trust.portal-dev-ca.crt (RootNamespace + folder + file). See Trust\README.md. -->
+    <EmbeddedResource Include="Trust\portal-dev-ca.crt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
     <ProjectReference Include="..\Forge.Patches\Forge.Patches.csproj" />
     <ProjectReference Include="..\Forge.Protocol\Forge.Protocol.csproj" />

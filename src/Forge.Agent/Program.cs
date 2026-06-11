@@ -18,17 +18,24 @@ namespace Forge.Agent;
 /// <item><c>FORGE_BASES</c> — directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
 /// <item><c>FORGE_WORK</c> — scratch root for job outputs.</item>
 /// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c> — operator-set compile/publish scripts (optional).</item>
+/// <item><c>FORGE_SLACK_WEBHOOK_URL</c> — optional Slack incoming-webhook for box-side ops alerts
+///   (startup-config errors, portal-unreachable, local job failures). Unset ⇒ no Slack.</item>
 /// </list>
 /// </summary>
 internal static class Program
 {
     private static async Task<int> Main()
     {
+        // Box-side ops Slack sink (optional, off unless FORGE_SLACK_WEBHOOK_URL is set). Created first so the
+        // early startup-config errors below can alert ops too. Uses the provisional id until FORGE_AGENT_ID is read.
+        var slack = new SlackSink(Env("FORGE_AGENT_ID") ?? Environment.MachineName);
+
         string? url = Env("FORGE_PORTAL_URL");
         string? secret = Env("FORGE_AGENT_SECRET");
         if (url is null || secret is null)
         {
             Console.Error.WriteLine("forge-agent: set FORGE_PORTAL_URL (wss://…) and FORGE_AGENT_SECRET (base64/hex ≥32 bytes).");
+            await slack.ReportAsync("startup aborted: FORGE_PORTAL_URL / FORGE_AGENT_SECRET not set.").ConfigureAwait(false);
             return 2;
         }
 
@@ -36,12 +43,18 @@ internal static class Program
             !string.Equals(portal.Scheme, "wss", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("forge-agent: FORGE_PORTAL_URL must be an absolute wss:// URL (TLS is required).");
+            await slack.ReportAsync("startup aborted: FORGE_PORTAL_URL must be an absolute wss:// URL.").ConfigureAwait(false);
             return 2;
         }
 
         byte[] key;
         try { key = DecodeSecret(secret); }
-        catch (FormatException ex) { Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET — {ex.Message}"); return 2; }
+        catch (FormatException ex)
+        {
+            Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET — {ex.Message}");
+            await slack.ReportAsync($"startup aborted: bad FORGE_AGENT_SECRET — {ex.Message}").ConfigureAwait(false);
+            return 2;
+        }
 
         string agentId = Env("FORGE_AGENT_ID") ?? Environment.MachineName;
         string work = Env("FORGE_WORK") ?? Path.Combine(Path.GetTempPath(), "forge-agent");
@@ -69,7 +82,7 @@ internal static class Program
             bool cleanExit = false;
             try
             {
-                await new PortalConnection(portal, key, agentId, runner, jobTimeout).RunAsync(cts.Token).ConfigureAwait(false);
+                await new PortalConnection(portal, key, agentId, runner, jobTimeout, slack).RunAsync(cts.Token).ConfigureAwait(false);
                 backoff = 1; // clean disconnect — reconnect promptly
             }
             catch (OperationCanceledException)
@@ -79,6 +92,12 @@ internal static class Program
             catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException or HttpRequestException)
             {
                 Console.Error.WriteLine($"forge-agent: connection error — {ex.Message}");
+                // Box-side gap-filler: the portal is unreachable, so it cannot forward this itself. Only alert
+                // once per outage (when we're about to back off from the first failure) to avoid a flood.
+                if (backoff == 1)
+                {
+                    await slack.ReportAsync($"portal unreachable ({portal}): {ex.Message}").ConfigureAwait(false);
+                }
             }
 
             if (cleanExit || cts.IsCancellationRequested) { break; }

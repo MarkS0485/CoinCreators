@@ -108,8 +108,10 @@ public sealed class ChaincoinMasternodeGeneratorTests : IDisposable
         Assert.Equal(3, CountOccurrences(cp, "consensus.hashGenesisBlock = genesis.GetHash(); }"));
         Assert.Contains("GENESISMINE", cp, StringComparison.Ordinal);
 
-        // cstdio ensured for fprintf (angle-bracket include form -> auto-added).
+        // cstdio ensured for fprintf, and arith_uint256.h ensured for the loop's
+        // arith_uint256/UintToArith256 (older Chaincoin omits it -> would not compile without this).
         Assert.Contains("#include <cstdio>", cp, StringComparison.Ordinal);
+        Assert.Contains("#include <arith_uint256.h>", cp, StringComparison.Ordinal);
 
         // No managed genesis constants — mined on the box.
         Assert.Empty(result.Genesis);

@@ -70,6 +70,18 @@ public static partial class GenesisH0
                 StringComparison.Ordinal);
         }
 
+        // The mining loop uses arith_uint256 / UintToArith256 to compare the block hash against the
+        // compact target. Modern bases (Dash/PIVX) already include <arith_uint256.h> in chainparams.cpp,
+        // but older autotools forks (e.g. Chaincoin) do not — without it the injected loop fails to
+        // compile ("'arith_uint256' was not declared"). Ensure it (guarded; no-op when already present).
+        if (!text.Contains("#include <arith_uint256.h>", StringComparison.Ordinal))
+        {
+            text = text.Replace(
+                "#include <chainparams.h>",
+                "#include <chainparams.h>\n#include <arith_uint256.h>",
+                StringComparison.Ordinal);
+        }
+
         return (text, injected);
     }
 }

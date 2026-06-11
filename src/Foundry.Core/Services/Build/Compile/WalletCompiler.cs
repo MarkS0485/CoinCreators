@@ -588,34 +588,34 @@ public sealed class WalletCompiler(
 
     /// <summary>Linux autotools build → daemon/cli/tx discovered by suffix, packaged as <c>/out/{pkg}</c> (tar.gz).</summary>
     private static string AutotoolsLinuxBody(string pkg, int jobs) =>
-        // distclean first: the generation step "compile-and-mines" the genesis IN this tree, leaving a stale
-        // daemon build (objects/config from different flags) that would otherwise relink into a broken/no
-        // daemon. Wipe it so we build from pristine source (depends/ is separate, untouched by distclean).
+        // distclean first: cheap hygiene in case the work tree carries any prior build state.
+        // CRITICAL: the daemon/cli/tx discovery below excludes test/bench/fuzz UTILITIES by their real
+        // `test_`/`bench_`/`fuzz_` PREFIX — NOT the substring "test", which would wrongly drop a coin whose
+        // own name contains "test" (e.g. binary `testcoin00002d`) and report "no daemon binary produced".
         "set -e; cd /src; make distclean 2>/dev/null || true; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
         "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
         $"make -k -j{jobs} || true; " +
-        "d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); " +
+        "d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -name \"test_*\" ! -name \"bench_*\" ! -name \"fuzz_*\" | head -1); " +
         // Race/OOM guard: if the parallel build didn't yield a daemon, finish SINGLE-THREADED (reuses the
         // already-built objects, lower memory, no -j ordering races), then re-discover. Cheap on success.
-        "[ -n \"$d\" ] || { make -k -j1 || true; d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); }; " +
+        "[ -n \"$d\" ] || { make -k -j1 || true; d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -name \"test_*\" ! -name \"bench_*\" ! -name \"fuzz_*\" | head -1); }; " +
         "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
         "[ -n \"$d\" ] && cp \"$d\" /out/_pkg/ || true; " +
-        "c=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-cli\" ! -iname \"*test*\" | head -1); [ -n \"$c\" ] && cp \"$c\" /out/_pkg/ || true; " +
-        "t=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-tx\" ! -iname \"*test*\" | head -1); [ -n \"$t\" ] && cp \"$t\" /out/_pkg/ || true; " +
+        "c=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-cli\" ! -name \"test_*\" | head -1); [ -n \"$c\" ] && cp \"$c\" /out/_pkg/ || true; " +
+        "t=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-tx\" ! -name \"test_*\" | head -1); [ -n \"$t\" ] && cp \"$t\" /out/_pkg/ || true; " +
         "ls /out/_pkg/*d >/dev/null 2>&1 || { echo \"no daemon binary produced\" 1>&2; exit 7; }; " +
         $"tar -czf /out/{pkg} -C /out/_pkg .; rm -rf /out/_pkg";
 
     /// <summary>Windows autotools cross-build (depends + mingw) → daemon/cli/tx .exes zipped as <c>/out/{pkg}</c>.</summary>
     private static string AutotoolsWindowsBody(string pkg, int jobs, string triplet, string dependsMake) =>
-        // distclean first: wipe the stale genesis-mine build AND any prior linux pass (same tree) so the
-        // mingw cross-build starts from pristine source — otherwise stale native objects relink and the
-        // windows daemon fails with __gxx_personality_v0 undefined. depends/ is built below, untouched by it.
+        // distclean first wipes any prior native (linux) pass in the same tree before the mingw cross-build.
+        // Same discovery caveat as the linux body: exclude test/bench by PREFIX, never the substring "test".
         $"set -e; cd /src; make distclean 2>/dev/null || true; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
         $"CONFIG_SITE=/src/depends/{triplet}/share/config.site ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
         $"make -k -j{jobs} || true; " +
-        "d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); " +
+        "d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -name \"test_*\" ! -name \"bench_*\" ! -name \"fuzz_*\" | head -1); " +
         // Race/OOM guard: single-threaded finish if the parallel cross-build didn't link the daemon exe.
-        "[ -n \"$d\" ] || { make -k -j1 || true; d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); }; " +
+        "[ -n \"$d\" ] || { make -k -j1 || true; d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -name \"test_*\" ! -name \"bench_*\" ! -name \"fuzz_*\" | head -1); }; " +
         "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
         "[ -n \"$d\" ] && cp \"$d\" /out/_pkg/ || true; " +
         "c=$(find src -maxdepth 1 -type f -name \"*-cli.exe\" | head -1); [ -n \"$c\" ] && cp \"$c\" /out/_pkg/ || true; " +

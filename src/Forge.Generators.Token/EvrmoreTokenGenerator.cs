@@ -33,8 +33,15 @@ public sealed class EvrmoreTokenGenerator : ICoinGenerator
         "\"Bloomberg.com October 27 2022:  Hong Kong Plans to Legalize Retail Crypto Trading to Become Hub\"";
 
     // Serialize-hash nonce-grind that replaces each network's `consensus.hashGenesisBlock = …;`.
+    // Forces fEvrprogpowAsMiningAlgo=false first: the header serializer only includes nNonce (the
+    // field we grind) in the *legacy* form — under EvrProgPoW it serializes nHeight/nNonce64/mix_hash
+    // instead, so ++nNonce would never change GetSerializeHash() and the grind would spin forever
+    // (this is exactly what wedged CMainParams, which upstream leaves on EvrProgPoW). Pinning the flag
+    // false also makes the daemon's runtime genesis check (block.GetHash() == hashGenesisBlock) use the
+    // same SHA256d serialize hash we mine and store here, so every network self-mines a consistent
+    // height-0 block before EvrProgPoW would otherwise activate.
     private const string MiningLoop =
-        "{ arith_uint256 bnTarget; bool fNeg, fOver; bnTarget.SetCompact(genesis.nBits, &fNeg, &fOver); "
+        "{ fEvrprogpowAsMiningAlgo = false; arith_uint256 bnTarget; bool fNeg, fOver; bnTarget.SetCompact(genesis.nBits, &fNeg, &fOver); "
         + "while (UintToArith256(genesis.GetSerializeHash()) > bnTarget) { ++genesis.nNonce; } "
         + "fprintf(stderr, \"GENESISMINE nonce=%u time=%u hash=%s merkle=%s\\n\", "
         + "genesis.nNonce, genesis.nTime, genesis.GetSerializeHash().ToString().c_str(), "

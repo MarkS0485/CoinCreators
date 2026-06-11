@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFiro",
+    "ticker": "MFIRO",
+    "pszTimestamp": "MoonFiro a from-scratch Firo Lelantus/Spark privacy demonstration coin 11/Jun/2026",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonfiro",
+    "brandName": "MoonFiro"
+  },
+  "base": "Firo",
+  "baseVersion": "v0.14.15.x",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1414776286,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d460001",
+      "p2pPort": 28168,
+      "rpcPort": 28888,
+      "bech32Hrp": "moonfiro",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 7,
+      "secretKeyPrefix": 210
+    },
+    "testnet": {
+      "nTime": 1414776286,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "4d460002",
+      "p2pPort": 38168,
+      "rpcPort": 38888,
+      "bech32Hrp": "tmoonfiro",
+      "pubkeyAddressPrefix": 65,
+      "scriptAddressPrefix": 178,
+      "secretKeyPrefix": 185
+    },
+    "regtest": {
+      "nTime": 1414776286,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d460003",
+      "p2pPort": 48444,
+      "rpcPort": 48888,
+      "bech32Hrp": "rmoonfiro",
+      "pubkeyAddressPrefix": 65,
+      "scriptAddressPrefix": 178,
+      "secretKeyPrefix": 239
+    }
+  }
+}

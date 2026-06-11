@@ -568,6 +568,68 @@
       "generator": "GalaxyCashPosGenerator",
       "genesis": "compile-and-mine",
       "genesisNote": "PoS-hybrid, autotools, src/chainparams.cpp, 3 networks (CMainParams/CTestNetParams/CRegTestParams). GetHash() (primitives/block.cpp) DISPATCHES on nVersion: X11_VERSION=10->HashX11, X13_VERSION=11->HashX13, SHA256D_VERSION=12->Hash, BLAKE2S_VERSION=13->HashBlake2s, default(incl X12_VERSION=9)->HashX12. Genesis on main/test uses nVersion=9 -> X12 (the default branch). UNUSUAL genesis call: CreateGenesisBlock(nTimeTx, nTimeBlock, nNonce, nBits, nVersion) - 5 args with SEPARATE tx/block times, NO reward arg, EMPTY genesisOutputScript (no pubkey to patch); main/test pass nBits=UintToArith256(consensus.powLimit).GetCompact() (NOT a literal), regtest passes 0x1d0fffff,nVersion=1 (1 also -> HashX12 default branch). Only pszTimestamp is patched on the helper. ANGLE includes + <arith_uint256.h> already present, so GenesisH0 auto-adds <cstdio> for the loop. ONLY CMainParams has a genesis-hash assert (single-line) + a merkle assert (dropped); test/regtest have NO genesis assert (they self-accept via consensus.hashGenesisBlock=genesis.GetHash()). GOTCHAS handled by the generator (else daemon aborts): (1) main+test consensus.nMinimumChainWork=uint256S(real) -> 0x00; (2) main+test consensus.defaultAssumeValid=uint256(real) [note uint256(...) NOT uint256S] -> uint256S(0x00); (3) main consensus.BIP34Hash=uint256S(real height-1 hash) -> uint256(); (4) main checkpointData (12 entries incl height-0 old genesis) + test checkpointData (height-0 old genesis) -> emptied; (5) regtest genesis call repointed to nTime/0/0x207fffff/1 from recipe for an instant X12 grind. pszTimestamp=\"15/october/2017 The development of Galaxy Cash started.\". Anchors: magic main 4e e6 e6 4e / test 4e e6 e6 4e / regtest cb f2 c0 ef; nDefaultPort 7604/17604/27604; base58 main+test 38/99/89 regtest 111/196/239; bech32 gc/gc/gcrt; genesis main hash 0x00000076b947553b6888ca82875e04a4db21fd904aae46589e1d183b63327468. No masternode. binaries galaxycashd/galaxycash-cli/galaxycash-tx. Locally verified: forge new produces brace-balanced chainparams.cpp (1 mining loop), all old-genesis refs neutralised, binaries renamed. REMAINING: C++ compile + regtest genesis on box."
+    },
+    "qtum": {
+      "status": "candidate",
+      "tier": "B",
+      "family": "Pos",
+      "algorithm": "sha256d",
+      "repo": "https://github.com/qtumproject/qtum.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "cmake",
+      "buildMethod": "cmake-native",
+      "license": "MIT",
+      "generator": "QtumPosGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "UTXO/account hybrid: PoW first ~5000 blocks then PoS, embedded EVM (libdevcore). MODERN Bitcoin Core cmake-kernel layout (src/kernel/chainparams.cpp, uint256{\"\u2026\"} brace asserts) - cousin = MeowcoinTokenGenerator. Genesis GetHash()=SHA-256d, so the daemon self-mines it (grind GetHash() against nBits, NOT managed C# - CreateGenesisBlock sets EVM hashStateRoot/hashUTXORoot the managed miner doesn't model). FIVE networks: CMainParams(93)/CTestNetParams=v3(255)/CTestNet4Params(404)/SigNetParams(542)/CRegTestParams(685). Generator patches identity for the 3 recipe nets (main/testnet/regtest); testnet4+signet keep stock identity but still get genesis asserts rewritten so they construct. CreateGenesisBlock 5-arg (nTime,nNonce,nBits,nVersion,reward*COIN); genesis pubkey is ParseHex(\"<130hex>\") (NOT \"\u2026\"_hex). CRITICAL genesis neutralisation (else daemon aborts): (1) ALL 5 hashGenesisBlock asserts -> SHA256d grind loop; (2) ALL 5 merkle asserts dropped; (3) main+testnet stale genesis-hash VALUE refs zeroed - script_flag_exceptions.emplace(uint256{...}) + BIP34Hash=uint256{...}; (4) all checkpointData (main/testnet/regtest) cleared to empty (height-0 pins old genesis, height>0 pin vanished blocks); (5) nMinimumChainWork+defaultAssumeValid (main/testnet) -> uint256{}. arith_uint256.h ALREADY included by base qtum block; only <cstdio> injected. pszTimestamp=\"Sep 02, 2017 Bitcoin breaks $5,000 in latest price frenzy\". Anchors: magic main f1 cf a6 d3 / test 0d 22 15 06 / regtest fd dd c6 e1; nDefaultPort 3888/13888/23888; base58 main 58/50/128 test+regtest 120/110/239; bech32 qc/tq/qcrt; genesis main CreateGenesisBlock(1504695029,8026361,0x1f00ffff,1,50*COIN) hash 000075aef83cf2853580f8ae8ce6f8c3096cfa21d98334d6e3f95e5582ed986c; regtest call (1504695029,17,0x207fffff,1,50*COIN). EVM/cmake build likely needs extra apt deps - note them on box. REMAINING: C++ compile + regtest genesis on box."
+    },
+    "firo": {
+      "status": "candidate",
+      "tier": "A",
+      "family": "Token",
+      "algorithm": "sha256d",
+      "multiAlgo": [
+        "sha256d",
+        "mtp",
+        "firopow"
+      ],
+      "repo": "https://github.com/firoorg/firo.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box (recon at v0.14.15.x)",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "cmake",
+      "buildMethod": "cmake-native",
+      "license": "MIT",
+      "generator": "FiroTokenGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Privacy coin (Lelantus/Spark zk), classic Zcoin lineage, CMake-only, FOUR networks CMainParams(192)/CTestNetParams(533)/CDevNetParams(826)/CRegTestParams(1082). GENESIS PREDATES MTP/FiroPoW: CBlockHeader::GetHash()=SHA-256d, and IsMTP()/IsProgPow() in primitives/block.cpp gate on nTime>ZC_GENESIS_BLOCK_TIME (a #define in src/firo_params.h = 1414776286). The genesis call uses ZC_GENESIS_BLOCK_TIME itself as nTime, so genesis stays SHA-256d and is daemon-mineable the GenesisH0 way (grind genesis.GetHash()). KEY: genesis nTime is LEFT at ZC_GENESIS_BLOCK_TIME (NOT taken from recipe) - raising it past the constant flips GetHash() onto the MTP/FiroPoW path and breaks the 32-bit-nonce mine; recipe nTime is documentation only. CreateGenesisBlock has an UNUSUAL trailing extraNonce vector param. genesisOutputScript is an EMPTY CScript() (no genesis pubkey -> genesisPubKeyHex unused). Genesis asserts: mainnet single-line; testnet+devnet WRAP uint256S(...) onto a 2nd line (whitespace-tolerant regex handles both). Drop all hashMerkleRoot asserts; rewrite all hashGenesisBlock asserts to SHA-256d grind. regtest has NO hash assert. Clear mainnet height-0 checkpoint (pins old genesis hash); other networks height-0 are 0x/Bitcoin sentinel. Zero per-network nMinimumChainWork/defaultAssumeValid (they carry a quirky trailing space). base58 form is std::vector < unsigned char > (1, NN) with spaces. NO bech32 in chainparams (Spark addressing is separate). QUOTE include form + arith_uint256.h ALREADY present -> only cstdio injected. Anchors: magic main e3 d9 fe f1 / test cf fc be ea / regtest fa bf b5 da; nDefaultPort 8168/18168/18444; base58 main 82/7/210 test 65/178/185 regtest 65/178/239. pszTimestamp=\"Times 2014/10/31 Maine Judge Says Nurse Must Follow Ebola Quarantine for Now\".",
+      "uniqueHook": "Lelantus/Spark zero-knowledge privacy + masternode LLMQ; first SHA-256d-genesis privacy coin in the catalogue (genesis predates the chain's own exotic-PoW epochs).",
+      "status_proven": "FiroTokenGenerator authored + registered; forge new generates a clean tree (brace depth 0, all genesis asserts handled, no leftover old-genesis uint256S). C++ compile + regtest genesis proof on box pending (HEAVY zk cmake build, needs extra deps).",
+      "note": "Token family despite Lelantus/Spark privacy: the generator only retargets chain identity + self-mines the SHA-256d genesis; the zk protocols are untouched. Cousin generator = MeowcoinTokenGenerator (cmake layout + per-network region patching), but Firo uses the classic uint256S(\"0x..\") assert form, not uint256{\"..\"}."
+    },
+    "veil": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Pos",
+      "algorithm": "sha256d",
+      "repo": "https://github.com/Veil-Project/veil.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "autotools-native",
+      "license": "MIT",
+      "generator": "VeilPosGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "PIVX-lineage privacy coin (RingCT/Zerocoin), multi-algo PoW (X16RT/ProgPow/RandomX/SHA256d after nPowUpdateTimestamp). 4 networks CMainParams(188)/CTestNetParams(392)/CDevNetParams(567)/CRegTestParams(742). GENESIS: block GetHash()=SerializeHash(header)=SHA256d (identity hash), but genesis PoW is X16RT (genesis nTime predates nPowUpdateTimestamp -> CheckBlockHeader else-branch validates GetX16RTPoWHash). NOT GenesisH0: Veils CreateGenesisBlock helper ALREADY contains its own loop that grinds GetX16RTPoWHash() to target, so on a changed coinbase it self-mines a fresh valid X16RT genesis automatically. Generator therefore DROPS every hard-coded genesis assert and lets the built-in loop mine. EXTENDED-HEADER asserts: beyond hashGenesisBlock+hashMerkleRoot, Veil also asserts hashWitnessMerkleRoot AND hashVeilData at genesis (RingCT/Zerocoin extended header) - ALL dropped (main 4 asserts, testnet 4, devnet 4, regtest already commented out). GENESISMINE fprintf injected after each consensus.hashGenesisBlock=genesis.GetHash() printing hash+merkle+witness+veildata. Regtest BYPASSES PoW entirely (CheckBlockHeader early-returns on regtest) so genesis mines instantly at 0x207fffff. nMinimumChainWork+defaultAssumeValid zeroed and checkpointData emptied per net (anchors of original chain unreachable on fresh chain). 5-arg CreateGenesisBlock(nTime,nNonce,nBits,nVersion,reward) with shared pszTimestamp + genesis output pubkey. <cstdio> injected (angle-bracket <chainparams.h>; arith_uint256.h already quoted-included). Anchors: pszTimestamp=\"NPR 01/Jan/2019 NASA Probe Sends Pictures Of An Object 4 Billion Miles From The Sun\"; pubkey 04678afdb0fe5548...; magic main b6 cf d0 a3 / test a8 d1 a7 c4 / regtest fa bf b5 da; nDefaultPort 58810/58811/58821; base58 (1,N) no-space form, SECRET_KEY aligned , main 70/5/128 test+regtest 111/196/239; primary HRP is bech32 BASE_ADDRESS .assign(\"bv\",&\"bv\"[2]) main / \"tv\" test+regtest; genesis main CreateGenesisBlock(nTimeStart,nNonce,0x1e0ffff0,1,50*COIN) regtest CreateGenesisBlock(1597617372,3962663,0x207fffff,1,50*COIN). binaries veild/veil-cli/veil-tx (lowercase). REMAINING: C++ compile + regtest genesis on box."
     }
   }
 }

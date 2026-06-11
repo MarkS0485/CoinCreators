@@ -316,10 +316,13 @@ internal static class Program
             new PeercoinPosGenerator(),
             new KobocoinPosGenerator(),
             new GalaxyCashPosGenerator(),
+            new QtumPosGenerator(),
+            new VeilPosGenerator(),
             new RavencoinTokenGenerator(),
             new MeowcoinTokenGenerator(),
             new EvrmoreTokenGenerator(),
             new NeoxaTokenGenerator(),
+            new FiroTokenGenerator(),
         ];
         return new GenerationPipeline(generators, new AlgorithmCatalogue());
     }

@@ -57,6 +57,14 @@ public enum BaseChain
     // GetHash() (genesis uses nVersion=9 -> X12). Generator authored + locally verified; C++ compile
     // and regtest genesis proof on the build box.
     GalaxyCash,
+
+    // Stage-4 SHA256d-genesis forks (genesis mines SHA256d via GenesisH0; live PoW differs).
+    // Qtum: cmake kernel/chainparams + brace asserts (box build needs the evmone submodule).
+    // Firo: cmake; PROVEN end-to-end on the box (regtest height 0). Veil: autotools; genesis mines but
+    // ConnectBlock fails on Veil's zerocoin/RingCT genesis validation (deeper Veil-specific work).
+    Qtum,
+    Firo,
+    Veil,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

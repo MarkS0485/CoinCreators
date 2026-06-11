@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonVeil",
+    "ticker": "MVEIL",
+    "pszTimestamp": "MoonVeil 11/Jun/2026 a from-scratch RingCT/Zerocoin privacy demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonveil",
+    "brandName": "MoonVeil"
+  },
+  "base": "Veil",
+  "baseVersion": "master",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "564d4e31",
+      "p2pPort": 48810,
+      "rpcPort": 48812,
+      "bech32Hrp": "mv",
+      "pubkeyAddressPrefix": 70,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "564d5431",
+      "p2pPort": 48811,
+      "rpcPort": 48813,
+      "bech32Hrp": "tmv",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1749600000,
+      "nBits": "0x207fffff",
+      "magicBytes": "564d5231",
+      "p2pPort": 48821,
+      "rpcPort": 48823,
+      "bech32Hrp": "rmv",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

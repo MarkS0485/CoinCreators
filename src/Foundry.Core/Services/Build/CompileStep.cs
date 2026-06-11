@@ -93,6 +93,17 @@ public sealed class CompileStep(
             });
             existingSet.Add(art.FileName);
             added++;
+
+            // Per-platform stage report (genesis/source already reported by the BuildWorker).
+            var platformLabel = art.Platform switch
+            {
+                "linux" => "🐧 Linux",
+                "windows" => "🪟 Windows",
+                "macos" => "🍎 macOS",
+                _ => art.Platform,
+            };
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
+                $"{platformLabel} wallet compiled for **{request.Name}** ({request.Ticker}) — {art.SizeBytes / 1048576} MB.");
         }
 
         if (added > 0)

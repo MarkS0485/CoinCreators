@@ -12,6 +12,8 @@ public enum DiscordEvent
     PaymentSettled,
     BuildQueued,
     BuildStarted,
+    /// <summary>A build STAGE milestone (genesis mined, source generated, a platform wallet compiled). Progress, not terminal.</summary>
+    BuildProgress,
     BuildSucceeded,
     BuildFailed,
     UpdateCompleted,
@@ -77,9 +79,9 @@ public sealed class NotificationDispatcher
     {
         DiscordEvent.BuildFailed or DiscordEvent.UpdateFailed => NotificationSeverity.Error,
         // The success allowlist Mark asked to keep visible: order placed (CoinCreated), payment complete,
-        // queued, processing started, processing completed.
+        // queued, processing started, build-stage progress, processing completed.
         DiscordEvent.CoinCreated or DiscordEvent.PaymentSettled or DiscordEvent.BuildQueued
-            or DiscordEvent.BuildStarted or DiscordEvent.BuildSucceeded => NotificationSeverity.Success,
+            or DiscordEvent.BuildStarted or DiscordEvent.BuildProgress or DiscordEvent.BuildSucceeded => NotificationSeverity.Success,
         _ => NotificationSeverity.Info, // UpdateCompleted (already-up-to-date / republished)
     };
 

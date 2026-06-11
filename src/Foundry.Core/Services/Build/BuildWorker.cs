@@ -355,6 +355,9 @@ public sealed class BuildWorker(
             workTree = Path.Combine(engine.WorkDir, $"req-{request.Id}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(workTree);
 
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
+                $"⛏️ **{request.Name}** ({request.Ticker}) — generating source & mining genesis…");
+
             var outcome = runner.Generate(recipeJson, basePath, workTree);
             log.Append(outcome.Log);
 
@@ -391,7 +394,8 @@ public sealed class BuildWorker(
             var zipSize = new FileInfo(zipPath).Length;
             log.AppendLine($"Artifact written: {zipName} ({zipSize:N0} bytes).");
 
-            // 6) Record artifact + mark Ready. Genesis hashes go into the build log.
+            // 6) Record the source artifact. The coin stays Building until the post-build compile
+            //    finishes — it is only marked Ready once the wallets are done (no premature "Ready").
             if (outcome.Genesis.Count > 0)
             {
                 log.AppendLine("Mined genesis:");
@@ -410,17 +414,12 @@ public sealed class BuildWorker(
                 CreatedUtc = DateTime.UtcNow,
                 ExpiresUtc = request.Tier == CoinTier.Demo ? DateTime.UtcNow.Add(DemoArtifactLifetime) : null,
             });
-
-            request.Status = CoinRequestStatus.Ready;
             request.LastBuildError = null;
-            request.BuildFinishedUtc = DateTime.UtcNow;
             request.BuildLog = Truncate(log.ToString());
-            // Per-attempt history: record this successful attempt (additive to the snapshot).
-            RecordRun(request, CoinRequestStatus.Ready, log, error: null);
             await db.SaveChangesAsync(ct);
 
-            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
-                $"✅ **{request.Name}** ({request.Ticker}) built successfully — your download is ready.");
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
+                $"📦 **{request.Name}** ({request.Ticker}) — genesis mined, source generated. Compiling wallets…");
 
             // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
             //     generated source tree is still on disk. Each is resilient and idempotent; a step
@@ -446,15 +445,19 @@ public sealed class BuildWorker(
                         notifications.OpsError(SlackChannelKind.Forge, $"post-build step {step.GetType().Name} for req-{request.Id} ({request.Ticker}) threw", ex);
                     }
                 }
-                request.BuildLog = Truncate(log.ToString());
-                // Keep this attempt's recorded log in sync with the post-build-augmented snapshot.
-                var readyRun = request.Runs.LastOrDefault(r => r.Outcome == CoinRequestStatus.Ready);
-                if (readyRun is not null)
-                {
-                    readyRun.Log = Truncate(log.ToString());
-                }
-                await db.SaveChangesAsync(ct);
             }
+
+            // 6c) All stages complete (generate → genesis → compile) — NOW the coin is fully Ready.
+            //     (Status was Building throughout, so the site never shows Ready while wallets compile.)
+            request.Status = CoinRequestStatus.Ready;
+            request.LastBuildError = null;
+            request.BuildFinishedUtc = DateTime.UtcNow;
+            request.BuildLog = Truncate(log.ToString());
+            RecordRun(request, CoinRequestStatus.Ready, log, error: null);
+            await db.SaveChangesAsync(ct);
+
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
+                $"✅ **{request.Name}** ({request.Ticker}) built successfully — your downloads are ready.");
 
             // 7) Delete the unzipped work tree (keep only the zip) to save disk.
             TryDelete(workTree);

@@ -5,7 +5,9 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Services.Forge;
+using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Recipe;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -38,6 +40,7 @@ public sealed class BuildScheduler(
 #if FORGE_LIB
     IForgeDispatcher dispatcher,
 #endif
+    NotificationDispatcher notifications,
     ILogger<BuildScheduler> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
@@ -70,6 +73,7 @@ public sealed class BuildScheduler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BuildScheduler cycle failed");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildScheduler cycle failed: {ex.Message}");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -318,6 +322,9 @@ public sealed class BuildScheduler(
             log.AppendLine($"=== Remote build of request {request.Id} '{request.Name}' ({request.Ticker}) " +
                            $"on '{server.Name}' — {DateTime.UtcNow:O} ===");
 
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildStarted,
+                $"🔨 Build started for **{request.Name}** ({request.Ticker}) on `{server.Name}`…");
+
             var spec = new ForgeJobSpec
             {
                 JobId = $"build-{request.Id}-{Guid.NewGuid():N}",
@@ -350,6 +357,21 @@ public sealed class BuildScheduler(
                     .SetProperty(x => x.BuildFinishedUtc, DateTime.UtcNow)
                     .SetProperty(x => x.LastBuildError, success ? null : (outcome.Message ?? "remote build failed"))
                     .SetProperty(x => x.BuildLog, Truncate(log.ToString())), ct);
+
+            if (success)
+            {
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
+                    $"✅ **{request.Name}** ({request.Ticker}) built successfully on `{server.Name}` — your download is ready.");
+            }
+            else
+            {
+                var why = outcome.Message ?? "remote build failed";
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
+                    $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {why}");
+                // Forward the forge failure we received over the channel to the ops Forge Slack channel.
+                notifications.EnqueueSlack(SlackChannelKind.Forge,
+                    $"[portal] forge build req-{request.Id} ({request.Ticker}) on {server.Name} failed: {why}");
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -373,6 +395,11 @@ public sealed class BuildScheduler(
             {
                 logger.LogError(saveEx, "Failed to persist remote-build failure for request {RequestId}", requestId);
             }
+
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
+                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {ex.Message}");
+            notifications.EnqueueSlack(SlackChannelKind.Forge,
+                $"[portal] forge dispatch req-{requestId} on {server.Name} threw: {ex.Message}");
         }
         finally
         {

@@ -134,6 +134,19 @@ public class CoinRequest
     /// <summary>True once the customer has been granted access to <see cref="RepoUrl"/>.</summary>
     public bool RepoAccessGranted { get; set; }
 
+    // ---- Discord (per-coin private notification channel; populated by the notification writer) ----
+
+    /// <summary>
+    /// The Discord channel snowflake created for this coin (a private channel hidden from @everyone and
+    /// visible only to the owner + staff). Null until provisioned. Non-null is the idempotency guard that
+    /// stops the notification writer ever creating a second channel for the same coin.
+    /// </summary>
+    [StringLength(32)]
+    public string? DiscordChannelId { get; set; }
+
+    /// <summary>When the Discord channel was created, if it has been.</summary>
+    public DateTime? DiscordChannelCreatedUtc { get; set; }
+
     // ---- In-app build job telemetry (populated by BuildWorker) ----
 
     /// <summary>Full step-by-step log of the most recent build run (assemble → validate → base tree → generate → zip), including mined genesis hashes.</summary>

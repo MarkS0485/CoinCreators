@@ -1,6 +1,7 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Recipe;
+using Foundry.Core.Services.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Payments;
@@ -18,6 +19,7 @@ public sealed class PaymentSettlementService(
     AppDbContext db,
     IBuildHandoff handoff,
     IServiceProvider sp,
+    NotificationDispatcher notifications,
     ILogger<PaymentSettlementService> logger)
 {
     /// <summary>
@@ -47,6 +49,10 @@ public sealed class PaymentSettlementService(
         intent.ConfirmedUtc = now;
         intent.ConfirmedTxId = txId;
 
+        // Whether THIS call is the first to mark the order Paid — gates the one-shot "payment confirmed"
+        // Discord notification (enqueued only after the settlement has been persisted below).
+        var orderJustPaid = false;
+
         // Settle the order this intent belongs to (idempotent: only the first transition marks it
         // Paid, stamps the receipt/txid and refreshes the machine-readable flags for other systems).
         if (intent.OrderId is { } orderId)
@@ -54,6 +60,7 @@ public sealed class PaymentSettlementService(
             var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
             if (order is not null && order.Status != OrderStatus.Paid)
             {
+                orderJustPaid = true;
                 order.Status = OrderStatus.Paid;
                 order.PaidUtc = now;
                 order.TxId = txId;
@@ -79,6 +86,13 @@ public sealed class PaymentSettlementService(
             logger.LogInformation(
                 "Intent {IntentId} paid ({Received}/{Expected} sat); request {RequestId} queued (tx {TxId})",
                 intent.Id, intent.ReceivedSatoshis, intent.ExpectedSatoshis, request.Id, txId);
+
+            // Best-effort, post-commit: tell the owner's Discord channel payment landed and the build is queued.
+            if (orderJustPaid)
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
+                    $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build…");
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
+                $"⏳ **{request.Name}** ({request.Ticker}) is queued for build.");
         }
         else
         {
@@ -87,6 +101,10 @@ public sealed class PaymentSettlementService(
             logger.LogInformation(
                 "Intent {IntentId} paid but request {RequestId} already at {Status}; not re-queued",
                 intent.Id, request.Id, request.Status);
+
+            if (orderJustPaid)
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
+                    $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}).");
         }
     }
 

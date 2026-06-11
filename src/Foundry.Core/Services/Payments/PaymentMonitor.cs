@@ -1,5 +1,7 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -21,6 +23,7 @@ public sealed class PaymentMonitor(
     IExplorerClientFactory explorers,
     IOptions<PaymentsOptions> options,
     IHostEnvironment environment,
+    NotificationDispatcher notifications,
     ILogger<PaymentMonitor> logger) : BackgroundService
 {
     private readonly PaymentsOptions _opts = options.Value;
@@ -50,6 +53,7 @@ public sealed class PaymentMonitor(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Payment monitor cycle failed");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"Payment monitor cycle failed: {ex.Message}");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

@@ -1,0 +1,116 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@using Foundry.Core.Services.Slack
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Notifications";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string YesNo(bool b) => b ? "Yes" : "No";
+    string badge(bool ok) => ok ? "badge badge-green" : "badge badge-red";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Notifications</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    Discord delivers each customer's per-coin events to their own private channel; Slack carries ops/forge
+    errors. All secrets (bot token, OAuth client secret, Slack token) are read from the environment at call
+    time and are never stored or displayed here.
+</p>
+
+@if (TempData["Message"] is string okMsg)
+{
+    <div class="rounded-xl bg-green-500/10 text-green-700 dark:text-green-400 p-3 mb-4 text-tagline-2">@okMsg</div>
+}
+@if (TempData["Error"] is string errMsg)
+{
+    <div class="rounded-xl bg-red-500/10 text-red-600 p-3 mb-4 text-tagline-2">@errMsg</div>
+}
+
+<div class="grid grid-cols-12 gap-4 mb-6">
+    @* ── Discord ─────────────────────────────────────────── *@
+    <div class="col-span-12 lg:col-span-6">
+        <div class="rounded-2xl border border-stroke-1 dark:border-stroke-8 p-5 h-full">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Discord</h2>
+                <span class="@badge(Model.Discord.Enabled)">@(Model.Discord.Enabled ? "Enabled" : "Disabled")</span>
+            </div>
+            <dl class="text-tagline-2 space-y-1.5">
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Bot token (@Model.Discord.BotTokenEnvVar)</dt><dd><span class="@badge(Model.Discord.BotTokenPresent)">@(Model.Discord.BotTokenPresent ? "Present" : "Missing")</span></dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Guild id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.GuildId) ? "—" : Model.Discord.GuildId)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Category id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.CategoryId) ? "(root)" : Model.Discord.CategoryId)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">OAuth client id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.ClientId) ? "—" : Model.Discord.ClientId)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">OAuth client secret</dt><dd><span class="@badge(Model.Discord.ClientSecretPresent)">@(Model.Discord.ClientSecretPresent ? "Present" : "Missing")</span></dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Redirect URI</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.RedirectUri) ? "(derived)" : Model.Discord.RedirectUri)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Coin channels created</dt><dd>@Model.ChannelCount</dd></div>
+            </dl>
+
+            <form method="post" asp-action="TestDiscord" class="mt-4 flex gap-2 items-center">
+                @Html.AntiForgeryToken()
+                <input name="channelId" placeholder="channel id" class="auth-form-input flex-1" />
+                <button type="submit" class="btn btn-sm btn-secondary dark:btn-accent">Send test</button>
+            </form>
+        </div>
+    </div>
+
+    @* ── Slack ───────────────────────────────────────────── *@
+    <div class="col-span-12 lg:col-span-6">
+        <div class="rounded-2xl border border-stroke-1 dark:border-stroke-8 p-5 h-full">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Slack</h2>
+                <span class="@badge(Model.Slack.Enabled)">@(Model.Slack.Enabled ? "Enabled" : "Disabled")</span>
+            </div>
+            <dl class="text-tagline-2 space-y-1.5">
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Token (@Model.Slack.TokenEnvVar)</dt><dd><span class="@badge(Model.Slack.TokenPresent)">@(Model.Slack.TokenPresent ? "Present" : "Missing")</span></dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Auto-create channels</dt><dd>@YesNo(Model.Slack.AutoCreateChannels)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Forge channel</dt><dd>#@Model.Slack.ForgeChannel</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Stack channel</dt><dd>#@Model.Slack.StackChannel</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Systems channel</dt><dd>#@Model.Slack.SystemsChannel</dd></div>
+            </dl>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                @foreach (var kind in new[] { SlackChannelKind.Forge, SlackChannelKind.Stack, SlackChannelKind.Systems })
+                {
+                    <form method="post" asp-action="TestSlack">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="kind" value="@kind" />
+                        <button type="submit" class="btn btn-sm btn-secondary dark:btn-accent">Test @kind</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Linked Discord accounts ─────────────────────────────── *@
+<h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Linked Discord accounts (@Model.Links.Count)</h2>
+<div class="overflow-x-auto rounded-2xl border border-stroke-1 dark:border-stroke-8">
+    <table class="w-full text-tagline-2">
+        <thead class="text-secondary/60 dark:text-accent/60 text-left">
+            <tr>
+                <th class="px-4 py-3">User</th>
+                <th class="px-4 py-3">Discord</th>
+                <th class="px-4 py-3">Discord id</th>
+                <th class="px-4 py-3">In server</th>
+                <th class="px-4 py-3">Linked</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Links.Count == 0)
+        {
+            <tr><td colspan="5" class="px-4 py-4 text-secondary/60 dark:text-accent/60">No users have connected Discord yet.</td></tr>
+        }
+        else
+        {
+            @foreach (var l in Model.Links)
+            {
+                <tr class="border-t border-stroke-1 dark:border-stroke-8">
+                    <td class="px-4 py-3">@l.Email</td>
+                    <td class="px-4 py-3">@(string.IsNullOrEmpty(l.Username) ? "—" : l.Username)</td>
+                    <td class="px-4 py-3">@l.DiscordUserId</td>
+                    <td class="px-4 py-3"><span class="@badge(l.GuildMember)">@YesNo(l.GuildMember)</span></td>
+                    <td class="px-4 py-3">@Fmt(l.LinkedUtc)</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

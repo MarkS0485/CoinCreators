@@ -2,6 +2,7 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Analytics;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Catalog;
+using Foundry.Core.Models.Discord;
 using Foundry.Core.Models.Settings;
 using Foundry.Core.Models.Support;
 using Foundry.Core.Models.WhiteLabel;
@@ -36,6 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<DiscordUserLink> DiscordUserLinks => Set<DiscordUserLink>();
 
     // ---- First-party visitor/user analytics + session replay (ported from TSGBWebsite) ----
     public DbSet<AnalyticsSession> AnalyticsSessions => Set<AnalyticsSession>();
@@ -233,6 +235,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             // One row per config key; the unique index makes upsert-by-key safe.
             e.HasIndex(s => s.Key).IsUnique();
+        });
+
+        builder.Entity<DiscordUserLink>(e =>
+        {
+            // UserId is the string PK (the AspNetUsers.Id); one link per user. The unique index on the
+            // Discord snowflake stops two accounts claiming the same Discord identity.
+            e.HasKey(l => l.UserId);
+            e.HasIndex(l => l.DiscordUserId).IsUnique();
         });
 
         // ---- Analytics: index every SessionId + timestamp column so the admin

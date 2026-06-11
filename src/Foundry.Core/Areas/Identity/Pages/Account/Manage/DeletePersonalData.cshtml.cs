@@ -5,9 +5,12 @@
 #nullable disable
 
 using System.ComponentModel.DataAnnotations;
+using Foundry.Core.Data;
+using Foundry.Core.Services.Discord;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Areas.Identity.Pages.Account.Manage;
 
@@ -15,15 +18,21 @@ public class DeletePersonalDataModel : PageModel
 {
     private readonly UserManager<IdentityUser> _userManager;
     private readonly SignInManager<IdentityUser> _signInManager;
+    private readonly AppDbContext _db;
+    private readonly IDiscordClient _discord;
     private readonly ILogger<DeletePersonalDataModel> _logger;
 
     public DeletePersonalDataModel(
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager,
+        AppDbContext db,
+        IDiscordClient discord,
         ILogger<DeletePersonalDataModel> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _db = db;
+        _discord = discord;
         _logger = logger;
     }
 
@@ -69,8 +78,25 @@ public class DeletePersonalDataModel : PageModel
             }
         }
 
-        var result = await _userManager.DeleteAsync(user);
         var userId = await _userManager.GetUserIdAsync(user);
+
+        // GDPR: remove the Discord link (and best-effort revoke the user's access to their coin channels)
+        // before the account is deleted, so we stop processing their Discord id.
+        var link = await _db.DiscordUserLinks.FirstOrDefaultAsync(l => l.UserId == userId);
+        if (link is not null)
+        {
+            var channels = await _db.CoinRequests
+                .Where(c => c.OwnerUserId == userId && c.DiscordChannelId != null)
+                .Select(c => c.DiscordChannelId!)
+                .ToListAsync();
+            foreach (var channelId in channels)
+                await _discord.RevokeUserChannelAccessAsync(channelId, link.DiscordUserId, default);
+
+            _db.DiscordUserLinks.Remove(link);
+            await _db.SaveChangesAsync();
+        }
+
+        var result = await _userManager.DeleteAsync(user);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException($"Unexpected error occurred deleting user.");

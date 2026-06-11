@@ -1,9 +1,11 @@
 using Foundry.Core.Areas.Admin.Services;
 using Foundry.Core.Models.Business;
 using Foundry.Core.Services.Build;
+using Foundry.Core.Services.Discord;
 using Foundry.Core.Services.Email;
 using Foundry.Core.Services.Github;
 using Foundry.Core.Services.Payments;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Startup;
@@ -21,6 +23,8 @@ public sealed class StartupValidator(
     IOptions<BusinessOptions> businessOptions,
     IOptions<BuildEngineOptions> buildOptions,
     IOptions<GitHubOptions> gitHubOptions,
+    IOptions<DiscordOptions> discordOptions,
+    IOptions<SlackOptions> slackOptions,
     GitHubTokenValidator gitHubTokenValidator,
     PaymentPoolProvider paymentPools,
     IHostEnvironment env,
@@ -93,6 +97,25 @@ public sealed class StartupValidator(
                                      "(needs Path on disk, or AutoClone + Repo + Tag) — builds for this family will fail.");
                     }
                 }
+            }
+
+            // --- Discord notifications (only when enabled) ---
+            var discord = discordOptions.Value;
+            if (discord.Enabled)
+            {
+                if (discord.ResolveBotToken(out var botErr) is null)
+                    warnings.Add($"Discord:Enabled is true but the bot token is missing ({botErr}) — per-coin channels won't be created.");
+                if (string.IsNullOrWhiteSpace(discord.GuildId))
+                    warnings.Add("Discord:Enabled is true but Discord:GuildId is empty — channels can't be created in any server.");
+                if (string.IsNullOrWhiteSpace(discord.ClientId) || discord.ResolveClientSecret(out _) is null)
+                    warnings.Add("Discord:Enabled is true but the OAuth ClientId/secret is missing — users can't connect their Discord.");
+            }
+
+            // --- Slack notifications (only when enabled) ---
+            var slack = slackOptions.Value;
+            if (slack.Enabled && slack.ResolveToken(out var slackErr) is null)
+            {
+                warnings.Add($"Slack:Enabled is true but the Slack token is missing ({slackErr}) — ops/forge errors won't be posted.");
             }
 
             // --- GitHub PAT least-privilege scope check (only when the GitHub feature is enabled) ---

@@ -1,0 +1,71 @@
+using System.Threading.Channels;
+using Foundry.Core.Services.Slack;
+
+namespace Foundry.Core.Services.Notifications;
+
+/// <summary>The coin-lifecycle event a Discord notification represents (used for the message prefix + logging).</summary>
+public enum DiscordEvent
+{
+    CoinCreated,
+    PaymentSettled,
+    BuildQueued,
+    BuildStarted,
+    BuildSucceeded,
+    BuildFailed,
+    UpdateCompleted,
+    UpdateFailed,
+}
+
+/// <summary>
+/// A queued Discord notification: the intent (which coin, which event, the rendered text) — NOT a resolved
+/// channel id. The writer resolves <see cref="CoinRequestId"/> → owner → channel (creating it lazily if the
+/// owner is now linked) on its own thread, inside a DB scope, so producers never touch Discord or the DB.
+/// </summary>
+public sealed record DiscordNotification(int CoinRequestId, DiscordEvent Event, string Text);
+
+/// <summary>A queued Slack notification: which concern-channel to route to and the rendered text.</summary>
+public sealed record SlackNotification(SlackChannelKind Kind, string Text);
+
+/// <summary>
+/// Singleton fan-in point for all outbound notifications. Producers (controllers, the build worker, the
+/// payment settler, background loops) call the O(1), never-throwing <c>Enqueue*</c> methods; the
+/// <see cref="NotificationWriter"/> drains the bounded channels and does the actual Discord/Slack HTTP.
+///
+/// The channels are bounded with <see cref="BoundedChannelFullMode.DropOldest"/> (capacity
+/// <see cref="ChannelCapacity"/>) — exactly the analytics precedent — so a notification storm degrades
+/// gracefully (drops + warns) instead of blocking a build or payment thread or running the process out of
+/// memory. Delivery is best-effort: the persisted row is always the source of truth.
+/// </summary>
+public sealed class NotificationDispatcher
+{
+    private const int ChannelCapacity = 10_000;
+
+    private readonly ILogger<NotificationDispatcher> _log;
+
+    public Channel<DiscordNotification> Discord { get; } = MakeChannel<DiscordNotification>();
+    public Channel<SlackNotification> Slack { get; } = MakeChannel<SlackNotification>();
+
+    public NotificationDispatcher(ILogger<NotificationDispatcher> log) => _log = log;
+
+    private static Channel<T> MakeChannel<T>() =>
+        Channel.CreateBounded<T>(new BoundedChannelOptions(ChannelCapacity)
+        {
+            FullMode = BoundedChannelFullMode.DropOldest, // never block the producer thread
+            SingleReader = true,
+            SingleWriter = false,
+        });
+
+    /// <summary>Enqueue a per-coin Discord notification. O(1); never throws.</summary>
+    public void EnqueueDiscord(int coinRequestId, DiscordEvent ev, string text) =>
+        Try(Discord.Writer, new DiscordNotification(coinRequestId, ev, text), "Discord");
+
+    /// <summary>Enqueue an ops Slack notification routed by concern. O(1); never throws.</summary>
+    public void EnqueueSlack(SlackChannelKind kind, string text) =>
+        Try(Slack.Writer, new SlackNotification(kind, text), "Slack");
+
+    private void Try<T>(ChannelWriter<T> writer, T item, string label)
+    {
+        if (!writer.TryWrite(item))
+            _log.LogWarning("{Label} notification channel is full — dropping a notification.", label);
+    }
+}

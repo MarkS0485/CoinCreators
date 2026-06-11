@@ -25,7 +25,11 @@ public static class ManageNavPages
 
     public static string TwoFactorAuthentication => "TwoFactorAuthentication";
 
+    public static string Discord => "Discord";
+
     public static string IndexNavClass(ViewContext viewContext) => PageNavClass(viewContext, Index);
+
+    public static string DiscordNavClass(ViewContext viewContext) => PageNavClass(viewContext, Discord);
 
     public static string EmailNavClass(ViewContext viewContext) => PageNavClass(viewContext, Email);
 

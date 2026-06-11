@@ -7,7 +7,9 @@ using Foundry.Core.Models.Recipe;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Forge;
 using Foundry.Core.Services.Github;
+using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Recipe;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -38,6 +40,7 @@ public sealed class CoinUpdateScheduler(
     IServiceScopeFactory scopeFactory,
     IForgeDispatcher dispatcher,
     IOptionsMonitor<CoinUpdateOptions> options,
+    NotificationDispatcher notifications,
     ILogger<CoinUpdateScheduler> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
@@ -271,6 +274,10 @@ public sealed class CoinUpdateScheduler(
                 request.BuildLog = Append(request.BuildLog, log.ToString());
                 logger.LogInformation("Order {OrderNumber} updated ({Status}); next due {Next:O}",
                     order.OrderNumber, order.LastUpdateStatus, order.NextUpdateDueUtc);
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateCompleted,
+                    order.LastUpdateStatus == "uptodate"
+                        ? $"🔄 **{request.Name}** ({request.Ticker}) checked for updates — already up to date."
+                        : $"🔄 **{request.Name}** ({request.Ticker}) was updated against the latest upstream and republished.");
                 break;
 
             case "blocked-on-upstream":
@@ -290,6 +297,10 @@ public sealed class CoinUpdateScheduler(
                 // schedule is NOT advanced to a clean state — a failed update never burns a slot.
                 RecordFailed(order, opts, now, outcome.Message ?? "update failed");
                 request.BuildLog = Append(request.BuildLog, log.ToString());
+                notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateFailed,
+                    $"⚠️ Scheduled update for **{request.Name}** ({request.Ticker}) failed: {outcome.Message ?? "update failed"}. We'll retry automatically.");
+                notifications.EnqueueSlack(SlackChannelKind.Forge,
+                    $"[portal] scheduled update req-{request.Id} ({request.Ticker}) failed: {outcome.Message ?? "update failed"}");
                 break;
         }
     }

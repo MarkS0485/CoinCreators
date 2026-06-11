@@ -5,6 +5,7 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Services;
 using Foundry.Core.Services.Build;
+using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Payments;
 using Foundry.Core.Services.Recipe;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,8 @@ public class CoinsController(
     IBuildHandoff handoff,
     RecipeAssembler recipeAssembler,
     PolicyValidator policyValidator,
-    IRecipeValidationService recipeValidation) : Controller
+    IRecipeValidationService recipeValidation,
+    NotificationDispatcher notifications) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
@@ -216,6 +218,10 @@ public class CoinsController(
         db.CoinRequests.Add(request);
         await db.SaveChangesAsync();
 
+        // Best-effort: open/seed the owner's per-coin Discord channel (only fires once they've linked Discord).
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.CoinCreated,
+            $"🆕 New coin spec received: **{request.Name}** ({request.Ticker}). This channel will carry every update for it.");
+
         // The spec is saved; pricing/product selection happens at checkout (the order pipeline).
         return RedirectToAction("Checkout", "Orders", new { coinRequestId = request.Id });
     }
@@ -264,6 +270,9 @@ public class CoinsController(
         request.BuildStartedUtc = null;
         request.BuildFinishedUtc = null;
         await db.SaveChangesAsync();
+
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
+            $"🔁 Re-queued **{request.Name}** ({request.Ticker}) for a fresh build (free retry).");
 
         await handoff.QueueAsync(request);
 

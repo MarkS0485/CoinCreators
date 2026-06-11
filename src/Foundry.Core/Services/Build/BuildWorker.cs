@@ -6,7 +6,9 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Models.WhiteLabel;
+using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Recipe;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -29,6 +31,7 @@ public sealed class BuildWorker(
     IGenerationRunner runner,
     IOptionsMonitor<BuildEngineOptions> engineOptions,
     IOptionsMonitor<BuildFolderOptions> buildFolders,
+    NotificationDispatcher notifications,
     ILogger<BuildWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
@@ -65,6 +68,7 @@ public sealed class BuildWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BuildWorker cycle failed");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker cycle failed: {ex.Message}");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -275,6 +279,8 @@ public sealed class BuildWorker(
         }
 
         logger.LogInformation("Claimed request {RequestId} for build (attempt {Attempt})", next.Id, next.BuildAttempts);
+        notifications.EnqueueDiscord(next.Id, DiscordEvent.BuildStarted,
+            $"🔨 Build started for **{next.Name}** ({next.Ticker})…");
         return next.Id;
     }
 
@@ -411,6 +417,9 @@ public sealed class BuildWorker(
             RecordRun(request, CoinRequestStatus.Ready, log, error: null);
             await db.SaveChangesAsync(ct);
 
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
+                $"✅ **{request.Name}** ({request.Ticker}) built successfully — your download is ready.");
+
             // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
             //     generated source tree is still on disk. Each is resilient and idempotent; a step
             //     failure must not undo the Ready status. Resolved from this job's scope.
@@ -471,6 +480,11 @@ public sealed class BuildWorker(
             {
                 logger.LogError(saveEx, "Failed to persist Failed status for request {RequestId}", requestId);
             }
+
+            notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
+                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {ex.Message}");
+            notifications.EnqueueSlack(SlackChannelKind.Forge,
+                $"[internal] build req-{requestId} threw: {ex.Message}");
         }
     }
 
@@ -485,6 +499,13 @@ public sealed class BuildWorker(
         // attached to the tracked request and persists on the SaveChangesAsync that follows each Fail.
         RecordRun(request, CoinRequestStatus.Failed, log, error);
         logger.LogWarning("Request {RequestId} failed: {Error}", request.Id, error);
+
+        // Best-effort: notify the owner's Discord channel and the ops Forge channel. Every Fail() is
+        // immediately followed by a SaveChangesAsync, so the terminal state is persisted right after this.
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
+            $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {error}");
+        notifications.EnqueueSlack(SlackChannelKind.Forge,
+            $"[internal] build req-{request.Id} ({request.Ticker}) failed: {error}");
     }
 
     /// <summary>

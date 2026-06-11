@@ -505,6 +505,13 @@ builder.Services.AddSingleton<Foundry.Core.Services.Analytics.IAnalyticsService>
     sp => sp.GetRequiredService<Foundry.Core.Services.Analytics.AnalyticsService>());
 builder.Services.AddHostedService<Foundry.Core.Services.Analytics.AnalyticsWriter>();
 
+// ---- Discord (user-facing per-coin channels) + Slack (ops/forge errors) notifications ----
+// DISABLED by default: with Discord:Enabled / Slack:Enabled false the clients make no HTTP calls, the
+// drain writer discards, and the Slack channel initializer is a no-op. Secrets (bot token, OAuth client
+// secret, Slack token) are read from the environment at call time — only their env-var NAMES are configured.
+Foundry.Core.Services.Notifications.NotificationsServiceCollectionExtensions
+    .AddNotifications(builder.Services, builder.Configuration);
+
 var app = builder.Build();
 
 // ---- Apply migrations on startup so the SQLite file exists on first run.

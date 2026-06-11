@@ -950,6 +950,13 @@ namespace Foundry.Core.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DiscordChannelCreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DiscordChannelId")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExtraSpecNotes")
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
@@ -1032,6 +1039,35 @@ namespace Foundry.Core.Data.Migrations
                     b.HasIndex("Status", "IsPriority", "CreatedUtc");
 
                     b.ToTable("CoinRequests");
+                });
+
+            modelBuilder.Entity("Foundry.Core.Models.Discord.DiscordUserLink", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DiscordUserId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DiscordUsername")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("GuildMember")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("LinkedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("DiscordUserId")
+                        .IsUnique();
+
+                    b.ToTable("DiscordUserLinks");
                 });
 
             modelBuilder.Entity("Foundry.Core.Models.NewsletterSubscriber", b =>

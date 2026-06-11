@@ -279,8 +279,11 @@ public sealed class WalletCompiler(
             $"tar -czf \"/out/{pkgName}\" -C /out/_pkg .; rm -rf /out/_pkg";
 
         log.AppendLine($"Compile(local): autotools coin → building in {image} (-j{opts.Jobs})…");
+        // Run as the host's ubuntu user (uid/gid 1000) with a writable HOME so build artifacts under the
+        // mounted /src stay host-owned (not root) — otherwise the work dir can't be cleaned on the host.
         var run = await runner.RunAsync("docker",
-            ["run", "--rm", "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
+            ["run", "--rm", "--user", "1000:1000", "-e", "HOME=/tmp",
+             "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
             timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
 
         if (!run.Success || !File.Exists(pkgPath))

@@ -309,6 +309,7 @@ internal static class Program
             new KomodoPowGenerator(),
             new DashMasternodeGenerator(),
             new ChaincoinMasternodeGenerator(),
+            new RaptoreumMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),
             new ParticlPosGenerator(),

@@ -51,6 +51,7 @@ public enum BaseChain
     Chaincoin,
     Kobocoin,
     Neoxa,
+    Raptoreum,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

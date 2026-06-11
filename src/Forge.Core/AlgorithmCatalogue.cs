@@ -40,6 +40,9 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
             ["x15"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "x15", "X15 (Kobocoin)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
                 "crypto/x15", "Chained 15-hash PoW (Kobocoin's Hash9 helper); genesis mined by the daemon.")),
+            ["ghostrider"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "ghostrider", "GhostRider (Raptoreum)", AlgoClass.AsicResistant, HardwareTarget.Cpu,
+                "crypto/ghostrider", "GhostRider CPU-only PoW (X16Rv2+CN hybrid); genesis grind-and-adopted by the daemon.")),
             ["quark"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "quark", "Quark (PIVX)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
                 "hash/quark", "Quark PoW; genesis mined by the daemon.")),

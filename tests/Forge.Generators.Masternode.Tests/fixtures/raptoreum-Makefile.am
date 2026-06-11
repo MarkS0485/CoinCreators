@@ -1,0 +1,33 @@
+# Minimal Raptoreum-shaped src/Makefile.am fixture for RaptoreumMasternodeGenerator tests.
+# Daemon/cli/tx triple + a -wallet that is NOT part of the triple (left alone, like Dash's -wallet).
+bin_PROGRAMS =
+noinst_PROGRAMS =
+
+if BUILD_BITCOIND
+  bin_PROGRAMS += raptoreumd
+endif
+
+if BUILD_BITCOIN_CLI
+  bin_PROGRAMS += raptoreum-cli
+endif
+
+if BUILD_BITCOIN_TX
+  bin_PROGRAMS += raptoreum-tx
+endif
+
+if ENABLE_WALLET
+  bin_PROGRAMS += raptoreum-wallet
+endif
+
+raptoreumd_SOURCES = raptoreumd.cpp
+raptoreumd_LDADD = $(LIBBITCOIN_SERVER) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+raptoreumd_SOURCES += raptoreumd-res.rc
+
+raptoreum_cli_SOURCES = bitcoin-cli.cpp
+raptoreum_cli_LDADD = $(LIBBITCOIN_CLI) $(LIBUNIVALUE) $(LIBBITCOIN_UTIL)
+
+raptoreum_tx_SOURCES = bitcoin-tx.cpp
+raptoreum_tx_LDADD = $(LIBUNIVALUE) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+raptoreum_wallet_SOURCES = bitcoin-wallet.cpp
+raptoreum_wallet_LDADD = $(LIBBITCOIN_WALLET_TOOL) $(LIBBITCOIN_COMMON)

@@ -525,6 +525,24 @@
       "generator": "NeoxaTokenGenerator",
       "genesis": "compile-and-mine",
       "genesisNote": "Ravencoin-lineage asset chain (KawPoW live + Raven assets) with Dash DIP3 smartnodes. FOUR networks CMainParams(351)/CTestNetParams(560)/CDevNetParams(764)/CRegTestParams(882). GetHash() dispatches on nTime: <1651444217 -> X16R else KawPoW (HARDCODED constant in primitives/block.cpp, NOT a settable global). KEY: keep ALL genesis nTime < 1651444217 so genesis hashes X16R (the GenesisH0 nonce grind cannot satisfy KawPoW mix-hash); generator fails loud if a network nTime >= cutoff. NO preamble needed (unlike Ravencoin). Main/testnet build genesis from a uint32_t nGenesisTime local (patch the assignment + the call nonce/bits/reward, keep the var); devnet/regtest use literal-time calls (devnet version=1/50COIN, others version=4/5000COIN). Main+testnet asserts OMIT 0x (normalised); devnet/regtest already have 0x. QUOTE include + arith_uint256.h ALREADY present, so only cstdio injected. neoxa-tx bin_PROGRAMS entry is COMMENTED OUT (renamer now tolerates optional triple members; neoxa_tx_* vars still rename). NO bech32; asset activation already height 1. pszTimestamp=\"The Times 03/30/2021 Bitcoin is name of the game for new generation of firms\"; pubkey 04678afd... Anchors: magic main 47 41 4d 45 / test 60 63 56 65 / devnet e2 ca ff ce / regtest fc c1 b7 dc; nDefaultPort 8788/4572/19799/19899; base58 main 38/122/112 test 42/124/114 dev+regtest 140/19/239. REMAINING: C++ compile + regtest genesis on box (focal, modern OpenSSL OK)."
+    },
+    "raptoreum": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Masternode",
+      "algorithm": "ghostrider",
+      "repo": "https://github.com/Raptor3um/raptoreum.git",
+      "branch": "develop",
+      "tag": null,
+      "tagNote": "default branch; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "container-ubuntu2004-bls",
+      "license": "MIT",
+      "generator": "RaptoreumMasternodeGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Dash-lineage Smartnode (DIP3) + GhostRider CPU PoW. 4 networks CMainParams(167)/CTestNetParams(341)/CDevNetParams(510)/CRegTestParams(681). NO assert(hashGenesisBlock==...) - instead each net calls VerifyGenesisPOW(genesis) (grinds block.GetPOWHash()=ghostrider, then ASSERTS found nonce==hardcoded). NOT GenesisH0. Generator rewrites the VerifyGenesisPOW assert-branch to ADOPT the found nonce (const_cast genesis.nNonce=block.nNonce + GENESISMINE via std::cerr + return); per-net genesis call nonce zeroed so it grinds from 0; then existing consensus.hashGenesisBlock=genesis.GetHash() picks it up. Targets EASY (main/test/dev 0x20001fff, regtest 0x207fffff) so ghostrider grind is quick. arith_uint256 + iostream already included. Anchors: pszTimestamp=\"The Times 22/Jan/2018 Raptoreum is name of the game for new generation of firms\"; pubkey 040184710fa6...; magic main 72 74 6d 2e / test 74 72 74 6d / dev e2 ca ff ce / regtest fc c1 b7 dc; nDefaultPort 10226/10230/19799/19899; base58 (1, N) space-after-comma form main 60/16/128 test 123/19/239 dev+regtest 140/19/239; genesis calls main(1614369600,1130,0x20001fff,4,5000COIN). BUILD: focal + chiabls (BLS, dashpay/bls-signatures, like Neoxa - build in container, mount /chiabls). binaries raptoreumd/raptoreum-cli/raptoreum-wallet. REMAINING: C++ compile + regtest genesis on box."
     }
   }
 }

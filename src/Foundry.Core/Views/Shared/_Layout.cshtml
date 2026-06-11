@@ -578,6 +578,184 @@
     </button>
 
     <!-- =========================
+         System Status Button — stacks directly above #theme-toggle (same size/shape/right-edge),
+         opens the public live-status drawer. Anonymous-safe: /stats is [AllowAnonymous].
+    ========================== -->
+    <button id="status-toggle" type="button" aria-label="System status" aria-controls="status-drawer" aria-expanded="false"
+            class="size-12 bg-background-8 !z-[9999] dark:bg-white rounded-l-2xl cursor-pointer flex items-center justify-center fixed right-0 bottom-[76px]">
+        <!-- Activity / server-pulse icon — stroke flips with theme like the toggle icons -->
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+             class="size-6 stroke-white dark:stroke-black">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.25-6 4.5 12 2.25-6H21" />
+        </svg>
+    </button>
+
+    <!-- =========================
+         System Status Drawer (right-side slide-in). Backdrop + panel; both close it.
+    ========================== -->
+    <div id="status-backdrop"
+         class="fixed inset-0 z-[9998] bg-black/40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <aside id="status-drawer" aria-hidden="true" aria-label="System status"
+           class="fixed top-0 right-0 z-[9999] h-full w-full max-w-[420px] translate-x-full transition-transform duration-300 ease-out bg-background-4 dark:bg-background-9 border-l border-stroke-1 dark:border-white/10 overflow-y-auto">
+        <div class="flex items-center justify-between px-6 py-5 border-b border-stroke-1 dark:border-white/10">
+            <div class="flex items-center gap-2">
+                <span class="relative flex size-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500/60"></span>
+                    <span class="relative inline-flex size-2.5 rounded-full bg-green-500"></span>
+                </span>
+                <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">System status</h2>
+            </div>
+            <button id="status-close" type="button" aria-label="Close system status"
+                    class="size-9 flex items-center justify-center rounded-full text-secondary dark:text-accent hover:bg-background-3 dark:hover:bg-background-7 transition-all duration-200 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="px-6 py-6 space-y-6">
+            <!-- Headline stats -->
+            <div class="grid grid-cols-3 gap-3">
+                <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
+                    <div id="stat-queued" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">In queue</div>
+                </div>
+                <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
+                    <div id="stat-outstanding" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Outstanding</div>
+                </div>
+                <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
+                    <div id="stat-delivered" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Delivered</div>
+                </div>
+            </div>
+
+            <!-- Capacity — big emphasised numbers -->
+            <div>
+                <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mb-2 tracking-wide uppercase">Live capacity</div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
+                        <div id="stat-cores" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Cores</div>
+                    </div>
+                    <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
+                        <div id="stat-ram" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">RAM (GB)</div>
+                    </div>
+                    <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
+                        <div id="stat-nodes" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Nodes online</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current build progress bar -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span id="stat-build-label" class="text-tagline-1 font-medium text-secondary dark:text-accent">Idle — nothing building</span>
+                    <span id="stat-build-pct" class="text-tagline-2 text-secondary/50 dark:text-accent/50"></span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background-3 dark:bg-background-7 overflow-hidden">
+                    <div id="stat-build-bar" class="h-full rounded-full bg-green-500 transition-all duration-700 ease-out" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Overall queue drain progress bar -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-tagline-1 font-medium text-secondary dark:text-accent">Order queue</span>
+                    <span id="stat-queue-label" class="text-tagline-2 text-secondary/50 dark:text-accent/50">0% built</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background-3 dark:bg-background-7 overflow-hidden">
+                    <div id="stat-queue-bar" class="h-full rounded-full bg-primary-500 transition-all duration-700 ease-out" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        (function () {
+            var btn = document.getElementById('status-toggle');
+            var drawer = document.getElementById('status-drawer');
+            var backdrop = document.getElementById('status-backdrop');
+            var closeBtn = document.getElementById('status-close');
+            if (!btn || !drawer || !backdrop) return;
+
+            var pollTimer = null;
+            var open = false;
+
+            function setText(id, val) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = val;
+            }
+            function setWidth(id, pct) {
+                var el = document.getElementById(id);
+                if (el) el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+            }
+
+            function paint(d) {
+                if (!d) return;
+                setText('stat-queued', d.queuedCoins);
+                setText('stat-outstanding', d.outstandingOrders);
+                setText('stat-delivered', d.delivered);
+                setText('stat-cores', d.totalCores);
+                setText('stat-ram', d.totalRamGb);
+                setText('stat-nodes', d.nodesOnline);
+
+                if (d.currentBuild) {
+                    var cb = d.currentBuild;
+                    var label = cb.name ? cb.name : 'Coin';
+                    if (cb.ticker) label += ' (' + cb.ticker + ')';
+                    setText('stat-build-label', 'Building ' + label);
+                    setText('stat-build-pct', cb.progressPercent + '%');
+                    setWidth('stat-build-bar', cb.progressPercent);
+                } else {
+                    setText('stat-build-label', 'Idle — nothing building');
+                    setText('stat-build-pct', '');
+                    setWidth('stat-build-bar', 0);
+                }
+
+                var qp = d.queueProgressPercent || 0;
+                setText('stat-queue-label', qp + '% of the queue built');
+                setWidth('stat-queue-bar', qp);
+            }
+
+            function refresh() {
+                fetch('/stats', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(paint)
+                    .catch(function () { /* fail quietly */ });
+            }
+
+            function openDrawer() {
+                open = true;
+                drawer.classList.remove('translate-x-full');
+                drawer.setAttribute('aria-hidden', 'false');
+                btn.setAttribute('aria-expanded', 'true');
+                backdrop.classList.remove('opacity-0', 'pointer-events-none');
+                refresh();
+                if (pollTimer) clearInterval(pollTimer);
+                pollTimer = setInterval(refresh, 10000);
+            }
+
+            function closeDrawer() {
+                open = false;
+                drawer.classList.add('translate-x-full');
+                drawer.setAttribute('aria-hidden', 'true');
+                btn.setAttribute('aria-expanded', 'false');
+                backdrop.classList.add('opacity-0', 'pointer-events-none');
+                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            }
+
+            btn.addEventListener('click', function () { open ? closeDrawer() : openDrawer(); });
+            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+            backdrop.addEventListener('click', closeDrawer);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) closeDrawer(); });
+        })();
+    </script>
+
+    <!-- =========================
          Theme vendor scripts + main.js (order matters — keep as-is)
     ========================== -->
     <script src="~/vendor/swiper.min.js"></script>

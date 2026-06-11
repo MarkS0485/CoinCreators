@@ -190,6 +190,15 @@
 
 .w-\[92\%\] { width: 92%; }
 
+/* System-status drawer: width cap + the floating status button's vertical offset
+   (stacks directly above #theme-toggle: 20px bottom + 48px toggle + 8px gap). */
+.max-w-\[420px\] { max-width: 420px; }
+.bottom-\[76px\] { bottom: 76px; }
+
+/* Close-button hover surface for the status drawer (light + dark). */
+.hover\:bg-background-3:hover { background-color: var(--color-background-3); }
+.dark\:hover\:bg-background-7:where(.dark, .dark *):hover { background-color: var(--color-background-7); }
+
 /* animate-ping — pulsing "live" dot. Define the keyframes (purged out of main.css). */
 @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
 .animate-ping { animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; }

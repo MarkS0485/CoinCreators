@@ -313,6 +313,7 @@ internal static class Program
             new PivxPosGenerator(),
             new ParticlPosGenerator(),
             new PeercoinPosGenerator(),
+            new KobocoinPosGenerator(),
             new RavencoinTokenGenerator(),
             new MeowcoinTokenGenerator(),
             new EvrmoreTokenGenerator(),

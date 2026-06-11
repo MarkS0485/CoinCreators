@@ -1,0 +1,30 @@
+# Minimal Kobocoin-shaped src/Makefile.am fixture for KobocoinPosGenerator tests.
+# Faithful to the upstream form: CAPITALISED program names, and cli+tx share one bin_PROGRAMS line.
+bin_PROGRAMS =
+noinst_PROGRAMS =
+
+if BUILD_BITCOIND
+  bin_PROGRAMS += Kobocoind
+endif
+
+if BUILD_BITCOIN_UTILS
+  bin_PROGRAMS += Kobocoin-cli Kobocoin-tx
+endif
+
+# Kobocoind binary #
+Kobocoind_SOURCES = bitcoind.cpp
+Kobocoind_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+Kobocoind_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+Kobocoind_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+Kobocoind_SOURCES += bitcoind-res.rc
+Kobocoind_LDADD = $(LIBBITCOIN_SERVER) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+# Kobocoin-cli binary #
+Kobocoin_cli_SOURCES = bitcoin-cli.cpp
+Kobocoin_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES) $(EVENT_CFLAGS)
+Kobocoin_cli_LDADD = $(LIBBITCOIN_CLI) $(LIBUNIVALUE) $(LIBBITCOIN_UTIL)
+
+# Kobocoin-tx binary #
+Kobocoin_tx_SOURCES = bitcoin-tx.cpp
+Kobocoin_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+Kobocoin_tx_LDADD = $(LIBUNIVALUE) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)

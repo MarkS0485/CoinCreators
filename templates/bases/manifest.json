@@ -489,6 +489,24 @@
       "generator": "ChaincoinMasternodeGenerator",
       "genesis": "compile-and-mine",
       "genesisNote": "Older Dash-lineage autotools layout (src/chainparams.cpp, 3 networks CMainParams/CTestNetParams/CRegTestParams, no devnet). GetHash()=HashC11 unconditionally (primitives/block.cpp) so the GenesisH0 nonce-grind needs NO preamble. uint256S(\"0x..\") genesis asserts; cousin=DashMasternodeGenerator. QUIRK: regtest merkle assert omits the 0x prefix (uint256S(\"fa6e..\")) - generator normalises it to 0x before InjectMiningLoops so it is dropped (merkle root changes when coinbase identity changes). HAS bech32 (chc/tchc/chcrt) unlike Dash. SECRET_KEY base58 uses arithmetic (1,28 + 128)/(1,88+128). reward 16*COIN. pszTimestamp=\"18-01-14 - Anti-fracking campaigners chain themselves to petrol pumps\". Anchors: magic main a3 d2 7a 03 / test fb c2 11 02 / regtest fc 1f c3 56; nDefaultPort 11994/21994/18444; genesis main CreateGenesisBlock(1390078220,2099366979,0x1e0fffff,1,16*COIN) hash 00000f639db5..; nMasternodePaymentsStartBlock 1572480/48384/240 (main+test pulled to 240). Locally verified: forge new produces brace-balanced chainparams.cpp with 3 mining loops injected + binaries renamed. REMAINING: C++ compile + regtest genesis proof on a build box."
+    },
+    "kobocoin": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Pos",
+      "algorithm": "x15",
+      "repo": "https://github.com/kobocoin/Kobocoin.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "autotools-native",
+      "license": "MIT",
+      "generator": "KobocoinPosGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "PoW/PoS-hybrid, OLD autotools layout. GetHash()=Hash9() which chains 15 SPH rounds = X15 (NOT 9). 3 networks (CMainParams 61/CTestNetParams 158/CRegTestParams 252). QUIRKS: (1) QUOTE include form #include \"chainparams.h\" so GenesisH0 does NOT auto-add cstdio/arith - KobocoinPosGenerator.EnsureMiningIncludes injects both. (2) 4-arg CreateGenesisBlock(nTime,nNonce,nBits,nVersion) - NO reward arg, NO genesis pubkey to patch (only pszTimestamp). (3) ALL 3 networks ship identical genesis CreateGenesisBlock(1421090888,219702,0x1e0fffff,1) incl regtest at HARD mainnet target - recipe lowers regtest nBits to 0x207fffff for instant grind. (4) capitalised binaries Kobocoind/Kobocoin-cli/Kobocoin-tx (cli+tx share one bin_PROGRAMS += line). (5) NO bech32, NO masternode. asserts canonical uint256S(\"0x..\") hash+merkle (no normalisation). pszTimestamp=\"World Leaders Head Paris March Honoring Terror Victims ABC NEWS 12012015\". Anchors: magic main a1 a0 a2 a3 / test 71 32 2a 0f / regtest fa bf b5 da; nDefaultPort 9011/19011/18444; base58 main 35/28/153 test+regtest 111/196/239; genesis hash 0x00000c98be708f9ff86319738d4ce8778f1db7ce140d2d665cca9281eef433bd merkle 0x3519d54cd3dddf456888921b8e97c43ef6f6204b95683a45f28437d4c44153d3. REMAINING: C++ compile + regtest genesis on box."
     }
   }
 }

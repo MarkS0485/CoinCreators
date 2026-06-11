@@ -49,6 +49,7 @@ public enum BaseChain
     // Generator authored + locally verified (forge new + chainparams brace check); C++ compile and
     // regtest genesis proof are the remaining build-box step.
     Chaincoin,
+    Kobocoin,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

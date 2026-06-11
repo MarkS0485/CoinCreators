@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKobo",
+    "ticker": "MKOBO",
+    "pszTimestamp": "MoonKobo 11/Jun/2026 a from-scratch X15 PoS-hybrid demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonkobo",
+    "brandName": "MoonKobo"
+  },
+  "base": "Kobocoin",
+  "baseVersion": "master",
+  "algorithm": "x15",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "4b4f4d4e",
+      "p2pPort": 9211,
+      "rpcPort": 9212,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 45,
+      "scriptAddressPrefix": 8,
+      "secretKeyPrefix": 173
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "4b4f4d54",
+      "p2pPort": 19211,
+      "rpcPort": 19212,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1749600000,
+      "nBits": "0x207fffff",
+      "magicBytes": "4b4f4d52",
+      "p2pPort": 19311,
+      "rpcPort": 19312,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  }
+}

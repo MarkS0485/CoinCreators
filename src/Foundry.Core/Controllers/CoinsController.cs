@@ -22,7 +22,9 @@ public class CoinsController(
     RecipeAssembler recipeAssembler,
     PolicyValidator policyValidator,
     IRecipeValidationService recipeValidation,
-    NotificationDispatcher notifications) : Controller
+    NotificationDispatcher notifications,
+    Foundry.Core.Services.Pricing.OrderNumberService orderNumbers,
+    IConfiguration config) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
@@ -222,6 +224,16 @@ public class CoinsController(
         notifications.EnqueueDiscord(request.Id, DiscordEvent.CoinCreated,
             $"🆕 New coin spec received: **{request.Name}** ({request.Ticker}). This channel will carry every update for it.");
 
+        // TEST(e2e): with Testing:AutoCompleteOnSubmit, finalise a free Paid demo order and queue the
+        // build immediately — skipping checkout + payment validation — so a self-contained local run
+        // can drive the full submit→generate→build pipeline with one POST per coin and no configured
+        // payment pools. Dev/test only (the flag is absent/false in production config). REMOVE/keep-off
+        // before go-live: this bypasses pricing + payment entirely.
+        if (config.GetValue<bool>("Testing:AutoCompleteOnSubmit"))
+        {
+            return await AutoCompleteForTestAsync(request);
+        }
+
         // The spec is saved; pricing/product selection happens at checkout (the order pipeline).
         return RedirectToAction("Checkout", "Orders", new { coinRequestId = request.Id });
     }
@@ -242,6 +254,59 @@ public class CoinsController(
         form.Masternode.GovernanceRewardPercent = 20;
         form.Masternode.MasternodeRewardPercent = 60;
         return form;
+    }
+
+    /// <summary>
+    /// TEST(e2e) helper: finalise a free Paid demo <see cref="Order"/> for the just-submitted request and
+    /// queue the build, skipping checkout + payment. Mirrors the OrdersController £0 free-settle path so the
+    /// downstream pipeline (queue → in-app generation) is exercised unchanged. Guarded by the
+    /// Testing:AutoCompleteOnSubmit flag at the only call site.
+    /// </summary>
+    private async Task<IActionResult> AutoCompleteForTestAsync(CoinRequest request)
+    {
+        var now = DateTime.UtcNow;
+        var order = new Order
+        {
+            OrderNumber = await orderNumbers.NextOrderNumberAsync(),
+            OwnerUserId = UserId,
+            CoinRequestId = request.Id,
+            CreatedUtc = now,
+            ProductCode = ProductCode.Demo,
+            ModificationCount = 0,
+            MaintenancePlan = MaintenancePlan.None,
+            Coin = PaymentCoin.Bitcoin,
+            SubtotalGbp = 0m,
+            TotalGbp = 0m,
+            ExpectedSatoshis = 0,
+            Status = OrderStatus.Paid,
+            PaidUtc = now,
+        };
+        order.InvoiceNumber = Services.Pricing.OrderNumberService.InvoiceNumber(order);
+        order.ReceiptNumber = Services.Pricing.OrderNumberService.ReceiptNumber(order);
+        order.Flags = order.BuildFlags();
+        db.Orders.Add(order);
+
+        db.PaymentRecords.Add(new PaymentRecord
+        {
+            CoinRequestId = request.Id,
+            Provider = "TestAutoComplete",
+            Amount = 0m,
+            Status = "Succeeded",
+            CreatedUtc = now,
+        });
+
+        request.Tier = CoinTier.Demo;
+        request.Status = CoinRequestStatus.Queued;
+        await db.SaveChangesAsync();
+
+        await handoff.QueueAsync(request);
+
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
+            $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build…");
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
+            $"⏳ **{request.Name}** ({request.Ticker}) is queued for build.");
+
+        return RedirectToAction("Receipt", "Orders", new { id = order.Id });
     }
 
     // ---- Retry a Failed build for FREE (no new charge) ----

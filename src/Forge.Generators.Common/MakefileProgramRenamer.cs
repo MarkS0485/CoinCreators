@@ -52,16 +52,20 @@ public static class MakefileProgramRenamer
         ArgumentException.ThrowIfNullOrEmpty(oldBase);
         ArgumentException.ThrowIfNullOrEmpty(newBinaryName);
 
-        // bin_PROGRAMS program names (hyphenated form). Each of the three is renamed exactly once.
-        string m = RenameProgramEntry(makefile, oldBase + "d", newBinaryName + "d");
-        m = RenameProgramEntry(m, oldBase + "-cli", newBinaryName + "-cli");
-        m = RenameProgramEntry(m, oldBase + "-tx", newBinaryName + "-tx");
+        // bin_PROGRAMS program names (hyphenated form). The daemon MUST exist (fail-loud catch for a
+        // wrong/drifted base); the cli/tx members are OPTIONAL — some bases comment one out (e.g.
+        // Neoxa ships `bin_PROGRAMS += neoxa-cli #neoxa-tx`), so a missing entry is skipped, not fatal.
+        string m = RenameProgramEntry(makefile, oldBase + "d", newBinaryName + "d", optional: false);
+        m = RenameProgramEntry(m, oldBase + "-cli", newBinaryName + "-cli", optional: true);
+        m = RenameProgramEntry(m, oldBase + "-tx", newBinaryName + "-tx", optional: true);
 
         // Per-program automake variables (prefix form: '-' -> '_'). Rename by prefix, any suffix.
+        // Same required/optional split — but note a program's variables can survive even when its
+        // bin_PROGRAMS entry is commented out (Neoxa keeps neoxa_tx_* vars), so these still rename.
         string newVar = ToVarPrefix(newBinaryName);
-        m = RenameProgramVariables(m, oldBase + "d", newVar + "d");
-        m = RenameProgramVariables(m, oldBase + "_cli", newVar + "_cli");
-        m = RenameProgramVariables(m, oldBase + "_tx", newVar + "_tx");
+        m = RenameProgramVariables(m, oldBase + "d", newVar + "d", optional: false);
+        m = RenameProgramVariables(m, oldBase + "_cli", newVar + "_cli", optional: true);
+        m = RenameProgramVariables(m, oldBase + "_tx", newVar + "_tx", optional: true);
 
         return m;
     }
@@ -74,17 +78,23 @@ public static class MakefileProgramRenamer
     /// renaming <c>dash</c>, and so a program never matches inside a longer name. Exactly one entry is
     /// renamed; zero or more than one fails loud.
     /// </summary>
-    private static string RenameProgramEntry(string m, string oldProgram, string newProgram)
+    private static string RenameProgramEntry(string m, string oldProgram, string newProgram, bool optional)
     {
         // Whole-token match of <oldProgram> that sits on a bin_PROGRAMS line. The token is bounded by
         // a preceding whitespace/'=' and a trailing whitespace/end-of-line; the leading group keeps
-        // the `bin_PROGRAMS [+]= ` prefix (and any earlier programs on the line) intact.
+        // the `bin_PROGRAMS [+]= ` prefix (and any earlier programs on the line) intact. A commented
+        // entry (`#neoxa-tx`) is NOT matched (the '#' is not whitespace/'='), so it reads as absent.
         string pattern =
             @"(?m)^(?<lead>[ \t]*bin_PROGRAMS[ \t]*\+?=[^\r\n]*?[\s=])"
             + Regex.Escape(oldProgram)
             + @"(?<trail>[ \t]|$)";
         var rx = new Regex(pattern, RegexOptions.None, RegexTimeout);
         MatchCollection matches = rx.Matches(m);
+        if (matches.Count == 0 && optional)
+        {
+            return m; // program not built by this base (e.g. commented out) — nothing to rename.
+        }
+
         if (matches.Count != 1)
         {
             throw new PatchAnchorException(
@@ -100,7 +110,7 @@ public static class MakefileProgramRenamer
     /// <c>_LIBTOOLFLAGS</c>) and that is an assignment/append. At least one such variable must exist
     /// or the patch fails loud. Only the variable name is rewritten; the value (RHS) is preserved.
     /// </summary>
-    private static string RenameProgramVariables(string m, string oldPrefix, string newPrefix)
+    private static string RenameProgramVariables(string m, string oldPrefix, string newPrefix, bool optional)
     {
         // ^<oldPrefix>(_UPPER...) <ws>* [+]=   — capture the suffix so it carries over unchanged.
         // The trailing (?=...) keeps the '='/'+=' in place; only the prefix is replaced.
@@ -108,6 +118,11 @@ public static class MakefileProgramRenamer
         var rx = new Regex(pattern, RegexOptions.None, RegexTimeout);
         if (!rx.IsMatch(m))
         {
+            if (optional)
+            {
+                return m; // no variables for this (optional) program — nothing to rename.
+            }
+
             throw new PatchAnchorException(
                 $"expected at least one line-leading [{oldPrefix}_*] automake variable in Makefile.am");
         }

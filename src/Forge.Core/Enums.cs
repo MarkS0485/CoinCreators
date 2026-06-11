@@ -50,6 +50,7 @@ public enum BaseChain
     // regtest genesis proof are the remaining build-box step.
     Chaincoin,
     Kobocoin,
+    Neoxa,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

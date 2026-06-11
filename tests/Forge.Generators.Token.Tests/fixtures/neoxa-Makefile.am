@@ -1,0 +1,30 @@
+# Minimal Neoxa-shaped src/Makefile.am fixture for NeoxaTokenGenerator tests.
+# Faithful to the upstream form: neoxa-tx is COMMENTED OUT of bin_PROGRAMS, but its neoxa_tx_*
+# variables still exist — the optional-tolerant renamer skips the missing entry and renames the vars.
+bin_PROGRAMS =
+noinst_PROGRAMS =
+
+if BUILD_BITCOIND
+  bin_PROGRAMS += neoxad
+endif
+
+if BUILD_BITCOIN_CLI
+  bin_PROGRAMS += neoxa-cli #neoxa-tx
+endif
+
+# neoxad binary #
+neoxad_SOURCES = neoxad.cpp
+neoxad_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+neoxad_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+neoxad_SOURCES += neoxad-res.rc
+neoxad_LDADD = $(LIBBITCOIN_SERVER) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+# neoxa-cli binary #
+neoxa_cli_SOURCES = bitcoin-cli.cpp
+neoxa_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+neoxa_cli_LDADD = $(LIBBITCOIN_CLI) $(LIBUNIVALUE) $(LIBBITCOIN_UTIL)
+
+# neoxa-tx binary (entry commented out above, but the variables remain) #
+neoxa_tx_SOURCES = bitcoin-tx.cpp
+neoxa_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+neoxa_tx_LDADD = $(LIBUNIVALUE) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)

@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNeo",
+    "ticker": "MNEO",
+    "pszTimestamp": "MoonNeo 11/Jun/2026 a from-scratch KawPoW asset-layer demonstration coin",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonneo",
+    "brandName": "MoonNeo"
+  },
+  "base": "Neoxa",
+  "baseVersion": "master",
+  "algorithm": "kawpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1651000000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "4d4e454f",
+      "p2pPort": 8988,
+      "rpcPort": 8989,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 122,
+      "secretKeyPrefix": 112
+    },
+    "testnet": {
+      "nTime": 1651000000,
+      "nBits": "0x20001fff",
+      "magicBytes": "4d4e4554",
+      "p2pPort": 18988,
+      "rpcPort": 18989,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 42,
+      "scriptAddressPrefix": 124,
+      "secretKeyPrefix": 114
+    },
+    "regtest": {
+      "nTime": 1651000000,
+      "nBits": "0x207fffff",
+      "magicBytes": "4d4e4552",
+      "p2pPort": 18888,
+      "rpcPort": 18889,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    }
+  }
+}

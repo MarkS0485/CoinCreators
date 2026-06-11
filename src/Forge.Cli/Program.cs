@@ -317,6 +317,7 @@ internal static class Program
             new RavencoinTokenGenerator(),
             new MeowcoinTokenGenerator(),
             new EvrmoreTokenGenerator(),
+            new NeoxaTokenGenerator(),
         ];
         return new GenerationPipeline(generators, new AlgorithmCatalogue());
     }

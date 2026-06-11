@@ -507,6 +507,24 @@
       "generator": "KobocoinPosGenerator",
       "genesis": "compile-and-mine",
       "genesisNote": "PoW/PoS-hybrid, OLD autotools layout. GetHash()=Hash9() which chains 15 SPH rounds = X15 (NOT 9). 3 networks (CMainParams 61/CTestNetParams 158/CRegTestParams 252). QUIRKS: (1) QUOTE include form #include \"chainparams.h\" so GenesisH0 does NOT auto-add cstdio/arith - KobocoinPosGenerator.EnsureMiningIncludes injects both. (2) 4-arg CreateGenesisBlock(nTime,nNonce,nBits,nVersion) - NO reward arg, NO genesis pubkey to patch (only pszTimestamp). (3) ALL 3 networks ship identical genesis CreateGenesisBlock(1421090888,219702,0x1e0fffff,1) incl regtest at HARD mainnet target - recipe lowers regtest nBits to 0x207fffff for instant grind. (4) capitalised binaries Kobocoind/Kobocoin-cli/Kobocoin-tx (cli+tx share one bin_PROGRAMS += line). (5) NO bech32, NO masternode. asserts canonical uint256S(\"0x..\") hash+merkle (no normalisation). pszTimestamp=\"World Leaders Head Paris March Honoring Terror Victims ABC NEWS 12012015\". Anchors: magic main a1 a0 a2 a3 / test 71 32 2a 0f / regtest fa bf b5 da; nDefaultPort 9011/19011/18444; base58 main 35/28/153 test+regtest 111/196/239; genesis hash 0x00000c98be708f9ff86319738d4ce8778f1db7ce140d2d665cca9281eef433bd merkle 0x3519d54cd3dddf456888921b8e97c43ef6f6204b95683a45f28437d4c44153d3. REMAINING: C++ compile + regtest genesis on box."
+    },
+    "neoxa": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Token",
+      "algorithm": "kawpow",
+      "repo": "https://github.com/NeoxaChain/Neoxa.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "container-ubuntu2004",
+      "license": "MIT",
+      "generator": "NeoxaTokenGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Ravencoin-lineage asset chain (KawPoW live + Raven assets) with Dash DIP3 smartnodes. FOUR networks CMainParams(351)/CTestNetParams(560)/CDevNetParams(764)/CRegTestParams(882). GetHash() dispatches on nTime: <1651444217 -> X16R else KawPoW (HARDCODED constant in primitives/block.cpp, NOT a settable global). KEY: keep ALL genesis nTime < 1651444217 so genesis hashes X16R (the GenesisH0 nonce grind cannot satisfy KawPoW mix-hash); generator fails loud if a network nTime >= cutoff. NO preamble needed (unlike Ravencoin). Main/testnet build genesis from a uint32_t nGenesisTime local (patch the assignment + the call nonce/bits/reward, keep the var); devnet/regtest use literal-time calls (devnet version=1/50COIN, others version=4/5000COIN). Main+testnet asserts OMIT 0x (normalised); devnet/regtest already have 0x. QUOTE include + arith_uint256.h ALREADY present, so only cstdio injected. neoxa-tx bin_PROGRAMS entry is COMMENTED OUT (renamer now tolerates optional triple members; neoxa_tx_* vars still rename). NO bech32; asset activation already height 1. pszTimestamp=\"The Times 03/30/2021 Bitcoin is name of the game for new generation of firms\"; pubkey 04678afd... Anchors: magic main 47 41 4d 45 / test 60 63 56 65 / devnet e2 ca ff ce / regtest fc c1 b7 dc; nDefaultPort 8788/4572/19799/19899; base58 main 38/122/112 test 42/124/114 dev+regtest 140/19/239. REMAINING: C++ compile + regtest genesis on box (focal, modern OpenSSL OK)."
     }
   }
 }

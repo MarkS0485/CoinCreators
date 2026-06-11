@@ -60,4 +60,15 @@ public sealed class BaseTreeOptions
 
     /// <summary>Pinned commit (best-effort checkout after a shallow clone; tag is sufficient if unreachable).</summary>
     public string? Commit { get; set; }
+
+    /// <summary>
+    /// True when this base can be auto-cloned: AutoClone is on, a <see cref="Repo"/> is set, and there is a
+    /// shallow-clone ref — either a <see cref="Tag"/> or a pinned <see cref="Commit"/> (commit-only bases are
+    /// fetched by SHA, which hosts like GitHub allow for reachable commits). Shared by the startup validator
+    /// and <c>BaseTreeProvider</c> so the "will builds work?" check and the actual clone agree.
+    /// </summary>
+    public bool CanAutoClone(bool autoClone) =>
+        autoClone
+        && !string.IsNullOrWhiteSpace(Repo)
+        && (!string.IsNullOrWhiteSpace(Tag) || !string.IsNullOrWhiteSpace(Commit));
 }

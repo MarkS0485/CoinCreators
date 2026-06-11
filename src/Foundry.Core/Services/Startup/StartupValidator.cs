@@ -89,13 +89,11 @@ public sealed class StartupValidator(
                 foreach (var (name, bt) in bases)
                 {
                     var hasPath = !string.IsNullOrWhiteSpace(bt.Path) && Directory.Exists(bt.Path);
-                    var canClone = buildOptions.Value.AutoClone
-                                   && !string.IsNullOrWhiteSpace(bt.Repo)
-                                   && !string.IsNullOrWhiteSpace(bt.Tag);
+                    var canClone = bt.CanAutoClone(buildOptions.Value.AutoClone);
                     if (!hasPath && !canClone)
                     {
                         warnings.Add($"Build base '{name}' has no on-disk tree and cannot auto-clone " +
-                                     "(needs Path on disk, or AutoClone + Repo + Tag) — builds for this family will fail.");
+                                     "(needs Path on disk, or AutoClone + Repo + Tag/Commit) — builds for this family will fail.");
                     }
                 }
             }

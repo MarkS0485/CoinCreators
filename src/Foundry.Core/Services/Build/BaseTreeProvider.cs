@@ -7,7 +7,8 @@ namespace Foundry.Core.Services.Build;
 
 /// <summary>
 /// Ensures the upstream base source tree for a coin's base chain exists on disk, cloning it
-/// (shallow, at the configured tag) when authorised and absent. Returns the local path the
+/// (shallow, at the configured tag — or by fetching the pinned commit for tag-less bases) when
+/// authorised and absent. Returns the local path the
 /// <see cref="IGenerationRunner"/> patches, or <c>null</c> when no tree can be provided (e.g.
 /// no path and no repo configured for that base → "automated build not yet available").
 /// </summary>
@@ -45,9 +46,9 @@ public sealed class BaseTreeProvider(
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(bt.Path) || string.IsNullOrWhiteSpace(bt.Repo) || string.IsNullOrWhiteSpace(bt.Tag))
+        if (string.IsNullOrWhiteSpace(bt.Path) || !bt.CanAutoClone(opts.AutoClone))
         {
-            log.AppendLine($"Base '{baseName}': cannot auto-clone (need Path + Repo + Tag).");
+            log.AppendLine($"Base '{baseName}': cannot auto-clone (need Path + Repo + Tag/Commit).");
             return null;
         }
 
@@ -83,25 +84,51 @@ public sealed class BaseTreeProvider(
             }
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? path);
 
-            log.AppendLine($"Base '{baseName}': cloning {bt.Repo} @ {bt.Tag} (shallow) → {path} …");
-            var (code, output) = await RunGitAsync(
-                ["clone", "--depth", "1", "--branch", bt.Tag!, bt.Repo!, path], workingDir: null, ct);
-            log.Append(output);
-            if (code != 0)
+            if (!string.IsNullOrWhiteSpace(bt.Tag))
             {
-                log.AppendLine($"Base '{baseName}': git clone failed (exit {code}).");
-                return null;
-            }
+                // Tagged base: shallow clone at the tag, then best-effort pin to the exact commit.
+                log.AppendLine($"Base '{baseName}': cloning {bt.Repo} @ {bt.Tag} (shallow) → {path} …");
+                var (code, output) = await RunGitAsync(
+                    ["clone", "--depth", "1", "--branch", bt.Tag!, bt.Repo!, path], workingDir: null, ct);
+                log.Append(output);
+                if (code != 0)
+                {
+                    log.AppendLine($"Base '{baseName}': git clone failed (exit {code}).");
+                    return null;
+                }
 
-            // Best-effort pin to the exact commit. In a depth-1 clone the commit may be unreachable;
-            // the tag is sufficient, so we just log and continue.
-            if (!string.IsNullOrWhiteSpace(bt.Commit))
+                // In a depth-1 clone the pinned commit may be unreachable; the tag is sufficient, so log + continue.
+                if (!string.IsNullOrWhiteSpace(bt.Commit))
+                {
+                    var (cc, co) = await RunGitAsync(["checkout", bt.Commit!], workingDir: path, ct);
+                    log.Append(co);
+                    log.AppendLine(cc == 0
+                        ? $"Base '{baseName}': checked out pinned commit {bt.Commit}."
+                        : $"Base '{baseName}': pinned commit {bt.Commit} not reachable in shallow clone — tag {bt.Tag} is sufficient.");
+                }
+            }
+            else
             {
-                var (cc, co) = await RunGitAsync(["checkout", bt.Commit!], workingDir: path, ct);
-                log.Append(co);
-                log.AppendLine(cc == 0
-                    ? $"Base '{baseName}': checked out pinned commit {bt.Commit}."
-                    : $"Base '{baseName}': pinned commit {bt.Commit} not reachable in shallow clone — tag {bt.Tag} is sufficient.");
+                // Commit-only base (no release tag): shallow-fetch the exact pinned SHA. Hosts like GitHub
+                // serve a `fetch <sha>` for any reachable commit, so this stays depth-1 and pins precisely.
+                log.AppendLine($"Base '{baseName}': fetching {bt.Repo} @ commit {bt.Commit} (shallow) → {path} …");
+                foreach (var (step, args, wd) in new (string, string[], string?)[]
+                         {
+                             ("init", ["init", path], null),
+                             ("remote", ["remote", "add", "origin", bt.Repo!], path),
+                             ("fetch", ["fetch", "--depth", "1", "origin", bt.Commit!], path),
+                             ("checkout", ["checkout", "FETCH_HEAD"], path),
+                         })
+                {
+                    var (code, output) = await RunGitAsync(args, workingDir: wd, ct);
+                    log.Append(output);
+                    if (code != 0)
+                    {
+                        log.AppendLine($"Base '{baseName}': git {step} failed (exit {code}).");
+                        return null;
+                    }
+                }
+                log.AppendLine($"Base '{baseName}': checked out pinned commit {bt.Commit}.");
             }
 
             if (!IsPopulatedTree(path))

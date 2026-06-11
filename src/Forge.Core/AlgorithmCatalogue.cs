@@ -34,6 +34,9 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
             ["x11"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "x11", "X11 (Dash)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
                 "crypto/x11", "Chained 11-hash PoW; genesis mined by the daemon.")),
+            ["c11"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "c11", "C11 (Chaincoin)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/c11", "Chained 11-hash PoW (same primitives as X11, different order); genesis mined by the daemon.")),
             ["quark"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "quark", "Quark (PIVX)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
                 "hash/quark", "Quark PoW; genesis mined by the daemon.")),

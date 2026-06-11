@@ -66,7 +66,6 @@
       "genesis": "compile-and-mine",
       "note": "Asset/token base. Daemon self-mines X16R genesis (KAWPOW forced off in the mining preamble). --without-miniupnpc. Old toolchain -> ubuntu:20.04 container."
     },
-
     "groestlcoin": {
       "status": "candidate",
       "tier": "A",
@@ -103,13 +102,18 @@
       "uniqueHook": "Merged mining + .bit name/value registration (decentralised DNS). New FEATURE family on a sha256d coin.",
       "note": "nc29.1 == Bitcoin Core 29.1 exactly -> closest possible anchor parity with the Bitcoin generator. sha256d means genesis may be managed-mineable like Bitcoin. AuxPoW + name_* RPC layer is the differentiator; chainparams patching is near-identical to Bitcoin."
     },
-
     "digibyte": {
       "status": "candidate",
       "tier": "B",
       "family": "Pow",
       "algorithm": "scrypt",
-      "multiAlgo": ["sha256d", "scrypt", "skein", "qubit", "odocrypt"],
+      "multiAlgo": [
+        "sha256d",
+        "scrypt",
+        "skein",
+        "qubit",
+        "odocrypt"
+      ],
       "repo": "https://github.com/DigiByte-Core/digibyte.git",
       "tag": "v8.26.2",
       "tagVerify": false,
@@ -216,7 +220,6 @@
       "uniqueHook": "Lyra2REv2; clean modern Bitcoin Core 25 base (since 0.20 it tracks Bitcoin Core, not Litecoin).",
       "note": "Bitcoin Core 25 lineage -> relatively close to Bitcoin generator anchors among the autotools bases."
     },
-
     "dogecoin": {
       "status": "candidate",
       "tier": "C",
@@ -268,7 +271,7 @@
       "buildDeps": "libb2-dev (BLAKE2/equihash); --with-incompatible-bdb (boost 1.71 in container; 0.17 won't build on host gcc-13)",
       "license": "MIT",
       "generator": "BitcoinGoldPowGenerator",
-      "genesisNote": "BTG's genesis is a LEGACY sha256d block — GetHash() drops the equihash nHeight/nReserved/nSolution fields below BTGHeight, equihash activates at height 2001, and the genesis is never equihash-checked at startup. So it's a plain sha256d compile-and-mine (uint256 nNonce ground against GetHash(consensus)); no equihash solver needed.",
+      "genesisNote": "BTG's genesis is a LEGACY sha256d block \u2014 GetHash() drops the equihash nHeight/nReserved/nSolution fields below BTGHeight, equihash activates at height 2001, and the genesis is never equihash-checked at startup. So it's a plain sha256d compile-and-mine (uint256 nNonce ground against GetHash(consensus)); no equihash solver needed.",
       "status_proven": "compiles in ubuntu:20.04 container (moongoldd) + daemon self-mined legacy-sha256d genesis, regtest accepted (height=0) on box 2026-06-10. equihash inherited for post-fork blocks.",
       "genesis": "compile-and-mine",
       "uniqueHook": "Equihash-BTG (144,5) GPU PoW; ASIC-resistant Equihash variant.",
@@ -298,7 +301,13 @@
       "tier": "C",
       "family": "Pow",
       "algorithm": "scrypt",
-      "multiAlgo": ["scrypt", "x17", "lyra2rev2", "myr-groestl", "blake2s"],
+      "multiAlgo": [
+        "scrypt",
+        "x17",
+        "lyra2rev2",
+        "myr-groestl",
+        "blake2s"
+      ],
       "repo": "https://github.com/vergecurrency/verge.git",
       "tag": null,
       "tagNote": "default branch; pinned by commit",
@@ -346,7 +355,7 @@
       "buildMethod": "autotools-native",
       "license": "MIT",
       "generator": "PeercoinPosGenerator",
-      "genesisNote": "Three Peercoin-specific fixes were needed: (1) repoint SigNet's hard nBits/powLimit to easy so its self-mine terminates; (2) drop the height-0 stake-modifier checkpoint (kernel.cpp) that rejects a new genesis; (3) force genesis reward to 0 (Peercoin caps the genesis coinbase, empty output) — bad-cb-amount otherwise.",
+      "genesisNote": "Three Peercoin-specific fixes were needed: (1) repoint SigNet's hard nBits/powLimit to easy so its self-mine terminates; (2) drop the height-0 stake-modifier checkpoint (kernel.cpp) that rejects a new genesis; (3) force genesis reward to 0 (Peercoin caps the genesis coinbase, empty output) \u2014 bad-cb-amount otherwise.",
       "status_proven": "compiles native (moonpeerd) + daemon self-mined sha256d genesis, regtest accepted (height=0) and mined 20 further blocks (deepmine OK, subsidy 50) on box 2026-06-10",
       "genesis": "compile-and-mine",
       "uniqueHook": "The first Proof-of-Stake coin; sha256d PoW/PoS hybrid minting.",
@@ -397,7 +406,13 @@
       "tier": "C",
       "family": "Pow",
       "algorithm": "sha256d",
-      "multiAlgo": ["sha256d", "scrypt", "myr-groestl", "argon2d", "yescrypt"],
+      "multiAlgo": [
+        "sha256d",
+        "scrypt",
+        "myr-groestl",
+        "argon2d",
+        "yescrypt"
+      ],
       "repo": "https://github.com/myriadcoin/myriadcoin.git",
       "tag": null,
       "tagNote": "default branch (~Bitcoin Core 0.17 lineage); pinned by commit",
@@ -417,7 +432,10 @@
       "tier": "B",
       "family": "Token",
       "algorithm": "meowpow",
-      "multiAlgo": ["meowpow", "scrypt"],
+      "multiAlgo": [
+        "meowpow",
+        "scrypt"
+      ],
       "repo": "https://github.com/Meowcoin-Foundation/Meowcoin.git",
       "branch": "master",
       "tag": null,
@@ -453,6 +471,24 @@
       "genesisNote": "Ravencoin-classic autotools layout (src/chainparams.cpp, configure.ac, uint256S(\"0x..\") asserts, 3 networks) - cousin = RavencoinTokenGenerator. KEY DIVERGENCE: consensus.hashGenesisBlock = genesis.GetEVRPROGPOWHash_OnlyMix() (NOT x16r), and the chain is a SNAPSHOT relaunch from Ravencoin height 2510000 (asserts carry 'snapshot 2510000' comments; merkle fixed c191c775b10d2af1fcccb4121095b2a018f1bee84fa5efb568fcddd383969262 across all nets). On box decide: self-mine a fresh EVRPROGPOW genesis (grind GetEVRPROGPOWHash_OnlyMix) vs preserve the snapshot genesis Komodo-style. pszTimestamp='Bloomberg.com October 27 2022:  Hong Kong Plans to Legalize Retail Crypto Trading to Become Hub'. Anchors: magic main 0x45 'E' / test 0x45 / regtest 0xfa; nDefaultPort 8820/18820/18444; genesis hashes main 0000007b11d0481b2420a7c656ef76775d54ab5b29ee7ea250bc768535693b05, test 00000044bc03f8460e64bc07b080f4929b1cb96fda46b8bd806e57bfb9db82f4, regtest 5177b521d358ee45b83abbe2597a01511846c1bb3c08c14dc762a4649a7d2fc9. Confirm bech32 hrp + asset-activation height on box.",
       "uniqueHook": "EvrProgPoW (ProgPoW variant) + Ravencoin asset layer; snapshot-relaunched from RVN height 2510000.",
       "note": "Maintained Ravencoin fork (autotools, container). Generator + compile verification pending on box; snapshot/EVRPROGPOW genesis needs box iteration."
+    },
+    "chaincoin": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Masternode",
+      "algorithm": "c11",
+      "repo": "https://github.com/chaincoin/chaincoin.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "autotools-native",
+      "license": "MIT",
+      "generator": "ChaincoinMasternodeGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "Older Dash-lineage autotools layout (src/chainparams.cpp, 3 networks CMainParams/CTestNetParams/CRegTestParams, no devnet). GetHash()=HashC11 unconditionally (primitives/block.cpp) so the GenesisH0 nonce-grind needs NO preamble. uint256S(\"0x..\") genesis asserts; cousin=DashMasternodeGenerator. QUIRK: regtest merkle assert omits the 0x prefix (uint256S(\"fa6e..\")) - generator normalises it to 0x before InjectMiningLoops so it is dropped (merkle root changes when coinbase identity changes). HAS bech32 (chc/tchc/chcrt) unlike Dash. SECRET_KEY base58 uses arithmetic (1,28 + 128)/(1,88+128). reward 16*COIN. pszTimestamp=\"18-01-14 - Anti-fracking campaigners chain themselves to petrol pumps\". Anchors: magic main a3 d2 7a 03 / test fb c2 11 02 / regtest fc 1f c3 56; nDefaultPort 11994/21994/18444; genesis main CreateGenesisBlock(1390078220,2099366979,0x1e0fffff,1,16*COIN) hash 00000f639db5..; nMasternodePaymentsStartBlock 1572480/48384/240 (main+test pulled to 240). Locally verified: forge new produces brace-balanced chainparams.cpp with 3 mining loops injected + binaries renamed. REMAINING: C++ compile + regtest genesis proof on a build box."
     }
   }
 }

@@ -44,6 +44,11 @@ public enum BaseChain
     // Generator + compile verification pending on the build box (see base-roadmap.md).
     Meowcoin,
     Evrmore,
+
+    // Exotic-coins expansion (Stage 2) — Dash-lineage masternode forks, one new algo bucket each.
+    // Generator authored + locally verified (forge new + chainparams brace check); C++ compile and
+    // regtest genesis proof are the remaining build-box step.
+    Chaincoin,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

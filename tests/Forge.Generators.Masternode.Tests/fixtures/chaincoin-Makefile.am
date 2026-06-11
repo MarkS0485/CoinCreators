@@ -1,0 +1,45 @@
+# Minimal Chaincoin-shaped src/Makefile.am fixture for ChaincoinMasternodeGenerator tests.
+# Faithful to the upstream form: bin_PROGRAMS are conditional-append (+=) entries (inside
+# if BUILD_BITCOIND blocks in the real file), and each program has line-leading per-program
+# automake variables. Only the daemon/cli/tx triple should be renamed; chaincoin-wallet shares
+# the "chaincoin" prefix and is renamed alongside the triple, which is acceptable.
+bin_PROGRAMS =
+noinst_PROGRAMS =
+
+if BUILD_BITCOIND
+  bin_PROGRAMS += chaincoind
+endif
+
+if BUILD_BITCOIN_CLI
+  bin_PROGRAMS += chaincoin-cli
+endif
+
+if BUILD_BITCOIN_TX
+  bin_PROGRAMS += chaincoin-tx
+endif
+
+if ENABLE_WALLET
+  bin_PROGRAMS += chaincoin-wallet
+endif
+
+# chaincoind binary #
+chaincoind_SOURCES = chaincoind.cpp
+chaincoind_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+chaincoind_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+chaincoind_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+chaincoind_SOURCES += chaincoind-res.rc
+chaincoind_LDADD = $(LIBBITCOIN_SERVER) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+# chaincoin-cli binary #
+chaincoin_cli_SOURCES = chaincoin-cli.cpp
+chaincoin_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+chaincoin_cli_LDADD = $(LIBBITCOIN_CLI) $(LIBUNIVALUE) $(LIBBITCOIN_UTIL)
+
+# chaincoin-tx binary #
+chaincoin_tx_SOURCES = chaincoin-tx.cpp
+chaincoin_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+chaincoin_tx_LDADD = $(LIBUNIVALUE) $(LIBBITCOIN_COMMON) $(LIBBITCOIN_UTIL)
+
+# chaincoin-wallet binary (not part of the daemon/cli/tx triple) #
+chaincoin_wallet_SOURCES = chaincoin-wallet.cpp
+chaincoin_wallet_LDADD = $(LIBBITCOIN_WALLET_TOOL) $(LIBBITCOIN_COMMON)

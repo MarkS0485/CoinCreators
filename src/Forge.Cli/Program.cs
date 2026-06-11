@@ -308,6 +308,7 @@ internal static class Program
             new BitcoinGoldPowGenerator(),
             new KomodoPowGenerator(),
             new DashMasternodeGenerator(),
+            new ChaincoinMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
             new PivxPosGenerator(),
             new ParticlPosGenerator(),

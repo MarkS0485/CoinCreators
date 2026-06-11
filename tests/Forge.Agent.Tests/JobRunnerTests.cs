@@ -73,7 +73,123 @@ public sealed class JobRunnerTests : IDisposable
         Assert.Equal("failed", r.Status);
     }
 
+    [Fact]
+    public async Task Build_Success_EmitsGeneratedSlackEvent()
+    {
+        var posts = new List<(string Channel, string Text)>();
+        var slack = CapturingSink(posts);
+        var runner = new JobRunner(PipelineWith(new StubGenerator()), new FakeResolver(_baseDir), _work, slack: slack);
+
+        JobResult r = await runner.RunAsync(Job("g-ok", JobVerb.Build), (_, _) => Task.CompletedTask, default);
+        Assert.Equal("ok", r.Status);
+
+        await Settle(posts);
+        Assert.Contains(posts, p => p.Channel == "server-messages" && p.Text.Contains("generated", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Build_GenerationFailure_EmitsForgeErrorSlackEvent()
+    {
+        var posts = new List<(string Channel, string Text)>();
+        var slack = CapturingSink(posts);
+        var runner = new JobRunner(PipelineWith(new StubGenerator(failPatch: true)), new FakeResolver(_baseDir), _work, slack: slack);
+
+        JobResult r = await runner.RunAsync(Job("g-fail", JobVerb.Build), (_, _) => Task.CompletedTask, default);
+        Assert.Equal("failed", r.Status);
+
+        await Settle(posts);
+        Assert.Contains(posts, p => p.Channel == "forge-errors" && p.Text.Contains("generation FAILED", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Build_Hook_RegtestOkMarker_EmitsRegtestAccepted()
+    {
+        if (!OperatingSystem.IsWindows()) { return; } // hook script is .cmd; the marker-scan logic is OS-independent
+
+        string hook = WriteCmdHook($"@echo off\r\necho {JobRunner.RegtestOkMarker} 00deadbeef\r\nexit /b 0\r\n");
+        var posts = new List<(string Channel, string Text)>();
+        var slack = CapturingSink(posts);
+        var runner = new JobRunner(PipelineWith(new StubGenerator()), new FakeResolver(_baseDir), _work, buildHook: hook, slack: slack);
+
+        JobResult r = await runner.RunAsync(Job("rt-ok", JobVerb.Build), (_, _) => Task.CompletedTask, default);
+        Assert.Equal("ok", r.Status);
+
+        await Settle(posts);
+        Assert.Contains(posts, p => p.Channel == "server-messages" && p.Text.Contains("built daemon", StringComparison.Ordinal));
+        Assert.Contains(posts, p => p.Channel == "server-messages"
+            && p.Text.Contains("regtest genesis accepted", StringComparison.Ordinal)
+            && p.Text.Contains("00deadbeef", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Build_Hook_RegtestFailMarker_EmitsRegtestFailed()
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+
+        // Hook compiles ok (exit 0) but the regtest smoke test rejected genesis — a forge-errors alert, no false success.
+        string hook = WriteCmdHook($"@echo off\r\necho {JobRunner.RegtestFailMarker} genesis rejected by node\r\nexit /b 0\r\n");
+        var posts = new List<(string Channel, string Text)>();
+        var slack = CapturingSink(posts);
+        var runner = new JobRunner(PipelineWith(new StubGenerator()), new FakeResolver(_baseDir), _work, buildHook: hook, slack: slack);
+
+        JobResult r = await runner.RunAsync(Job("rt-fail", JobVerb.Build), (_, _) => Task.CompletedTask, default);
+        Assert.Equal("ok", r.Status); // the compile itself succeeded
+
+        await Settle(posts);
+        Assert.Contains(posts, p => p.Channel == "forge-errors"
+            && p.Text.Contains("regtest genesis FAILED", StringComparison.Ordinal)
+            && p.Text.Contains("genesis rejected by node", StringComparison.Ordinal));
+        Assert.DoesNotContain(posts, p => p.Text.Contains("regtest genesis accepted", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Build_Hook_NonZeroExit_EmitsBuildFailed()
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+
+        string hook = WriteCmdHook("@echo off\r\necho compiling...\r\nexit /b 5\r\n");
+        var posts = new List<(string Channel, string Text)>();
+        var slack = CapturingSink(posts);
+        var runner = new JobRunner(PipelineWith(new StubGenerator()), new FakeResolver(_baseDir), _work, buildHook: hook, slack: slack);
+
+        JobResult r = await runner.RunAsync(Job("b-fail", JobVerb.Build), (_, _) => Task.CompletedTask, default);
+        Assert.Equal("failed", r.Status);
+        Assert.Equal(5, r.ExitCode);
+
+        await Settle(posts);
+        Assert.Contains(posts, p => p.Channel == "forge-errors"
+            && p.Text.Contains("build FAILED", StringComparison.Ordinal)
+            && p.Text.Contains("exit 5", StringComparison.Ordinal));
+    }
+
     // ---- harness ---------------------------------------------------------------------------------
+
+    private static SlackSink CapturingSink(List<(string Channel, string Text)> posts) =>
+        new("agent-test", new SlackChannels(), (ch, text, _, _) =>
+        {
+            lock (posts) { posts.Add((ch, text)); }
+            return Task.FromResult(true);
+        });
+
+    private static async Task Settle(List<(string Channel, string Text)> posts)
+    {
+        // Slack events post fire-and-forget; give them a moment to land before asserting.
+        for (int i = 0; i < 50; i++)
+        {
+            bool any;
+            lock (posts) { any = posts.Count > 0; }
+            if (any) { break; }
+            await Task.Delay(10);
+        }
+        await Task.Delay(40); // let any sibling events of the same job also land
+    }
+
+    private string WriteCmdHook(string contents)
+    {
+        string path = Path.Combine(_work, "build-hook-" + Guid.NewGuid().ToString("N") + ".cmd");
+        File.WriteAllText(path, contents);
+        return path;
+    }
 
     private Task<JobResult> Run(JobRequest job)
     {

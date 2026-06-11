@@ -126,97 +126,100 @@
 </section>
 
 <!-- =========================
-     The matrix
+     The matrix — one lightweight DataTable per consensus family
 ========================== -->
 <section class="lg:pb-[100px] pb-[60px]">
-    <div class="main-container">
+    <div class="main-container space-y-10">
         @{
             // Cell visuals keyed off state. Kept inline (local funcs) so the markup reads top-to-bottom.
-            var thBase = "sticky left-0 z-20 bg-background-3 dark:bg-background-7 text-left text-tagline-2 font-semibold text-secondary dark:text-accent px-4 py-3 border-b border-stroke-1 dark:border-stroke-8";
+            // First column is the coin BASE NAME (text), so the per-table DataTable default sort
+            // (order: [[0,'asc']], set up in the page's Scripts section) is meaningful.
+            var thBase = "text-left text-tagline-2 font-semibold text-secondary dark:text-accent px-4 py-3 border-b border-stroke-1 dark:border-stroke-8";
             var thCol = "text-tagline-3 font-medium text-secondary/80 dark:text-accent/80 px-3 py-3 align-bottom border-b border-stroke-1 dark:border-stroke-8 min-w-[7.5rem]";
-            var tdBase = "sticky left-0 z-10 bg-background-1 dark:bg-background-6 px-4 py-3 border-b border-stroke-1 dark:border-stroke-8 align-top";
+            var tdBase = "px-4 py-3 border-b border-stroke-1 dark:border-stroke-8 align-top";
             var tdCell = "px-3 py-3 text-center border-b border-stroke-1 dark:border-stroke-8 align-middle";
         }
 
-        <div data-ns-animate data-delay="0.1"
-             class="bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 overflow-x-auto">
-            <table class="w-full border-collapse text-secondary dark:text-accent">
-                <thead>
-                    <!-- Group header row -->
-                    <tr class="bg-background-3 dark:bg-background-7">
-                        <th class="@thBase">&nbsp;</th>
-                        @foreach (var group in Model.ColumnGroups)
-                        {
-                            <th colspan="@GroupColspan(group)"
-                                class="text-tagline-2 font-semibold text-secondary dark:text-accent px-3 pt-4 pb-1 text-center border-b border-stroke-1 dark:border-stroke-8 border-l border-stroke-1/60 dark:border-stroke-8/60">
-                                @group
-                            </th>
-                        }
-                    </tr>
-                    <!-- Column label row -->
-                    <tr class="bg-background-3 dark:bg-background-7">
-                        <th class="@thBase">Coin base</th>
-                        @foreach (var col in Model.Columns)
-                        {
-                            <th class="@thCol text-center">@col.Label</th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var fam in Model.Families)
-                    {
-                        <!-- Family sub-header -->
-                        <tr class="bg-background-2 dark:bg-background-8">
-                            <th colspan="@(Model.Columns.Count + 1)"
-                                class="sticky left-0 text-left px-4 py-3 border-b border-stroke-1 dark:border-stroke-8">
-                                <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@fam.Heading</span>
-                                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 ml-2 font-normal">@fam.Blurb</span>
-                            </th>
-                        </tr>
+        @foreach (var fam in Model.Families)
+        {
+            <!-- Family block: heading + its own sortable table -->
+            <div data-ns-animate data-delay="0.1">
+                <!-- Family heading -->
+                <div class="mb-4">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">@fam.Heading</h2>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">@fam.Blurb</p>
+                </div>
 
-                        @foreach (var row in fam.Rows)
-                        {
-                            <tr class="hover:bg-background-3/60 dark:hover:bg-background-7/60 transition-colors">
-                                <td class="@tdBase">
-                                    <div class="text-tagline-2 font-semibold text-secondary dark:text-accent">@row.BaseName</div>
-                                    <div class="text-tagline-3 text-secondary/50 dark:text-accent/50 font-mono">@row.Algorithm</div>
-                                </td>
-                                @foreach (var col in Model.Columns)
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 overflow-x-auto">
+                    @* Lightweight client-side DataTable — sort only (no paging/search/info),
+                       default-sorted ascending by the first column (the coin base name). *@
+                    <table class="matrix-table w-full border-collapse text-secondary dark:text-accent">
+                        <thead>
+                            <!-- Group header row -->
+                            <tr class="bg-background-3 dark:bg-background-7">
+                                <th class="@thBase">&nbsp;</th>
+                                @foreach (var group in Model.ColumnGroups)
                                 {
-                                    var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
-                                    <td class="@tdCell">
-                                        @{
-                                            // Icons only — at-a-glance grid. The numeric safe ranges live in the
-                                            // per-family key cards at the foot of the page; a hover title still
-                                            // surfaces the detail/reason on the icon itself.
-                                            var editableTitle = !string.IsNullOrEmpty(cell.Detail)
-                                                ? $"Editable — safe range {cell.Detail}"
-                                                : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
-                                        }
-                                        @switch (cell.State)
-                                        {
-                                            case MatrixCellState.Editable:
-                                                <span class="text-green-500 text-base leading-none cursor-help" title="@editableTitle">&#10003;</span>
-                                                break;
-                                            case MatrixCellState.Locked:
-                                                <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
-                                                break;
-                                            case MatrixCellState.ComingSoon:
-                                                <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
-                                                break;
-                                            case MatrixCellState.Forbidden:
-                                                <span class="text-red-500 text-base leading-none cursor-help"
-                                                      title="@(cell.Reason ?? "Not supported by this chain's consensus")">&#10007;</span>
-                                                break;
-                                        }
-                                    </td>
+                                    <th colspan="@GroupColspan(group)"
+                                        class="text-tagline-2 font-semibold text-secondary dark:text-accent px-3 pt-4 pb-1 text-center border-b border-stroke-1 dark:border-stroke-8 border-l border-stroke-1/60 dark:border-stroke-8/60">
+                                        @group
+                                    </th>
                                 }
                             </tr>
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
+                            <!-- Column label row (DataTables binds its sort handlers to THIS row) -->
+                            <tr class="bg-background-3 dark:bg-background-7">
+                                <th class="@thBase">Coin base</th>
+                                @foreach (var col in Model.Columns)
+                                {
+                                    <th class="@thCol text-center">@col.Label</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in fam.Rows)
+                            {
+                                <tr class="hover:bg-background-3/60 dark:hover:bg-background-7/60 transition-colors">
+                                    <td class="@tdBase">
+                                        <div class="text-tagline-2 font-semibold text-secondary dark:text-accent">@row.BaseName</div>
+                                        <div class="text-tagline-3 text-secondary/50 dark:text-accent/50 font-mono">@row.Algorithm</div>
+                                    </td>
+                                    @foreach (var col in Model.Columns)
+                                    {
+                                        var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
+                                        <td class="@tdCell">
+                                            @{
+                                                // Icons only — at-a-glance grid. The numeric safe ranges live in the
+                                                // per-family key cards at the foot of the page; a hover title still
+                                                // surfaces the detail/reason on the icon itself.
+                                                var editableTitle = !string.IsNullOrEmpty(cell.Detail)
+                                                    ? $"Editable — safe range {cell.Detail}"
+                                                    : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
+                                            }
+                                            @switch (cell.State)
+                                            {
+                                                case MatrixCellState.Editable:
+                                                    <span class="text-green-500 text-base leading-none cursor-help" title="@editableTitle">&#10003;</span>
+                                                    break;
+                                                case MatrixCellState.Locked:
+                                                    <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
+                                                    break;
+                                                case MatrixCellState.ComingSoon:
+                                                    <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
+                                                    break;
+                                                case MatrixCellState.Forbidden:
+                                                    <span class="text-red-500 text-base leading-none cursor-help"
+                                                          title="@(cell.Reason ?? "Not supported by this chain's consensus")">&#10007;</span>
+                                                    break;
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
 
         <!-- Column-specific footnotes -->
         <div class="mt-6 space-y-2">
@@ -324,3 +327,54 @@
         </div>
     </div>
 </section>
+
+@*
+    DataTables on the PUBLIC page.
+    The public _Layout (Views/Shared/_Layout.cshtml) does NOT load jQuery or DataTables
+    (only the admin _AdminLayout does). So we pull the SAME locally-vendored files the
+    admin area uses, scoped to this page via the layout's optional Styles/Scripts sections.
+    Versions/paths mirror Areas/Admin/Views/Shared/_AdminLayout.cshtml exactly — no new CDN.
+    Each per-family table is initialised lightweight: sort only (no paging / search / info),
+    default-sorted ascending by column 0 (the coin base name).
+*@
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.dataTables.min.css" />
+    <link rel="stylesheet" href="~/lib/datatables/css/responsive.dataTables.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.responsive.min.js"></script>
+    <script>
+        (function () {
+            function initMatrixTables() {
+                if (typeof jQuery === 'undefined' || !jQuery.fn || !jQuery.fn.DataTable) { return; }
+                jQuery('table.matrix-table').each(function () {
+                    if (jQuery.fn.dataTable.isDataTable(this)) { return; }
+                    jQuery(this).DataTable({
+                        // Lightweight per-family tables: clickable sortable headers only.
+                        responsive: true,
+                        paging: false,
+                        info: false,
+                        searching: false,
+                        ordering: true,
+                        autoWidth: false,
+                        // Two-row <thead>: the group row uses colspans, so bind sorting to the
+                        // bottom (per-column label) row, which maps 1:1 to the body columns.
+                        orderCellsTop: false,
+                        // Default sort: coin base name (column 0), ascending. Text sort.
+                        order: [[0, 'asc']],
+                        columnDefs: [{ targets: 0, type: 'string' }]
+                    });
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMatrixTables);
+            } else {
+                initMatrixTables();
+            }
+        })();
+    </script>
+}

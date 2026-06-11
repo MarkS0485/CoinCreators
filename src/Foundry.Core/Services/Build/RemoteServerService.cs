@@ -310,11 +310,22 @@ public sealed class RemoteServerService(
         {
             server.RamGb = Math.Max(0, r);
         }
+
+        // Capture the link transition BEFORE flipping Online so we Slack a genuine (re)connect once,
+        // not on every heartbeat re-upsert. A brand-new row (default status) is treated as not-online.
+        var wasOnline = server.Status == RemoteServerStatus.Online;
+
         server.Status = RemoteServerStatus.Online;
         server.LastHeartbeatUtc = now;
         server.UpdatedUtc = now;
 
         await db.SaveChangesAsync(ct);
+
+        // Surface the link to ops (mirrors the cloud-box "provisioned" signal above). Only on a real
+        // Offline->Online transition so steady-state heartbeats don't spam #systems-monitor.
+        if (!wasOnline)
+            notifications.EnqueueSlack(SlackChannelKind.Systems,
+                $":satellite: Build server linked: `{server.Name}` (online, {server.Cores} cores/{server.RamGb}GB).");
     }
 
     /// <summary>Mark a connected agent's row Offline on disconnect (stamps the last heartbeat).</summary>
@@ -325,12 +336,22 @@ public sealed class RemoteServerService(
             return;
         }
         var now = DateTime.UtcNow;
-        await db.RemoteServers
+
+        // Was it Online before this disconnect? (read first so we only Slack a real Online->Offline flip).
+        var wasOnline = await db.RemoteServers
+            .Where(s => s.AgentId == agentId && s.Status == RemoteServerStatus.Online)
+            .AnyAsync(ct);
+
+        var affected = await db.RemoteServers
             .Where(s => s.AgentId == agentId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.Status, RemoteServerStatus.Offline)
                 .SetProperty(x => x.LastHeartbeatUtc, now)
                 .SetProperty(x => x.UpdatedUtc, now), ct);
+
+        if (wasOnline && affected > 0)
+            notifications.EnqueueSlack(SlackChannelKind.Systems,
+                $":electric_plug: Build server unlinked: `{agentId}` (offline).");
     }
 
     // ---- Guarded InFlight compare-and-set (no oversubscription) ----

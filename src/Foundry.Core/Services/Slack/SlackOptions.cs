@@ -14,6 +14,9 @@ public enum SlackChannelKind
 
     /// <summary>Systems / infrastructure monitoring (build farm, cloud provisioner, payment loop).</summary>
     Systems,
+
+    /// <summary>The general firehose: startup banner/heartbeat + every coin lifecycle event + ops signals.</summary>
+    Server,
 }
 
 /// <summary>
@@ -53,6 +56,20 @@ public sealed class SlackOptions
     /// <summary>Create the channels as PRIVATE (<c>is_private:true</c>) rather than public. Default public.</summary>
     public bool PrivateChannels { get; set; }
 
+    /// <summary>
+    /// When true (default), every per-coin lifecycle event (created, payment, build start/success/failure,
+    /// updates) is ALSO mirrored to the <see cref="SlackChannelKind.Server"/> firehose channel — independent
+    /// of whether Discord is enabled. Turn off to keep Slack to errors + heartbeat only.
+    /// </summary>
+    public bool MirrorCoinEventsToServer { get; set; } = true;
+
+    /// <summary>
+    /// Minutes between periodic "server is up" heartbeat/status posts to <see cref="SlackChannelKind.Server"/>.
+    /// The boot banner always posts on startup; this controls the recurring status line. 0 disables the
+    /// recurring beat (boot banner still posts). Default 360 (every 6h).
+    /// </summary>
+    public int HeartbeatIntervalMinutes { get; set; } = 360;
+
     /// <summary>Channel name for forge errors (no leading <c>#</c>; lower-case, hyphenated).</summary>
     public string ForgeChannel { get; set; } = "forge-errors";
 
@@ -62,12 +79,16 @@ public sealed class SlackOptions
     /// <summary>Channel name for systems / infrastructure monitoring.</summary>
     public string SystemsChannel { get; set; } = "systems-monitor";
 
+    /// <summary>Channel name for the general server firehose (startup/heartbeat + all coin lifecycle + ops signals).</summary>
+    public string ServerChannel { get; set; } = "server-messages";
+
     /// <summary>The configured channel name for a routing kind.</summary>
     public string ChannelFor(SlackChannelKind kind) => kind switch
     {
         SlackChannelKind.Forge => ForgeChannel,
         SlackChannelKind.Stack => StackChannel,
         SlackChannelKind.Systems => SystemsChannel,
+        SlackChannelKind.Server => ServerChannel,
         _ => StackChannel,
     };
 
@@ -77,6 +98,7 @@ public sealed class SlackOptions
         yield return (SlackChannelKind.Forge, ForgeChannel);
         yield return (SlackChannelKind.Stack, StackChannel);
         yield return (SlackChannelKind.Systems, SystemsChannel);
+        yield return (SlackChannelKind.Server, ServerChannel);
     }
 
     /// <summary>Resolves the Slack token from the environment. Null (with <paramref name="error"/> set) if unset.</summary>

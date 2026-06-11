@@ -43,12 +43,12 @@ public class SlackNotifierTests
         Assert.Single(fake.Posts);
         Assert.Equal("id-forge-errors", fake.Posts[0].Channel);
         Assert.Equal("hi", fake.Posts[0].Text);
-        // Initialization resolved all three routes once.
-        Assert.Equal(3, fake.Ensured.Count);
+        // Initialization resolved all configured routes once (forge/stack/systems/server).
+        Assert.Equal(4, fake.Ensured.Count);
 
         // A second post reuses the cache — no further channel resolution.
         Assert.True(await notifier.PostAsync(SlackChannelKind.Forge, "again", CancellationToken.None));
-        Assert.Equal(3, fake.Ensured.Count);
+        Assert.Equal(4, fake.Ensured.Count);
         Assert.Equal(2, fake.Posts.Count);
     }
 

@@ -32,6 +32,8 @@ public class FleetReaperTests : IDisposable
         services.AddLogging();
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
         services.AddScoped<ICostLedger, CostLedger>();
+        services.Configure<Foundry.Core.Services.Slack.SlackOptions>(_ => { });
+        services.AddSingleton<Foundry.Core.Services.Notifications.NotificationDispatcher>();
         services.AddScoped<RemoteServerService>();
         services.AddScoped<IBackfillQueue, BackfillQueue>();
         services.AddSingleton<TimeProvider>(_clock);

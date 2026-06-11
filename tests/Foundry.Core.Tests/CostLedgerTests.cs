@@ -34,6 +34,8 @@ public class CostLedgerTests : IDisposable
         services.AddSingleton<TimeProvider>(_clock);
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
         services.AddScoped<ICostLedger, CostLedger>();
+        services.Configure<Foundry.Core.Services.Slack.SlackOptions>(_ => { });
+        services.AddSingleton<Foundry.Core.Services.Notifications.NotificationDispatcher>();
         services.AddScoped<RemoteServerService>();
         _provider = services.BuildServiceProvider();
 

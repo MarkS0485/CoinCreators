@@ -64,10 +64,11 @@
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Forge channel</dt><dd>#@Model.Slack.ForgeChannel</dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Stack channel</dt><dd>#@Model.Slack.StackChannel</dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Systems channel</dt><dd>#@Model.Slack.SystemsChannel</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Server channel</dt><dd>#@Model.Slack.ServerChannel</dd></div>
             </dl>
 
             <div class="mt-4 flex flex-wrap gap-2">
-                @foreach (var kind in new[] { SlackChannelKind.Forge, SlackChannelKind.Stack, SlackChannelKind.Systems })
+                @foreach (var kind in new[] { SlackChannelKind.Forge, SlackChannelKind.Stack, SlackChannelKind.Systems, SlackChannelKind.Server })
                 {
                     <form method="post" asp-action="TestSlack">
                         @Html.AntiForgeryToken()

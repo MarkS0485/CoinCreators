@@ -91,7 +91,8 @@ public sealed class NotificationsController(
             AutoCreateChannels: s.AutoCreateChannels,
             ForgeChannel: s.ForgeChannel,
             StackChannel: s.StackChannel,
-            SystemsChannel: s.SystemsChannel);
+            SystemsChannel: s.SystemsChannel,
+            ServerChannel: s.ServerChannel);
 
         var channelCount = await db.CoinRequests.CountAsync(c => c.DiscordChannelId != null, ct);
         var links = await db.DiscordUserLinks
@@ -133,6 +134,6 @@ public sealed record DiscordConfigVm(
 
 public sealed record SlackConfigVm(
     bool Enabled, string TokenEnvVar, bool TokenPresent, bool AutoCreateChannels,
-    string ForgeChannel, string StackChannel, string SystemsChannel);
+    string ForgeChannel, string StackChannel, string SystemsChannel, string ServerChannel);
 
 public sealed record DiscordLinkRow(string Email, string? Username, string DiscordUserId, bool GuildMember, DateTime LinkedUtc);

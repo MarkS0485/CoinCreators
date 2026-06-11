@@ -1,6 +1,8 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Build.Cloud;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Build;
@@ -18,6 +20,7 @@ public sealed class RemoteServerService(
     AppDbContext db,
     ICostLedger costLedger,
     TimeProvider clock,
+    NotificationDispatcher notifications,
     ILogger<RemoteServerService> logger)
 {
     /// <summary>The stable name of the seeded Internal row (the in-app library).</summary>
@@ -152,6 +155,7 @@ public sealed class RemoteServerService(
 
         var now = DateTime.UtcNow;
         var server = await db.RemoteServers.FirstOrDefaultAsync(s => s.AgentId == agentId, ct);
+        var isNewBox = server is null;
         if (server is null)
         {
             server = new RemoteServer
@@ -177,6 +181,11 @@ public sealed class RemoteServerService(
         server.UpdatedUtc = now;
 
         await db.SaveChangesAsync(ct);
+
+        if (isNewBox)
+            notifications.EnqueueSlack(SlackChannelKind.Systems,
+                $":rocket: Build box provisioned: `{server.Name}` (tier={server.Tier ?? "?"}, {server.Cores} cores/{server.RamGb}GB" +
+                $"{(string.IsNullOrWhiteSpace(server.Region) ? "" : $", {server.Region}")}).");
 
         // COST LEDGER (best-effort): open a line for this box so it is tracked as an operating cost. A ledger
         // failure must NEVER break provisioning, so it is guarded and swallowed.
@@ -248,6 +257,9 @@ public sealed class RemoteServerService(
         {
             logger.LogWarning(ex, "Cost ledger close failed for box {BoxId}; teardown continues.", cloudBoxId);
         }
+
+        if (affected > 0)
+            notifications.EnqueueSlack(SlackChannelKind.Systems, $":wastebasket: Build box torn down: `{cloudBoxId}`.");
 
         return affected > 0;
     }

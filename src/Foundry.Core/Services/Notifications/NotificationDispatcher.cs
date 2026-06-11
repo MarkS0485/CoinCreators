@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Foundry.Core.Services.Slack;
+using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Notifications;
 
@@ -41,11 +42,16 @@ public sealed class NotificationDispatcher
     private const int ChannelCapacity = 10_000;
 
     private readonly ILogger<NotificationDispatcher> _log;
+    private readonly IOptionsMonitor<SlackOptions> _slackOptions;
 
     public Channel<DiscordNotification> Discord { get; } = MakeChannel<DiscordNotification>();
     public Channel<SlackNotification> Slack { get; } = MakeChannel<SlackNotification>();
 
-    public NotificationDispatcher(ILogger<NotificationDispatcher> log) => _log = log;
+    public NotificationDispatcher(ILogger<NotificationDispatcher> log, IOptionsMonitor<SlackOptions> slackOptions)
+    {
+        _log = log;
+        _slackOptions = slackOptions;
+    }
 
     private static Channel<T> MakeChannel<T>() =>
         Channel.CreateBounded<T>(new BoundedChannelOptions(ChannelCapacity)
@@ -55,9 +61,23 @@ public sealed class NotificationDispatcher
             SingleWriter = false,
         });
 
-    /// <summary>Enqueue a per-coin Discord notification. O(1); never throws.</summary>
-    public void EnqueueDiscord(int coinRequestId, DiscordEvent ev, string text) =>
+    /// <summary>
+    /// Enqueue a per-coin Discord notification. O(1); never throws. When
+    /// <see cref="SlackOptions.MirrorCoinEventsToServer"/> is set, the same event is ALSO mirrored to the
+    /// Slack <see cref="SlackChannelKind.Server"/> firehose — independent of whether Discord is enabled, so
+    /// ops still sees every coin event even before Discord channels are configured.
+    /// </summary>
+    public void EnqueueDiscord(int coinRequestId, DiscordEvent ev, string text)
+    {
         Try(Discord.Writer, new DiscordNotification(coinRequestId, ev, text), "Discord");
+
+        if (_slackOptions.CurrentValue.MirrorCoinEventsToServer)
+            EnqueueSlack(SlackChannelKind.Server, FormatCoinEventForSlack(coinRequestId, ev, text));
+    }
+
+    /// <summary>Render a coin event as an ops firehose line: tag + coin id + the message (Discord bold normalised to Slack bold).</summary>
+    private static string FormatCoinEventForSlack(int coinRequestId, DiscordEvent ev, string text) =>
+        $"*{ev}* (coin #{coinRequestId}) — {text.Replace("**", "*")}";
 
     /// <summary>Enqueue an ops Slack notification routed by concern. O(1); never throws.</summary>
     public void EnqueueSlack(SlackChannelKind kind, string text) =>

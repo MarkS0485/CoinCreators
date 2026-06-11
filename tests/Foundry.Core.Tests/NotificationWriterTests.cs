@@ -75,7 +75,9 @@ public class NotificationWriterTests : IDisposable
 
     private (NotificationWriter writer, NotificationDispatcher dispatcher, FakeDiscordClient discord) BuildWriter()
     {
-        var dispatcher = new NotificationDispatcher(NullLogger<NotificationDispatcher>.Instance);
+        var dispatcher = new NotificationDispatcher(
+            NullLogger<NotificationDispatcher>.Instance,
+            new StaticOptionsMonitor<SlackOptions>(new SlackOptions()));
         var discord = new FakeDiscordClient();
         var writer = new NotificationWriter(
             dispatcher,

@@ -38,8 +38,9 @@ public sealed class SlackNotifier : ISlackNotifier
         {
             if (_initialized) return;
             var opts = _options.CurrentValue;
+            var routes = opts.Routes().ToList();
             var resolved = 0;
-            foreach (var (kind, name) in opts.Routes())
+            foreach (var (kind, name) in routes)
             {
                 var id = await _client.EnsureChannelAsync(name, opts.AutoCreateChannels, ct);
                 if (id is not null)
@@ -48,7 +49,7 @@ public sealed class SlackNotifier : ISlackNotifier
                     resolved++;
                 }
             }
-            _log.LogInformation("Slack: initialized {Resolved}/{Total} channels.", resolved, 3);
+            _log.LogInformation("Slack: initialized {Resolved}/{Total} channels.", resolved, routes.Count);
             // Mark initialized even on partial success so we don't re-scan every post; a missing channel is
             // retried only on the next process start (or an admin "send test" which re-resolves lazily below).
             _initialized = true;

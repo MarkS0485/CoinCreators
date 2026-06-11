@@ -41,6 +41,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddSingleton<NotificationDispatcher>();
         services.AddHostedService<NotificationWriter>();
         services.AddHostedService<SlackChannelInitializer>();
+        services.AddHostedService<SlackHeartbeat>();
 
         return services;
     }

@@ -135,7 +135,7 @@
                 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">A summary of the steps your build went through.</p>
                 @if (!string.IsNullOrWhiteSpace(Model.SanitisedLog))
                 {
-                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 440px;">@Model.SanitisedLog</pre>
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-x-auto whitespace-pre-wrap break-words text-secondary dark:text-accent">@Model.SanitisedLog</pre>
                 }
                 else
                 {

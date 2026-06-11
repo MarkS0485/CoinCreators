@@ -190,12 +190,6 @@ public sealed class WalletCompiler(
     {
         const string Triplet = "x86_64-w64-mingw32";
 
-        var mingw = await runner.RunAsync($"{Triplet}-g++", ["--version"], timeoutSeconds: 30, ct: ct);
-        if (!mingw.Started)
-        {
-            log.AppendLine($"Compile(local): windows — mingw ({Triplet}-g++) not installed; skipped.");
-            return null;
-        }
         if (!Directory.Exists(Path.Combine(sourceDir, "depends")))
         {
             log.AppendLine("Compile(local): windows — source has no depends/ dir; skipped.");
@@ -204,26 +198,63 @@ public sealed class WalletCompiler(
 
         var pkgName = PackageName(binaryName, "windows", isWindows: true);
         var pkgPath = Path.Combine(artifactDir, pkgName);
+        if (File.Exists(pkgPath)) File.Delete(pkgPath);
 
-        // depends (daemon-only) → then cross-build → then zip the .exe(s). One bash recipe (set -e).
+        // depends (daemon-only) cross-build for the mingw HOST, shared by both routes.
         var dependsMake =
             $"make -C depends HOST={Triplet} NO_QT=1 NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{opts.Jobs}";
-        var crossBuild = isCmake
-            ? $"cmake -B build-win -S . --toolchain \"$PWD/depends/{Triplet}/toolchain.cmake\" " +
-              "-DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF && " +
-              $"cmake --build build-win -j{opts.Jobs}; BIN=build-win/bin"
-            : "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
-              $"CONFIG_SITE=\"$PWD/depends/{Triplet}/share/config.site\" ./configure --prefix=/ " +
-              $"--without-gui --disable-wallet --disable-tests --disable-bench && make -j{opts.Jobs}; BIN=src";
 
-        var recipe =
-            $"set -e; cd '{sourceDir}'; {dependsMake}; {crossBuild}; " +
-            $"rm -f '{pkgPath}'; exes=$(ls \"$BIN\"/*.exe 2>/dev/null); [ -n \"$exes\" ] || {{ echo 'no .exe produced' 1>&2; exit 9; }}; " +
-            $"(cd \"$BIN\" && zip -j '{pkgPath}' *.exe)";
+        ProcessResult run;
+        if (isCmake)
+        {
+            // Modern cmake base → cross-compile on the HOST (its mingw GCC is new enough for modern code).
+            var mingw = await runner.RunAsync($"{Triplet}-g++", ["--version"], timeoutSeconds: 30, ct: ct);
+            if (!mingw.Started)
+            {
+                log.AppendLine($"Compile(local): windows — host mingw ({Triplet}-g++) not installed; skipped.");
+                return null;
+            }
+            var recipe =
+                $"set -e; cd '{sourceDir}'; {dependsMake}; " +
+                $"cmake -B build-win -S . --toolchain \"$PWD/depends/{Triplet}/toolchain.cmake\" -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
+                $"cmake --build build-win -j{opts.Jobs}; " +
+                "exes=$(ls build-win/bin/*.exe 2>/dev/null); [ -n \"$exes\" ] || { echo 'no .exe produced' 1>&2; exit 9; }; " +
+                $"(cd build-win/bin && zip -j '{pkgPath}' *.exe)";
+            log.AppendLine($"Compile(local): windows cross-compile (host mingw {Triplet}) — depends + daemon (long stage)…");
+            run = await runner.RunAsync("bash", ["-lc", recipe],
+                workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        }
+        else
+        {
+            // Autotools base → cross-compile INSIDE the docker image: its older mingw GCC is lenient
+            // enough for old Bitcoin code that the modern host GCC rejects (e.g. missing transitive
+            // includes for std::max). Uses the depends config.site, binaries land in src/.
+            var image = opts.AutotoolsDockerImage;
+            if (string.IsNullOrWhiteSpace(image))
+            {
+                log.AppendLine("Compile(local): windows autotools — no AutotoolsDockerImage configured; skipped.");
+                return null;
+            }
+            var dockerCheck = await runner.RunAsync("docker", ["--version"], timeoutSeconds: 30, ct: ct);
+            if (!dockerCheck.Started)
+            {
+                log.AppendLine("Compile(local): windows autotools needs docker, but 'docker' is not on PATH — skipped.");
+                return null;
+            }
+            var recipe =
+                $"set -e; cd /src; {dependsMake}; " +
+                "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+                $"CONFIG_SITE=\"$PWD/depends/{Triplet}/share/config.site\" ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
+                $"make -j{opts.Jobs}; " +
+                "exes=$(ls src/*.exe 2>/dev/null); [ -n \"$exes\" ] || { echo 'no .exe produced' 1>&2; exit 9; }; " +
+                $"(cd src && zip -j \"/out/{pkgName}\" *.exe)";
+            log.AppendLine($"Compile(local): windows cross-compile (docker {image}, mingw {Triplet}) — depends + daemon (long stage)…");
+            run = await runner.RunAsync("docker",
+                ["run", "--rm", "--user", "1000:1000", "-e", "HOME=/tmp",
+                 "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
+                timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        }
 
-        log.AppendLine($"Compile(local): windows cross-compile (mingw {Triplet}) — building depends + daemon (long stage)…");
-        var run = await runner.RunAsync("bash", ["-lc", recipe],
-            workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
         if (!run.Success || !File.Exists(pkgPath))
         {
             log.AppendLine($"Compile(local): windows cross-compile failed ({run.Summary}): {Tail(run.StdErr)}");

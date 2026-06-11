@@ -46,6 +46,13 @@ public sealed class BuildWorker(
     /// </summary>
     private static readonly SemaphoreSlim GenerationGate = new(1, 1);
 
+    /// <summary>
+    /// Serialises the atomic Queued→Building claim across independent lanes so two lanes never issue the
+    /// claim write concurrently (avoids SQLite write contention / double-claim races). The claim is a quick
+    /// DB write, so this gate costs almost nothing while the long build runs entirely outside it.
+    /// </summary>
+    private static readonly SemaphoreSlim ClaimGate = new(1, 1);
+
     private static readonly JsonSerializerOptions RecipeFormJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -56,69 +63,97 @@ public sealed class BuildWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var poll = TimeSpan.FromSeconds(Math.Max(1, engineOptions.CurrentValue.PollIntervalSeconds));
-        using var timer = new PeriodicTimer(poll);
 
         var lanes = compileOptions.CurrentValue.EffectiveLanes();
-        logger.LogInformation(
-            "BuildWorker started: engine {EngineState}, poll {Poll}s, compile lanes {Lanes} [{Boxes}].",
-            runner.EngineAvailable ? "available" : "UNAVAILABLE (jobs will fail with a clear message)",
-            poll.TotalSeconds, lanes.Count,
-            string.Join(", ", lanes.Select(l => l.IsSsh ? $"ssh:{l.Ssh.Host}" : "local")));
+        // Lane count is bounded by the box pool; honour an explicit MaxConcurrent only as an upper cap
+        // when no pool is configured (legacy single-box = MaxConcurrent concurrent local lanes).
+        var laneCount = lanes.Count > 1
+            ? lanes.Count
+            : Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
 
-        do
+        logger.LogInformation(
+            "BuildWorker started: engine {EngineState}, poll {Poll}s, {LaneCount} INDEPENDENT compile lanes [{Boxes}].",
+            runner.EngineAvailable ? "available" : "UNAVAILABLE (jobs will fail with a clear message)",
+            poll.TotalSeconds, laneCount,
+            string.Join(", ", Enumerable.Range(0, laneCount).Select(i => lanes[i % lanes.Count]).Select(l => l.IsSsh ? $"ssh:{l.Ssh.Host}" : "local")));
+
+        // Each lane is an INDEPENDENT worker that pulls its next job the moment its current one finishes —
+        // a fast-failing lane never waits on a slow one (the old per-cycle Task.WhenAll barrier left a box
+        // idle behind the slowest coin). A separate maintenance loop reclaims stuck builds + the daily sweep.
+        var laneTasks = Enumerable.Range(0, laneCount)
+            .Select(i => LaneLoopAsync(lanes[i % lanes.Count], i, poll, stoppingToken))
+            .Append(MaintenanceLoopAsync(poll, stoppingToken))
+            .ToArray();
+
+        await Task.WhenAll(laneTasks);
+    }
+
+    /// <summary>
+    /// One independent build lane (box): continuously claim the next Queued job (under the claim gate) and
+    /// build it on this lane, then immediately loop for the next. Backs off a poll interval when the queue
+    /// is empty or after an unexpected error. Never throws out of the loop.
+    /// </summary>
+    private async Task LaneLoopAsync(CompileOptions lane, int laneIndex, TimeSpan poll, CancellationToken ct)
+    {
+        var label = lane.IsSsh ? $"ssh:{lane.Ssh.Host}" : "local";
+        while (!ct.IsCancellationRequested)
         {
             try
             {
-                await ReclaimStuckAsync(stoppingToken);
-                await RunCycleAsync(stoppingToken);
-                await MaybeDailySweepAsync(stoppingToken);
+                int? claimedId;
+                await ClaimGate.WaitAsync(ct);
+                try
+                {
+                    claimedId = await ClaimNextAsync(ct);
+                }
+                finally
+                {
+                    ClaimGate.Release();
+                }
+
+                if (claimedId is null)
+                {
+                    await Task.Delay(poll, ct); // queue empty — back off, then re-check
+                    continue;
+                }
+
+                await ProcessClaimAsync(claimedId.Value, lane, ct);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 break;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "BuildWorker cycle failed");
-                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker cycle failed: {ex.Message}", NotificationSeverity.Error);
+                logger.LogError(ex, "BuildWorker lane {Lane} (#{Index}) failed", label, laneIndex);
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker lane {label} failed: {ex.Message}", NotificationSeverity.Error);
+                try { await Task.Delay(poll, ct); } catch (OperationCanceledException) { break; } // avoid a hot error loop
             }
         }
-        while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>
-    /// Claim queued jobs (oldest first) and build them across the compile box POOL, one concurrent lane
-    /// per box. With a single box (default), this is the legacy serial path. With N boxes (e.g. local
-    /// Norway + ssh Canada), up to N coins build at once — generation is gated serial (cheap), the long
-    /// compile overlaps across boxes (the throughput win).
-    /// </summary>
-    private async Task RunCycleAsync(CancellationToken ct)
+    /// <summary>Periodic maintenance: reclaim stuck builds + emit the daily queue-health line.</summary>
+    private async Task MaintenanceLoopAsync(TimeSpan poll, CancellationToken ct)
     {
-        var lanes = compileOptions.CurrentValue.EffectiveLanes();
-        // Lane count is bounded by the box pool; honour an explicit MaxConcurrent only as an upper cap
-        // when no pool is configured (legacy single-box runs MaxConcurrent serial jobs per cycle).
-        var laneCount = lanes.Count > 1
-            ? lanes.Count
-            : Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
-
-        // Claim up to laneCount jobs up front (atomic per-claim), then build them concurrently.
-        var claims = new List<(int RequestId, CompileOptions Lane)>();
-        for (var i = 0; i < laneCount; i++)
+        using var timer = new PeriodicTimer(poll);
+        do
         {
-            var claimedId = await ClaimNextAsync(ct);
-            if (claimedId is null)
+            try
             {
-                break; // queue drained
+                await ReclaimStuckAsync(ct);
+                await MaybeDailySweepAsync(ct);
             }
-            claims.Add((claimedId.Value, lanes[i % lanes.Count]));
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "BuildWorker maintenance failed");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker maintenance failed: {ex.Message}", NotificationSeverity.Error);
+            }
         }
-
-        if (claims.Count == 0)
-        {
-            return;
-        }
-
-        await Task.WhenAll(claims.Select(c => ProcessClaimAsync(c.RequestId, c.Lane, ct)));
+        while (await timer.WaitForNextTickAsync(ct));
     }
 
     /// <summary>Build one claimed request on its assigned lane, then run the post-terminal accounting.</summary>

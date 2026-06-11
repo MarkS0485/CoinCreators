@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKOBO 402 min-difficulty",
+    "ticker": "KO402",
+    "pszTimestamp": "MoonKOBO 402 min-difficulty | Forge variant 'min-difficulty' on Kobocoin master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonkobo402",
+    "brandName": "MoonKOBO 402 min-difficulty"
+  },
+  "base": "Kobocoin",
+  "baseVersion": "master",
+  "algorithm": "x15",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001921",
+      "p2pPort": 23216,
+      "rpcPort": 23217,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 45,
+      "scriptAddressPrefix": 8,
+      "secretKeyPrefix": 173
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001922",
+      "p2pPort": 23218,
+      "rpcPort": 23219,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1749600000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001923",
+      "p2pPort": 23220,
+      "rpcPort": 23221,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCASH 227 kitchen-sink",
+    "ticker": "EC227",
+    "pszTimestamp": "MoonCASH 227 kitchen-sink | Forge variant 'kitchen-sink' on Ecash v0.29.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Ecash",
+  "baseVersion": "v0.29.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e31",
+      "p2pPort": 21816,
+      "rpcPort": 21817,
+      "bech32Hrp": "mch",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e32",
+      "p2pPort": 21818,
+      "rpcPort": 21819,
+      "bech32Hrp": "tmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e33",
+      "p2pPort": 21820,
+      "rpcPort": 21821,
+      "bech32Hrp": "rmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "mooncash227",
+    "brandName": "MoonCASH 227 kitchen-sink"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000,
+    "maxMoneySatoshis": 2100000000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  }
+}

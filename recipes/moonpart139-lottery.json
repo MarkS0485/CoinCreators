@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPART 139 lottery",
+    "ticker": "PA139",
+    "pszTimestamp": "MoonPART 139 lottery | Forge variant 'lottery' on Particl v27.2.3.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Particl",
+  "baseVersion": "v27.2.3.0",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00008b1",
+      "p2pPort": 21112,
+      "rpcPort": 21113,
+      "bech32Hrp": "mpt",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00008b2",
+      "p2pPort": 21114,
+      "rpcPort": 21115,
+      "bech32Hrp": "tmpt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00008b3",
+      "p2pPort": 21116,
+      "rpcPort": 21117,
+      "bech32Hrp": "rmpt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpart139",
+    "brandName": "MoonPART 139 lottery"
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNEOX 438 economics-bundle",
+    "ticker": "NX438",
+    "pszTimestamp": "MoonNEOX 438 economics-bundle | Forge variant 'economics-bundle' on Neoxa master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonneox438",
+    "brandName": "MoonNEOX 438 economics-bundle"
+  },
+  "base": "Neoxa",
+  "baseVersion": "master",
+  "algorithm": "kawpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1651000000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001b61",
+      "p2pPort": 23504,
+      "rpcPort": 23505,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 122,
+      "secretKeyPrefix": 112
+    },
+    "testnet": {
+      "nTime": 1651000000,
+      "nBits": "0x20001fff",
+      "magicBytes": "c0001b62",
+      "p2pPort": 23506,
+      "rpcPort": 23507,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 42,
+      "scriptAddressPrefix": 124,
+      "secretKeyPrefix": 114
+    },
+    "regtest": {
+      "nTime": 1651000000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001b63",
+      "p2pPort": 23508,
+      "rpcPort": 23509,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000,
+    "initialBlockRewardSatoshis": 8000000000
+  }
+}

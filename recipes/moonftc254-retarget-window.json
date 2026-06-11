@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFTC 254 retarget-window",
+    "ticker": "FT254",
+    "pszTimestamp": "MoonFTC 254 retarget-window | Forge variant 'retarget-window' on Feathercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Feathercoin",
+  "baseVersion": "latest",
+  "algorithm": "neoscrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000fe1",
+      "p2pPort": 22032,
+      "rpcPort": 22033,
+      "bech32Hrp": "mft",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 142
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000fe2",
+      "p2pPort": 22034,
+      "rpcPort": 22035,
+      "bech32Hrp": "tmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000fe3",
+      "p2pPort": 22036,
+      "rpcPort": 22037,
+      "bech32Hrp": "rmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonftc254",
+    "brandName": "MoonFTC 254 retarget-window"
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400
+  }
+}

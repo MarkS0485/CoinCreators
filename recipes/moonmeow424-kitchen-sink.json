@@ -1,0 +1,72 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMEOW 424 kitchen-sink",
+    "ticker": "ME424",
+    "pszTimestamp": "MoonMEOW 424 kitchen-sink | Forge variant 'kitchen-sink' on Meowcoin v2.0.5",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonmeow424",
+    "brandName": "MoonMEOW 424 kitchen-sink"
+  },
+  "base": "Meowcoin",
+  "baseVersion": "v2.0.5",
+  "algorithm": "meowpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001a81",
+      "p2pPort": 23392,
+      "rpcPort": 23393,
+      "bech32Hrp": "meow",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001a82",
+      "p2pPort": 23394,
+      "rpcPort": 23395,
+      "bech32Hrp": "tmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001a83",
+      "p2pPort": 23396,
+      "rpcPort": 23397,
+      "bech32Hrp": "rmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  }
+}

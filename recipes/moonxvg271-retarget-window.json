@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonXVG 271 retarget-window",
+    "ticker": "VG271",
+    "pszTimestamp": "MoonXVG 271 retarget-window | Forge variant 'retarget-window' on Verge latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Verge",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010f1",
+      "p2pPort": 22168,
+      "rpcPort": 22169,
+      "bech32Hrp": "mvg",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 33,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010f2",
+      "p2pPort": 22170,
+      "rpcPort": 22171,
+      "bech32Hrp": "tmvg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010f3",
+      "p2pPort": 22172,
+      "rpcPort": 22173,
+      "bech32Hrp": "rmvg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonxvg271",
+    "brandName": "MoonXVG 271 retarget-window"
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonEVR 388 lottery",
+    "ticker": "EV388",
+    "pszTimestamp": "MoonEVR 388 lottery | Forge variant 'lottery' on Evrmore v1.1.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonevr388",
+    "brandName": "MoonEVR 388 lottery"
+  },
+  "base": "Evrmore",
+  "baseVersion": "v1.1.0",
+  "algorithm": "evrprogpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001841",
+      "p2pPort": 23104,
+      "rpcPort": 23105,
+      "bech32Hrp": "evr",
+      "pubkeyAddressPrefix": 33,
+      "scriptAddressPrefix": 92,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001842",
+      "p2pPort": 23106,
+      "rpcPort": 23107,
+      "bech32Hrp": "tevr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001843",
+      "p2pPort": 23108,
+      "rpcPort": 23109,
+      "bech32Hrp": "revr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  }
+}

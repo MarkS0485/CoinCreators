@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFTC 256 no-retargeting",
+    "ticker": "FT256",
+    "pszTimestamp": "MoonFTC 256 no-retargeting | Forge variant 'no-retargeting' on Feathercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Feathercoin",
+  "baseVersion": "latest",
+  "algorithm": "neoscrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001001",
+      "p2pPort": 22048,
+      "rpcPort": 22049,
+      "bech32Hrp": "mft",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 142
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001002",
+      "p2pPort": 22050,
+      "rpcPort": 22051,
+      "bech32Hrp": "tmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001003",
+      "p2pPort": 22052,
+      "rpcPort": 22053,
+      "bech32Hrp": "rmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonftc256",
+    "brandName": "MoonFTC 256 no-retargeting"
+  },
+  "difficulty": {
+    "noRetargeting": true
+  }
+}

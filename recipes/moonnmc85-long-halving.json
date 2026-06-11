@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNMC 85 long-halving",
+    "ticker": "MN85",
+    "pszTimestamp": "MoonNMC 85 long-halving | Forge variant 'long-halving' on Namecoin nc29.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Namecoin",
+  "baseVersion": "nc29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000551",
+      "p2pPort": 20680,
+      "rpcPort": 20681,
+      "bech32Hrp": "mnm",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 13,
+      "secretKeyPrefix": 180
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000552",
+      "p2pPort": 20682,
+      "rpcPort": 20683,
+      "bech32Hrp": "tmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000553",
+      "p2pPort": 20684,
+      "rpcPort": 20685,
+      "bech32Hrp": "rmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonnmc85",
+    "brandName": "MoonNMC 85 long-halving"
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 5250000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonEVR 385 min-difficulty",
+    "ticker": "EV385",
+    "pszTimestamp": "MoonEVR 385 min-difficulty | Forge variant 'min-difficulty' on Evrmore v1.1.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonevr385",
+    "brandName": "MoonEVR 385 min-difficulty"
+  },
+  "base": "Evrmore",
+  "baseVersion": "v1.1.0",
+  "algorithm": "evrprogpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001811",
+      "p2pPort": 23080,
+      "rpcPort": 23081,
+      "bech32Hrp": "evr",
+      "pubkeyAddressPrefix": 33,
+      "scriptAddressPrefix": 92,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001812",
+      "p2pPort": 23082,
+      "rpcPort": 23083,
+      "bech32Hrp": "tevr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001813",
+      "p2pPort": 23084,
+      "rpcPort": 23085,
+      "bech32Hrp": "revr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true
+  }
+}

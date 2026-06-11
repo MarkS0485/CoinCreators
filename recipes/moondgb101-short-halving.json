@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonDGB 101 short-halving",
+    "ticker": "MD101",
+    "pszTimestamp": "MoonDGB 101 short-halving | Forge variant 'short-halving' on DigiByte v8.26.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "DigiByte",
+  "baseVersion": "v8.26.2",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000651",
+      "p2pPort": 20808,
+      "rpcPort": 20809,
+      "bech32Hrp": "mdg",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 63,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000652",
+      "p2pPort": 20810,
+      "rpcPort": 20811,
+      "bech32Hrp": "tmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000653",
+      "p2pPort": 20812,
+      "rpcPort": 20813,
+      "bech32Hrp": "rmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moondgb101",
+    "brandName": "MoonDGB 101 short-halving"
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 210000
+  }
+}

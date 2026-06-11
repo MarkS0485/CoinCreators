@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNEOX 431 high-reward",
+    "ticker": "NX431",
+    "pszTimestamp": "MoonNEOX 431 high-reward | Forge variant 'high-reward' on Neoxa master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonneox431",
+    "brandName": "MoonNEOX 431 high-reward"
+  },
+  "base": "Neoxa",
+  "baseVersion": "master",
+  "algorithm": "kawpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1651000000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001af1",
+      "p2pPort": 23448,
+      "rpcPort": 23449,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 122,
+      "secretKeyPrefix": 112
+    },
+    "testnet": {
+      "nTime": 1651000000,
+      "nBits": "0x20001fff",
+      "magicBytes": "c0001af2",
+      "p2pPort": 23450,
+      "rpcPort": 23451,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 42,
+      "scriptAddressPrefix": 124,
+      "secretKeyPrefix": 114
+    },
+    "regtest": {
+      "nTime": 1651000000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001af3",
+      "p2pPort": 23452,
+      "rpcPort": 23453,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 10000000000
+  }
+}

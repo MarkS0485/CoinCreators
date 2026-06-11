@@ -1,0 +1,73 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonVTC 176 kitchen-sink",
+    "ticker": "VT176",
+    "pszTimestamp": "MoonVTC 176 kitchen-sink | Forge variant 'kitchen-sink' on Vertcoin v23.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Vertcoin",
+  "baseVersion": "v23.2",
+  "algorithm": "verthash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000b01",
+      "p2pPort": 21408,
+      "rpcPort": 21409,
+      "bech32Hrp": "mvt",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000b02",
+      "p2pPort": 21410,
+      "rpcPort": 21411,
+      "bech32Hrp": "tmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000b03",
+      "p2pPort": 21412,
+      "rpcPort": 21413,
+      "bech32Hrp": "rmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonvtc176",
+    "brandName": "MoonVTC 176 kitchen-sink"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000,
+    "maxMoneySatoshis": 2100000000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  }
+}

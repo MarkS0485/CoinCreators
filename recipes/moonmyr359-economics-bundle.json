@@ -1,0 +1,58 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMYR 359 economics-bundle",
+    "ticker": "MR359",
+    "pszTimestamp": "MoonMYR 359 economics-bundle | Forge variant 'economics-bundle' on Myriadcoin v0.14.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Myriadcoin",
+  "baseVersion": "v0.14.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001671",
+      "p2pPort": 22872,
+      "rpcPort": 22873,
+      "bech32Hrp": "mmy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 9,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001672",
+      "p2pPort": 22874,
+      "rpcPort": 22875,
+      "bech32Hrp": "tmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001673",
+      "p2pPort": 22876,
+      "rpcPort": 22877,
+      "bech32Hrp": "rmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonmyr359",
+    "brandName": "MoonMYR 359 economics-bundle"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000,
+    "initialBlockRewardSatoshis": 8000000000,
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

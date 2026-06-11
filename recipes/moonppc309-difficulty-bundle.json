@@ -1,0 +1,56 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPPC 309 difficulty-bundle",
+    "ticker": "PP309",
+    "pszTimestamp": "MoonPPC 309 difficulty-bundle | Forge variant 'difficulty-bundle' on Peercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Peercoin",
+  "baseVersion": "latest",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001351",
+      "p2pPort": 22472,
+      "rpcPort": 22473,
+      "bech32Hrp": "mpc",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 117,
+      "secretKeyPrefix": 183
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001352",
+      "p2pPort": 22474,
+      "rpcPort": 22475,
+      "bech32Hrp": "tmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001353",
+      "p2pPort": 22476,
+      "rpcPort": 22477,
+      "bech32Hrp": "rmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonppc309",
+    "brandName": "MoonPPC 309 difficulty-bundle"
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  }
+}

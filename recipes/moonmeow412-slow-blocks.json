@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMEOW 412 slow-blocks",
+    "ticker": "ME412",
+    "pszTimestamp": "MoonMEOW 412 slow-blocks | Forge variant 'slow-blocks' on Meowcoin v2.0.5",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonmeow412",
+    "brandName": "MoonMEOW 412 slow-blocks"
+  },
+  "base": "Meowcoin",
+  "baseVersion": "v2.0.5",
+  "algorithm": "meowpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00019c1",
+      "p2pPort": 23296,
+      "rpcPort": 23297,
+      "bech32Hrp": "meow",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00019c2",
+      "p2pPort": 23298,
+      "rpcPort": 23299,
+      "bech32Hrp": "tmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00019c3",
+      "p2pPort": 23300,
+      "rpcPort": 23301,
+      "bech32Hrp": "rmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 600
+  }
+}

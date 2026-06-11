@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPPC 304 no-retargeting",
+    "ticker": "PP304",
+    "pszTimestamp": "MoonPPC 304 no-retargeting | Forge variant 'no-retargeting' on Peercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Peercoin",
+  "baseVersion": "latest",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001301",
+      "p2pPort": 22432,
+      "rpcPort": 22433,
+      "bech32Hrp": "mpc",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 117,
+      "secretKeyPrefix": 183
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001302",
+      "p2pPort": 22434,
+      "rpcPort": 22435,
+      "bech32Hrp": "tmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001303",
+      "p2pPort": 22436,
+      "rpcPort": 22437,
+      "bech32Hrp": "rmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonppc304",
+    "brandName": "MoonPPC 304 no-retargeting"
+  },
+  "difficulty": {
+    "noRetargeting": true
+  }
+}

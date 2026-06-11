@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMYR 345 baseline",
+    "ticker": "MR345",
+    "pszTimestamp": "MoonMYR 345 baseline | Forge variant 'baseline' on Myriadcoin v0.14.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Myriadcoin",
+  "baseVersion": "v0.14.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001591",
+      "p2pPort": 22760,
+      "rpcPort": 22761,
+      "bech32Hrp": "mmy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 9,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001592",
+      "p2pPort": 22762,
+      "rpcPort": 22763,
+      "bech32Hrp": "tmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001593",
+      "p2pPort": 22764,
+      "rpcPort": 22765,
+      "bech32Hrp": "rmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonmyr345",
+    "brandName": "MoonMYR 345 baseline"
+  }
+}

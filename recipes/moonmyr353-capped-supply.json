@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMYR 353 capped-supply",
+    "ticker": "MR353",
+    "pszTimestamp": "MoonMYR 353 capped-supply | Forge variant 'capped-supply' on Myriadcoin v0.14.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Myriadcoin",
+  "baseVersion": "v0.14.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001611",
+      "p2pPort": 22824,
+      "rpcPort": 22825,
+      "bech32Hrp": "mmy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 9,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001612",
+      "p2pPort": 22826,
+      "rpcPort": 22827,
+      "bech32Hrp": "tmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001613",
+      "p2pPort": 22828,
+      "rpcPort": 22829,
+      "bech32Hrp": "rmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonmyr353",
+    "brandName": "MoonMYR 353 capped-supply"
+  },
+  "economics": {
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

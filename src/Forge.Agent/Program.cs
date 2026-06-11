@@ -114,6 +114,14 @@ internal static class Program
             backoff = Math.Min(backoff * 2, 60);
         }
 
+        // Graceful-shutdown banner so ops can tell an intentional offline from an outage. Best-effort,
+        // with its own token so it still sends after the run loop's cancellation.
+        try
+        {
+            await slack.ReportAsync(SlackChannelKind.Server, ":wave: agent offline (intentional shutdown).", CancellationToken.None).ConfigureAwait(false);
+        }
+        catch { /* best-effort: never let a shutdown notice block exit */ }
+
         return 0;
     }
 

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonSYS 121 min-difficulty",
+    "ticker": "MY121",
+    "pszTimestamp": "MoonSYS 121 min-difficulty | Forge variant 'min-difficulty' on Syscoin v4.4.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Syscoin",
+  "baseVersion": "v4.4.0",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000791",
+      "p2pPort": 20968,
+      "rpcPort": 20969,
+      "bech32Hrp": "msy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000792",
+      "p2pPort": 20970,
+      "rpcPort": 20971,
+      "bech32Hrp": "tmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000793",
+      "p2pPort": 20972,
+      "rpcPort": 20973,
+      "bech32Hrp": "rmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonsys121",
+    "brandName": "MoonSYS 121 min-difficulty"
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true
+  }
+}

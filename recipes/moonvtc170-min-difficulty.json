@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonVTC 170 min-difficulty",
+    "ticker": "VT170",
+    "pszTimestamp": "MoonVTC 170 min-difficulty | Forge variant 'min-difficulty' on Vertcoin v23.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Vertcoin",
+  "baseVersion": "v23.2",
+  "algorithm": "verthash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000aa1",
+      "p2pPort": 21360,
+      "rpcPort": 21361,
+      "bech32Hrp": "mvt",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000aa2",
+      "p2pPort": 21362,
+      "rpcPort": 21363,
+      "bech32Hrp": "tmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000aa3",
+      "p2pPort": 21364,
+      "rpcPort": 21365,
+      "bech32Hrp": "rmvt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonvtc170",
+    "brandName": "MoonVTC 170 min-difficulty"
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true
+  }
+}

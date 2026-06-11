@@ -1,0 +1,57 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGOLD 243 difficulty-bundle",
+    "ticker": "BG243",
+    "pszTimestamp": "MoonGOLD 243 difficulty-bundle | Forge variant 'difficulty-bundle' on BitcoinGold v0.17.3",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "BitcoinGold",
+  "baseVersion": "v0.17.3",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000f31",
+      "p2pPort": 21944,
+      "rpcPort": 21945,
+      "bech32Hrp": "mgd",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 23,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000f32",
+      "p2pPort": 21946,
+      "rpcPort": 21947,
+      "bech32Hrp": "tmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000f33",
+      "p2pPort": 21948,
+      "rpcPort": 21949,
+      "bech32Hrp": "rmgd",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moongold243",
+    "brandName": "MoonGOLD 243 difficulty-bundle"
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 43200,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  }
+}

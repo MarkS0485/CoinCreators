@@ -1,0 +1,52 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPEPE 279 baseline",
+    "ticker": "PE279",
+    "pszTimestamp": "MoonPEPE 279 baseline | Forge variant 'baseline' on Pepecoin v1.0.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Pepecoin",
+  "baseVersion": "v1.0.1",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001171",
+      "p2pPort": 22232,
+      "rpcPort": 22233,
+      "bech32Hrp": "mpp",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 22,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001172",
+      "p2pPort": 22234,
+      "rpcPort": 22235,
+      "bech32Hrp": "tmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 241
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001173",
+      "p2pPort": 22236,
+      "rpcPort": 22237,
+      "bech32Hrp": "rmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpepe279",
+    "brandName": "MoonPEPE 279 baseline"
+  }
+}

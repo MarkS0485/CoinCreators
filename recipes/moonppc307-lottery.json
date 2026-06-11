@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPPC 307 lottery",
+    "ticker": "PP307",
+    "pszTimestamp": "MoonPPC 307 lottery | Forge variant 'lottery' on Peercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Peercoin",
+  "baseVersion": "latest",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001331",
+      "p2pPort": 22456,
+      "rpcPort": 22457,
+      "bech32Hrp": "mpc",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 117,
+      "secretKeyPrefix": 183
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001332",
+      "p2pPort": 22458,
+      "rpcPort": 22459,
+      "bech32Hrp": "tmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001333",
+      "p2pPort": 22460,
+      "rpcPort": 22461,
+      "bech32Hrp": "rmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonppc307",
+    "brandName": "MoonPPC 307 lottery"
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCHC 366 short-halving",
+    "ticker": "CH366",
+    "pszTimestamp": "MoonCHC 366 short-halving | Forge variant 'short-halving' on Chaincoin master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonchc366",
+    "brandName": "MoonCHC 366 short-halving"
+  },
+  "base": "Chaincoin",
+  "baseVersion": "master",
+  "algorithm": "c11",
+  "genesisRewardSatoshis": 1600000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c00016e1",
+      "p2pPort": 22928,
+      "rpcPort": 22929,
+      "bech32Hrp": "mchc",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c00016e2",
+      "p2pPort": 22930,
+      "rpcPort": 22931,
+      "bech32Hrp": "tmchc",
+      "pubkeyAddressPrefix": 87,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1296688602,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00016e3",
+      "p2pPort": 22932,
+      "rpcPort": 22933,
+      "bech32Hrp": "mchcrt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 210000
+  }
+}

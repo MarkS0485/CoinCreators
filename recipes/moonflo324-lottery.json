@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFLO 324 lottery",
+    "ticker": "FL324",
+    "pszTimestamp": "MoonFLO 324 lottery | Forge variant 'lottery' on Florincoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Florincoin",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001441",
+      "p2pPort": 22592,
+      "rpcPort": 22593,
+      "bech32Hrp": "mfl",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 163
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001442",
+      "p2pPort": 22594,
+      "rpcPort": 22595,
+      "bech32Hrp": "tmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001443",
+      "p2pPort": 22596,
+      "rpcPort": 22597,
+      "bech32Hrp": "rmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonflo324",
+    "brandName": "MoonFLO 324 lottery"
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  }
+}

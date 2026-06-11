@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCASH 217 high-reward",
+    "ticker": "EC217",
+    "pszTimestamp": "MoonCASH 217 high-reward | Forge variant 'high-reward' on Ecash v0.29.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Ecash",
+  "baseVersion": "v0.29.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d91",
+      "p2pPort": 21736,
+      "rpcPort": 21737,
+      "bech32Hrp": "mch",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d92",
+      "p2pPort": 21738,
+      "rpcPort": 21739,
+      "bech32Hrp": "tmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d93",
+      "p2pPort": 21740,
+      "rpcPort": 21741,
+      "bech32Hrp": "rmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "mooncash217",
+    "brandName": "MoonCASH 217 high-reward"
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 10000000000
+  }
+}

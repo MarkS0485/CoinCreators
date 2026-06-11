@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGRS 67 short-halving",
+    "ticker": "MG67",
+    "pszTimestamp": "MoonGRS 67 short-halving | Forge variant 'short-halving' on Groestlcoin v29.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Groestlcoin",
+  "baseVersion": "v29.0",
+  "algorithm": "groestl",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0000431",
+      "p2pPort": 20536,
+      "rpcPort": 20537,
+      "bech32Hrp": "mgr",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0000432",
+      "p2pPort": 20538,
+      "rpcPort": 20539,
+      "bech32Hrp": "tmgr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000433",
+      "p2pPort": 20540,
+      "rpcPort": 20541,
+      "bech32Hrp": "rmgr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moongrs67",
+    "brandName": "MoonGRS 67 short-halving"
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 210000
+  }
+}

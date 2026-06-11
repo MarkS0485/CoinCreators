@@ -1,0 +1,57 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCASH 226 difficulty-bundle",
+    "ticker": "EC226",
+    "pszTimestamp": "MoonCASH 226 difficulty-bundle | Forge variant 'difficulty-bundle' on Ecash v0.29.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Ecash",
+  "baseVersion": "v0.29.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e21",
+      "p2pPort": 21808,
+      "rpcPort": 21809,
+      "bech32Hrp": "mch",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e22",
+      "p2pPort": 21810,
+      "rpcPort": 21811,
+      "bech32Hrp": "tmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000e23",
+      "p2pPort": 21812,
+      "rpcPort": 21813,
+      "bech32Hrp": "rmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "mooncash226",
+    "brandName": "MoonCASH 226 difficulty-bundle"
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 43200,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  }
+}

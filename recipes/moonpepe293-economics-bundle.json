@@ -1,0 +1,58 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPEPE 293 economics-bundle",
+    "ticker": "PE293",
+    "pszTimestamp": "MoonPEPE 293 economics-bundle | Forge variant 'economics-bundle' on Pepecoin v1.0.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Pepecoin",
+  "baseVersion": "v1.0.1",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001251",
+      "p2pPort": 22344,
+      "rpcPort": 22345,
+      "bech32Hrp": "mpp",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 22,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001252",
+      "p2pPort": 22346,
+      "rpcPort": 22347,
+      "bech32Hrp": "tmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 241
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001253",
+      "p2pPort": 22348,
+      "rpcPort": 22349,
+      "bech32Hrp": "rmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpepe293",
+    "brandName": "MoonPEPE 293 economics-bundle"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000,
+    "initialBlockRewardSatoshis": 8000000000,
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

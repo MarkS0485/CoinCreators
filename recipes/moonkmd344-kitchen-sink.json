@@ -1,0 +1,73 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKMD 344 kitchen-sink",
+    "ticker": "KM344",
+    "pszTimestamp": "MoonKMD 344 kitchen-sink | Forge variant 'kitchen-sink' on Komodo latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Komodo",
+  "baseVersion": "latest",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001581",
+      "p2pPort": 22752,
+      "rpcPort": 22753,
+      "bech32Hrp": "mko",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 85,
+      "secretKeyPrefix": 188
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001582",
+      "p2pPort": 22754,
+      "rpcPort": 22755,
+      "bech32Hrp": "tmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001583",
+      "p2pPort": 22756,
+      "rpcPort": 22757,
+      "bech32Hrp": "rmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonkmd344",
+    "brandName": "MoonKMD 344 kitchen-sink"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 75,
+    "subsidyHalvingIntervalBlocks": 525000,
+    "initialBlockRewardSatoshis": 6000000000,
+    "maxMoneySatoshis": 2100000000000000
+  },
+  "difficulty": {
+    "powTargetTimespanSeconds": 86400,
+    "allowMinDifficultyBlocks": true,
+    "noRetargeting": false
+  },
+  "checkpointing": {
+    "static": []
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 100,
+      "bonusMultiplier": 3
+    }
+  }
+}

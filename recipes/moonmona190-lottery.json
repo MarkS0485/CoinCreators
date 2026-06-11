@@ -1,0 +1,59 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMONA 190 lottery",
+    "ticker": "MO190",
+    "pszTimestamp": "MoonMONA 190 lottery | Forge variant 'lottery' on Monacoin monacoin-25.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Monacoin",
+  "baseVersion": "monacoin-25.0",
+  "algorithm": "lyra2rev2",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000be1",
+      "p2pPort": 21520,
+      "rpcPort": 21521,
+      "bech32Hrp": "mmn",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 176
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000be2",
+      "p2pPort": 21522,
+      "rpcPort": 21523,
+      "bech32Hrp": "tmmn",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000be3",
+      "p2pPort": 21524,
+      "rpcPort": 21525,
+      "bech32Hrp": "rmmn",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonmona190",
+    "brandName": "MoonMONA 190 lottery"
+  },
+  "rewards": {
+    "lottery": {
+      "enabled": true,
+      "oneIn": 50,
+      "bonusMultiplier": 5
+    }
+  }
+}

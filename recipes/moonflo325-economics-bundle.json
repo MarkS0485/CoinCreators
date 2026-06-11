@@ -1,0 +1,58 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFLO 325 economics-bundle",
+    "ticker": "FL325",
+    "pszTimestamp": "MoonFLO 325 economics-bundle | Forge variant 'economics-bundle' on Florincoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Florincoin",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001451",
+      "p2pPort": 22600,
+      "rpcPort": 22601,
+      "bech32Hrp": "mfl",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 163
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001452",
+      "p2pPort": 22602,
+      "rpcPort": 22603,
+      "bech32Hrp": "tmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001453",
+      "p2pPort": 22604,
+      "rpcPort": 22605,
+      "bech32Hrp": "rmfl",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonflo325",
+    "brandName": "MoonFLO 325 economics-bundle"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000,
+    "initialBlockRewardSatoshis": 8000000000,
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

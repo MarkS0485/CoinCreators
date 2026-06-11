@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonXVG 269 low-reward",
+    "ticker": "VG269",
+    "pszTimestamp": "MoonXVG 269 low-reward | Forge variant 'low-reward' on Verge latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Verge",
+  "baseVersion": "latest",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010d1",
+      "p2pPort": 22152,
+      "rpcPort": 22153,
+      "bech32Hrp": "mvg",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 33,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010d2",
+      "p2pPort": 22154,
+      "rpcPort": 22155,
+      "bech32Hrp": "tmvg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00010d3",
+      "p2pPort": 22156,
+      "rpcPort": 22157,
+      "bech32Hrp": "rmvg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonxvg269",
+    "brandName": "MoonXVG 269 low-reward"
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 1000000000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNMC 83 slow-blocks",
+    "ticker": "MN83",
+    "pszTimestamp": "MoonNMC 83 slow-blocks | Forge variant 'slow-blocks' on Namecoin nc29.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Namecoin",
+  "baseVersion": "nc29.1",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000531",
+      "p2pPort": 20664,
+      "rpcPort": 20665,
+      "bech32Hrp": "mnm",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 13,
+      "secretKeyPrefix": 180
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000532",
+      "p2pPort": 20666,
+      "rpcPort": 20667,
+      "bech32Hrp": "tmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000533",
+      "p2pPort": 20668,
+      "rpcPort": 20669,
+      "bech32Hrp": "rmnm",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonnmc83",
+    "brandName": "MoonNMC 83 slow-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 600
+  }
+}

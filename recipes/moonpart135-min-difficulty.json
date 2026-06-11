@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPART 135 min-difficulty",
+    "ticker": "PA135",
+    "pszTimestamp": "MoonPART 135 min-difficulty | Forge variant 'min-difficulty' on Particl v27.2.3.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Particl",
+  "baseVersion": "v27.2.3.0",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000871",
+      "p2pPort": 21080,
+      "rpcPort": 21081,
+      "bech32Hrp": "mpt",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000872",
+      "p2pPort": 21082,
+      "rpcPort": 21083,
+      "bech32Hrp": "tmpt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000873",
+      "p2pPort": 21084,
+      "rpcPort": 21085,
+      "bech32Hrp": "rmpt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpart135",
+    "brandName": "MoonPART 135 min-difficulty"
+  },
+  "difficulty": {
+    "allowMinDifficultyBlocks": true
+  }
+}

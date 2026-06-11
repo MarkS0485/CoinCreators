@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonNEOX 429 short-halving",
+    "ticker": "NX429",
+    "pszTimestamp": "MoonNEOX 429 short-halving | Forge variant 'short-halving' on Neoxa master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonneox429",
+    "brandName": "MoonNEOX 429 short-halving"
+  },
+  "base": "Neoxa",
+  "baseVersion": "master",
+  "algorithm": "kawpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1651000000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001ad1",
+      "p2pPort": 23432,
+      "rpcPort": 23433,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 122,
+      "secretKeyPrefix": 112
+    },
+    "testnet": {
+      "nTime": 1651000000,
+      "nBits": "0x20001fff",
+      "magicBytes": "c0001ad2",
+      "p2pPort": 23434,
+      "rpcPort": 23435,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 42,
+      "scriptAddressPrefix": 124,
+      "secretKeyPrefix": 114
+    },
+    "regtest": {
+      "nTime": 1651000000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001ad3",
+      "p2pPort": 23436,
+      "rpcPort": 23437,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 140,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 210000
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonGRS 77 economics-bundle",
+    "ticker": "MG77",
+    "pszTimestamp": "MoonGRS 77 economics-bundle | Forge variant 'economics-bundle' on Groestlcoin v29.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Groestlcoin",
+  "baseVersion": "v29.0",
+  "algorithm": "groestl",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00004d1",
+      "p2pPort": 20616,
+      "rpcPort": 20617,
+      "bech32Hrp": "mgr",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00004d2",
+      "p2pPort": 20618,
+      "rpcPort": 20619,
+      "bech32Hrp": "tmgr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00004d3",
+      "p2pPort": 20620,
+      "rpcPort": 20621,
+      "bech32Hrp": "rmgr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moongrs77",
+    "brandName": "MoonGRS 77 economics-bundle"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000,
+    "initialBlockRewardSatoshis": 8000000000,
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCASH 213 fastest-blocks",
+    "ticker": "EC213",
+    "pszTimestamp": "MoonCASH 213 fastest-blocks | Forge variant 'fastest-blocks' on Ecash v0.29.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Ecash",
+  "baseVersion": "v0.29.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d51",
+      "p2pPort": 21704,
+      "rpcPort": 21705,
+      "bech32Hrp": "mch",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d52",
+      "p2pPort": 21706,
+      "rpcPort": 21707,
+      "bech32Hrp": "tmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000d53",
+      "p2pPort": 21708,
+      "rpcPort": 21709,
+      "bech32Hrp": "rmch",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "mooncash213",
+    "brandName": "MoonCASH 213 fastest-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 10
+  }
+}

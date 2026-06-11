@@ -1,0 +1,56 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonCHC 373 economics-bundle",
+    "ticker": "CH373",
+    "pszTimestamp": "MoonCHC 373 economics-bundle | Forge variant 'economics-bundle' on Chaincoin master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonchc373",
+    "brandName": "MoonCHC 373 economics-bundle"
+  },
+  "base": "Chaincoin",
+  "baseVersion": "master",
+  "algorithm": "c11",
+  "genesisRewardSatoshis": 1600000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001751",
+      "p2pPort": 22984,
+      "rpcPort": 22985,
+      "bech32Hrp": "mchc",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001752",
+      "p2pPort": 22986,
+      "rpcPort": 22987,
+      "bech32Hrp": "tmchc",
+      "pubkeyAddressPrefix": 87,
+      "scriptAddressPrefix": 19,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1296688602,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001753",
+      "p2pPort": 22988,
+      "rpcPort": 22989,
+      "bech32Hrp": "mchcrt",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000
+  }
+}

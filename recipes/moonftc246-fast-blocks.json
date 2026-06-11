@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonFTC 246 fast-blocks",
+    "ticker": "FT246",
+    "pszTimestamp": "MoonFTC 246 fast-blocks | Forge variant 'fast-blocks' on Feathercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Feathercoin",
+  "baseVersion": "latest",
+  "algorithm": "neoscrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000f61",
+      "p2pPort": 21968,
+      "rpcPort": 21969,
+      "bech32Hrp": "mft",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 142
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0000f62",
+      "p2pPort": 21970,
+      "rpcPort": 21971,
+      "bech32Hrp": "tmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000f63",
+      "p2pPort": 21972,
+      "rpcPort": 21973,
+      "bech32Hrp": "rmft",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonftc246",
+    "brandName": "MoonFTC 246 fast-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 30
+  }
+}

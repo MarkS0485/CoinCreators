@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKMD 333 long-halving",
+    "ticker": "KM333",
+    "pszTimestamp": "MoonKMD 333 long-halving | Forge variant 'long-halving' on Komodo latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Komodo",
+  "baseVersion": "latest",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00014d1",
+      "p2pPort": 22664,
+      "rpcPort": 22665,
+      "bech32Hrp": "mko",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 85,
+      "secretKeyPrefix": 188
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00014d2",
+      "p2pPort": 22666,
+      "rpcPort": 22667,
+      "bech32Hrp": "tmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00014d3",
+      "p2pPort": 22668,
+      "rpcPort": 22669,
+      "bech32Hrp": "rmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonkmd333",
+    "brandName": "MoonKMD 333 long-halving"
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 5250000
+  }
+}

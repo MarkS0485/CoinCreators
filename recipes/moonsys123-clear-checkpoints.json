@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonSYS 123 clear-checkpoints",
+    "ticker": "MY123",
+    "pszTimestamp": "MoonSYS 123 clear-checkpoints | Forge variant 'clear-checkpoints' on Syscoin v4.4.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Syscoin",
+  "baseVersion": "v4.4.0",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007b1",
+      "p2pPort": 20984,
+      "rpcPort": 20985,
+      "bech32Hrp": "msy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007b2",
+      "p2pPort": 20986,
+      "rpcPort": 20987,
+      "bech32Hrp": "tmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007b3",
+      "p2pPort": 20988,
+      "rpcPort": 20989,
+      "bech32Hrp": "rmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonsys123",
+    "brandName": "MoonSYS 123 clear-checkpoints"
+  },
+  "checkpointing": {
+    "static": []
+  }
+}

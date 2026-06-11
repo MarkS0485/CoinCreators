@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPEPE 287 capped-supply",
+    "ticker": "PE287",
+    "pszTimestamp": "MoonPEPE 287 capped-supply | Forge variant 'capped-supply' on Pepecoin v1.0.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Pepecoin",
+  "baseVersion": "v1.0.1",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00011f1",
+      "p2pPort": 22296,
+      "rpcPort": 22297,
+      "bech32Hrp": "mpp",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 22,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c00011f2",
+      "p2pPort": 22298,
+      "rpcPort": 22299,
+      "bech32Hrp": "tmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 241
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00011f3",
+      "p2pPort": 22300,
+      "rpcPort": 22301,
+      "bech32Hrp": "rmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpepe287",
+    "brandName": "MoonPEPE 287 capped-supply"
+  },
+  "economics": {
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

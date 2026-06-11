@@ -1,0 +1,56 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonSYS 125 economics-bundle",
+    "ticker": "MY125",
+    "pszTimestamp": "MoonSYS 125 economics-bundle | Forge variant 'economics-bundle' on Syscoin v4.4.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Syscoin",
+  "baseVersion": "v4.4.0",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007d1",
+      "p2pPort": 21000,
+      "rpcPort": 21001,
+      "bech32Hrp": "msy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007d2",
+      "p2pPort": 21002,
+      "rpcPort": 21003,
+      "bech32Hrp": "tmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00007d3",
+      "p2pPort": 21004,
+      "rpcPort": 21005,
+      "bech32Hrp": "rmsy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonsys125",
+    "brandName": "MoonSYS 125 economics-bundle"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 45,
+    "subsidyHalvingIntervalBlocks": 420000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonDGB 99 fastest-blocks",
+    "ticker": "MD99",
+    "pszTimestamp": "MoonDGB 99 fastest-blocks | Forge variant 'fastest-blocks' on DigiByte v8.26.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "DigiByte",
+  "baseVersion": "v8.26.2",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000631",
+      "p2pPort": 20792,
+      "rpcPort": 20793,
+      "bech32Hrp": "mdg",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 63,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000632",
+      "p2pPort": 20794,
+      "rpcPort": 20795,
+      "bech32Hrp": "tmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0000633",
+      "p2pPort": 20796,
+      "rpcPort": 20797,
+      "bech32Hrp": "rmdg",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moondgb99",
+    "brandName": "MoonDGB 99 fastest-blocks"
+  },
+  "economics": {
+    "blockTargetSpacingSeconds": 10
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKOBO 400 capped-supply",
+    "ticker": "KO400",
+    "pszTimestamp": "MoonKOBO 400 capped-supply | Forge variant 'capped-supply' on Kobocoin master",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonkobo400",
+    "brandName": "MoonKOBO 400 capped-supply"
+  },
+  "base": "Kobocoin",
+  "baseVersion": "master",
+  "algorithm": "x15",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001901",
+      "p2pPort": 23200,
+      "rpcPort": 23201,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 45,
+      "scriptAddressPrefix": 8,
+      "secretKeyPrefix": 173
+    },
+    "testnet": {
+      "nTime": 1749600000,
+      "nBits": "0x1e0fffff",
+      "magicBytes": "c0001902",
+      "p2pPort": 23202,
+      "rpcPort": 23203,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1749600000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001903",
+      "p2pPort": 23204,
+      "rpcPort": 23205,
+      "bech32Hrp": "",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

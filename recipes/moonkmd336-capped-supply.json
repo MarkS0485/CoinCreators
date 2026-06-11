@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonKMD 336 capped-supply",
+    "ticker": "KM336",
+    "pszTimestamp": "MoonKMD 336 capped-supply | Forge variant 'capped-supply' on Komodo latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Komodo",
+  "baseVersion": "latest",
+  "algorithm": "equihash",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001501",
+      "p2pPort": 22688,
+      "rpcPort": 22689,
+      "bech32Hrp": "mko",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 85,
+      "secretKeyPrefix": 188
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001502",
+      "p2pPort": 22690,
+      "rpcPort": 22691,
+      "bech32Hrp": "tmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001503",
+      "p2pPort": 22692,
+      "rpcPort": 22693,
+      "bech32Hrp": "rmko",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonkmd336",
+    "brandName": "MoonKMD 336 capped-supply"
+  },
+  "economics": {
+    "maxMoneySatoshis": 2100000000000000
+  }
+}

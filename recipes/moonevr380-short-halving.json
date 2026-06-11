@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonEVR 380 short-halving",
+    "ticker": "EV380",
+    "pszTimestamp": "MoonEVR 380 short-halving | Forge variant 'short-halving' on Evrmore v1.1.0",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonevr380",
+    "brandName": "MoonEVR 380 short-halving"
+  },
+  "base": "Evrmore",
+  "baseVersion": "v1.1.0",
+  "algorithm": "evrprogpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00017c1",
+      "p2pPort": 23040,
+      "rpcPort": 23041,
+      "bech32Hrp": "evr",
+      "pubkeyAddressPrefix": 33,
+      "scriptAddressPrefix": 92,
+      "secretKeyPrefix": 128
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c00017c2",
+      "p2pPort": 23042,
+      "rpcPort": 23043,
+      "bech32Hrp": "tevr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00017c3",
+      "p2pPort": 23044,
+      "rpcPort": 23045,
+      "bech32Hrp": "revr",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "subsidyHalvingIntervalBlocks": 210000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPPC 305 clear-checkpoints",
+    "ticker": "PP305",
+    "pszTimestamp": "MoonPPC 305 clear-checkpoints | Forge variant 'clear-checkpoints' on Peercoin latest",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Peercoin",
+  "baseVersion": "latest",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001311",
+      "p2pPort": 22440,
+      "rpcPort": 22441,
+      "bech32Hrp": "mpc",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 117,
+      "secretKeyPrefix": 183
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001312",
+      "p2pPort": 22442,
+      "rpcPort": 22443,
+      "bech32Hrp": "tmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001313",
+      "p2pPort": 22444,
+      "rpcPort": 22445,
+      "bech32Hrp": "rmpc",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonppc305",
+    "brandName": "MoonPPC 305 clear-checkpoints"
+  },
+  "checkpointing": {
+    "static": []
+  }
+}

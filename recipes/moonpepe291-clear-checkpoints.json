@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonPEPE 291 clear-checkpoints",
+    "ticker": "PE291",
+    "pszTimestamp": "MoonPEPE 291 clear-checkpoints | Forge variant 'clear-checkpoints' on Pepecoin v1.0.1",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Pepecoin",
+  "baseVersion": "v1.0.1",
+  "algorithm": "scrypt",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001231",
+      "p2pPort": 22328,
+      "rpcPort": 22329,
+      "bech32Hrp": "mpp",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 22,
+      "secretKeyPrefix": 158
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x1e0ffff0",
+      "magicBytes": "c0001232",
+      "p2pPort": 22330,
+      "rpcPort": 22331,
+      "bech32Hrp": "tmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 241
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001233",
+      "p2pPort": 22332,
+      "rpcPort": 22333,
+      "bech32Hrp": "rmpp",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonpepe291",
+    "brandName": "MoonPEPE 291 clear-checkpoints"
+  },
+  "checkpointing": {
+    "static": []
+  }
+}

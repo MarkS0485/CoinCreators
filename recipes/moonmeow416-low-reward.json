@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMEOW 416 low-reward",
+    "ticker": "ME416",
+    "pszTimestamp": "MoonMEOW 416 low-reward | Forge variant 'low-reward' on Meowcoin v2.0.5",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "branding": {
+    "binaryName": "moonmeow416",
+    "brandName": "MoonMEOW 416 low-reward"
+  },
+  "base": "Meowcoin",
+  "baseVersion": "v2.0.5",
+  "algorithm": "meowpow",
+  "genesisRewardSatoshis": 500000000000,
+  "networks": {
+    "main": {
+      "nTime": 1514999494,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001a01",
+      "p2pPort": 23328,
+      "rpcPort": 23329,
+      "bech32Hrp": "meow",
+      "pubkeyAddressPrefix": 50,
+      "scriptAddressPrefix": 5,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1537466400,
+      "nBits": "0x1e00ffff",
+      "magicBytes": "c0001a02",
+      "p2pPort": 23330,
+      "rpcPort": 23331,
+      "bech32Hrp": "tmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1524179366,
+      "nBits": "0x207fffff",
+      "magicBytes": "c0001a03",
+      "p2pPort": 23332,
+      "rpcPort": 23333,
+      "bech32Hrp": "rmeow",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 1000000000
+  }
+}

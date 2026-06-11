@@ -1,0 +1,55 @@
+{
+  "schema": "coincreators-recipe/v1",
+  "identity": {
+    "name": "MoonMYR 351 high-reward",
+    "ticker": "MR351",
+    "pszTimestamp": "MoonMYR 351 high-reward | Forge variant 'high-reward' on Myriadcoin v0.14.2",
+    "genesisPubKeyHex": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"
+  },
+  "base": "Myriadcoin",
+  "baseVersion": "v0.14.2",
+  "algorithm": "sha256d",
+  "genesisRewardSatoshis": 5000000000,
+  "networks": {
+    "main": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00015f1",
+      "p2pPort": 22808,
+      "rpcPort": 22809,
+      "bech32Hrp": "mmy",
+      "pubkeyLeadingChar": "M",
+      "scriptAddressPrefix": 9,
+      "secretKeyPrefix": 178
+    },
+    "testnet": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00015f2",
+      "p2pPort": 22810,
+      "rpcPort": 22811,
+      "bech32Hrp": "tmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    },
+    "regtest": {
+      "nTime": 1733904000,
+      "nBits": "0x207fffff",
+      "magicBytes": "c00015f3",
+      "p2pPort": 22812,
+      "rpcPort": 22813,
+      "bech32Hrp": "rmmy",
+      "pubkeyAddressPrefix": 111,
+      "scriptAddressPrefix": 196,
+      "secretKeyPrefix": 239
+    }
+  },
+  "branding": {
+    "binaryName": "moonmyr351",
+    "brandName": "MoonMYR 351 high-reward"
+  },
+  "economics": {
+    "initialBlockRewardSatoshis": 10000000000
+  }
+}

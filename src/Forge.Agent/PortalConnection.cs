@@ -82,6 +82,8 @@ public sealed class PortalConnection
                 if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, …
                 {
                     Console.Error.WriteLine($"forge-agent: dropped {n} unauthenticated/replayed frame(s)");
+                    // Surface to ops (throttled): probing / a misconfigured or compromised peer.
+                    _slack?.Report(SlackChannelKind.Systems, $":shield: dropped {n} unauthenticated/replayed frame(s)");
                 }
 
                 continue;
@@ -97,6 +99,9 @@ public sealed class PortalConnection
 
     private async Task HandleJobAsync(ClientWebSocket ws, JobRequest job, CancellationToken ct)
     {
+        // Job-received narrative for ops (best-effort): which verb landed on this box and when.
+        _slack?.Report(SlackChannelKind.Server, $":inbox_tray: job {job.JobId} received: {job.Verb.ToString().ToLowerInvariant()}");
+
         long seq = 0;
         // Per-job deadline linked to the connection token: a hung/runaway job fails on its own without
         // bringing the agent down. Shutdown (ct) is distinguished from a job timeout by the `when` filter.

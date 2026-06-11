@@ -20,6 +20,16 @@
         jQuery('table[data-admin-table]').each(function () {
             var $t = jQuery(this);
             if (jQuery.fn.dataTable.isDataTable(this)) { return; }
+            // Strip any server-rendered empty-state placeholder row (a single cell that spans all
+            // columns, e.g. <tr><td colspan="N">No records</td></tr>). DataTables would otherwise parse
+            // that one cell as "row 0" and throw "Requested unknown parameter '1' for row 0, column 1"
+            // (tn/4) on every empty table. With it removed, DataTables shows its own emptyTable message.
+            $t.children('tbody').children('tr').each(function () {
+                var cells = this.children;
+                if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+                    this.parentNode.removeChild(this);
+                }
+            });
             var orderCol = $t.data('order-col');
             var orderDir = ($t.data('order-dir') || 'desc').toString();
             var opts = {

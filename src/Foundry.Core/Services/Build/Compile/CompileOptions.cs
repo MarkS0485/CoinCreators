@@ -33,6 +33,14 @@ public sealed class CompileOptions
     /// <summary>How long each compile sub-process may run before being killed. Default 2h (genesis mining + full build).</summary>
     public int CommandTimeoutSeconds { get; set; } = 7200;
 
+    /// <summary>
+    /// Docker image used (local mode) to compile AUTOTOOLS coin sources that the host toolchain can't
+    /// build (older Bitcoin forks needing boost1.71/bdb etc.). Empty disables the docker path (autotools
+    /// coins are then skipped on the host). Default <c>coin-build:focal</c> (Ubuntu 20.04 + autotools
+    /// toolchain). Modern cmake bases still build directly on the host.
+    /// </summary>
+    public string AutotoolsDockerImage { get; set; } = "coin-build:focal";
+
     /// <summary>SSH build-box connection + remote layout (used when <see cref="Mode"/> is "ssh").</summary>
     public SshOptions Ssh { get; set; } = new();
 

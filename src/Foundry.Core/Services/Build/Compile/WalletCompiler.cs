@@ -97,11 +97,22 @@ public sealed class WalletCompiler(
             return [];
         }
 
+        var isCmake = File.Exists(Path.Combine(sourceDir, "CMakeLists.txt"));
+
         foreach (var target in targets)
         {
             if (target != host)
             {
                 log.AppendLine($"Compile(local): target '{target}' needs the build box's cross-toolchain — skipped (host is '{host}').");
+                continue;
+            }
+
+            // Autotools coins (no top-level CMakeLists) can't build with the host's modern toolchain
+            // (they need boost1.71/bdb etc.) — compile them inside the autotools docker image instead.
+            if (!isCmake)
+            {
+                var viaDocker = await CompileAutotoolsInDockerAsync(sourceDir, artifactDir, binaryName, target, opts, log, ct);
+                if (viaDocker is not null) produced.Add(viaDocker.Value);
                 continue;
             }
 
@@ -155,6 +166,65 @@ public sealed class WalletCompiler(
         }
 
         return produced;
+    }
+
+    /// <summary>
+    /// Compile an AUTOTOOLS coin source (older Bitcoin forks) inside the configured docker image
+    /// (<see cref="CompileOptions.AutotoolsDockerImage"/>, default <c>coin-build:focal</c>), which carries
+    /// the boost1.71/bdb-era toolchain the host lacks. Mirrors the proven box recipe
+    /// (<c>autogen → configure --without-gui --disable-wallet --disable-tests --disable-bench → make</c>),
+    /// then packages the daemon + cli + tx (which land in <c>src/</c>) as a tar.gz. Best-effort: returns
+    /// null (with a clear log line) when docker/the image is unavailable or the build fails.
+    /// </summary>
+    private async Task<CompiledArtifact?> CompileAutotoolsInDockerAsync(
+        string sourceDir, string artifactDir, string binaryName, string target, CompileOptions opts,
+        StringBuilder log, CancellationToken ct)
+    {
+        var image = opts.AutotoolsDockerImage;
+        if (string.IsNullOrWhiteSpace(image))
+        {
+            log.AppendLine("Compile(local): autotools coin but no AutotoolsDockerImage configured — skipped.");
+            return null;
+        }
+
+        var dockerCheck = await runner.RunAsync("docker", ["--version"], timeoutSeconds: 30, ct: ct);
+        if (!dockerCheck.Started)
+        {
+            log.AppendLine("Compile(local): autotools coin needs docker, but 'docker' is not on PATH — skipped.");
+            return null;
+        }
+
+        var pkgName = PackageName(binaryName, target, isWindows: false);
+        var pkgPath = Path.Combine(artifactDir, pkgName);
+        if (File.Exists(pkgPath)) File.Delete(pkgPath); // idempotent replace
+
+        // Daemon-only autotools build inside the container; copy the renamed binaries (src/{binary}{d,-cli,-tx})
+        // into a staging dir and tar it. set -e so any failed stage returns non-zero (we log + skip).
+        var recipe =
+            "set -e; cd /src; " +
+            "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+            $"./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
+            $"make -j{opts.Jobs}; " +
+            "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
+            $"for b in src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; do [ -f \"$b\" ] && cp \"$b\" /out/_pkg/ || true; done; " +
+            "if [ -z \"$(ls -A /out/_pkg)\" ]; then for b in $(ls src/*d 2>/dev/null | grep -vE 'test'); do cp \"$b\" /out/_pkg/ || true; done; fi; " +
+            "[ -n \"$(ls -A /out/_pkg)\" ] || { echo 'no daemon binary produced' 1>&2; exit 7; }; " +
+            $"tar -czf \"/out/{pkgName}\" -C /out/_pkg .; rm -rf /out/_pkg";
+
+        log.AppendLine($"Compile(local): autotools coin → building in {image} (-j{opts.Jobs})…");
+        var run = await runner.RunAsync("docker",
+            ["run", "--rm", "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
+            timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+
+        if (!run.Success || !File.Exists(pkgPath))
+        {
+            log.AppendLine($"Compile(local): docker autotools build failed for '{target}' ({run.Summary}): {Tail(run.StdErr)}");
+            return null;
+        }
+
+        var size = new FileInfo(pkgPath).Length;
+        log.AppendLine($"Compile(local): built + packaged '{target}' in {image} → {pkgName} ({size:N0} bytes).");
+        return new CompiledArtifact(target, pkgName, pkgPath, size);
     }
 
     // ------------------------------------------------------------------ ssh ----

@@ -52,6 +52,11 @@ public enum BaseChain
     Kobocoin,
     Neoxa,
     Raptoreum,
+
+    // Exotic-coins expansion (Stage 2-5) — GalaxyCash PoS-hybrid with nVersion-dispatched multi-algo
+    // GetHash() (genesis uses nVersion=9 -> X12). Generator authored + locally verified; C++ compile
+    // and regtest genesis proof on the build box.
+    GalaxyCash,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

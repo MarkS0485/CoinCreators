@@ -315,6 +315,7 @@ internal static class Program
             new ParticlPosGenerator(),
             new PeercoinPosGenerator(),
             new KobocoinPosGenerator(),
+            new GalaxyCashPosGenerator(),
             new RavencoinTokenGenerator(),
             new MeowcoinTokenGenerator(),
             new EvrmoreTokenGenerator(),

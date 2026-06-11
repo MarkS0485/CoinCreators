@@ -543,6 +543,31 @@
       "generator": "RaptoreumMasternodeGenerator",
       "genesis": "compile-and-mine",
       "genesisNote": "Dash-lineage Smartnode (DIP3) + GhostRider CPU PoW. 4 networks CMainParams(167)/CTestNetParams(341)/CDevNetParams(510)/CRegTestParams(681). NO assert(hashGenesisBlock==...) - instead each net calls VerifyGenesisPOW(genesis) (grinds block.GetPOWHash()=ghostrider, then ASSERTS found nonce==hardcoded). NOT GenesisH0. Generator rewrites the VerifyGenesisPOW assert-branch to ADOPT the found nonce (const_cast genesis.nNonce=block.nNonce + GENESISMINE via std::cerr + return); per-net genesis call nonce zeroed so it grinds from 0; then existing consensus.hashGenesisBlock=genesis.GetHash() picks it up. Targets EASY (main/test/dev 0x20001fff, regtest 0x207fffff) so ghostrider grind is quick. arith_uint256 + iostream already included. Anchors: pszTimestamp=\"The Times 22/Jan/2018 Raptoreum is name of the game for new generation of firms\"; pubkey 040184710fa6...; magic main 72 74 6d 2e / test 74 72 74 6d / dev e2 ca ff ce / regtest fc c1 b7 dc; nDefaultPort 10226/10230/19799/19899; base58 (1, N) space-after-comma form main 60/16/128 test 123/19/239 dev+regtest 140/19/239; genesis calls main(1614369600,1130,0x20001fff,4,5000COIN). BUILD: focal + chiabls (BLS, dashpay/bls-signatures, like Neoxa - build in container, mount /chiabls). binaries raptoreumd/raptoreum-cli/raptoreum-wallet. REMAINING: C++ compile + regtest genesis on box."
+    },
+    "galaxycash": {
+      "status": "candidate",
+      "tier": "C",
+      "family": "Pos",
+      "algorithm": "x12",
+      "multiAlgo": [
+        "x12",
+        "x11",
+        "x13",
+        "sha256d",
+        "blake2s"
+      ],
+      "repo": "https://github.com/galaxycash/galaxycash.git",
+      "branch": "master",
+      "tag": null,
+      "tagNote": "default branch master; resolve a release tag on box",
+      "tagVerify": true,
+      "commit": null,
+      "buildSystem": "autotools",
+      "buildMethod": "container-ubuntu2004",
+      "license": "MIT",
+      "generator": "GalaxyCashPosGenerator",
+      "genesis": "compile-and-mine",
+      "genesisNote": "PoS-hybrid, autotools, src/chainparams.cpp, 3 networks (CMainParams/CTestNetParams/CRegTestParams). GetHash() (primitives/block.cpp) DISPATCHES on nVersion: X11_VERSION=10->HashX11, X13_VERSION=11->HashX13, SHA256D_VERSION=12->Hash, BLAKE2S_VERSION=13->HashBlake2s, default(incl X12_VERSION=9)->HashX12. Genesis on main/test uses nVersion=9 -> X12 (the default branch). UNUSUAL genesis call: CreateGenesisBlock(nTimeTx, nTimeBlock, nNonce, nBits, nVersion) - 5 args with SEPARATE tx/block times, NO reward arg, EMPTY genesisOutputScript (no pubkey to patch); main/test pass nBits=UintToArith256(consensus.powLimit).GetCompact() (NOT a literal), regtest passes 0x1d0fffff,nVersion=1 (1 also -> HashX12 default branch). Only pszTimestamp is patched on the helper. ANGLE includes + <arith_uint256.h> already present, so GenesisH0 auto-adds <cstdio> for the loop. ONLY CMainParams has a genesis-hash assert (single-line) + a merkle assert (dropped); test/regtest have NO genesis assert (they self-accept via consensus.hashGenesisBlock=genesis.GetHash()). GOTCHAS handled by the generator (else daemon aborts): (1) main+test consensus.nMinimumChainWork=uint256S(real) -> 0x00; (2) main+test consensus.defaultAssumeValid=uint256(real) [note uint256(...) NOT uint256S] -> uint256S(0x00); (3) main consensus.BIP34Hash=uint256S(real height-1 hash) -> uint256(); (4) main checkpointData (12 entries incl height-0 old genesis) + test checkpointData (height-0 old genesis) -> emptied; (5) regtest genesis call repointed to nTime/0/0x207fffff/1 from recipe for an instant X12 grind. pszTimestamp=\"15/october/2017 The development of Galaxy Cash started.\". Anchors: magic main 4e e6 e6 4e / test 4e e6 e6 4e / regtest cb f2 c0 ef; nDefaultPort 7604/17604/27604; base58 main+test 38/99/89 regtest 111/196/239; bech32 gc/gc/gcrt; genesis main hash 0x00000076b947553b6888ca82875e04a4db21fd904aae46589e1d183b63327468. No masternode. binaries galaxycashd/galaxycash-cli/galaxycash-tx. Locally verified: forge new produces brace-balanced chainparams.cpp (1 mining loop), all old-genesis refs neutralised, binaries renamed. REMAINING: C++ compile + regtest genesis on box."
     }
   }
 }

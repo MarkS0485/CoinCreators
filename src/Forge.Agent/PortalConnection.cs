@@ -26,24 +26,30 @@ public sealed class PortalConnection
     private readonly string _agentId;
     private readonly JobRunner _runner;
     private readonly TimeSpan _jobTimeout;
+    private readonly SlackSink? _slack;
     private readonly ReplayGuard _replay = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private long _rejected;
 
-    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime.</summary>
-    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout)
+    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime. <paramref name="slack"/> is an optional box-side ops alert sink.</summary>
+    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout, SlackSink? slack = null)
     {
         _url = portalUrl ?? throw new ArgumentNullException(nameof(portalUrl));
         _key = secret ?? throw new ArgumentNullException(nameof(secret));
         _agentId = !string.IsNullOrWhiteSpace(agentId) ? agentId : throw new ArgumentNullException(nameof(agentId));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _jobTimeout = jobTimeout > TimeSpan.Zero ? jobTimeout : throw new ArgumentOutOfRangeException(nameof(jobTimeout));
+        _slack = slack;
     }
 
     /// <summary>Connects, announces the agent, then serves jobs until the socket closes or <paramref name="ct"/> fires.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
         using var ws = new ClientWebSocket();
+        // Normal/production TLS validation, plus an intrinsic pin for the self-signed DEV portal cert so a
+        // freshly-provisioned box trusts the dev endpoint with no per-box CA install. The pin never matches a
+        // real CA-issued cert, so production validation is unchanged. See DevTrust.
+        ws.Options.RemoteCertificateValidationCallback = DevTrust.ValidateServerCertificate;
         await ws.ConnectAsync(_url, ct).ConfigureAwait(false);
 
         await SendAsync(ws, FrameKind.Hello,
@@ -108,6 +114,15 @@ public sealed class PortalConnection
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             result = new JobResult { JobId = job.JobId, Status = "failed", ExitCode = 124, Message = "job timed out" };
+        }
+
+        // Box-side ops alert on a failed/timed-out job (best-effort, fire-and-forget). The portal also gets
+        // the JobResult below and forwards it, so this is belt-and-braces for when that delivery is lost.
+        if (!string.Equals(result.Status, "ok", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(result.Status, "updated", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(result.Status, "uptodate", StringComparison.OrdinalIgnoreCase))
+        {
+            _slack?.Report($"job {job.JobId} ({job.Verb}) ended {result.Status} (exit {result.ExitCode}): {result.Message}");
         }
 
         await SendAsync(ws, FrameKind.Result, ProtocolJson.Serialize(result), ct).ConfigureAwait(false);

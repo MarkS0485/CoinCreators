@@ -101,71 +101,138 @@ public sealed class WalletCompiler(
 
         foreach (var target in targets)
         {
-            if (target != host)
+            CompiledArtifact? art = null;
+            if (target == host)
+            {
+                // Native host build: modern cmake bases on the host, autotools bases in the focal container.
+                art = isCmake
+                    ? await CompileCmakeHostAsync(sourceDir, artifactDir, binaryName, target, opts, log, ct)
+                    : await CompileAutotoolsInDockerAsync(sourceDir, artifactDir, binaryName, target, opts, log, ct);
+            }
+            else if (target == "windows" && host == "linux")
+            {
+                // Cross-compile for Windows via the Bitcoin depends system + mingw-w64.
+                art = await CrossCompileWindowsAsync(sourceDir, artifactDir, binaryName, isCmake, opts, log, ct);
+            }
+            else
             {
                 log.AppendLine($"Compile(local): target '{target}' needs the build box's cross-toolchain — skipped (host is '{host}').");
-                continue;
             }
 
-            // Autotools coins (no top-level CMakeLists) can't build with the host's modern toolchain
-            // (they need boost1.71/bdb etc.) — compile them inside the autotools docker image instead.
-            if (!isCmake)
-            {
-                var viaDocker = await CompileAutotoolsInDockerAsync(sourceDir, artifactDir, binaryName, target, opts, log, ct);
-                if (viaDocker is not null) produced.Add(viaDocker.Value);
-                continue;
-            }
-
-            var buildDir = Path.Combine(sourceDir, "build");
-
-            var configure = await runner.RunAsync("cmake",
-                ["-B", buildDir, "-S", sourceDir,
-                 "-DBUILD_GUI=OFF", "-DENABLE_WALLET=OFF", "-DBUILD_TESTS=OFF", "-DBUILD_BENCH=OFF"],
-                workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
-            if (!configure.Success)
-            {
-                log.AppendLine($"Compile(local): cmake configure failed ({configure.Summary}) — skipping '{target}'.");
-                continue;
-            }
-
-            // Build the DEFAULT targets, not a guessed "{binary}d": Forge keeps the upstream daemon
-            // target name (bitcoind/dashd/groestlcoind/…), and with GUI/wallet/tests/bench off the
-            // default build is just the daemon + cli + tx, which is exactly what we package.
-            var build = await runner.RunAsync("cmake",
-                ["--build", buildDir, "-j", opts.Jobs.ToString()],
-                workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
-            if (!build.Success)
-            {
-                log.AppendLine($"Compile(local): cmake build failed ({build.Summary}) — skipping '{target}'.");
-                continue;
-            }
-
-            var binDir = Path.Combine(buildDir, "bin");
-            if (!Directory.Exists(binDir))
-            {
-                log.AppendLine($"Compile(local): expected bin dir '{binDir}' missing after build — skipping '{target}'.");
-                continue;
-            }
-
-            // Package the produced binaries as a tar.gz (tar is available on Linux/macOS and Win10+).
-            var pkgName = PackageName(binaryName, target, isWindows: false);
-            var pkgPath = Path.Combine(artifactDir, pkgName);
-            if (File.Exists(pkgPath)) File.Delete(pkgPath); // idempotent: replace any stale package
-            var tar = await runner.RunAsync("tar",
-                ["-czf", pkgPath, "-C", binDir, "."],
-                timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
-            if (!tar.Success || !File.Exists(pkgPath))
-            {
-                log.AppendLine($"Compile(local): packaging failed for '{target}' ({tar.Summary}).");
-                continue;
-            }
-
-            var size = new FileInfo(pkgPath).Length;
-            log.AppendLine($"Compile(local): built + packaged '{target}' → {pkgName} ({size:N0} bytes).");
-            produced.Add(new CompiledArtifact(target, pkgName, pkgPath, size));
+            if (art is not null) produced.Add(art.Value);
         }
 
         return produced;
+    }
+
+    /// <summary>
+    /// Native host build of a modern cmake base (daemon + cli + tx; GUI/wallet/tests/bench off), packaged
+    /// as a tar.gz. Builds the DEFAULT targets (Forge keeps the upstream daemon target name). Null on failure.
+    /// </summary>
+    private async Task<CompiledArtifact?> CompileCmakeHostAsync(
+        string sourceDir, string artifactDir, string binaryName, string target, CompileOptions opts,
+        StringBuilder log, CancellationToken ct)
+    {
+        var buildDir = Path.Combine(sourceDir, "build");
+
+        var configure = await runner.RunAsync("cmake",
+            ["-B", buildDir, "-S", sourceDir,
+             "-DBUILD_GUI=OFF", "-DENABLE_WALLET=OFF", "-DBUILD_TESTS=OFF", "-DBUILD_BENCH=OFF"],
+            workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        if (!configure.Success)
+        {
+            log.AppendLine($"Compile(local): cmake configure failed ({configure.Summary}) — skipping '{target}'.");
+            return null;
+        }
+
+        var build = await runner.RunAsync("cmake",
+            ["--build", buildDir, "-j", opts.Jobs.ToString()],
+            workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        if (!build.Success)
+        {
+            log.AppendLine($"Compile(local): cmake build failed ({build.Summary}) — skipping '{target}'.");
+            return null;
+        }
+
+        var binDir = Path.Combine(buildDir, "bin");
+        if (!Directory.Exists(binDir))
+        {
+            log.AppendLine($"Compile(local): expected bin dir '{binDir}' missing after build — skipping '{target}'.");
+            return null;
+        }
+
+        var pkgName = PackageName(binaryName, target, isWindows: false);
+        var pkgPath = Path.Combine(artifactDir, pkgName);
+        if (File.Exists(pkgPath)) File.Delete(pkgPath);
+        var tar = await runner.RunAsync("tar", ["-czf", pkgPath, "-C", binDir, "."],
+            timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        if (!tar.Success || !File.Exists(pkgPath))
+        {
+            log.AppendLine($"Compile(local): packaging failed for '{target}' ({tar.Summary}).");
+            return null;
+        }
+
+        var size = new FileInfo(pkgPath).Length;
+        log.AppendLine($"Compile(local): built + packaged '{target}' → {pkgName} ({size:N0} bytes).");
+        return new CompiledArtifact(target, pkgName, pkgPath, size);
+    }
+
+    /// <summary>
+    /// Cross-compile a Windows (x86_64) wallet from a Linux host using the Bitcoin <c>depends</c> system +
+    /// mingw-w64 (matching box-build-windows). Builds depends for the mingw HOST (daemon-only: no Qt/QR/
+    /// UPnP/NAT-PMP/ZMQ/USDT — long, cached under <c>depends/&lt;triplet&gt;</c>), then cross-builds either
+    /// via the depends cmake toolchain (cmake bases) or the depends <c>config.site</c> (autotools bases),
+    /// and zips the produced <c>.exe</c>s. Best-effort: null (clear log) when mingw/depends/build fail.
+    /// </summary>
+    private async Task<CompiledArtifact?> CrossCompileWindowsAsync(
+        string sourceDir, string artifactDir, string binaryName, bool isCmake, CompileOptions opts,
+        StringBuilder log, CancellationToken ct)
+    {
+        const string Triplet = "x86_64-w64-mingw32";
+
+        var mingw = await runner.RunAsync($"{Triplet}-g++", ["--version"], timeoutSeconds: 30, ct: ct);
+        if (!mingw.Started)
+        {
+            log.AppendLine($"Compile(local): windows — mingw ({Triplet}-g++) not installed; skipped.");
+            return null;
+        }
+        if (!Directory.Exists(Path.Combine(sourceDir, "depends")))
+        {
+            log.AppendLine("Compile(local): windows — source has no depends/ dir; skipped.");
+            return null;
+        }
+
+        var pkgName = PackageName(binaryName, "windows", isWindows: true);
+        var pkgPath = Path.Combine(artifactDir, pkgName);
+
+        // depends (daemon-only) → then cross-build → then zip the .exe(s). One bash recipe (set -e).
+        var dependsMake =
+            $"make -C depends HOST={Triplet} NO_QT=1 NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{opts.Jobs}";
+        var crossBuild = isCmake
+            ? $"cmake -B build-win -S . --toolchain \"$PWD/depends/{Triplet}/toolchain.cmake\" " +
+              "-DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF && " +
+              $"cmake --build build-win -j{opts.Jobs}; BIN=build-win/bin"
+            : "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+              $"CONFIG_SITE=\"$PWD/depends/{Triplet}/share/config.site\" ./configure --prefix=/ " +
+              $"--without-gui --disable-wallet --disable-tests --disable-bench && make -j{opts.Jobs}; BIN=src";
+
+        var recipe =
+            $"set -e; cd '{sourceDir}'; {dependsMake}; {crossBuild}; " +
+            $"rm -f '{pkgPath}'; exes=$(ls \"$BIN\"/*.exe 2>/dev/null); [ -n \"$exes\" ] || {{ echo 'no .exe produced' 1>&2; exit 9; }}; " +
+            $"(cd \"$BIN\" && zip -j '{pkgPath}' *.exe)";
+
+        log.AppendLine($"Compile(local): windows cross-compile (mingw {Triplet}) — building depends + daemon (long stage)…");
+        var run = await runner.RunAsync("bash", ["-lc", recipe],
+            workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
+        if (!run.Success || !File.Exists(pkgPath))
+        {
+            log.AppendLine($"Compile(local): windows cross-compile failed ({run.Summary}): {Tail(run.StdErr)}");
+            return null;
+        }
+
+        var size = new FileInfo(pkgPath).Length;
+        log.AppendLine($"Compile(local): built + packaged 'windows' → {pkgName} ({size:N0} bytes).");
+        return new CompiledArtifact("windows", pkgName, pkgPath, size);
     }
 
     /// <summary>

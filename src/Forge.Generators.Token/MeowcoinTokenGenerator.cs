@@ -223,7 +223,10 @@ public sealed class MeowcoinTokenGenerator : ICoinGenerator
 
         foreach (DirectoryInfo dir in src.GetDirectories())
         {
-            if (string.Equals(dir.Name, ".git", StringComparison.Ordinal))
+            // Skip VCS and the CMake out-of-source build dir: copying a stale build/ carries a
+            // CMakeCache.txt pinned to the base tree path, which breaks configure in the output.
+            if (string.Equals(dir.Name, ".git", StringComparison.Ordinal)
+                || string.Equals(dir.Name, "build", StringComparison.Ordinal))
             {
                 continue;
             }

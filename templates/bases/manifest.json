@@ -431,7 +431,8 @@
       "genesis": "compile-and-mine",
       "genesisNote": "MODERN Bitcoin Core ~25 layout (NOT the old Ravencoin autotools tree): real params in src/kernel/chainparams.cpp, uint256{...} brace-init asserts, FOUR networks (main/test/SIGNET/regtest). Cousin = the Bitcoin/Groestlcoin cmake-kernel path, NOT RavencoinTokenGenerator. Multi-algo PowAlgo::MEOWPOW + SCRYPT (AuxPoW); genesis is X16R/KawPoW-era and MeowPoW activates at height, so self-mine with both ::nKAWPOWActivationTime and ::nMEOWPOWActivationTime forced high during the grind. pszTimestamp='The WSJ 08/28/2022 Investors Ramp Up Bets Against Stock Market'. Anchors: magic main 0x4d 'M' / test 0x6e / signet 0x53 'S' / regtest 0x44; nDefaultPort 8788/4569/38788/18444; bech32 mewc/tmewc/smewc/rmewc; genesis main hash 000000edd819220359469c54f2614b5602ebc775ea67a64602f354bdaa320f70, merkle e8916cf6592c8433d598c3a5fe60a9741fd2a997b39d93af2d789cdd9d9a7390; genesis main CreateGenesisBlock(1661730843,351574,0x1e00ffff,4,5000*COIN); nAssetActivationHeight main=1.",
       "uniqueHook": "MeowPoW (ProgPoW variant) + Ravencoin asset layer + scrypt AuxPoW; modernised to Core cmake.",
-      "note": "Maintained Ravencoin fork, rebased onto modern Bitcoin Core (cmake kernel layout). Generator + compile verification pending on box."
+      "status_proven": "MeowcoinTokenGenerator compiles native (cmake -DENABLE_IPC=OFF; meowcoind+meowcoin-cli) + regtest daemon accepts its freshly self-mined X16R genesis (height=0, bestblock 72c88f1764ac76089a034cf4cb738e816b0118f90bfa96e78889670bd3c580a1) on Canada box 2026-06-11.",
+      "note": "Maintained Ravencoin fork, rebased onto modern Bitcoin Core (cmake kernel layout). Generator proven end-to-end on box; binary rename (cmake targets) is a follow-up."
     },
     "evrmore": {
       "status": "candidate",

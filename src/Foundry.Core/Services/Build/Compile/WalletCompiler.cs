@@ -249,14 +249,7 @@ public sealed class WalletCompiler(
                 log.AppendLine("Compile(local): windows autotools needs docker, but 'docker' is not on PATH — skipped.");
                 return null;
             }
-            var recipe =
-                $"set -e; cd /src; {dependsMake}; " +
-                "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
-                $"CONFIG_SITE=\"$PWD/depends/{Triplet}/share/config.site\" ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
-                // Daemon + cli + tx only — skip test_util/bench/fuzz helpers (per-fork compile errors we don't ship).
-                $"make -j{opts.Jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
-                "exes=$(ls src/*.exe 2>/dev/null); [ -n \"$exes\" ] || { echo 'no .exe produced' 1>&2; exit 9; }; " +
-                $"(cd src && zip -j \"/out/{pkgName}\" *.exe)";
+            var recipe = AutotoolsWindowsBody(pkgName, opts.Jobs, Triplet, dependsMake);
             log.AppendLine($"Compile(local): windows cross-compile (docker {image}, mingw {Triplet}) — depends + daemon (long stage)…");
             run = await runner.RunAsync("docker",
                 ["run", "--rm", "--user", "1000:1000", "-e", "HOME=/tmp",
@@ -305,20 +298,8 @@ public sealed class WalletCompiler(
         var pkgPath = Path.Combine(artifactDir, pkgName);
         if (File.Exists(pkgPath)) File.Delete(pkgPath); // idempotent replace
 
-        // Daemon-only autotools build inside the container; copy the renamed binaries (src/{binary}{d,-cli,-tx})
-        // into a staging dir and tar it. set -e so any failed stage returns non-zero (we log + skip).
-        var recipe =
-            "set -e; cd /src; " +
-            "if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
-            $"./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
-            // Build ONLY the daemon + cli + tx targets — bare `make` also compiles test_util/bench/fuzz
-            // helpers (built even with --disable-tests) which carry per-fork compile errors we don't need.
-            $"make -j{opts.Jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
-            "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
-            $"for b in src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; do [ -f \"$b\" ] && cp \"$b\" /out/_pkg/ || true; done; " +
-            "if [ -z \"$(ls -A /out/_pkg)\" ]; then for b in $(ls src/*d 2>/dev/null | grep -vE 'test'); do cp \"$b\" /out/_pkg/ || true; done; fi; " +
-            "[ -n \"$(ls -A /out/_pkg)\" ] || { echo 'no daemon binary produced' 1>&2; exit 7; }; " +
-            $"tar -czf \"/out/{pkgName}\" -C /out/_pkg .; rm -rf /out/_pkg";
+        // Daemon-name-agnostic autotools build inside the container (see AutotoolsLinuxBody).
+        var recipe = AutotoolsLinuxBody(pkgName, opts.Jobs);
 
         log.AppendLine($"Compile(local): autotools coin → building in {image} (-j{opts.Jobs})…");
         // Run as the host's ubuntu user (uid/gid 1000) with a writable HOME so build artifacts under the
@@ -504,18 +485,10 @@ public sealed class WalletCompiler(
         // --- linux, autotools fork: build inside the focal image (boost1.71/bdb/OpenSSL1.1). ---
         if (target == "linux")
         {
-            // Daemon + cli + tx only (skip test_util/bench/fuzz). Absolute container paths; no $-vars.
-            var inner =
-                "set -e; cd /src; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
-                "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
-                $"make -j{jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
-                "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
-                $"cp src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx /out/_pkg/ 2>/dev/null || true; " +
-                $"test -e /out/_pkg/{binaryName}d || {{ echo 'no daemon binary produced' 1>&2; exit 7; }}; " +
-                $"tar -czf /out/{pkg} -C /out/_pkg .; rm -rf /out/_pkg";
+            // Daemon-name-agnostic body, SINGLE-quoted so its $(…)/"$d" reach the container's bash intact.
             return
                 "set -e; docker run --rm --user 1000:1000 -e HOME=/tmp " +
-                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc \"{inner}\"";
+                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc '{AutotoolsLinuxBody(pkg, jobs)}'";
         }
 
         // --- windows, modern cmake base: depends + host mingw toolchain, zip the .exes. ---
@@ -532,14 +505,9 @@ public sealed class WalletCompiler(
         // --- windows, autotools fork: depends + mingw INSIDE the focal image (lenient GCC9). ---
         if (target == "windows")
         {
-            var inner =
-                $"set -e; cd /src; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
-                $"CONFIG_SITE=/src/depends/{Triplet}/share/config.site ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
-                $"make -j{jobs} src/{binaryName}d src/{binaryName}-cli src/{binaryName}-tx; " +
-                $"(cd src && zip -j /out/{pkg} *.exe)";
             return
                 "set -e; docker run --rm --user 1000:1000 -e HOME=/tmp " +
-                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc \"{inner}\"";
+                $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc '{AutotoolsWindowsBody(pkg, jobs, Triplet, dependsMake)}'";
         }
 
         return $"echo 'no recipe for {target}' 1>&2; exit 42";
@@ -605,6 +573,42 @@ public sealed class WalletCompiler(
     /// <summary>Package file name: <c>{binary}-{platform}-x64.{ext}</c> (.zip for Windows, .tar.gz otherwise).</summary>
     internal static string PackageName(string binaryName, string platform, bool isWindows)
         => $"{binaryName}-{platform}-x64.{(isWindows ? "zip" : "tar.gz")}";
+
+    // ---- shared autotools recipe bodies (run inside the focal image; cwd=/src; write /out/{pkg}) ----
+    //
+    // DAEMON-NAME-AGNOSTIC. Forge keeps each base's UPSTREAM binary name (litecoind/monacoind/…), so we must
+    // NOT hard-code `src/{coin}d`. Instead build the default `all` target with `make -k` (keep going past
+    // per-fork test_util/bench helpers that compile even under --disable-tests and carry compile errors we
+    // don't ship), then DISCOVER the actual daemon/cli/tx in src/ by suffix and package those.
+    //
+    // QUOTING CONTRACT: these bodies use ONLY double quotes (never single quotes). The local path passes the
+    // body as a standalone argv element to `docker … bash -lc <body>` (quotes are literal). The ssh path
+    // wraps the body in SINGLE quotes — `bash -lc '<body>'` — so the remote login shell forwards it verbatim
+    // to the container's bash (its `$(…)`/`"$d"` are interpreted in the container, not the remote shell).
+
+    /// <summary>Linux autotools build → daemon/cli/tx discovered by suffix, packaged as <c>/out/{pkg}</c> (tar.gz).</summary>
+    private static string AutotoolsLinuxBody(string pkg, int jobs) =>
+        "set -e; cd /src; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+        "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
+        $"make -k -j{jobs} || true; " +
+        "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
+        "d=$(find src -maxdepth 1 -type f -perm -u+x -name \"*d\" ! -name \"*.*\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); [ -n \"$d\" ] && cp \"$d\" /out/_pkg/ || true; " +
+        "c=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-cli\" ! -iname \"*test*\" | head -1); [ -n \"$c\" ] && cp \"$c\" /out/_pkg/ || true; " +
+        "t=$(find src -maxdepth 1 -type f -perm -u+x -name \"*-tx\" ! -iname \"*test*\" | head -1); [ -n \"$t\" ] && cp \"$t\" /out/_pkg/ || true; " +
+        "ls /out/_pkg/*d >/dev/null 2>&1 || { echo \"no daemon binary produced\" 1>&2; exit 7; }; " +
+        $"tar -czf /out/{pkg} -C /out/_pkg .; rm -rf /out/_pkg";
+
+    /// <summary>Windows autotools cross-build (depends + mingw) → daemon/cli/tx .exes zipped as <c>/out/{pkg}</c>.</summary>
+    private static string AutotoolsWindowsBody(string pkg, int jobs, string triplet, string dependsMake) =>
+        $"set -e; cd /src; {dependsMake}; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
+        $"CONFIG_SITE=/src/depends/{triplet}/share/config.site ./configure --prefix=/ --without-gui --disable-wallet --disable-tests --disable-bench; " +
+        $"make -k -j{jobs} || true; " +
+        "rm -rf /out/_pkg; mkdir -p /out/_pkg; " +
+        "d=$(find src -maxdepth 1 -type f -name \"*d.exe\" ! -iname \"*test*\" ! -iname \"*bench*\" | head -1); [ -n \"$d\" ] && cp \"$d\" /out/_pkg/ || true; " +
+        "c=$(find src -maxdepth 1 -type f -name \"*-cli.exe\" | head -1); [ -n \"$c\" ] && cp \"$c\" /out/_pkg/ || true; " +
+        "t=$(find src -maxdepth 1 -type f -name \"*-tx.exe\" | head -1); [ -n \"$t\" ] && cp \"$t\" /out/_pkg/ || true; " +
+        "ls /out/_pkg/*d.exe >/dev/null 2>&1 || { echo \"no daemon exe produced\" 1>&2; exit 9; }; " +
+        $"(cd /out/_pkg && zip -j /out/{pkg} *.exe); rm -rf /out/_pkg";
 
     private static string? NormalisePlatform(string? raw)
     {

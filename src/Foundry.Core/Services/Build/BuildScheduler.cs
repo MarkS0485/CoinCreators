@@ -73,7 +73,7 @@ public sealed class BuildScheduler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BuildScheduler cycle failed");
-                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildScheduler cycle failed: {ex.Message}");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildScheduler cycle failed: {ex.Message}", NotificationSeverity.Error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -371,7 +371,7 @@ public sealed class BuildScheduler(
                     $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(why)}");
                 // Forward the forge failure we received over the channel to the ops Forge Slack channel.
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
-                    $"[portal] forge build req-{request.Id} ({request.Ticker}) on {server.Name} failed: {why}");
+                    $"[portal] forge build req-{request.Id} ({request.Ticker}) on {server.Name} failed: {why}", NotificationSeverity.Error);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -395,12 +395,13 @@ public sealed class BuildScheduler(
             catch (Exception saveEx)
             {
                 logger.LogError(saveEx, "Failed to persist remote-build failure for request {RequestId}", requestId);
+                notifications.OpsError(SlackChannelKind.Stack, $"persist remote-build failure for req-{requestId} failed", saveEx);
             }
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
                 $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
-                $"[portal] forge dispatch req-{requestId} on {server.Name} threw: {ex.Message}");
+                $"[portal] forge dispatch req-{requestId} on {server.Name} threw: {ex.Message}", NotificationSeverity.Error);
         }
         finally
         {

@@ -320,6 +320,7 @@ public sealed class MaintenanceFallback(
         catch (Exception ex)
         {
             logger.LogError(ex, "MaintenanceFallback: fallback provisioning threw; treated as no-capacity (retry next cycle).");
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "MaintenanceFallback: fallback provisioning threw", ex);
         }
     }
 

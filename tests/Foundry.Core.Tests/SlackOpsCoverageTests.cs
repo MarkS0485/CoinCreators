@@ -14,8 +14,7 @@ namespace Foundry.Core.Tests;
 public class SlackOpsCoverageTests
 {
     private static NotificationDispatcher NewDispatcher() =>
-        new(NullLogger<NotificationDispatcher>.Instance,
-            new StaticOptionsMonitor<SlackOptions>(new SlackOptions()));
+        TestNotifications.Dispatcher();
 
     private static List<SlackNotification> Drain(NotificationDispatcher d)
     {

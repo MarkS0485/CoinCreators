@@ -1,4 +1,6 @@
 using System.Text;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 #if FORGE_LIB
 using Forge.Core;
 using Forge.Generators.Masternode;
@@ -40,7 +42,9 @@ public interface IGenerationRunner
 
 #if FORGE_LIB
 /// <summary>Real implementation backed by the Forge foundry library (proven CLI path).</summary>
-public sealed class LibraryGenerationRunner(ILogger<LibraryGenerationRunner> logger) : IGenerationRunner
+public sealed class LibraryGenerationRunner(
+    NotificationDispatcher notifications,
+    ILogger<LibraryGenerationRunner> logger) : IGenerationRunner
 {
     public bool EngineAvailable => true;
 
@@ -102,6 +106,7 @@ public sealed class LibraryGenerationRunner(ILogger<LibraryGenerationRunner> log
         catch (Exception ex)
         {
             logger.LogError(ex, "In-process generation threw");
+            notifications.OpsError(SlackChannelKind.Forge, "In-process generation threw", ex);
             log.AppendLine("EXCEPTION: " + ex.Message);
             return new GenerationOutcome(false, null, Array.Empty<string>(), new[] { ex.Message }, log.ToString());
         }

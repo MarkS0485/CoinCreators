@@ -68,7 +68,7 @@ public sealed class BuildWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BuildWorker cycle failed");
-                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker cycle failed: {ex.Message}");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker cycle failed: {ex.Message}", NotificationSeverity.Error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -482,13 +482,14 @@ public sealed class BuildWorker(
             catch (Exception saveEx)
             {
                 logger.LogError(saveEx, "Failed to persist Failed status for request {RequestId}", requestId);
+                notifications.OpsError(SlackChannelKind.Stack, $"persist Failed status for req-{requestId} failed", saveEx);
             }
 
             // Discord is user-facing: never leak the raw exception. Slack (#forge-errors) keeps the raw.
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
                 $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
-                $"[internal] build req-{requestId} threw: {ex.Message}");
+                $"[internal] build req-{requestId} threw: {ex.Message}", NotificationSeverity.Error);
         }
     }
 
@@ -514,7 +515,7 @@ public sealed class BuildWorker(
         notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
             $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(error)}");
         notifications.EnqueueSlack(SlackChannelKind.Forge,
-            $"[internal] build req-{request.Id} ({request.Ticker}) failed: {error}");
+            $"[internal] build req-{request.Id} ({request.Ticker}) failed: {error}", NotificationSeverity.Error);
     }
 
     /// <summary>

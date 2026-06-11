@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build;
@@ -14,6 +16,7 @@ namespace Foundry.Core.Services.Build;
 /// </summary>
 public sealed class BaseTreeProvider(
     IOptionsMonitor<BuildEngineOptions> options,
+    NotificationDispatcher notifications,
     ILogger<BaseTreeProvider> logger)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> CloneLocks =
@@ -143,6 +146,7 @@ public sealed class BaseTreeProvider(
         catch (Exception ex)
         {
             logger.LogError(ex, "Cloning base tree {Base} failed", baseName);
+            notifications.OpsError(SlackChannelKind.Forge, $"Cloning base tree {baseName} failed", ex);
             log.AppendLine($"Base '{baseName}': clone threw — {ex.Message}");
             return null;
         }
@@ -211,6 +215,7 @@ public sealed class BaseTreeProvider(
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "EnsureAllBaseTrees: base {Base} threw", entry.Name);
+                notifications.OpsError(SlackChannelKind.Forge, $"EnsureAllBaseTrees: base {entry.Name} threw", ex);
                 log.AppendLine($"Base '{entry.Name}': ensure threw — {ex.Message}");
                 results.Add(new EnsureBaseResult(entry.Name, Path: null, Succeeded: false, Skipped: false));
             }

@@ -2,6 +2,8 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Text;
 using Foundry.Core.Models.Build;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -22,6 +24,7 @@ public sealed class BaseBundlePublishExecutor(
     BaseTreeProvider baseTrees,
     IOptionsMonitor<BackfillOptions> options,
     IWebHostEnvironment env,
+    NotificationDispatcher notifications,
     ILogger<BaseBundlePublishExecutor> logger) : IBackfillExecutor
 {
     public BackfillKind Kind => BackfillKind.BaseBundlePublish;
@@ -78,6 +81,7 @@ public sealed class BaseBundlePublishExecutor(
         catch (Exception ex)
         {
             logger.LogError(ex, "BaseBundlePublish: building the base bundle threw.");
+            notifications.OpsError(SlackChannelKind.Systems, "BaseBundlePublish: building the base bundle threw", ex);
             TryDelete(tempPath);
             return BackfillResult.Failure("BaseBundlePublish: " + ex.Message);
         }

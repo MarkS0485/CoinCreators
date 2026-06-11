@@ -1,3 +1,5 @@
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 #if FORGE_LIB
 using System.Net.WebSockets;
@@ -24,9 +26,10 @@ public sealed class ForgeChannelEndpoint(
     ForgeAgentRegistry registry,
     IOptionsMonitor<ForgeAgentOptions> options,
     TimeProvider clock,
-#pragma warning disable CS9113 // scopeFactory + cloudSecrets are only consumed under FORGE_LIB.
+#pragma warning disable CS9113 // scopeFactory + cloudSecrets + notifications are only consumed under FORGE_LIB.
     IServiceScopeFactory scopeFactory,
     ICloudAgentSecretStore cloudSecrets,
+    NotificationDispatcher notifications,
 #pragma warning restore CS9113
     ILogger<ForgeChannelEndpoint> logger)
 {
@@ -114,6 +117,7 @@ public sealed class ForgeChannelEndpoint(
         catch (Exception ex)
         {
             logger.LogError(ex, "Forge channel handler error for agent '{Agent}'", connection?.AgentId ?? "?");
+            notifications.OpsError(SlackChannelKind.Systems, $"Forge channel handler error for agent '{connection?.AgentId ?? "?"}'", ex);
         }
         finally
         {
@@ -186,6 +190,7 @@ public sealed class ForgeChannelEndpoint(
             {
                 // Secret missing/short — config problem, but never reveal detail to the client. Log only the reason (no secret).
                 logger.LogError("Forge Hello rejected for agent '{Agent}': {Reason}.", cfg.AgentId, secretError);
+                notifications.OpsError(SlackChannelKind.Systems, $"Forge Hello rejected for agent '{cfg.AgentId}': {secretError}");
                 await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
                 return null;
             }
@@ -274,6 +279,7 @@ public sealed class ForgeChannelEndpoint(
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not upsert RemoteServer row for agent '{Agent}'", agentId);
+            notifications.OpsError(SlackChannelKind.Systems, $"Could not upsert RemoteServer row for agent '{agentId}'", ex);
         }
     }
 
@@ -289,6 +295,7 @@ public sealed class ForgeChannelEndpoint(
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not mark RemoteServer row Offline for agent '{Agent}'", agentId);
+            notifications.OpsError(SlackChannelKind.Systems, $"Could not mark RemoteServer row Offline for agent '{agentId}'", ex);
         }
     }
 

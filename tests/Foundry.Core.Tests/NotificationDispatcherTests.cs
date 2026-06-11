@@ -8,7 +8,7 @@ namespace Foundry.Core.Tests;
 public class NotificationDispatcherTests
 {
     private static NotificationDispatcher New(SlackOptions? opts = null) =>
-        new(NullLogger<NotificationDispatcher>.Instance, new StaticOptionsMonitor<SlackOptions>(opts ?? new SlackOptions()));
+        TestNotifications.Dispatcher(opts);
 
     [Fact]
     public void EnqueueDiscord_IsReadable()

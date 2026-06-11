@@ -1,3 +1,5 @@
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -15,13 +17,18 @@ namespace Foundry.Core.Services.Email;
 public class MailKitEmailService : IEmailService, IEmailSender
 {
     private readonly IOptionsMonitor<EmailSettings> _options;
+    private readonly NotificationDispatcher _notifications;
     private readonly ILogger<MailKitEmailService> _logger;
 
     // IOptionsMonitor (not IOptions) so runtime edits from /Admin/Settings apply without a restart:
     // each send reads .CurrentValue, which re-binds when the DB overlay's change token fires.
-    public MailKitEmailService(IOptionsMonitor<EmailSettings> options, ILogger<MailKitEmailService> logger)
+    public MailKitEmailService(
+        IOptionsMonitor<EmailSettings> options,
+        NotificationDispatcher notifications,
+        ILogger<MailKitEmailService> logger)
     {
         _options = options;
+        _notifications = notifications;
         _logger  = logger;
     }
 
@@ -113,6 +120,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
         {
             _logger.LogError(ex, "Failed to send email to {Recipients} via {Host}:{Port}",
                 string.Join(",", recipients), settings.Host, settings.Port);
+            _notifications.OpsError(SlackChannelKind.Stack, $"Failed to send email to {string.Join(",", recipients)}", ex);
             throw;
         }
     }

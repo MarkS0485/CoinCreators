@@ -23,6 +23,14 @@ public interface IDiscordClient
     /// </summary>
     Task<string?> CreateCoinChannelAsync(string channelName, string? ownerDiscordUserId, CancellationToken ct);
 
+    /// <summary>
+    /// Find-or-create a STANDING (non-coin) text channel by name in the guild — used for the ops channels that
+    /// mirror Slack. Lists the guild's channels and returns the existing channel's id if one already has this
+    /// name (idempotent across restarts), otherwise creates it. Hidden from <c>@everyone</c> and visible to the
+    /// staff role when one is configured. Returns the channel snowflake, or null when disabled / on failure.
+    /// </summary>
+    Task<string?> EnsureStandingChannelAsync(string channelName, CancellationToken ct);
+
     /// <summary>Grant a single user <c>VIEW_CHANNEL</c> (+read history/send) on a channel. False when disabled / on failure.</summary>
     Task<bool> GrantUserChannelAccessAsync(string channelId, string discordUserId, CancellationToken ct);
 

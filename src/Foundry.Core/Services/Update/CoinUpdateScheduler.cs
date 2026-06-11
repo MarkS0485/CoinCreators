@@ -80,6 +80,7 @@ public sealed class CoinUpdateScheduler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "CoinUpdateScheduler cycle failed");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"CoinUpdateScheduler cycle failed: {ex.Message}", NotificationSeverity.Error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -234,6 +235,7 @@ public sealed class CoinUpdateScheduler(
         catch (Exception ex)
         {
             logger.LogError(ex, "Scheduled update of order {OrderId} threw", orderId);
+            notifications.OpsError(SlackChannelKind.Forge, $"scheduled update of order {orderId} threw", ex);
             RecordFailed(order, opts, DateTime.UtcNow, "update threw: " + ex.Message);
         }
         finally
@@ -247,6 +249,7 @@ public sealed class CoinUpdateScheduler(
             catch (Exception saveEx)
             {
                 logger.LogError(saveEx, "Failed to persist scheduled-update result for order {OrderId}", orderId);
+                notifications.OpsError(SlackChannelKind.Stack, $"persist scheduled-update result for order {orderId} failed", saveEx);
             }
         }
     }
@@ -303,7 +306,7 @@ public sealed class CoinUpdateScheduler(
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateFailed,
                     $"⚠️ Scheduled update for **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(outcome.Message)}. We'll retry automatically.");
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
-                    $"[portal] scheduled update req-{request.Id} ({request.Ticker}) failed: {outcome.Message ?? "update failed"}");
+                    $"[portal] scheduled update req-{request.Id} ({request.Ticker}) failed: {outcome.Message ?? "update failed"}", NotificationSeverity.Error);
                 break;
         }
     }

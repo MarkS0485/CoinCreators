@@ -103,7 +103,7 @@ public class BackfillSchedulerTests : IDisposable
                 TierOrder = ["small", "medium", "large"],
             }),
             _clock,
-            new Foundry.Core.Services.Notifications.NotificationDispatcher(NullLogger<Foundry.Core.Services.Notifications.NotificationDispatcher>.Instance, new StaticOptionsMonitor<Foundry.Core.Services.Slack.SlackOptions>(new Foundry.Core.Services.Slack.SlackOptions())),
+            TestNotifications.Dispatcher(),
             NullLogger<BackfillScheduler>.Instance);
 
     private async Task<BackfillTask> EnqueueAsync(BackfillKind kind = BackfillKind.BaseBundlePublish, int maxAttempts = 3)
@@ -333,7 +333,7 @@ public class BackfillSchedulerTests : IDisposable
             engineOpts.BaseTrees["Dash"] = new BaseTreeOptions { Path = dashDir, Repo = "https://example/dash.git", Tag = "v1" };
 
             var baseTrees = new BaseTreeProvider(
-                new StaticOptionsMonitor<BuildEngineOptions>(engineOpts), NullLogger<BaseTreeProvider>.Instance);
+                new StaticOptionsMonitor<BuildEngineOptions>(engineOpts), TestNotifications.Dispatcher(), NullLogger<BaseTreeProvider>.Instance);
 
             var artifactsDir = Path.Combine(temp.FullName, "artifacts");
             var backfillOpts = new BackfillOptions
@@ -346,6 +346,7 @@ public class BackfillSchedulerTests : IDisposable
                 baseTrees,
                 new StaticOptionsMonitor<BackfillOptions>(backfillOpts),
                 new FakeEnv(temp.FullName),
+                TestNotifications.Dispatcher(),
                 NullLogger<BaseBundlePublishExecutor>.Instance);
 
             var result = await executor.ExecuteAsync(

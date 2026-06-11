@@ -1,4 +1,6 @@
 using Foundry.Core.Data;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +14,7 @@ namespace Foundry.Core.Services.Api;
 /// </summary>
 public sealed class WhitelabelRoleSeeder(
     IServiceScopeFactory scopeFactory,
+    NotificationDispatcher notifications,
     ILogger<WhitelabelRoleSeeder> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -50,6 +53,7 @@ public sealed class WhitelabelRoleSeeder(
         catch (Exception ex)
         {
             logger.LogError(ex, "Whitelabel role seeding failed; the site will start without reconciled reseller roles.");
+            notifications.OpsError(SlackChannelKind.Stack, "Whitelabel role seeding failed", ex);
         }
     }
 

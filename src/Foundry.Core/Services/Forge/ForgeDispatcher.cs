@@ -1,4 +1,6 @@
 using Foundry.Core.Models.Recipe;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 #if FORGE_LIB
 using System.Text.Json;
@@ -115,6 +117,7 @@ internal static class ForgeJobValidation
 public sealed class ForgeDispatcher(
     ForgeAgentRegistry registry,
     IOptionsMonitor<ForgeAgentOptions> options,
+    NotificationDispatcher notifications,
     ILogger<ForgeDispatcher> logger) : IForgeDispatcher
 {
     public bool ChannelEnabled => options.CurrentValue.IsConfigured;
@@ -191,6 +194,7 @@ public sealed class ForgeDispatcher(
         catch (Exception ex)
         {
             logger.LogError(ex, "Dispatch of job {JobId} to agent {Agent} failed", spec.JobId, conn.AgentId);
+            notifications.OpsError(SlackChannelKind.Forge, $"Dispatch of job {spec.JobId} to agent {conn.AgentId} failed", ex);
             return ForgeJobOutcome.Failed(spec.JobId, "transport error: " + ex.Message);
         }
     }

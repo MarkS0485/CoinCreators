@@ -23,6 +23,7 @@ public sealed class NotificationWriter : BackgroundService
     private readonly NotificationDispatcher _dispatcher;
     private readonly IServiceScopeFactory _scopes;
     private readonly IDiscordClient _discord;
+    private readonly DiscordOpsChannels _opsChannels;
     private readonly ISlackNotifier _slack;
     private readonly ILogger<NotificationWriter> _log;
 
@@ -30,12 +31,14 @@ public sealed class NotificationWriter : BackgroundService
         NotificationDispatcher dispatcher,
         IServiceScopeFactory scopes,
         IDiscordClient discord,
+        DiscordOpsChannels opsChannels,
         ISlackNotifier slack,
         ILogger<NotificationWriter> log)
     {
         _dispatcher = dispatcher;
         _scopes = scopes;
         _discord = discord;
+        _opsChannels = opsChannels;
         _slack = slack;
         _log = log;
     }
@@ -91,6 +94,24 @@ public sealed class NotificationWriter : BackgroundService
     private async Task DeliverDiscordAsync(DiscordNotification item, CancellationToken ct)
     {
         if (!_discord.Enabled) return; // disabled ⇒ drain-and-discard
+
+        // Standing/ops channel (the Discord mirror of a Slack ops channel) — no coin/DB lookup.
+        if (item.StandingChannel is { } kind)
+        {
+            try
+            {
+                var opsChannelId = _opsChannels.Get(kind);
+                if (opsChannelId is null) return; // initializer hasn't resolved it (or ops channels off) — drop
+                await _discord.PostMessageAsync(opsChannelId, item.Text, ct);
+            }
+            catch (OperationCanceledException) { /* shutting down */ }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Notification: failed to deliver ops message to Discord {Kind}.", kind);
+            }
+            return;
+        }
+
         try
         {
             using var scope = _scopes.CreateScope();

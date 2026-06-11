@@ -343,6 +343,7 @@ public sealed class FarmScaler(
         catch (Exception ex)
         {
             logger.LogError(ex, "FarmScaler: provider delete of box {BoxId} threw; continuing teardown.", box.CloudBoxId);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FarmScaler: provider delete of box {box.CloudBoxId} threw", ex);
             outcome = DeleteOutcome.NotFound;
         }
 
@@ -367,6 +368,7 @@ public sealed class FarmScaler(
             catch (Exception ex)
             {
                 logger.LogError(ex, "FarmScaler: invalidating secret for agent {Agent} threw; continuing.", box.AgentId);
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FarmScaler: invalidating secret for agent {box.AgentId} threw", ex);
             }
         }
 
@@ -391,6 +393,7 @@ public sealed class FarmScaler(
         catch (Exception ex)
         {
             logger.LogError(ex, "FarmScaler: marking box {BoxId} terminated threw.", box.CloudBoxId);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FarmScaler: marking box {box.CloudBoxId} terminated threw", ex);
         }
     }
 
@@ -414,6 +417,7 @@ public sealed class FarmScaler(
         catch (Exception ex)
         {
             logger.LogError(ex, "FarmScaler: marking server #{ServerId} Draining threw.", serverId);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FarmScaler: marking server #{serverId} Draining threw", ex);
         }
     }
 }

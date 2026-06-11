@@ -1,6 +1,8 @@
 using System.Text;
 using Foundry.Core.Data;
 using Foundry.Core.Services.Api.Hmac;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Api;
@@ -13,6 +15,7 @@ namespace Foundry.Core.Services.Api;
 public sealed class ResellerHmacKeyResolver(
     AppDbContext db,
     ResellerSecretProtector protector,
+    NotificationDispatcher notifications,
     ILogger<ResellerHmacKeyResolver> logger) : IHmacKeyResolver
 {
     public async Task<HmacKeyMaterial?> ResolveAsync(string keyId, CancellationToken cancellationToken)
@@ -41,6 +44,7 @@ public sealed class ResellerHmacKeyResolver(
         {
             logger.LogError(ex, "Could not unprotect API secret for reseller {ResellerId} (key {KeyId}); the key must be rotated.",
                 reseller.Id, keyId);
+            notifications.OpsError(SlackChannelKind.Stack, $"Could not unprotect API secret for reseller {reseller.Id} (key {keyId})", ex);
             return null;
         }
 

@@ -2,6 +2,8 @@ using System.Text.Json;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Catalog;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using PriceBook = global::Foundry.Core.Models.Pricing;
 
@@ -22,6 +24,7 @@ namespace Foundry.Core.Services.Catalog;
 public sealed class CatalogSeeder(
     IServiceScopeFactory scopeFactory,
     IWebHostEnvironment env,
+    NotificationDispatcher notifications,
     ILogger<CatalogSeeder> logger) : IHostedService
 {
     private const string VariantsRelativePath = "Data/Catalog/coin-variants.json";
@@ -45,6 +48,7 @@ public sealed class CatalogSeeder(
         catch (Exception ex)
         {
             logger.LogError(ex, "Catalogue seeding failed; the site will start without a refreshed catalogue.");
+            notifications.OpsError(SlackChannelKind.Stack, "Catalogue seeding failed", ex);
         }
     }
 
@@ -283,6 +287,7 @@ public sealed class CatalogSeeder(
         catch (Exception ex) when (ex is JsonException or IOException)
         {
             logger.LogError(ex, "Failed to read/parse coin-variants catalogue at {Path}; variants left unchanged.", path);
+            notifications.OpsError(SlackChannelKind.Stack, $"Failed to read/parse coin-variants catalogue at {path}", ex);
             return await db.CoinVariants.CountAsync(ct);
         }
 

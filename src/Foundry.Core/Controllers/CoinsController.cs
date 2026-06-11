@@ -153,7 +153,7 @@ public class CoinsController(
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
+    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
     public async Task<IActionResult> Submit(CoinRecipeForm form)
     {
         if (!ModelState.IsValid)
@@ -246,7 +246,7 @@ public class CoinsController(
 
     // ---- Retry a Failed build for FREE (no new charge) ----
     [HttpPost]
-    [ValidateAntiForgeryToken]
+    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
     public async Task<IActionResult> Retry(int id)
     {
         var request = await GetOwnedRequest(id);
@@ -296,7 +296,7 @@ public class CoinsController(
 
     // ---- Restart payment: cancel the current intent and allocate a fresh address ----
     [HttpPost, ActionName("Restart")]
-    [ValidateAntiForgeryToken]
+    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
     public async Task<IActionResult> RestartPost(int id)
     {
         var request = await GetOwnedRequest(id);

@@ -69,6 +69,7 @@ public class DayAheadPlannerTests : IDisposable
                 },
             }),
             _clock,
+            TestNotifications.Dispatcher(),
             NullLogger<DayAheadPlanner>.Instance);
 
     /// <summary>Seed a Paid maintenance-plan order whose next scheduled update is due in <paramref name="dueInHours"/>.</summary>

@@ -221,6 +221,7 @@ public sealed class BackfillScheduler(
         catch (Exception ex)
         {
             logger.LogError(ex, "BackfillScheduler: task {TaskId} threw; failing it.", task.Id);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"BackfillScheduler: task {task.Id} threw; failing it", ex);
             await queue.FailAsync(task.Id, ex.Message, ct);
             return true;
         }

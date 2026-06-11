@@ -139,6 +139,7 @@ public sealed class FleetReaper(
             // Cannot enumerate the fleet this cycle — do nothing destructive (better to under-reap than to
             // act on a partial/empty list and wrongly believe rows have vanished). Retry next tick.
             logger.LogError(ex, "FleetReaper: could not list the provider fleet; skipping this cycle.");
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "FleetReaper: could not list the provider fleet", ex);
             return;
         }
 
@@ -200,6 +201,7 @@ public sealed class FleetReaper(
             {
                 // A failure terminating one box must not stop the sweep of the rest.
                 logger.LogError(ex, "FleetReaper: evaluating/terminating box {BoxId} threw; continuing.", box.BoxId);
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FleetReaper: evaluating/terminating box {box.BoxId} threw", ex);
                 survivors.Add(box); // unknown outcome — count it toward spend so we don't under-report
             }
         }
@@ -244,6 +246,7 @@ public sealed class FleetReaper(
             catch (Exception ex)
             {
                 logger.LogError(ex, "FleetReaper: reconciling vanished box {BoxId} threw; continuing.", row.CloudBoxId);
+                notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FleetReaper: reconciling vanished box {row.CloudBoxId} threw", ex);
             }
         }
 
@@ -478,6 +481,7 @@ public sealed class FleetReaper(
         catch (Exception ex)
         {
             logger.LogError(ex, "FleetReaper: invalidating secret for agent {Agent} threw; continuing.", agentId);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FleetReaper: invalidating secret for agent {agentId} threw", ex);
         }
     }
 
@@ -506,6 +510,7 @@ public sealed class FleetReaper(
         catch (Exception ex)
         {
             logger.LogError(ex, "FleetReaper: marking box {BoxId} terminated threw.", boxId);
+            notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FleetReaper: marking box {boxId} terminated threw", ex);
         }
     }
 

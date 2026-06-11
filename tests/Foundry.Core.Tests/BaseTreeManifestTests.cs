@@ -27,7 +27,7 @@ public class BaseTreeManifestTests
         // No Repo ⇒ excluded from the manifest, reported as skipped by ensure-all.
         opts.BaseTrees["LocalOnly"] = new BaseTreeOptions { Path = "App_Data/_bases/local" };
         return new BaseTreeProvider(
-            new StaticOptionsMonitor<BuildEngineOptions>(opts), NullLogger<BaseTreeProvider>.Instance);
+            new StaticOptionsMonitor<BuildEngineOptions>(opts), TestNotifications.Dispatcher(), NullLogger<BaseTreeProvider>.Instance);
     }
 
     [Fact]

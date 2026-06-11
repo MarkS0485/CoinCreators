@@ -101,6 +101,80 @@ public sealed class DiscordRestClient : IDiscordClient
         return null;
     }
 
+    public async Task<string?> EnsureStandingChannelAsync(string channelName, CancellationToken ct)
+    {
+        var opts = _options.CurrentValue;
+        if (!Ready(opts, out var token)) return null;
+        if (string.IsNullOrWhiteSpace(opts.GuildId))
+        {
+            _log.LogWarning("Discord: cannot ensure standing channel — no GuildId configured.");
+            return null;
+        }
+
+        var wanted = SanitizeChannelName(channelName);
+
+        // Find existing (idempotent across restarts): list the guild's channels and match name + text type.
+        using (var list = await SendAsync(opts, token, HttpMethod.Get, $"guilds/{opts.GuildId}/channels", body: null, ct))
+        {
+            if (list is not null && list.IsSuccessStatusCode)
+            {
+                await using var stream = await list.Content.ReadAsStreamAsync(ct);
+                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var ch in doc.RootElement.EnumerateArray())
+                    {
+                        if (ch.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.Number && t.GetInt32() != ChannelTypeText)
+                            continue;
+                        if (ch.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
+                            && string.Equals(n.GetString(), wanted, StringComparison.OrdinalIgnoreCase)
+                            && ch.TryGetProperty("id", out var existingId) && existingId.ValueKind == JsonValueKind.String)
+                        {
+                            return existingId.GetString();
+                        }
+                    }
+                }
+            }
+            else
+            {
+                await LogFailureAsync("list guild channels", list, ct);
+            }
+        }
+
+        // Create it: hidden from @everyone, visible to the staff role if one is configured.
+        var overwrites = new List<Dictionary<string, object>>
+        {
+            new() { ["id"] = opts.GuildId, ["type"] = OverwriteTypeRole, ["deny"] = ViewDeny },
+        };
+        if (!string.IsNullOrWhiteSpace(opts.StaffRoleId))
+            overwrites.Add(new() { ["id"] = opts.StaffRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = OwnerAllow });
+
+        var body = new Dictionary<string, object>
+        {
+            ["name"] = wanted,
+            ["type"] = ChannelTypeText,
+            ["permission_overwrites"] = overwrites,
+        };
+        var parent = string.IsNullOrWhiteSpace(opts.OpsCategoryId) ? opts.CategoryId : opts.OpsCategoryId;
+        if (!string.IsNullOrWhiteSpace(parent))
+            body["parent_id"] = parent!;
+
+        using var resp = await SendAsync(opts, token, HttpMethod.Post, $"guilds/{opts.GuildId}/channels", body, ct);
+        if (resp is null || !resp.IsSuccessStatusCode)
+        {
+            await LogFailureAsync("ensure standing channel", resp, ct);
+            return null;
+        }
+
+        await using var createStream = await resp.Content.ReadAsStreamAsync(ct);
+        using var created = await JsonDocument.ParseAsync(createStream, cancellationToken: ct);
+        if (created.RootElement.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String)
+            return idEl.GetString();
+
+        _log.LogWarning("Discord: standing channel created but response had no id.");
+        return null;
+    }
+
     public async Task<bool> GrantUserChannelAccessAsync(string channelId, string discordUserId, CancellationToken ct)
     {
         var opts = _options.CurrentValue;

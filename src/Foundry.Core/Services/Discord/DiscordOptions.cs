@@ -52,6 +52,21 @@ public sealed class DiscordOptions
     /// </summary>
     public string? StaffRoleId { get; set; }
 
+    // ---- Standing ops channels (mirror the Slack ops channels into Discord) ----
+
+    /// <summary>
+    /// When true, <see cref="DiscordChannelInitializer"/> ensures a standing Discord channel exists for each
+    /// Slack ops channel (forge-errors / stack-errors / systems-monitor / server-messages) at startup, posts a
+    /// boot banner, and the errors-only firehose is mirrored into them. Default <c>false</c>. Bound from
+    /// <c>Discord:OpsChannelsEnabled</c>.
+    /// </summary>
+    public bool OpsChannelsEnabled { get; set; }
+
+    /// <summary>
+    /// Optional parent category for the standing ops channels (defaults to <see cref="CategoryId"/> when blank).
+    /// </summary>
+    public string? OpsCategoryId { get; set; }
+
     // ---- OAuth2 "Connect Discord" (identify + guilds.join) ----
 
     /// <summary>The OAuth2 application/client id (public; safe in config). Required for the Connect-Discord flow.</summary>

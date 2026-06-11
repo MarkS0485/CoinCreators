@@ -1,5 +1,7 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models.Settings;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Settings;
@@ -17,6 +19,7 @@ namespace Foundry.Core.Services.Settings;
 public sealed class SettingsSeeder(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
+    NotificationDispatcher notifications,
     ILogger<SettingsSeeder> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -68,6 +71,7 @@ public sealed class SettingsSeeder(
         catch (Exception ex)
         {
             logger.LogError(ex, "Settings seeding failed; the site will start and fall back to config/env values.");
+            notifications.OpsError(SlackChannelKind.Stack, "Settings seeding failed", ex);
         }
     }
 

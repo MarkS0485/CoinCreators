@@ -109,7 +109,7 @@ public class BuildBoxProvisionerTests : IDisposable
         // No Repo ⇒ excluded from the manifest.
         opts.BaseTrees["LocalOnly"] = new BaseTreeOptions { Path = "App_Data/_bases/local" };
         return new BaseTreeProvider(
-            new StaticOptionsMonitor<BuildEngineOptions>(opts), NullLogger<BaseTreeProvider>.Instance);
+            new StaticOptionsMonitor<BuildEngineOptions>(opts), TestNotifications.Dispatcher(), NullLogger<BaseTreeProvider>.Instance);
     }
 
     /// <summary>A balance guard with a fixed allow/block decision (default: always allow, like the off-by-default guard).</summary>

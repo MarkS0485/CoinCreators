@@ -1,5 +1,7 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Services.Build;
@@ -12,6 +14,7 @@ namespace Foundry.Core.Services.Build;
 /// </summary>
 public sealed class RemoteServerSeeder(
     IServiceScopeFactory scopeFactory,
+    NotificationDispatcher notifications,
     ILogger<RemoteServerSeeder> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -57,6 +60,7 @@ public sealed class RemoteServerSeeder(
         catch (Exception ex)
         {
             logger.LogError(ex, "RemoteServer seeding failed; the site will start without a seeded Internal box.");
+            notifications.OpsError(SlackChannelKind.Stack, "RemoteServer seeding failed", ex);
         }
     }
 

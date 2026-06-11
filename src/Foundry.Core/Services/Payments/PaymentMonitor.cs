@@ -53,7 +53,7 @@ public sealed class PaymentMonitor(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Payment monitor cycle failed");
-                notifications.EnqueueSlack(SlackChannelKind.Systems, $"Payment monitor cycle failed: {ex.Message}");
+                notifications.EnqueueSlack(SlackChannelKind.Systems, $"Payment monitor cycle failed: {ex.Message}", NotificationSeverity.Error);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

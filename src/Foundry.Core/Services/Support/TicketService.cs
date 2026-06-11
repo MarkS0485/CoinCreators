@@ -2,6 +2,8 @@ using System.Net;
 using Foundry.Core.Models.Business;
 using Foundry.Core.Models.Support;
 using Foundry.Core.Services.Email;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
@@ -19,6 +21,7 @@ public sealed class TicketService(
     UserManager<IdentityUser> userManager,
     IEmailService email,
     IOptions<BusinessOptions> businessOptions,
+    NotificationDispatcher notifications,
     ILogger<TicketService> logger)
 {
     private readonly BusinessOptions _business = businessOptions.Value;
@@ -96,6 +99,7 @@ public sealed class TicketService(
         {
             // Best-effort: the ticket/refund is already persisted; never fail the request on mail.
             logger.LogError(ex, "Support notification send failed: {Subject}", subject);
+            notifications.OpsError(SlackChannelKind.Stack, $"Support notification send failed: {subject}", ex);
         }
     }
 

@@ -44,6 +44,12 @@ public class NotificationWriterTests : IDisposable
             CreateCalls++;
             return Task.FromResult<string?>("chan-1");
         }
+        public List<string> StandingEnsured { get; } = [];
+        public Task<string?> EnsureStandingChannelAsync(string channelName, CancellationToken ct)
+        {
+            StandingEnsured.Add(channelName);
+            return Task.FromResult<string?>($"ops-{channelName}");
+        }
         public Task<bool> GrantUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
         public Task<bool> RevokeUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
         public Task<bool> PostMessageAsync(string channelId, string text, CancellationToken ct)
@@ -75,14 +81,13 @@ public class NotificationWriterTests : IDisposable
 
     private (NotificationWriter writer, NotificationDispatcher dispatcher, FakeDiscordClient discord) BuildWriter()
     {
-        var dispatcher = new NotificationDispatcher(
-            NullLogger<NotificationDispatcher>.Instance,
-            new StaticOptionsMonitor<SlackOptions>(new SlackOptions()));
+        var dispatcher = TestNotifications.Dispatcher();
         var discord = new FakeDiscordClient();
         var writer = new NotificationWriter(
             dispatcher,
             _provider.GetRequiredService<IServiceScopeFactory>(),
             discord,
+            new DiscordOpsChannels(),
             new NoopSlackNotifier(),
             NullLogger<NotificationWriter>.Instance);
         return (writer, dispatcher, discord);

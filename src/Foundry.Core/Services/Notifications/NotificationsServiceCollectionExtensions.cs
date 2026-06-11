@@ -19,6 +19,7 @@ public static class NotificationsServiceCollectionExtensions
     {
         services.Configure<DiscordOptions>(config.GetSection(DiscordOptions.SectionName));
         services.Configure<SlackOptions>(config.GetSection(SlackOptions.SectionName));
+        services.Configure<NotificationOptions>(config.GetSection(NotificationOptions.SectionName));
 
         services.AddHttpClient(DiscordRestClient.HttpClientName, http =>
         {
@@ -35,6 +36,7 @@ public static class NotificationsServiceCollectionExtensions
 
         services.AddSingleton<IDiscordClient, DiscordRestClient>();
         services.AddSingleton<IDiscordOAuthService, DiscordOAuthService>();
+        services.AddSingleton<DiscordOpsChannels>();
         services.AddSingleton<ISlackClient, SlackClient>();
         services.AddSingleton<ISlackNotifier, SlackNotifier>();
 
@@ -42,6 +44,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddHostedService<NotificationWriter>();
         services.AddHostedService<SlackChannelInitializer>();
         services.AddHostedService<SlackHeartbeat>();
+        services.AddHostedService<DiscordChannelInitializer>();
 
         return services;
     }

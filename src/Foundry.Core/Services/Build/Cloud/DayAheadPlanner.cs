@@ -1,6 +1,8 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Build;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -35,6 +37,7 @@ public sealed class DayAheadPlanner(
     IOptionsMonitor<AutoScalingOptions> scalingOptions,
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
     TimeProvider clock,
+    NotificationDispatcher notifications,
     ILogger<DayAheadPlanner> logger) : BackgroundService
 {
     private volatile DayAheadPlan _currentPlan = DayAheadPlan.Empty;
@@ -76,6 +79,7 @@ public sealed class DayAheadPlanner(
             catch (Exception ex)
             {
                 logger.LogError(ex, "DayAheadPlanner cycle failed");
+                notifications.OpsError(SlackChannelKind.Systems, "DayAheadPlanner cycle failed", ex);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

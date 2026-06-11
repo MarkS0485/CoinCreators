@@ -1,6 +1,8 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Services.Build.Compile;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -21,6 +23,7 @@ public sealed class CompileStep(
     AppDbContext db,
     WalletCompiler compiler,
     IOptionsMonitor<CompileOptions> options,
+    NotificationDispatcher notifications,
     ILogger<CompileStep> logger) : IPostBuildStep
 {
     private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
@@ -56,6 +59,7 @@ public sealed class CompileStep(
         {
             // Defence in depth — the compiler degrades gracefully, but never let compilation fail delivery.
             logger.LogError(ex, "Wallet compilation threw for request {RequestId}", request.Id);
+            notifications.OpsError(SlackChannelKind.Forge, $"Wallet compilation threw for request {request.Id}", ex);
             context.Log.AppendLine($"Compile: error (non-fatal): {ex.Message}");
             return;
         }

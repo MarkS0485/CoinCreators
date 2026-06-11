@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Foundry.Core.Models;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Payments;
@@ -19,6 +21,7 @@ public sealed class PaymentPoolProvider
     public PaymentPoolProvider(
         IOptions<PaymentsOptions> options,
         IHostEnvironment env,
+        NotificationDispatcher notifications,
         ILogger<PaymentPoolProvider> logger)
     {
         _opts = options.Value;
@@ -33,7 +36,7 @@ public sealed class PaymentPoolProvider
                 continue;
             }
 
-            var pool = LoadPool(coin, coinOpts, env.ContentRootPath, logger);
+            var pool = LoadPool(coin, coinOpts, env.ContentRootPath, notifications, logger);
             _pools[coin] = pool;
         }
     }
@@ -54,7 +57,7 @@ public sealed class PaymentPoolProvider
         => Enum.GetValues<PaymentCoin>().Where(IsConfigured).ToList();
 
     private static IReadOnlyList<string> LoadPool(
-        PaymentCoin coin, CoinPaymentOptions coinOpts, string contentRoot, ILogger logger)
+        PaymentCoin coin, CoinPaymentOptions coinOpts, string contentRoot, NotificationDispatcher notifications, ILogger logger)
     {
         if (string.IsNullOrWhiteSpace(coinOpts.AddressesFile))
         {
@@ -81,6 +84,7 @@ public sealed class PaymentPoolProvider
         catch (Exception ex) when (ex is JsonException or IOException)
         {
             logger.LogError(ex, "Failed to read/parse address pool for {Coin} from {Path}; 0 addresses loaded.", coin, path);
+            notifications.OpsError(SlackChannelKind.Systems, $"Failed to read/parse address pool for {coin} from {path}", ex);
             return [];
         }
 

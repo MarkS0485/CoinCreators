@@ -2,6 +2,8 @@ using System.Text;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Services.Github;
+using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -26,6 +28,7 @@ public sealed class GitHubProvisionStep(
     AppDbContext db,
     GitHubProvisioner provisioner,
     IOptionsMonitor<GitHubOptions> options,
+    NotificationDispatcher notifications,
     ILogger<GitHubProvisionStep> logger) : IPostBuildStep
 {
     public async Task RunAsync(PostBuildContext context, CancellationToken ct)
@@ -82,6 +85,7 @@ public sealed class GitHubProvisionStep(
         {
             // Defence in depth — the provisioner already degrades gracefully, but never let GitHub block delivery.
             logger.LogError(ex, "GitHub provisioning threw for request {RequestId}", request.Id);
+            notifications.OpsError(SlackChannelKind.Systems, $"GitHub provisioning threw for request {request.Id}", ex);
             context.Log.AppendLine($"GitHub: provisioning error (non-fatal): {ex.Message}");
             return;
         }

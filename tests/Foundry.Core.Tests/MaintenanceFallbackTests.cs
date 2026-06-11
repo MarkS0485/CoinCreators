@@ -114,7 +114,7 @@ public class MaintenanceFallbackTests : IDisposable
             new StaticOptionsMonitor<HyperstackOptions>(new HyperstackOptions { Enabled = hyperstack }),
             new FakeEnv(_temp.FullName),
             _clock,
-            new Foundry.Core.Services.Notifications.NotificationDispatcher(NullLogger<Foundry.Core.Services.Notifications.NotificationDispatcher>.Instance, new StaticOptionsMonitor<Foundry.Core.Services.Slack.SlackOptions>(new Foundry.Core.Services.Slack.SlackOptions())),
+            TestNotifications.Dispatcher(),
             NullLogger<MaintenanceFallback>.Instance);
 
     /// <summary>The resolved bundle path the guard checks ({artifacts}/base-bundle/all.tar.gz).</summary>

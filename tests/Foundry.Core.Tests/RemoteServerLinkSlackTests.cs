@@ -32,6 +32,9 @@ public class RemoteServerLinkSlackTests : IDisposable
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
         services.AddScoped<ICostLedger, CostLedger>();
         services.Configure<SlackOptions>(_ => { });
+        // Link/unlink are Info-severity lifecycle signals — assert them under Firehose (this test covers
+        // the transition logic, not the errors-only policy).
+        services.Configure<NotificationOptions>(o => o.Mode = NotificationMode.Firehose);
         services.AddSingleton<NotificationDispatcher>();
         services.AddScoped<RemoteServerService>();
         _provider = services.BuildServiceProvider();

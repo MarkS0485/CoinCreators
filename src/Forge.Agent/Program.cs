@@ -18,8 +18,12 @@ namespace Forge.Agent;
 /// <item><c>FORGE_BASES</c> — directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
 /// <item><c>FORGE_WORK</c> — scratch root for job outputs.</item>
 /// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c> — operator-set compile/publish scripts (optional).</item>
-/// <item><c>FORGE_SLACK_WEBHOOK_URL</c> — optional Slack incoming-webhook for box-side ops alerts
-///   (startup-config errors, portal-unreachable, local job failures). Unset ⇒ no Slack.</item>
+/// <item><c>FORGE_SLACK_TOKEN</c> — optional Slack Web-API token (<c>xoxb-</c>/<c>xoxp-</c>) for box-side ops
+///   alerts, routed per concern to the same channels Foundry uses (forge-errors / stack-errors /
+///   systems-monitor / server-messages). Preferred over the webhook. Unset ⇒ falls back to the webhook.</item>
+/// <item><c>FORGE_SLACK_WEBHOOK_URL</c> — optional Slack incoming-webhook (single channel) as a fallback when
+///   no token is set. Unset (with no token) ⇒ no Slack. See <c>Trust/README.md</c> for the full set of
+///   <c>FORGE_SLACK_*</c> settings (channel-name overrides, auto-create).</item>
 /// </list>
 /// </summary>
 internal static class Program
@@ -30,12 +34,16 @@ internal static class Program
         // early startup-config errors below can alert ops too. Uses the provisional id until FORGE_AGENT_ID is read.
         var slack = new SlackSink(Env("FORGE_AGENT_ID") ?? Environment.MachineName);
 
+        // Resolve/validate the configured Slack channels up front (or state clearly why Slack is off). Best-effort
+        // and never fatal — a missing channel/credential is logged loudly so the operator can fix it.
+        await slack.InitializeAsync().ConfigureAwait(false);
+
         string? url = Env("FORGE_PORTAL_URL");
         string? secret = Env("FORGE_AGENT_SECRET");
         if (url is null || secret is null)
         {
             Console.Error.WriteLine("forge-agent: set FORGE_PORTAL_URL (wss://…) and FORGE_AGENT_SECRET (base64/hex ≥32 bytes).");
-            await slack.ReportAsync("startup aborted: FORGE_PORTAL_URL / FORGE_AGENT_SECRET not set.").ConfigureAwait(false);
+            await slack.StartupAbortedAsync("FORGE_PORTAL_URL / FORGE_AGENT_SECRET not set.").ConfigureAwait(false);
             return 2;
         }
 
@@ -43,7 +51,7 @@ internal static class Program
             !string.Equals(portal.Scheme, "wss", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("forge-agent: FORGE_PORTAL_URL must be an absolute wss:// URL (TLS is required).");
-            await slack.ReportAsync("startup aborted: FORGE_PORTAL_URL must be an absolute wss:// URL.").ConfigureAwait(false);
+            await slack.StartupAbortedAsync("FORGE_PORTAL_URL must be an absolute wss:// URL.").ConfigureAwait(false);
             return 2;
         }
 
@@ -52,7 +60,7 @@ internal static class Program
         catch (FormatException ex)
         {
             Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET — {ex.Message}");
-            await slack.ReportAsync($"startup aborted: bad FORGE_AGENT_SECRET — {ex.Message}").ConfigureAwait(false);
+            await slack.StartupAbortedAsync($"bad FORGE_AGENT_SECRET — {ex.Message}").ConfigureAwait(false);
             return 2;
         }
 
@@ -68,7 +76,7 @@ internal static class Program
         var pipeline = new GenerationPipeline(BuildGenerators(), new AlgorithmCatalogue());
         var runner = new JobRunner(
             pipeline, new BaseTreeResolver(Env("FORGE_BASES")), work,
-            buildHook: Env("FORGE_BUILD_HOOK"), publishHook: Env("FORGE_PUBLISH_HOOK"));
+            buildHook: Env("FORGE_BUILD_HOOK"), publishHook: Env("FORGE_PUBLISH_HOOK"), slack: slack);
 
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
@@ -96,7 +104,7 @@ internal static class Program
                 // once per outage (when we're about to back off from the first failure) to avoid a flood.
                 if (backoff == 1)
                 {
-                    await slack.ReportAsync($"portal unreachable ({portal}): {ex.Message}").ConfigureAwait(false);
+                    await slack.PortalUnreachableAsync($"{portal}: {ex.Message}").ConfigureAwait(false);
                 }
             }
 

@@ -19,17 +19,32 @@ public sealed class JobRunner
     private readonly string _workRoot;
     private readonly string? _buildHook;
     private readonly string? _publishHook;
+    private readonly SlackSink? _slack;
 
-    /// <summary>Creates a runner. <paramref name="buildHook"/>/<paramref name="publishHook"/> are operator-configured scripts (or null to disable those verbs).</summary>
+    /// <summary>Creates a runner. <paramref name="buildHook"/>/<paramref name="publishHook"/> are operator-configured scripts (or null to disable those verbs). <paramref name="slack"/> is the optional box-side Slack sink for structured generation/build/regtest events.</summary>
     public JobRunner(GenerationPipeline pipeline, IBaseTreeResolver bases, string workRoot,
-        string? buildHook = null, string? publishHook = null)
+        string? buildHook = null, string? publishHook = null, SlackSink? slack = null)
     {
         _pipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
         _bases = bases ?? throw new ArgumentNullException(nameof(bases));
         _workRoot = !string.IsNullOrWhiteSpace(workRoot) ? workRoot : throw new ArgumentNullException(nameof(workRoot));
         _buildHook = buildHook;
         _publishHook = publishHook;
+        _slack = slack;
     }
+
+    /// <summary>
+    /// Marker lines a build hook may emit on stdout/stderr so the agent can surface regtest-genesis outcomes to
+    /// Slack without parsing free-form compiler noise. The hook prints one of these once it has spun up the
+    /// freshly-built daemon on <c>-regtest</c> and asked it for the genesis block:
+    /// <list type="bullet">
+    /// <item><c>FORGE-REGTEST-OK &lt;genesisHash&gt;</c> — the daemon accepted/served its genesis block.</item>
+    /// <item><c>FORGE-REGTEST-FAIL &lt;reason&gt;</c> — the daemon rejected/failed to produce genesis.</item>
+    /// </list>
+    /// Absent these markers the agent simply reports build success/failure from the hook's exit code.
+    /// </summary>
+    public const string RegtestOkMarker = "FORGE-REGTEST-OK";
+    public const string RegtestFailMarker = "FORGE-REGTEST-FAIL";
 
     /// <summary>Runs <paramref name="job"/>, forwarding each output line via <paramref name="log"/>(stream, text).</summary>
     public async Task<JobResult> RunAsync(JobRequest job, Func<string, string, Task> log, CancellationToken ct)
@@ -60,14 +75,18 @@ public sealed class JobRunner
     private async Task<JobResult> RunPatchsetAsync(JobRequest job, Func<string, string, Task> log)
     {
         (CoinSpec spec, string baseTree, string outDir) = Prepare(job);
-        await log("status", $"generating {spec.Identity.Name} against {Path.GetFileName(baseTree)}").ConfigureAwait(false);
+        string coin = spec.Identity.Name;
+        await log("status", $"generating {coin} against {Path.GetFileName(baseTree)}").ConfigureAwait(false);
 
         GenerationResult r = _pipeline.Run(spec, baseTree, outDir);
         if (!r.Success)
         {
-            return Result(job, "failed", 1, string.Join("; ", r.Diagnostics.Select(d => d.ToString())));
+            string diag = string.Join("; ", r.Diagnostics.Select(d => d.ToString()));
+            _slack?.GenerationFailed(job.JobId, coin, diag);
+            return Result(job, "failed", 1, diag);
         }
 
+        _slack?.Generated(job.JobId, coin, r.Files.Count);
         string patch = TreePatchSet.Create(baseTree, outDir, ToEntries(r.Files, baseTree));
         await log("status", $"patch set {patch.Length} bytes").ConfigureAwait(false);
         return Result(job, "ok", 0, $"{r.Files.Count} files", patch);
@@ -105,12 +124,16 @@ public sealed class JobRunner
     private async Task<JobResult> RunBuildAsync(JobRequest job, Func<string, string, Task> log, CancellationToken ct)
     {
         (CoinSpec spec, string baseTree, string outDir) = Prepare(job);
+        string coin = spec.Identity.Name;
         GenerationResult r = _pipeline.Run(spec, baseTree, outDir);
         if (!r.Success)
         {
-            return Result(job, "failed", 1, string.Join("; ", r.Diagnostics.Select(d => d.ToString())));
+            string diag = string.Join("; ", r.Diagnostics.Select(d => d.ToString()));
+            _slack?.GenerationFailed(job.JobId, coin, diag);
+            return Result(job, "failed", 1, diag);
         }
 
+        _slack?.Generated(job.JobId, coin, r.Files.Count);
         await log("status", $"generated {r.Files.Count} files into {outDir}").ConfigureAwait(false);
 
         if (_buildHook is null)
@@ -118,11 +141,59 @@ public sealed class JobRunner
             return Result(job, "ok", 0, "generated (no compile hook configured)");
         }
 
-        // The operator-configured build hook compiles the tree (cmake/autotools/container per coin).
-        int code = await ProcessRunner.RunAsync(_buildHook, [outDir, spec.Algorithm], _workRoot, log, ct).ConfigureAwait(false);
-        return code == 0
-            ? Result(job, "ok", 0, "built")
-            : Result(job, "failed", code, $"build hook exited {code}");
+        // The operator-configured build hook compiles the tree (cmake/autotools/container per coin) and may run a
+        // regtest-genesis smoke test, emitting a FORGE-REGTEST-OK/FAIL marker line we surface to Slack. We tap the
+        // log stream to catch those markers without disturbing the normal forward-to-portal flow.
+        string? regtestGenesis = null;
+        bool regtestFailed = false;
+        string? regtestFailReason = null;
+
+        Task TapLog(string stream, string text)
+        {
+            ScanForRegtestMarker(text, ref regtestGenesis, ref regtestFailed, ref regtestFailReason);
+            return log(stream, text);
+        }
+
+        int code = await ProcessRunner.RunAsync(_buildHook, [outDir, spec.Algorithm], _workRoot, TapLog, ct).ConfigureAwait(false);
+        if (code != 0)
+        {
+            _slack?.BuildFailed(job.JobId, coin, code, $"build hook exited {code}");
+            return Result(job, "failed", code, $"build hook exited {code}");
+        }
+
+        _slack?.Built(job.JobId, coin);
+
+        // Regtest outcome (only when the hook emitted a marker): success ⇒ firehose, failure ⇒ forge-errors.
+        if (regtestFailed)
+        {
+            _slack?.RegtestFailed(job.JobId, coin, regtestFailReason ?? "(no reason given)");
+        }
+        else if (regtestGenesis is not null)
+        {
+            _slack?.RegtestAccepted(job.JobId, coin, regtestGenesis);
+        }
+
+        return Result(job, "ok", 0, "built");
+    }
+
+    /// <summary>Parses a single build-hook output line for the regtest-genesis markers (see <see cref="RegtestOkMarker"/>).</summary>
+    private static void ScanForRegtestMarker(string text, ref string? genesis, ref bool failed, ref string? failReason)
+    {
+        string line = text.Trim();
+        if (line.StartsWith(RegtestOkMarker, StringComparison.Ordinal))
+        {
+            string rest = line[RegtestOkMarker.Length..].Trim();
+            genesis = rest.Length > 0 ? rest : genesis ?? "";
+        }
+        else if (line.StartsWith(RegtestFailMarker, StringComparison.Ordinal))
+        {
+            failed = true;
+            string rest = line[RegtestFailMarker.Length..].Trim();
+            if (rest.Length > 0)
+            {
+                failReason = rest;
+            }
+        }
     }
 
     private async Task<JobResult> RunPublishAsync(JobRequest job, Func<string, string, Task> log, CancellationToken ct)

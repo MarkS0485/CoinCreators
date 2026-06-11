@@ -55,6 +55,12 @@ public sealed class PortalConnection
         await SendAsync(ws, FrameKind.Hello,
             ProtocolJson.Serialize(new HelloPayload { AgentId = _agentId, Verbs = AllVerbs }), ct).ConfigureAwait(false);
 
+        // Connected and serving: a boot banner to the server firehose so ops can see the box came online.
+        if (_slack is not null)
+        {
+            await _slack.BootBannerAsync($"connected to {_url}; serving {string.Join(", ", AllVerbs)}.", ct).ConfigureAwait(false);
+        }
+
         while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
         {
             string? message = await ReceiveAsync(ws, ct).ConfigureAwait(false);
@@ -116,13 +122,14 @@ public sealed class PortalConnection
             result = new JobResult { JobId = job.JobId, Status = "failed", ExitCode = 124, Message = "job timed out" };
         }
 
-        // Box-side ops alert on a failed/timed-out job (best-effort, fire-and-forget). The portal also gets
-        // the JobResult below and forwards it, so this is belt-and-braces for when that delivery is lost.
+        // Box-side ops alert on a failed/timed-out job (best-effort, fire-and-forget). JobRunner already emits the
+        // specific generation/build/regtest events; this is the catch-all for terminal failures of verbs without a
+        // more specific event (e.g. publish, update, timeout) and belt-and-braces if the portal's forward is lost.
         if (!string.Equals(result.Status, "ok", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(result.Status, "updated", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(result.Status, "uptodate", StringComparison.OrdinalIgnoreCase))
         {
-            _slack?.Report($"job {job.JobId} ({job.Verb}) ended {result.Status} (exit {result.ExitCode}): {result.Message}");
+            _slack?.JobFailed(job.JobId, job.Verb.ToString().ToLowerInvariant(), result.Status, result.ExitCode, result.Message);
         }
 
         await SendAsync(ws, FrameKind.Result, ProtocolJson.Serialize(result), ct).ConfigureAwait(false);

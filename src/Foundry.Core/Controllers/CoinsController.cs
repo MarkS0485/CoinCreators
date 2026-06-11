@@ -502,6 +502,79 @@ public class CoinsController(
         return File(stream, "application/octet-stream", artifact.FileName);
     }
 
+    // ---- Download every finished artifact for one of MY coins as a single .zip ----
+    public async Task<IActionResult> DownloadAll(int id)
+    {
+        // OWNER-GATED: only the owner's own coin (never trust the id alone) — mirrors Download.
+        var request = await GetOwnedRequest(id);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        if (request.Status != CoinRequestStatus.Ready)
+        {
+            TempData["Message"] = "That coin is still building. Please check back shortly.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Live artifacts only (skip any past their 90-day demo window) — same expiry rule as Download.
+        var now = DateTime.UtcNow;
+        var artifacts = await db.BuildArtifacts
+            .AsNoTracking()
+            .Where(a => a.CoinRequestId == request.Id)
+            .Where(a => a.ExpiresUtc == null || a.ExpiresUtc >= now)
+            .OrderBy(a => a.FileName)
+            .ToListAsync();
+
+        if (artifacts.Count == 0)
+        {
+            TempData["Error"] = "There are no downloadable files for this coin.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Stream a single zip straight to the response — no temp file, no full-buffer in memory.
+        var zipName = $"{Slug(request.Ticker ?? request.Name ?? "coin")}-all.zip";
+        Response.ContentType = "application/zip";
+        Response.Headers.ContentDisposition =
+            $"attachment; filename=\"{zipName}\"";
+
+        using (var zip = new System.IO.Compression.ZipArchive(
+            Response.Body, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var artifact in artifacts)
+            {
+                var fullPath = handoff.ResolveOutputPath(artifact.RelativePath);
+                if (!System.IO.File.Exists(fullPath))
+                {
+                    continue;
+                }
+
+                var entry = zip.CreateEntry(artifact.FileName,
+                    System.IO.Compression.CompressionLevel.Fastest);
+                await using var entryStream = entry.Open();
+                await using var fileStream = System.IO.File.OpenRead(fullPath);
+                await fileStream.CopyToAsync(entryStream);
+            }
+        }
+
+        return new EmptyResult();
+    }
+
+    /// <summary>A filesystem-safe slug for a zip filename (alnum/dash, collapsed).</summary>
+    private static string Slug(string value)
+    {
+        var chars = value.Trim().ToLowerInvariant()
+            .Select(c => char.IsLetterOrDigit(c) ? c : '-')
+            .ToArray();
+        var slug = new string(chars).Trim('-');
+        while (slug.Contains("--"))
+        {
+            slug = slug.Replace("--", "-");
+        }
+        return string.IsNullOrEmpty(slug) ? "coin" : slug;
+    }
+
     private Task<CoinRequest?> GetOwnedRequest(int id)
         => db.CoinRequests.FirstOrDefaultAsync(r => r.Id == id && r.OwnerUserId == UserId);
 

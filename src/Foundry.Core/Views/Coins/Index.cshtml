@@ -19,14 +19,27 @@
     // The source zip is named "<binary>-src.zip"; compiled wallets are "<binary>-<platform>-x64.<ext>".
     static bool IsSourceZip(string fileName) => fileName.EndsWith("-src.zip", StringComparison.OrdinalIgnoreCase);
 
-    // Friendly label for a compiled wallet artifact, derived from its platform tag.
-    static string WalletLabel(string fileName)
+    // Friendly label for an artifact, derived from its platform/arch tag (source zip handled separately).
+    static string ArtifactLabel(string fileName)
     {
+        if (IsSourceZip(fileName)) return "Source (zip)";
         var f = fileName.ToLowerInvariant();
-        if (f.Contains("-windows-")) return "Windows wallet";
-        if (f.Contains("-macos-")) return "macOS wallet";
-        if (f.Contains("-linux-")) return "Linux wallet";
+        var arch = f.Contains("-arm64") ? " (arm64)" : f.Contains("-x64") ? " (x64)" : string.Empty;
+        if (f.Contains("-windows-")) return $"Windows wallet{arch}";
+        if (f.Contains("-macos-")) return $"macOS wallet{arch}";
+        if (f.Contains("-linux-")) return $"Linux wallet{arch}";
         return fileName;
+    }
+
+    // Human-readable file size for the dropdown rows.
+    static string FmtSize(long bytes)
+    {
+        if (bytes <= 0) return string.Empty;
+        string[] units = { "B", "KB", "MB", "GB" };
+        double size = bytes;
+        var i = 0;
+        while (size >= 1024 && i < units.Length - 1) { size /= 1024; i++; }
+        return i == 0 ? $"{size:0} {units[i]}" : $"{size:0.#} {units[i]}";
     }
 }
 
@@ -91,39 +104,50 @@
                                 {
                                     var live = r.Artifacts.Where(a => !(a.ExpiresUtc is { } e && e < DateTime.UtcNow)).ToList();
                                     var anyExpired = r.Artifacts.Any(a => a.ExpiresUtc is { } e && e < DateTime.UtcNow);
-                                    var sourceArtifacts = live.Where(a => IsSourceZip(a.FileName)).ToList();
-                                    var walletArtifacts = live.Where(a => !IsSourceZip(a.FileName))
-                                        .OrderBy(a => a.FileName, StringComparer.OrdinalIgnoreCase).ToList();
+                                    @* Order: wallets first (sorted), then the source zip last. *@
+                                    var downloads = live
+                                        .OrderBy(a => IsSourceZip(a.FileName))
+                                        .ThenBy(a => a.FileName, StringComparer.OrdinalIgnoreCase)
+                                        .ToList();
 
                                     <div class="flex flex-col gap-3">
-                                        @* Compiled per-platform wallet downloads (recorded by the post-build compile step). *@
-                                        @if (walletArtifacts.Any())
+                                        @* Single disclosure dropdown listing every available artifact + a "Download all" zip.
+                                           Native <details>/<summary> — self-contained, no JS, works with precompiled Tailwind. *@
+                                        @if (downloads.Any())
                                         {
-                                            <div>
-                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Wallets</div>
-                                                <div class="flex flex-wrap gap-2">
-                                                @foreach (var a in walletArtifacts)
-                                                {
-                                                    <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"
-                                                       asp-action="Download" asp-route-id="@a.Id"><span>@WalletLabel(a.FileName)</span></a>
-                                                }
+                                            <details class="group relative">
+                                                <summary class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm cursor-pointer list-none select-none">
+                                                    <span>Download (@downloads.Count)</span>
+                                                </summary>
+                                                <div class="dark:bg-background-6 border-stroke-1 absolute right-0 z-50 mt-2 w-[280px] rounded-[20px] border bg-white p-2 shadow-1 dark:border-white/10">
+                                                    <ul class="space-y-1">
+                                                        @if (downloads.Count > 1)
+                                                        {
+                                                            <li>
+                                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                                   asp-action="DownloadAll" asp-route-id="@r.Id">
+                                                                    <span class="text-tagline-2 font-medium text-secondary dark:text-accent">Download all (zip)</span>
+                                                                </a>
+                                                                <div class="my-1 border-t border-stroke-1 dark:border-stroke-8"></div>
+                                                            </li>
+                                                        }
+                                                        @foreach (var a in downloads)
+                                                        {
+                                                            <li>
+                                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                                   asp-action="Download" asp-route-id="@a.Id">
+                                                                    <span class="text-tagline-2 text-secondary dark:text-accent">@ArtifactLabel(a.FileName)</span>
+                                                                    @{ var sz = FmtSize(a.SizeBytes); }
+                                                                    @if (!string.IsNullOrEmpty(sz))
+                                                                    {
+                                                                        <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 whitespace-nowrap">@sz</span>
+                                                                    }
+                                                                </a>
+                                                            </li>
+                                                        }
+                                                    </ul>
                                                 </div>
-                                            </div>
-                                        }
-
-                                        @* Source zip (always delivered). *@
-                                        @if (sourceArtifacts.Any())
-                                        {
-                                            <div>
-                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Source</div>
-                                                <div class="flex flex-wrap gap-2">
-                                                @foreach (var a in sourceArtifacts)
-                                                {
-                                                    <a class="btn btn-secondary dark:btn-accent btn-sm"
-                                                       asp-action="Download" asp-route-id="@a.Id"><span>@a.FileName</span></a>
-                                                }
-                                                </div>
-                                            </div>
+                                            </details>
                                         }
 
                                         @if (anyExpired && !live.Any())

@@ -33,7 +33,13 @@
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
     <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Build boxes</h1>
-    <a asp-action="Create" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Add remote server</span></a>
+    <div class="flex flex-wrap items-center gap-2">
+        @if (Model.CloudAvailable)
+        {
+            <a asp-action="ProvisionCloud" class="btn btn-sm btn-green"><span>Provision cloud server</span></a>
+        }
+        <a asp-action="Create" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Add remote server</span></a>
+    </div>
 </div>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
     The website orchestrates coin builds across the <strong>in-app library</strong> (capacity fixed at 1)
@@ -48,6 +54,7 @@
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
                 <th class="px-3 py-2 font-medium">Name</th>
                 <th class="px-3 py-2 font-medium">Kind</th>
+                <th class="px-3 py-2 font-medium">Cloud</th>
                 <th class="px-3 py-2 font-medium">Cores</th>
                 <th class="px-3 py-2 font-medium">RAM (GB)</th>
                 <th class="px-3 py-2 font-medium">Capacity</th>
@@ -71,6 +78,24 @@
                     }
                 </td>
                 <td class="px-3 py-2"><span class="badge badge-gray">@s.Kind.Humanize()</span></td>
+                <td class="px-3 py-2">
+                    @if (s.IsCloud)
+                    {
+                        <span class="badge badge-cyan">@(string.IsNullOrWhiteSpace(s.Tier) ? "cloud" : s.Tier)</span>
+                        @if (!string.IsNullOrWhiteSpace(s.Region))
+                        {
+                            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@s.Region</div>
+                        }
+                        @if (s.CloudProvisionedUtc is not null)
+                        {
+                            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60" title="provisioned @Fmt(s.CloudProvisionedUtc)">prov. @Fmt(s.CloudProvisionedUtc)</div>
+                        }
+                    }
+                    else
+                    {
+                        <text>—</text>
+                    }
+                </td>
                 <td class="px-3 py-2">@(s.IsInternal ? "—" : s.Cores.ToString())</td>
                 <td class="px-3 py-2">@(s.IsInternal ? "—" : s.RamGb.ToString())</td>
                 <td class="px-3 py-2"><strong>@s.Capacity</strong></td>
@@ -106,7 +131,15 @@
                                 <span>@(s.Enabled ? "Disable" : "Enable")</span>
                             </button>
                         </form>
-                        @if (!s.IsInternal)
+                        @if (s.IsCloud)
+                        {
+                            <form asp-action="CancelCloud" method="post" class="inline" onsubmit="return confirm('Cancel (terminate) the cloud box for @s.Name? This deletes the provider VM.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Cancel cloud</span></button>
+                            </form>
+                        }
+                        else if (!s.IsInternal)
                         {
                             <form asp-action="Delete" method="post" class="inline" onsubmit="return confirm('Delete build box @s.Name?');">
                                 @Html.AntiForgeryToken()
@@ -120,7 +153,7 @@
         }
         @if (!Model.Servers.Any())
         {
-            <tr><td colspan="10" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No build boxes.</td></tr>
+            <tr><td colspan="11" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No build boxes.</td></tr>
         }
         </tbody>
     </table>

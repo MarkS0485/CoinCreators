@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Foundry.Core.Infrastructure;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Matrix;
 using Foundry.Core.Models.Recipe;
@@ -121,7 +122,8 @@ public class MatrixController : Controller
             return new MatrixCell(MatrixCellState.ComingSoon);
         }
 
-        return new MatrixCell(MatrixCellState.Editable, FormatSafeRange(knob));
+        var (detail, detailExact) = FormatSafeRange(knob);
+        return new MatrixCell(MatrixCellState.Editable, detail, DetailExact: detailExact);
     }
 
     /// <summary>Map a feature's <see cref="FeaturePolicy"/> to a cell: forbidden (with reason) or editable (advisory note).</summary>
@@ -140,29 +142,44 @@ public class MatrixController : Controller
 
     /// <summary>
     /// Friendly safe-range text for an editable numeric knob, e.g. "15&ndash;1200 s", "&ge; 6 blocks",
-    /// "&le; 100". Returns null when the knob has no defined range (booleans/lists).
+    /// "&le; 100". Returns (Detail, Exact): for satoshi units the huge bounds are abbreviated into words
+    /// ("100 million–2.1 quadrillion sat") so they fit the cell, and <c>Exact</c> carries the full
+    /// group-separated figure for a tooltip; for all other units <c>Exact</c> is null (Detail is already
+    /// exact). Both are null when the knob has no defined range (booleans/lists).
     /// </summary>
-    private static string? FormatSafeRange(KnobPolicy knob)
+    private static (string? Detail, string? Exact) FormatSafeRange(KnobPolicy knob)
     {
         if (!knob.HasSafeRange)
         {
-            return null;
+            return (null, null);
         }
 
         var unit = ShortUnit(knob.Unit);
         var suffix = unit is null ? string.Empty : " " + unit;
 
+        // Satoshi bounds run to ~2.1 quadrillion — abbreviate to words so the cell doesn't overflow,
+        // keeping the exact group-separated figure for the tooltip.
+        var abbreviate = knob.Unit == "satoshis";
+        string Fmt(long v) => abbreviate ? NumberWords.Abbreviate(v) : Num(v);
+
+        string detail, exact;
         if (knob.SafeMin.HasValue && knob.SafeMax.HasValue)
         {
-            return $"{Num(knob.SafeMin.Value)}–{Num(knob.SafeMax.Value)}{suffix}";
+            detail = $"{Fmt(knob.SafeMin.Value)}–{Fmt(knob.SafeMax.Value)}{suffix}";
+            exact = $"{Num(knob.SafeMin.Value)}–{Num(knob.SafeMax.Value)}{suffix}";
         }
-
-        if (knob.SafeMin.HasValue)
+        else if (knob.SafeMin.HasValue)
         {
-            return $"≥ {Num(knob.SafeMin.Value)}{suffix}";
+            detail = $"≥ {Fmt(knob.SafeMin.Value)}{suffix}";
+            exact = $"≥ {Num(knob.SafeMin.Value)}{suffix}";
+        }
+        else
+        {
+            detail = $"≤ {Fmt(knob.SafeMax!.Value)}{suffix}";
+            exact = $"≤ {Num(knob.SafeMax!.Value)}{suffix}";
         }
 
-        return $"≤ {Num(knob.SafeMax!.Value)}{suffix}";
+        return abbreviate ? (detail, exact) : (detail, null);
     }
 
     // Compact unit labels for the tight matrix cells.

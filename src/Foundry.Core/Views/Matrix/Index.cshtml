@@ -191,8 +191,11 @@
                                                 // Icons only — at-a-glance grid. The numeric safe ranges live in the
                                                 // per-family key cards at the foot of the page; a hover title still
                                                 // surfaces the detail/reason on the icon itself.
-                                                var editableTitle = !string.IsNullOrEmpty(cell.Detail)
-                                                    ? $"Editable — safe range {cell.Detail}"
+                                                // Prefer the full-precision figure in the hover tooltip when the
+                                                // visible detail was abbreviated (large satoshi bounds).
+                                                var editableDetail = !string.IsNullOrEmpty(cell.DetailExact) ? cell.DetailExact : cell.Detail;
+                                                var editableTitle = !string.IsNullOrEmpty(editableDetail)
+                                                    ? $"Editable — safe range {editableDetail}"
                                                     : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
                                             }
                                             @switch (cell.State)
@@ -282,7 +285,14 @@
                                         <div class="flex items-baseline justify-between gap-3">
                                             <dt class="text-tagline-2 text-secondary/80 dark:text-accent/80">@col.Label</dt>
                                             <dd class="text-tagline-2 font-mono font-medium text-secondary dark:text-accent text-right whitespace-nowrap">
-                                                @cell.Detail
+                                                @if (!string.IsNullOrEmpty(cell.DetailExact))
+                                                {
+                                                    <span class="cursor-help" title="@cell.DetailExact">@cell.Detail</span>
+                                                }
+                                                else
+                                                {
+                                                    @cell.Detail
+                                                }
                                                 @if (cell.State == MatrixCellState.ComingSoon)
                                                 {
                                                     <span class="text-amber-500" title="Coming soon — captured but not yet patched">&#9203;</span>

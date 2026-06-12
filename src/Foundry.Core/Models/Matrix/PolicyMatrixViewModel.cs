@@ -43,9 +43,10 @@ public sealed record MatrixColumn(string Key, string Label, string Group, bool I
 /// null when there is nothing extra to show.
 /// </summary>
 /// <param name="State">The cell's <see cref="MatrixCellState"/>.</param>
-/// <param name="Detail">Safe-range text (editable numeric knobs) or null.</param>
+/// <param name="Detail">Safe-range text (editable numeric knobs) or null. Large satoshi bounds are abbreviated (e.g. "2.1 quadrillion sat") so they fit the cell.</param>
 /// <param name="Reason">A feature's reason/advisory (forbidden or allowed-with-note), shown as a tooltip; null when none.</param>
-public sealed record MatrixCell(MatrixCellState State, string? Detail = null, string? Reason = null);
+/// <param name="DetailExact">The full-precision safe-range text when <paramref name="Detail"/> is abbreviated (shown as a tooltip); null when <paramref name="Detail"/> is already exact.</param>
+public sealed record MatrixCell(MatrixCellState State, string? Detail = null, string? Reason = null, string? DetailExact = null);
 
 /// <summary>One base row: its display metadata plus the per-column resolved cells (keyed by column key).</summary>
 /// <param name="BaseName">Base chain name (e.g. "Bitcoin").</param>

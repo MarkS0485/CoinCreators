@@ -3,6 +3,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Github;
+using Foundry.Core.Services.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ public class GithubController(
     UserManager<IdentityUser> userManager,
     IOptionsMonitor<GitHubOptions> options,
     GitHubTokenValidator tokenValidator,
+    ISecretResolver secrets,
     ILogger<GithubController> logger) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -44,7 +46,7 @@ public class GithubController(
             return RedirectToAction(nameof(Index));
         }
 
-        var token = Environment.GetEnvironmentVariable(opts.TokenEnvVar);
+        var token = secrets.Resolve("GitHub:Token", opts.TokenEnvVar);
         var status = await tokenValidator.ValidateAsync(token, opts.Private, ct);
 
         logger.LogInformation("Admin re-validated GitHub PAT scopes: {Classification}", status.Classification);
@@ -68,7 +70,7 @@ public class GithubController(
     private async Task<GithubViewModel> BuildViewModelAsync(CancellationToken ct)
     {
         var opts = options.CurrentValue;
-        var token = Environment.GetEnvironmentVariable(opts.TokenEnvVar);
+        var token = secrets.Resolve("GitHub:Token", opts.TokenEnvVar);
 
         // Token health — only meaningful when the feature is on; reuse the validator unchanged.
         // (The token value never leaves this method; only the verdict + public scope names surface.)

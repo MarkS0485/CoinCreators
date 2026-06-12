@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Discord;
@@ -15,15 +16,18 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
 
     private readonly IHttpClientFactory _httpFactory;
     private readonly IOptionsMonitor<DiscordOptions> _options;
+    private readonly ISecretResolver _secrets;
     private readonly ILogger<DiscordOAuthService> _log;
 
     public DiscordOAuthService(
         IHttpClientFactory httpFactory,
         IOptionsMonitor<DiscordOptions> options,
+        ISecretResolver secrets,
         ILogger<DiscordOAuthService> log)
     {
         _httpFactory = httpFactory;
         _options = options;
+        _secrets = secrets;
         _log = log;
     }
 
@@ -34,7 +38,7 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
             var opts = _options.CurrentValue;
             return opts.Enabled
                 && !string.IsNullOrWhiteSpace(opts.ClientId)
-                && opts.ResolveClientSecret(out _) is not null;
+                && _secrets.Resolve("Discord:ClientSecret", opts.ClientSecretEnvVar) is not null;
         }
     }
 
@@ -59,10 +63,9 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
     public async Task<DiscordOAuthExchange> ExchangeCodeAsync(string code, string redirectUri, CancellationToken ct)
     {
         var opts = _options.CurrentValue;
-        var secret = opts.ResolveClientSecret(out var error);
-        if (secret is null)
+        if (!_secrets.TryResolve("Discord:ClientSecret", opts.ClientSecretEnvVar, out var secret, out var error))
         {
-            // Distinct from a token-exchange error: the secret env var itself is missing/blank.
+            // Distinct from a token-exchange error: the secret (DB or env var) itself is missing/blank.
             _log.LogWarning("Discord OAuth: {Error}.", error);
             return DiscordOAuthExchange.Fail(DiscordOAuthError.MissingClientSecret, error!);
         }

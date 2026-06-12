@@ -52,6 +52,19 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 // ---- Database (EF Core + SQLite, self-contained file DB) ----
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+// ---- DB-backed configuration provider: surface the NON-SECRET AppSettings rows into IConfiguration so an
+//      operator's runtime edits override committed appsettings/env for EVERY bound options type. Added LAST
+//      so it wins at bind time. It runs during the configuration build (before DI), opening its own SQLite
+//      connection; a missing table on a fresh DB is swallowed (it loads empty, then the seeder reloads it).
+//      The single built provider instance is captured on the source so the seeder (post-seed) and the
+//      change-token binder (post-edit) reload that SAME instance. Secrets are excluded — they go through
+//      ISecretResolver (DB-encrypted-first → env), never plaintext config.
+var appSettingsConfigSource = new Foundry.Core.Services.Settings.AppSettingsConfigurationSource(connectionString);
+// builder.Configuration is a ConfigurationManager; add the source via its IConfigurationBuilder face so it
+// builds immediately (capturing the provider instance on the source) and sits LAST in the precedence chain.
+((IConfigurationBuilder)builder.Configuration).Add(appSettingsConfigSource);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
@@ -143,8 +156,14 @@ builder.Services.Configure<WhiteLabelOptions>(builder.Configuration.GetSection(W
 builder.Services.Configure<HmacOptions>(builder.Configuration.GetSection(HmacOptions.SectionName));
 builder.Services.AddMemoryCache();
 // Stable application name so the DataProtection key ring is consistent across instances/restarts
-// (reseller API secrets are protected with it; a drifting name would make stored secrets unverifiable).
-builder.Services.AddDataProtection().SetApplicationName("Foundry.Core");
+// (reseller API + settings secrets are protected with it; a drifting name would make stored secrets
+// unverifiable). PERSIST the key ring to disk (App_Data/keys) so a process restart / republish keeps the
+// SAME ring — otherwise a regenerated in-memory ring would make every encrypted AppSetting undecryptable.
+var dataProtectionKeysDir = ResolvePath(builder, "App_Data/keys");
+Directory.CreateDirectory(dataProtectionKeysDir);
+builder.Services.AddDataProtection()
+    .SetApplicationName("Foundry.Core")
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysDir));
 builder.Services.AddSingleton<INonceCache, MemoryNonceCache>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ResellerSecretProtector>();
@@ -155,16 +174,20 @@ builder.Services.AddHostedService<WhitelabelRoleSeeder>();
 
 // ---- DB-backed runtime settings (operator-editable at /Admin/Settings, applied live, no restart) ----
 // IMemoryCache + DataProtection are already registered above. The SettingsService is SCOPED (uses the
-// DbContext); the overlays/change-token-sources are singletons that resolve a fresh scope per call, so
-// they never capture the scoped service (no captive dependency). The two IConfigureOptions overlays run
-// AFTER the existing Configure<EmailSettings>/Configure<GitHubOptions> section binds (registered below),
-// overwriting only keys present in the DB; the IOptionsChangeTokenSources trip IOptionsMonitor on edit.
+// DbContext). Non-secret edits now flow through the AppSettingsConfigurationProvider added to
+// builder.Configuration above: a write trips SettingsService's change token, the reload binder reloads the
+// provider, and every IOptionsMonitor re-binds — generalised to ALL options, not just Email/GitHub. Secrets
+// resolve through ISecretResolver (DB-encrypted-first → env), so no plaintext secret ever enters config.
 builder.Services.AddSingleton<Foundry.Core.Services.Settings.SettingsSecretProtector>();
 builder.Services.AddScoped<Foundry.Core.Services.Settings.SettingsService>();
-builder.Services.AddSingleton<IConfigureOptions<EmailSettings>, Foundry.Core.Services.Settings.EmailSettingsDbOverlay>();
-builder.Services.AddSingleton<IConfigureOptions<Foundry.Core.Services.Github.GitHubOptions>, Foundry.Core.Services.Settings.GitHubOptionsDbOverlay>();
-builder.Services.AddSingleton<IOptionsChangeTokenSource<EmailSettings>, Foundry.Core.Services.Settings.EmailSettingsChangeTokenSource>();
-builder.Services.AddSingleton<IOptionsChangeTokenSource<Foundry.Core.Services.Github.GitHubOptions>, Foundry.Core.Services.Settings.GitHubOptionsChangeTokenSource>();
+builder.Services.AddSingleton<Foundry.Core.Services.Settings.ISecretResolver, Foundry.Core.Services.Settings.SecretResolver>();
+// Register the config source as a singleton instance so the SettingsSeeder can reload its captured provider
+// after the first-boot seed (the provider loaded empty pre-seed), and so the reload binder reaches the SAME
+// instance the configuration build created.
+builder.Services.AddSingleton(appSettingsConfigSource);
+builder.Services.AddSingleton<IHostedService>(sp =>
+    new Foundry.Core.Services.Settings.AppSettingsConfigReloadBinder(
+        appSettingsConfigSource, sp.GetRequiredService<IServiceScopeFactory>()));
 builder.Services.AddHostedService<Foundry.Core.Services.Settings.SettingsSeeder>();
 
 // ---- DEVELOPMENT-ONLY demo-data seeder: top every domain table up to 100+ realistic fake rows ----

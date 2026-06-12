@@ -24,6 +24,7 @@ public class SettingsController(
     IOptionsMonitor<Foundry.Core.Models.Business.BusinessOptions> businessOptions,
     IOptionsMonitor<GitHubOptions> gitHubOptions,
     GitHubTokenValidator gitHubTokenValidator,
+    ISecretResolver secrets,
     ILogger<SettingsController> logger) : Controller
 {
     public IActionResult Index()
@@ -131,8 +132,7 @@ public class SettingsController(
     public async Task<IActionResult> RevalidateGitHubToken(CancellationToken ct)
     {
         var gh = gitHubOptions.CurrentValue;
-        var token = settings.GetSecret("GitHub:Token")
-                    ?? Environment.GetEnvironmentVariable(gh.TokenEnvVar);
+        var token = secrets.Resolve("GitHub:Token", gh.TokenEnvVar);
         var status = await gitHubTokenValidator.ValidateAsync(token, gh.Private, ct);
 
         var scopes = status.GrantedScopes.Length > 0 ? string.Join(", ", status.GrantedScopes) : "(none reported)";

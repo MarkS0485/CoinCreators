@@ -1,5 +1,6 @@
 using Foundry.Core.Models.Business;
 using Foundry.Core.Services.Notifications;
+using Foundry.Core.Services.Settings;
 using Foundry.Core.Services.Slack;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -19,19 +20,25 @@ public class MailKitEmailService : IEmailService, IEmailSender
 {
     private readonly IOptionsMonitor<EmailSettings> _options;
     private readonly IOptionsMonitor<BusinessOptions> _business;
+    private readonly ISecretResolver _secrets;
     private readonly NotificationDispatcher _notifications;
     private readonly ILogger<MailKitEmailService> _logger;
 
     // IOptionsMonitor (not IOptions) so runtime edits from /Admin/Settings apply without a restart:
-    // each send reads .CurrentValue, which re-binds when the DB overlay's change token fires.
+    // each send reads .CurrentValue, which re-binds when the settings change token fires. The SMTP password
+    // is a SECRET, so it is no longer carried in EmailSettings via config (the config provider excludes
+    // secrets) — it is resolved at send time through ISecretResolver (DB-encrypted-first → env), falling
+    // back to any appsettings-bound EmailSettings.Password so an appsettings-configured dev still works.
     public MailKitEmailService(
         IOptionsMonitor<EmailSettings> options,
         IOptionsMonitor<BusinessOptions> business,
+        ISecretResolver secrets,
         NotificationDispatcher notifications,
         ILogger<MailKitEmailService> logger)
     {
         _options = options;
         _business = business;
+        _secrets = secrets;
         _notifications = notifications;
         _logger  = logger;
     }
@@ -78,7 +85,12 @@ public class MailKitEmailService : IEmailService, IEmailSender
             await client.ConnectAsync(settings.Host, settings.Port, socketOpts, ct);
 
             if (!string.IsNullOrEmpty(settings.Username))
-                await client.AuthenticateAsync(settings.Username, settings.Password, ct);
+            {
+                // Resolve the SMTP token DB-first (operator-edited, encrypted) → env, then fall back to any
+                // appsettings-bound value so a dev box with the token in appsettings still authenticates.
+                var password = _secrets.Resolve("Email:Password", "Email__Password") ?? settings.Password;
+                await client.AuthenticateAsync(settings.Username, password, ct);
+            }
 
             await client.SendAsync(message, ct);
             await client.DisconnectAsync(true, ct);

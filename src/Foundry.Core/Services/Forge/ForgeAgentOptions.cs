@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace Foundry.Core.Services.Forge;
 
 /// <summary>
@@ -107,50 +105,7 @@ public sealed class ForgeAgentConfig
             && AllowedBaseIds.Any(b => string.Equals(b, baseId, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// Resolves the shared secret from the environment. Returns null (with <paramref name="error"/>
-    /// set) when the env var is unset or the secret is shorter than <see cref="ForgeAgentOptions.MinSecretBytes"/>.
-    /// The secret bytes are returned to the caller and NEVER logged anywhere.
-    /// </summary>
-    public byte[]? ResolveSecret(out string? error)
-    {
-        error = null;
-        if (string.IsNullOrWhiteSpace(SecretEnvVar))
-        {
-            error = $"agent '{AgentId}' has no SecretEnvVar configured";
-            return null;
-        }
-
-        var raw = Environment.GetEnvironmentVariable(SecretEnvVar);
-        if (string.IsNullOrEmpty(raw))
-        {
-            error = $"agent '{AgentId}' secret env var '{SecretEnvVar}' is not set";
-            return null;
-        }
-
-        // Accept either a raw UTF-8 secret or a base64-encoded one; measure the decoded byte length.
-        byte[] bytes;
-        try
-        {
-            bytes = Convert.FromBase64String(raw.Trim());
-            if (bytes.Length < ForgeAgentOptions.MinSecretBytes)
-            {
-                // Treat short base64 as a literal secret instead (the operator may have pasted text).
-                bytes = System.Text.Encoding.UTF8.GetBytes(raw);
-            }
-        }
-        catch (FormatException)
-        {
-            bytes = System.Text.Encoding.UTF8.GetBytes(raw);
-        }
-
-        if (bytes.Length < ForgeAgentOptions.MinSecretBytes)
-        {
-            CryptographicOperations.ZeroMemory(bytes);
-            error = $"agent '{AgentId}' secret is too short (< {ForgeAgentOptions.MinSecretBytes} bytes)";
-            return null;
-        }
-
-        return bytes;
-    }
+    // NB: the shared secret is now resolved DB-encrypted-first → env via ISecretResolver at the consuming
+    // ForgeChannelEndpoint (key Forge:Agent:{AgentId}:Secret ↔ SecretEnvVar), not from a method here — an
+    // options object cannot inject the resolver. Only the env-var NAME (SecretEnvVar) lives in config.
 }

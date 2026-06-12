@@ -8,7 +8,9 @@ namespace Foundry.Core.Models.Settings;
 /// dotted config key (e.g. <c>Email:Host</c>, <c>GitHub:Org</c>).
 ///
 /// Precedence: config/env seeds the table ONCE (see <c>SettingsSeeder</c>); thereafter the DB value is
-/// authoritative and is overlaid onto the bound options live (see <c>DbBackedConfigureOptions</c>).
+/// authoritative. Non-secret rows are surfaced into <c>IConfiguration</c> by the
+/// <c>AppSettingsConfigurationProvider</c> (so every bound options type sees them live); secret rows resolve
+/// through <c>ISecretResolver</c> (DB-encrypted-first → env) and are never placed into plaintext config.
 ///
 /// For secret keys (<see cref="IsSecret"/> = true) the <see cref="Value"/> holds DataProtection-encrypted
 /// ciphertext — never plaintext — recoverable because the consumers (SMTP auth, gh CLI) need the secret

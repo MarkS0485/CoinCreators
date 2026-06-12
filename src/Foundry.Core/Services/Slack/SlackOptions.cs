@@ -101,21 +101,6 @@ public sealed class SlackOptions
         yield return (SlackChannelKind.Server, ServerChannel);
     }
 
-    /// <summary>Resolves the Slack token from the environment. Null (with <paramref name="error"/> set) if unset.</summary>
-    public string? ResolveToken(out string? error)
-    {
-        error = null;
-        if (string.IsNullOrWhiteSpace(TokenEnvVar))
-        {
-            error = "no TokenEnvVar configured";
-            return null;
-        }
-        var raw = Environment.GetEnvironmentVariable(TokenEnvVar);
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            error = $"Slack token env var '{TokenEnvVar}' is not set";
-            return null;
-        }
-        return raw.Trim();
-    }
+    // NB: the token is resolved DB-encrypted-first → env via ISecretResolver at the consumers
+    // (Slack:Token ↔ TokenEnvVar), not here — an options object cannot inject the resolver.
 }

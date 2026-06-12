@@ -3,6 +3,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Services.Github;
 using Foundry.Core.Services.Payments;
+using Foundry.Core.Services.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +19,8 @@ public class DashboardController(
     UserManager<IdentityUser> userManager,
     PaymentPoolProvider pools,
     IOptions<GitHubOptions> gitHubOptions,
-    GitHubTokenValidator gitHubTokenValidator) : Controller
+    GitHubTokenValidator gitHubTokenValidator,
+    ISecretResolver secrets) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -125,7 +127,7 @@ public class DashboardController(
         var gh = gitHubOptions.Value;
         if (gh.Enabled)
         {
-            var token = Environment.GetEnvironmentVariable(gh.TokenEnvVar);
+            var token = secrets.Resolve("GitHub:Token", gh.TokenEnvVar);
             gitHubToken = await gitHubTokenValidator.ValidateAsync(token, gh.Private, ct);
         }
 

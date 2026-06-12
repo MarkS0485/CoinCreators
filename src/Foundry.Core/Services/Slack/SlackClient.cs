@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Slack;
@@ -18,15 +19,18 @@ public sealed class SlackClient : ISlackClient
 
     private readonly IHttpClientFactory _httpFactory;
     private readonly IOptionsMonitor<SlackOptions> _options;
+    private readonly ISecretResolver _secrets;
     private readonly ILogger<SlackClient> _log;
 
     public SlackClient(
         IHttpClientFactory httpFactory,
         IOptionsMonitor<SlackOptions> options,
+        ISecretResolver secrets,
         ILogger<SlackClient> log)
     {
         _httpFactory = httpFactory;
         _options = options;
+        _secrets = secrets;
         _log = log;
     }
 
@@ -35,7 +39,7 @@ public sealed class SlackClient : ISlackClient
         get
         {
             var opts = _options.CurrentValue;
-            return opts.Enabled && opts.ResolveToken(out _) is not null;
+            return opts.Enabled && _secrets.Resolve("Slack:Token", opts.TokenEnvVar) is not null;
         }
     }
 
@@ -116,13 +120,12 @@ public sealed class SlackClient : ISlackClient
     {
         token = string.Empty;
         if (!opts.Enabled) return false;
-        var resolved = opts.ResolveToken(out var error);
-        if (resolved is null)
+        if (!_secrets.TryResolve("Slack:Token", opts.TokenEnvVar, out var resolved, out var error))
         {
             _log.LogWarning("Slack: integration enabled but {Error}.", error);
             return false;
         }
-        token = resolved;
+        token = resolved.Trim();
         return true;
     }
 

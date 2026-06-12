@@ -1,5 +1,6 @@
 using System.Text;
 using Foundry.Core.Services.Build.Compile;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Github;
@@ -28,6 +29,7 @@ public readonly record struct ProvisionResult(
 public sealed class GitHubProvisioner(
     ProcessRunner runner,
     IOptionsMonitor<GitHubOptions> options,
+    ISecretResolver secrets,
     ILogger<GitHubProvisioner> logger)
 {
     /// <summary>The two branches every coin repo carries: the as-built source, and the rolling changelog branch.</summary>
@@ -59,10 +61,11 @@ public sealed class GitHubProvisioner(
             return new ProvisionResult(false, null, false, null);
         }
 
-        var token = Environment.GetEnvironmentVariable(opts.TokenEnvVar);
+        // Resolve the PAT DB-first (encrypted override) → the configured env var (default GH_TOKEN).
+        var token = secrets.Resolve("GitHub:Token", opts.TokenEnvVar);
         if (string.IsNullOrWhiteSpace(token))
         {
-            log.AppendLine($"GitHub: token env var '{opts.TokenEnvVar}' is empty — skipping repo provisioning.");
+            log.AppendLine($"GitHub: no PAT (DB override or env var '{opts.TokenEnvVar}') — skipping repo provisioning.");
             return new ProvisionResult(false, null, false, null);
         }
 

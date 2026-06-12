@@ -181,11 +181,13 @@ public sealed class ForgeChannelEndpoint(
 
         var agentId = hello?.AgentId;
 
-        // STATIC path first (unchanged): a configured ForgeAgents agent resolves its secret from the env.
+        // STATIC path first: a configured ForgeAgents agent resolves its secret DB-encrypted-first (the
+        // per-agent Forge:Agent:{AgentId}:Secret key) → the configured SecretEnvVar, then the byte length
+        // is validated against the ≥32-byte minimum here (the secret is never logged).
         var cfg = opts.Find(agentId);
         if (cfg is not null)
         {
-            var staticSecret = cfg.ResolveSecret(out var secretError);
+            var staticSecret = ResolveAgentSecret(cfg, out var secretError);
             if (staticSecret is null)
             {
                 // Secret missing/short — config problem, but never reveal detail to the client. Log only the reason (no secret).
@@ -218,6 +220,34 @@ public sealed class ForgeChannelEndpoint(
         // (shared across reconnects of the same box) is never corrupted.
         return await FinishHelloAsync(
             socket, envelope, replay, hello!, agentId!, (byte[])resolution.Secret.Clone(), AllowsDynamicVerb);
+    }
+
+    /// <summary>
+    /// Resolve a static agent's shared secret DB-encrypted-first (<c>Forge:Agent:{AgentId}:Secret</c>) →
+    /// its configured <see cref="ForgeAgentConfig.SecretEnvVar"/>, decode base64-or-UTF8, then enforce the
+    /// ≥ <see cref="ForgeAgentOptions.MinSecretBytes"/> minimum. Returns null (with <paramref name="error"/>
+    /// set, no secret revealed) when unset or too short. Mirrors the old <c>ForgeAgentConfig.ResolveSecret</c>
+    /// but DB-first via <see cref="ISecretResolver"/> resolved through a fresh scope.
+    /// </summary>
+    private byte[]? ResolveAgentSecret(ForgeAgentConfig cfg, out string? error)
+    {
+        error = null;
+        using var scope = scopeFactory.CreateScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<Settings.ISecretResolver>();
+
+        var bytes = resolver.ResolveBytes($"Forge:Agent:{cfg.AgentId}:Secret", cfg.SecretEnvVar);
+        if (bytes is null)
+        {
+            error = $"agent '{cfg.AgentId}' secret (DB key 'Forge:Agent:{cfg.AgentId}:Secret' / env var '{cfg.SecretEnvVar}') is not set";
+            return null;
+        }
+        if (bytes.Length < ForgeAgentOptions.MinSecretBytes)
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
+            error = $"agent '{cfg.AgentId}' secret is too short (< {ForgeAgentOptions.MinSecretBytes} bytes)";
+            return null;
+        }
+        return bytes;
     }
 
     /// <summary>

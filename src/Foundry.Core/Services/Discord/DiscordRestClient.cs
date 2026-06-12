@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Discord;
@@ -35,15 +36,18 @@ public sealed class DiscordRestClient : IDiscordClient
 
     private readonly IHttpClientFactory _httpFactory;
     private readonly IOptionsMonitor<DiscordOptions> _options;
+    private readonly ISecretResolver _secrets;
     private readonly ILogger<DiscordRestClient> _log;
 
     public DiscordRestClient(
         IHttpClientFactory httpFactory,
         IOptionsMonitor<DiscordOptions> options,
+        ISecretResolver secrets,
         ILogger<DiscordRestClient> log)
     {
         _httpFactory = httpFactory;
         _options = options;
+        _secrets = secrets;
         _log = log;
     }
 
@@ -52,7 +56,7 @@ public sealed class DiscordRestClient : IDiscordClient
         get
         {
             var opts = _options.CurrentValue;
-            return opts.Enabled && opts.ResolveBotToken(out _) is not null;
+            return opts.Enabled && _secrets.Resolve("Discord:BotToken", opts.BotTokenEnvVar) is not null;
         }
     }
 
@@ -372,13 +376,12 @@ public sealed class DiscordRestClient : IDiscordClient
     {
         token = string.Empty;
         if (!opts.Enabled) return false;
-        var resolved = opts.ResolveBotToken(out var error);
-        if (resolved is null)
+        if (!_secrets.TryResolve("Discord:BotToken", opts.BotTokenEnvVar, out var resolved, out var error))
         {
             _log.LogWarning("Discord: integration enabled but {Error}.", error);
             return false;
         }
-        token = resolved;
+        token = resolved.Trim();
         return true;
     }
 

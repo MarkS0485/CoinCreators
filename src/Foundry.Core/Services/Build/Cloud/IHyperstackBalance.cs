@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -71,6 +72,7 @@ public sealed class HyperstackBalance(
     IHttpClientFactory httpClientFactory,
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
     IOptionsMonitor<BalanceGuardOptions> guardOptions,
+    ISecretResolver secrets,
     TimeProvider clock,
     ILogger<HyperstackBalance> logger) : IHyperstackBalance
 {
@@ -98,7 +100,7 @@ public sealed class HyperstackBalance(
 
         // 3. Inert while the provider is disabled / unconfigured: never touch the network.
         var hyper = hyperstackOptions.CurrentValue;
-        if (!hyper.Enabled || hyper.ResolveApiKey(out _) is null)
+        if (!hyper.Enabled || secrets.Resolve("Hyperstack:ApiKey", hyper.ApiKeyEnvVar) is null)
         {
             return null;
         }
@@ -163,7 +165,7 @@ public sealed class HyperstackBalance(
     /// <summary>Walk the candidate endpoints; return the first parseable number, or null when all miss.</summary>
     private async Task<decimal?> TryFetchAsync(HyperstackOptions hyper, BalanceGuardOptions guard, CancellationToken ct)
     {
-        var apiKey = hyper.ResolveApiKey(out _);
+        var apiKey = secrets.Resolve("Hyperstack:ApiKey", hyper.ApiKeyEnvVar);
         if (apiKey is null)
         {
             return null;

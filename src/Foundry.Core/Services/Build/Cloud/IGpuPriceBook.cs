@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -43,6 +44,7 @@ public interface IFlavorPriceBook
 public sealed class HyperstackGpuPriceBook(
     IHttpClientFactory httpClientFactory,
     IOptionsMonitor<HyperstackOptions> options,
+    ISecretResolver secrets,
     TimeProvider clock,
     ILogger<HyperstackGpuPriceBook> logger) : IFlavorPriceBook
 {
@@ -133,7 +135,7 @@ public sealed class HyperstackGpuPriceBook(
     private async Task<Dictionary<string, decimal>?> TryGetLivePricesAsync(HyperstackOptions opts, CancellationToken ct)
     {
         // INERT when disabled / unconfigured: never touch the network.
-        if (!opts.Enabled || opts.ResolveApiKey(out _) is null)
+        if (!opts.Enabled || secrets.Resolve("Hyperstack:ApiKey", opts.ApiKeyEnvVar) is null)
         {
             return null;
         }
@@ -152,7 +154,7 @@ public sealed class HyperstackGpuPriceBook(
                 return _cache;
             }
 
-            var apiKey = opts.ResolveApiKey(out _);
+            var apiKey = secrets.Resolve("Hyperstack:ApiKey", opts.ApiKeyEnvVar);
             if (apiKey is null)
             {
                 return null;

@@ -181,28 +181,8 @@ public sealed class HyperstackOptions
     /// </summary>
     public string BaseBundleName { get; set; } = "base-bundle/all";
 
-    /// <summary>
-    /// Resolves the API key from the environment. Returns null (with <paramref name="error"/> set) when the
-    /// env var is unset/blank. The key bytes are never logged.
-    /// </summary>
-    public string? ResolveApiKey(out string? error)
-    {
-        error = null;
-        if (string.IsNullOrWhiteSpace(ApiKeyEnvVar))
-        {
-            error = "no ApiKeyEnvVar configured";
-            return null;
-        }
-
-        var raw = Environment.GetEnvironmentVariable(ApiKeyEnvVar);
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            error = $"API key env var '{ApiKeyEnvVar}' is not set";
-            return null;
-        }
-
-        return raw.Trim();
-    }
+    // NB: the API key is resolved DB-encrypted-first → env via ISecretResolver at the consumers
+    // (Hyperstack:ApiKey ↔ ApiKeyEnvVar), not here — an options object cannot inject the resolver.
 
     /// <summary>Case-insensitive lookup of a tier by name; null if not configured.</summary>
     public HyperstackTier? FindTier(string? tier)

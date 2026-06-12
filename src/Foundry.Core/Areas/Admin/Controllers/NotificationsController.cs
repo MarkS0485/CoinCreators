@@ -1,5 +1,6 @@
 using Foundry.Core.Data;
 using Foundry.Core.Services.Discord;
+using Foundry.Core.Services.Settings;
 using Foundry.Core.Services.Slack;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +24,7 @@ public sealed class NotificationsController(
     IOptionsMonitor<SlackOptions> slackOptions,
     IDiscordClient discord,
     ISlackNotifier slack,
+    ISecretResolver secrets,
     ILogger<NotificationsController> logger) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -77,17 +79,17 @@ public sealed class NotificationsController(
         var discordVm = new DiscordConfigVm(
             Enabled: d.Enabled,
             BotTokenEnvVar: d.BotTokenEnvVar,
-            BotTokenPresent: d.ResolveBotToken(out _) is not null,
+            BotTokenPresent: secrets.Resolve("Discord:BotToken", d.BotTokenEnvVar) is not null,
             GuildId: d.GuildId,
             CategoryId: d.CategoryId,
             ClientId: d.ClientId,
-            ClientSecretPresent: d.ResolveClientSecret(out _) is not null,
+            ClientSecretPresent: secrets.Resolve("Discord:ClientSecret", d.ClientSecretEnvVar) is not null,
             RedirectUri: d.RedirectUri);
 
         var slackVm = new SlackConfigVm(
             Enabled: s.Enabled,
             TokenEnvVar: s.TokenEnvVar,
-            TokenPresent: s.ResolveToken(out _) is not null,
+            TokenPresent: secrets.Resolve("Slack:Token", s.TokenEnvVar) is not null,
             AutoCreateChannels: s.AutoCreateChannels,
             ForgeChannel: s.ForgeChannel,
             StackChannel: s.StackChannel,

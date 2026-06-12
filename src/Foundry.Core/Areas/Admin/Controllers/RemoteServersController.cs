@@ -3,6 +3,7 @@ using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Build.Cloud;
 using Foundry.Core.Services.Forge;
+using Foundry.Core.Services.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -31,6 +32,9 @@ public class RemoteServersController(
     IBuildBoxProvisioner buildBoxProvisioner,
     IFlavorPriceBook priceBook,
     IOptionsMonitor<HyperstackOptions> hyperstackOptions,
+#pragma warning disable CS9113 // secrets is only consumed under FORGE_LIB (cloud-farm config check).
+    ISecretResolver secrets,
+#pragma warning restore CS9113
     ILogger<RemoteServersController> logger) : Controller
 {
     /// <summary>
@@ -387,9 +391,9 @@ public class RemoteServersController(
         {
             missing.Add("Hyperstack:Enabled is false");
         }
-        if (opts.ResolveApiKey(out _) is null)
+        if (secrets.Resolve("Hyperstack:ApiKey", opts.ApiKeyEnvVar) is null)
         {
-            missing.Add($"{opts.ApiKeyEnvVar} (Hyperstack API key) is not set");
+            missing.Add($"the Hyperstack API key (DB key 'Hyperstack:ApiKey' / env var {opts.ApiKeyEnvVar}) is not set");
         }
         if (string.IsNullOrWhiteSpace(opts.PortalWssUrl))
         {

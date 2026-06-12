@@ -5,6 +5,7 @@ using Foundry.Core.Services.Discord;
 using Foundry.Core.Services.Email;
 using Foundry.Core.Services.Github;
 using Foundry.Core.Services.Payments;
+using Foundry.Core.Services.Settings;
 using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
 
@@ -27,6 +28,7 @@ public sealed class StartupValidator(
     IOptions<SlackOptions> slackOptions,
     GitHubTokenValidator gitHubTokenValidator,
     PaymentPoolProvider paymentPools,
+    ISecretResolver secrets,
     Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     IHostEnvironment env,
     ILogger<StartupValidator> logger) : IHostedService
@@ -50,12 +52,15 @@ public sealed class StartupValidator(
 
             // --- Email sender ---
             var email = emailOptions.Value;
+            // The SMTP password is a SECRET (excluded from config) — resolve it the same way the sender does
+            // (DB-encrypted-first → env), falling back to any appsettings-bound value.
+            var emailPassword = secrets.Resolve("Email:Password", "Email__Password") ?? email.Password;
             if (email.LogOnly)
             {
                 warnings.Add("Email:LogOnly is true — confirmation/reset/contact emails are LOGGED, not sent. " +
                              "Set a real SMTP token (Email:Password) and LogOnly:false for go-live.");
             }
-            else if (string.IsNullOrWhiteSpace(email.Password) || string.IsNullOrWhiteSpace(email.FromAddress))
+            else if (string.IsNullOrWhiteSpace(emailPassword) || string.IsNullOrWhiteSpace(email.FromAddress))
             {
                 warnings.Add("Email is not fully configured (missing Password or FromAddress) and LogOnly is false — " +
                              "sends will fail. Configure the SMTP token in appsettings.Production.json / user-secrets.");
@@ -104,14 +109,14 @@ public sealed class StartupValidator(
             var discord = discordOptions.Value;
             if (discord.Enabled)
             {
-                if (discord.ResolveBotToken(out var botErr) is null)
+                if (!secrets.TryResolve("Discord:BotToken", discord.BotTokenEnvVar, out _, out var botErr))
                     warnings.Add($"Discord:Enabled is true but the bot token is missing ({botErr}) — set env var '{discord.BotTokenEnvVar}' " +
                                  "to the bot token. Without it no roles/channels are created. (Bot needs MANAGE_ROLES + MANAGE_CHANNELS + CREATE_INSTANT_INVITE, and its role above the order roles.)");
                 if (string.IsNullOrWhiteSpace(discord.GuildId))
                     warnings.Add("Discord:Enabled is true but Discord:GuildId is empty — set Discord:GuildId to your server's id, or no channels/roles can be created.");
                 if (string.IsNullOrWhiteSpace(discord.ClientId))
                     warnings.Add("Discord:Enabled is true but Discord:ClientId is empty — set Discord:ClientId to the OAuth application id, or users can't connect their Discord.");
-                if (discord.ResolveClientSecret(out var secretErr) is null)
+                if (!secrets.TryResolve("Discord:ClientSecret", discord.ClientSecretEnvVar, out _, out var secretErr))
                     warnings.Add($"Discord:Enabled is true but the OAuth client secret is missing ({secretErr}) — set env var '{discord.ClientSecretEnvVar}' to the OAuth2 client secret, or the Connect-Discord callback will fail.");
                 if (string.IsNullOrWhiteSpace(discord.RedirectUri))
                     warnings.Add($"Discord:RedirectUri is empty — it will be derived from each request (fragile behind a proxy). Set it explicitly to the registered redirect " +
@@ -123,7 +128,7 @@ public sealed class StartupValidator(
 
             // --- Slack notifications (only when enabled) ---
             var slack = slackOptions.Value;
-            if (slack.Enabled && slack.ResolveToken(out var slackErr) is null)
+            if (slack.Enabled && !secrets.TryResolve("Slack:Token", slack.TokenEnvVar, out _, out var slackErr))
             {
                 warnings.Add($"Slack:Enabled is true but the Slack token is missing ({slackErr}) — ops/forge errors won't be posted.");
             }
@@ -176,7 +181,7 @@ public sealed class StartupValidator(
                 return; // Feature off — nothing to validate (the provisioner no-ops cleanly too).
             }
 
-            var token = Environment.GetEnvironmentVariable(gh.TokenEnvVar);
+            var token = secrets.Resolve("GitHub:Token", gh.TokenEnvVar);
             var status = await gitHubTokenValidator.ValidateAsync(token, gh.Private, ct);
 
             var scopes = status.GrantedScopes.Length > 0 ? string.Join(", ", status.GrantedScopes) : "(none reported)";

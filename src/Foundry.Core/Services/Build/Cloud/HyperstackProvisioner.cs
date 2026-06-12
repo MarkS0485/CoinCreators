@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -29,6 +30,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 public sealed class HyperstackProvisioner(
     IHttpClientFactory httpClientFactory,
     IOptionsMonitor<HyperstackOptions> options,
+    ISecretResolver secrets,
     ILogger<HyperstackProvisioner> logger) : ICloudProvisioner
 {
     /// <summary>Named <see cref="HttpClient"/> registered in <c>Program.cs</c> for the Hyperstack API.</summary>
@@ -323,7 +325,7 @@ public sealed class HyperstackProvisioner(
             throw new CloudProvisioningException(
                 "Hyperstack provisioning is disabled (Hyperstack:Enabled is false). No cloud call was made.");
         }
-        if (opts.ResolveApiKey(out var error) is null)
+        if (!secrets.TryResolve("Hyperstack:ApiKey", opts.ApiKeyEnvVar, out _, out var error))
         {
             throw new CloudProvisioningException($"Hyperstack provisioning is misconfigured: {error}.");
         }
@@ -334,7 +336,7 @@ public sealed class HyperstackProvisioner(
         HttpMethod method, string path, object? body, CancellationToken ct, bool allowNotFound = false)
     {
         var opts = options.CurrentValue;
-        var apiKey = opts.ResolveApiKey(out _)!; // already validated by Ready()
+        var apiKey = secrets.Resolve("Hyperstack:ApiKey", opts.ApiKeyEnvVar)!; // already validated by Ready()
 
         var baseUrl = string.IsNullOrWhiteSpace(opts.BaseUrl) ? HyperstackOptions.DefaultBaseUrl : opts.BaseUrl;
         if (!baseUrl.EndsWith('/'))

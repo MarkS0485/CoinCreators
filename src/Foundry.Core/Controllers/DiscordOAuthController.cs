@@ -4,6 +4,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Discord;
 using Foundry.Core.Services.Discord;
+using Foundry.Core.Services.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,7 @@ public sealed class DiscordOAuthController(
     DiscordOrderProvisioner provisioner,
     IOptionsMonitor<DiscordOptions> options,
     IDataProtectionProvider dataProtection,
+    ISecretResolver secrets,
     ILogger<DiscordOAuthController> logger) : Controller
 {
     private const string StateCookie = "discord_oauth_state";
@@ -63,7 +65,7 @@ public sealed class DiscordOAuthController(
                 adminReason = "Discord:Enabled is false.";
             else if (string.IsNullOrWhiteSpace(opts.ClientId))
                 adminReason = "Discord:ClientId is empty.";
-            else if (opts.ResolveClientSecret(out var secretErr) is null)
+            else if (!secrets.TryResolve("Discord:ClientSecret", opts.ClientSecretEnvVar, out _, out var secretErr))
                 adminReason = secretErr!;
             else
                 adminReason = "OAuth connect is unavailable for an unknown reason.";

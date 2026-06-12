@@ -1,6 +1,7 @@
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Foundry.Core.Services.Discord;
+using Foundry.Core.Services.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -18,6 +19,7 @@ public sealed class SlackHeartbeat : BackgroundService
     private readonly IServiceScopeFactory _scopes;
     private readonly IOptionsMonitor<SlackOptions> _slackOptions;
     private readonly IOptionsMonitor<DiscordOptions> _discordOptions;
+    private readonly ISecretResolver _secrets;
     private readonly IHostEnvironment _env;
     private readonly ILogger<SlackHeartbeat> _log;
 
@@ -26,6 +28,7 @@ public sealed class SlackHeartbeat : BackgroundService
         IServiceScopeFactory scopes,
         IOptionsMonitor<SlackOptions> slackOptions,
         IOptionsMonitor<DiscordOptions> discordOptions,
+        ISecretResolver secrets,
         IHostEnvironment env,
         ILogger<SlackHeartbeat> log)
     {
@@ -33,6 +36,7 @@ public sealed class SlackHeartbeat : BackgroundService
         _scopes = scopes;
         _slackOptions = slackOptions;
         _discordOptions = discordOptions;
+        _secrets = secrets;
         _env = env;
         _log = log;
     }
@@ -65,7 +69,7 @@ public sealed class SlackHeartbeat : BackgroundService
     private async Task PostBootBannerAsync(CancellationToken ct)
     {
         var discordOn = _discordOptions.CurrentValue.Enabled
-            && _discordOptions.CurrentValue.ResolveBotToken(out _) is not null;
+            && _secrets.Resolve("Discord:BotToken", _discordOptions.CurrentValue.BotTokenEnvVar) is not null;
         var banner =
             $":wave: *Foundry.Core is up* — env=`{_env.EnvironmentName}` · host=`{Environment.MachineName}` · "
             + $"{DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC · Discord {(discordOn ? "on" : "off")} · Slack on. "

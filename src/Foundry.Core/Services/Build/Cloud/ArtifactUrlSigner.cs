@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Foundry.Core.Services.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build.Cloud;
@@ -57,7 +58,8 @@ public interface IArtifactUrlSigner
 }
 
 /// <summary>Default <see cref="IArtifactUrlSigner"/>: HMAC-SHA256 over name+expiry+nonce, base64url token.</summary>
-public sealed class ArtifactUrlSigner(IOptionsMonitor<ArtifactOptions> options, TimeProvider clock)
+public sealed class ArtifactUrlSigner(
+    IOptionsMonitor<ArtifactOptions> options, ISecretResolver secrets, TimeProvider clock)
     : IArtifactUrlSigner
 {
     /// <summary>The route the minted URL points at (kept in sync with the mapped endpoint in Program.cs).</summary>
@@ -140,32 +142,11 @@ public sealed class ArtifactUrlSigner(IOptionsMonitor<ArtifactOptions> options, 
     }
 
     /// <summary>
-    /// Resolve the signing key from the configured env var NAME. Accepts base64 first (the recommended
-    /// 32-byte form), then falls back to raw UTF-8 bytes. Returns null (fail closed) when unset/blank.
+    /// Resolve the signing key DB-first (encrypted) → the configured env var NAME, then decode base64-or-UTF8
+    /// (centralised in <see cref="ISecretResolver.ResolveBytes"/>). Returns null (fail closed) when unset/blank.
     /// </summary>
     private byte[]? ResolveKey()
-    {
-        var envVar = options.CurrentValue.SigningKeyEnvVar;
-        if (string.IsNullOrWhiteSpace(envVar))
-        {
-            return null;
-        }
-
-        var raw = Environment.GetEnvironmentVariable(envVar);
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return null;
-        }
-
-        raw = raw.Trim();
-        Span<byte> buffer = stackalloc byte[raw.Length];
-        if (Convert.TryFromBase64String(raw, buffer, out var written) && written >= 16)
-        {
-            return buffer[..written].ToArray();
-        }
-
-        return Encoding.UTF8.GetBytes(raw);
-    }
+        => secrets.ResolveBytes("Artifacts:SigningKey", options.CurrentValue.SigningKeyEnvVar);
 
     private static string Base64Url(ReadOnlySpan<byte> bytes)
         => Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');

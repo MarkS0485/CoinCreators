@@ -112,26 +112,7 @@ public sealed class DiscordOptions
     /// <summary>The Discord OAuth2 authorize endpoint (un-versioned). Override only for testing.</summary>
     public string AuthorizeUrl { get; set; } = "https://discord.com/oauth2/authorize";
 
-    /// <summary>Resolves the bot token from the environment. Null (with <paramref name="error"/> set) if unset.</summary>
-    public string? ResolveBotToken(out string? error) => Resolve(BotTokenEnvVar, "bot token", out error);
-
-    /// <summary>Resolves the OAuth client secret from the environment. Null (with <paramref name="error"/> set) if unset.</summary>
-    public string? ResolveClientSecret(out string? error) => Resolve(ClientSecretEnvVar, "client secret", out error);
-
-    private static string? Resolve(string envVar, string label, out string? error)
-    {
-        error = null;
-        if (string.IsNullOrWhiteSpace(envVar))
-        {
-            error = $"no env var configured for the Discord {label}";
-            return null;
-        }
-        var raw = Environment.GetEnvironmentVariable(envVar);
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            error = $"Discord {label} env var '{envVar}' is not set";
-            return null;
-        }
-        return raw.Trim();
-    }
+    // NB: the bot token + OAuth client secret are resolved DB-encrypted-first → env via ISecretResolver at
+    // the consumers (Discord:BotToken ↔ BotTokenEnvVar, Discord:ClientSecret ↔ ClientSecretEnvVar), not here
+    // — an options object cannot inject the resolver. Only the env-var NAMES live in config.
 }

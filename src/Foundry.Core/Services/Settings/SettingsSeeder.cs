@@ -19,6 +19,7 @@ namespace Foundry.Core.Services.Settings;
 public sealed class SettingsSeeder(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
+    AppSettingsConfigurationSource configSource,
     NotificationDispatcher notifications,
     ILogger<SettingsSeeder> logger) : IHostedService
 {
@@ -66,6 +67,11 @@ public sealed class SettingsSeeder(
             {
                 await db.SaveChangesAsync(cancellationToken);
                 logger.LogInformation("Settings seeder inserted {Count} setting(s) from config/env.", inserted);
+
+                // On a fresh DB the AppSettingsConfigurationProvider loaded EMPTY (it ran during the config
+                // build, before the table was seeded). Reload it now so the just-seeded non-secret values
+                // flow into IConfiguration and every IOptionsMonitor picks them up without a restart.
+                configSource.Provider?.ReloadNow();
             }
         }
         catch (Exception ex)

@@ -189,7 +189,7 @@
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">£20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
                     <li><strong class="text-secondary dark:text-accent">1 token = one complete build</strong> of any spec, same guarantees.</li>
-                    <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products.</li>
+                    <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products &mdash; doesn't stack with the 25% coin discount on a JACK platform; the best single discount applies.</li>
                     <li><strong class="text-secondary dark:text-accent">Up to 3 builds per 12 hours</strong>, with priority in the build queue.</li>
                     <li>White-label customers generate their own patch sets &mdash; more of the ongoing work falls on you.</li>
                 </ul>
@@ -250,10 +250,13 @@
     <div class="main-container">
         <div class="text-center space-y-4 mb-[50px]">
             <span data-ns-animate data-delay="0.1" class="badge badge-gray">Coming soon</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">Additional software</h2>
-            <p data-ns-animate data-delay="0.3" class="lg:max-w-[640px] mx-auto">
-                Available SOON. Each system is offered at two price points &mdash; without updates,
-                or with our regular patch-file plan.
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">The JACK platforms</h2>
+            <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto">
+                Available SOON. Every JACK product is a platform you buy and run yourself, offered at two
+                price points &mdash; without updates, or with our regular patch-file plan. Buy any platform
+                standalone, or buy a coin from the foundry and take
+                <strong class="text-secondary dark:text-accent">25% off</strong> the platform.
+                <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">See full software pricing</a>.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">
@@ -277,6 +280,13 @@
                             <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">With updates</p>
                             <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.WithUpdatesDisplay</p>
                             <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@product.WithUpdatesApproxBtc</p>
+                        </div>
+                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
+                            <div class="flex items-center gap-2">
+                                <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">With a coin</p>
+                                <span class="badge badge-green">&minus;25%</span>
+                            </div>
+                            <p class="text-tagline-2 font-medium text-secondary dark:text-accent">@product.WithCoinNoUpdatesDisplay <span class="text-tagline-3 text-secondary/70 dark:text-accent/70 font-normal">/ @product.WithCoinWithUpdatesDisplay</span></p>
                         </div>
                     </div>
                 </div>

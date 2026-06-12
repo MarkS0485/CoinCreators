@@ -43,28 +43,59 @@ public class AddonPricingCatalogTests
     }
 
     [Fact]
-    public void PerUnitProducts_CarryAUnitNote()
+    public void EverySellablePlatform_UsesTheTwoPriceSetupModel()
     {
-        // The per-node and per-share models read as "from {price} {UnitNote}".
-        var host = Pricing.AddonProducts.Single(p => p.Name == "JACK.MasternodeHost");
-        Assert.True(host.IsPerUnit);
-        Assert.Equal("per node / month", host.UnitNote);
-        Assert.Equal(4m, host.NoUpdatesGbp);
-
-        var shares = Pricing.AddonProducts.Single(p => p.Name == "JACK.MasternodeShares");
-        Assert.True(shares.IsPerUnit);
-        Assert.Equal("per share", shares.UnitNote);
-        Assert.Equal(25m, shares.NoUpdatesGbp);
+        // Every JACK platform now carries a no-updates / with-updates pair (no per-unit model),
+        // both strictly positive — no platform is priced per node or per share any more.
+        foreach (var product in Pricing.AddonProducts)
+        {
+            Assert.True(product.NoUpdatesGbp > 0m, $"{product.Name} should have a positive no-updates price.");
+            Assert.True(product.WithUpdatesGbp > product.NoUpdatesGbp,
+                $"{product.Name} with-updates price should exceed its no-updates price.");
+        }
     }
 
     [Fact]
-    public void SetupModelProducts_HaveNoUnitNote()
+    public void StandaloneBasePrices_MatchTheAgreedFigures()
     {
-        foreach (var name in new[] { "JACK.WebWallet", "JACK.Exchange", "JACK.PolyMarket" })
+        var expected = new (string Name, decimal NoUpdates, decimal WithUpdates)[]
+        {
+            ("JACK.WebWallet", 150m, 250m),
+            ("JACK.PolyMarket", 500m, 1_250m),
+            ("JACK.Exchange", 750m, 1_750m),
+            ("JACK.MasternodeHost", 750m, 1_750m),
+            ("JACK.MasternodeShares", 650m, 1_500m),
+        };
+
+        foreach (var (name, noUpdates, withUpdates) in expected)
         {
             var product = Pricing.AddonProducts.Single(p => p.Name == name);
-            Assert.False(product.IsPerUnit);
-            Assert.Equal(string.Empty, product.UnitNote);
+            Assert.Equal(noUpdates, product.NoUpdatesGbp);
+            Assert.Equal(withUpdates, product.WithUpdatesGbp);
+        }
+    }
+
+    [Fact]
+    public void CoinDiscount_IsTwentyFivePercent()
+    {
+        Assert.Equal(0.25m, Pricing.CoinDiscount);
+    }
+
+    [Fact]
+    public void WithCoinGbp_Applies25PercentOff()
+    {
+        // The single source of the "buy a coin, save 25%" computation.
+        Assert.Equal(75m, Pricing.WithCoinGbp(100m));
+        Assert.Equal(112.50m, Pricing.WithCoinGbp(150m));
+    }
+
+    [Fact]
+    public void WithCoinDisplays_AreComputedThroughTheDiscountHelper()
+    {
+        foreach (var product in Pricing.AddonProducts)
+        {
+            Assert.Equal(Pricing.WithCoinGbp(product.NoUpdatesGbp), product.WithCoinNoUpdatesGbp);
+            Assert.Equal(Pricing.WithCoinGbp(product.WithUpdatesGbp), product.WithCoinWithUpdatesGbp);
         }
     }
 }

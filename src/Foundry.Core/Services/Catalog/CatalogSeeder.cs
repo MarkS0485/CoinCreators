@@ -214,45 +214,29 @@ public sealed class CatalogSeeder(
             });
         }
 
-        // ---- Add-ons (coming soon) ----
-        // Setup-model products get two rows (no-updates / with-updates); per-unit products
-        // (UnitNote set, e.g. masternode hosting/shares) get a single "from {price} {UnitNote}" row.
+        // ---- JACK platforms (coming soon) ----
+        // Every JACK platform uses the same two-price setup model, so each gets two rows
+        // (no-updates / with-updates). Each can also be bought 25% cheaper alongside a coin; the
+        // "with a coin" figure is carried in metadata (computed via PriceBook.WithCoinGbp) so the
+        // discount lives in exactly one place.
         foreach (var addon in PriceBook.AddonProducts)
         {
             var slug = AddonSlug(addon.Name);
-
-            if (addon.IsPerUnit)
-            {
-                list.Add(new Product
-                {
-                    Code = $"addon.{slug}",
-                    Category = ProductCategory.Addon,
-                    Name = $"{addon.Name} (from {PriceBook.Gbp(addon.NoUpdatesGbp)} {addon.UnitNote})",
-                    Description = $"{addon.Name} — priced from {PriceBook.Gbp(addon.NoUpdatesGbp)} {addon.UnitNote}.",
-                    PriceGbp = addon.NoUpdatesGbp,
-                    Recurring = false,
-                    BillingPeriod = BillingPeriod.None,
-                    ComingSoon = true,
-                    Active = true,
-                    SortOrder = sort++,
-                    MetadataJson = """{"perUnit":true}""",
-                });
-                continue;
-            }
 
             list.Add(new Product
             {
                 Code = $"addon.{slug}",
                 Category = ProductCategory.Addon,
                 Name = $"{addon.Name} (no updates)",
-                Description = $"{addon.Name} — without feature updates (security patches still applied).",
+                Description = $"{addon.Name} — a platform you run, without feature updates (security patches still applied). " +
+                              $"Standalone {PriceBook.Gbp(addon.NoUpdatesGbp)}, or {PriceBook.Gbp(addon.WithCoinNoUpdatesGbp)} with a coin (25% off).",
                 PriceGbp = addon.NoUpdatesGbp,
                 Recurring = false,
                 BillingPeriod = BillingPeriod.None,
                 ComingSoon = true,
                 Active = true,
                 SortOrder = sort++,
-                MetadataJson = """{"withUpdates":false}""",
+                MetadataJson = $$"""{"withUpdates":false,"withCoinGbp":{{addon.WithCoinNoUpdatesGbp}}}""",
             });
 
             list.Add(new Product
@@ -260,14 +244,15 @@ public sealed class CatalogSeeder(
                 Code = $"addon.{slug}.updates",
                 Category = ProductCategory.Addon,
                 Name = $"{addon.Name} (with updates)",
-                Description = $"{addon.Name} — with the regular two-weekly feature-update patch set.",
+                Description = $"{addon.Name} — a platform you run, with the regular two-weekly feature-update patch set. " +
+                              $"Standalone {PriceBook.Gbp(addon.WithUpdatesGbp)}, or {PriceBook.Gbp(addon.WithCoinWithUpdatesGbp)} with a coin (25% off).",
                 PriceGbp = addon.WithUpdatesGbp,
                 Recurring = false,
                 BillingPeriod = BillingPeriod.None,
                 ComingSoon = true,
                 Active = true,
                 SortOrder = sort++,
-                MetadataJson = """{"withUpdates":true}""",
+                MetadataJson = $$"""{"withUpdates":true,"withCoinGbp":{{addon.WithCoinWithUpdatesGbp}}}""",
             });
         }
 

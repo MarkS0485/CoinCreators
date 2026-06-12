@@ -108,28 +108,39 @@ public static class Pricing
 
     // ---- Additional software (coming SOON) ---------------------------------
 
-    // The sellable JACK services. Names match TechCatalog item Names EXACTLY so the catalog and
-    // pricing can never drift (asserted by AddonPricingCatalogTests). The infrastructure pieces —
-    // JACK.Core, JACK.RPCOnly and JACK.Encryption — are not sold standalone and have no entry here.
-    // GBP values are indicative and editable. Setup-model products carry a no-updates / with-updates
-    // pair; per-unit products (UnitNote set) carry a single "from {price} {UnitNote}" headline.
+    /// <summary>
+    /// The discount applied to any JACK platform's base price when it's bought together with a coin
+    /// from the foundry — 25% off. Defined once here so every "buy a coin, save 25%" price across the
+    /// site is computed in exactly one place (via <see cref="WithCoinGbp"/>).
+    /// </summary>
+    public const decimal CoinDiscount = 0.25m;
+
+    // The sellable JACK platforms — Platform-as-a-Service software the customer buys and runs
+    // themselves. Names match TechCatalog item Names EXACTLY so the catalog and pricing can never
+    // drift (asserted by AddonPricingCatalogTests). The foundation pieces — JACK.Core, JACK.RPCOnly
+    // and JACK.Encryption — are not sold standalone and have no entry here. GBP values are indicative
+    // and editable. Every platform carries the same two-price setup model (no-updates / with-updates),
+    // and each can also be bought 25% cheaper alongside a coin (see WithCoinGbp / CoinDiscount).
     public static readonly IReadOnlyList<AddonProduct> AddonProducts = new[]
     {
         new AddonProduct("JACK.WebWallet", 150m, 250m),
-        new AddonProduct("JACK.Exchange", 750m, 1_750m),
         new AddonProduct("JACK.PolyMarket", 500m, 1_250m),
-        new AddonProduct("JACK.MasternodeHost", 4m, 0m, "per node / month"),
-        new AddonProduct("JACK.MasternodeShares", 25m, 0m, "per share"),
+        new AddonProduct("JACK.Exchange", 750m, 1_750m),
+        new AddonProduct("JACK.MasternodeHost", 750m, 1_750m),
+        new AddonProduct("JACK.MasternodeShares", 650m, 1_500m),
     };
 
     public const string AddonNote =
-        "Most services use a setup model: a one-off setup price, or the setup plus our regular " +
-        "patch-file updates plan — “no updates” means no feature updates, but we still patch " +
-        "security bugs and our CI git copilot resolves minor issues, with update-plan systems " +
-        "receiving a patch-file set on a two-weekly cycle. Masternode hosting is priced per node " +
-        "per month (up to 100 nodes per order) and masternode shares per share. Some components — " +
-        "the auditors and the RPC stack inside JACK.Core — could be separated into standalone " +
-        "open-source libraries; that's under consideration.";
+        "Every JACK product is a platform you run yourself — wallets, masternode hosting, a shares " +
+        "platform, an exchange and a prediction market — each with full auditing, KYC compliance, " +
+        "logging and Slack/Discord integration built in. Each uses the same setup model: a one-off " +
+        "setup price, or the setup plus our regular patch-file updates plan — “no updates” means no " +
+        "feature updates, but we still patch security bugs and our CI git copilot resolves minor " +
+        "issues, with update-plan systems receiving a patch-file set on a two-weekly cycle. Buy any " +
+        "platform standalone at the base price, or buy a coin from the foundry and take 25% off the " +
+        "platform. The white-label discount (30%) and the coin discount (25%) don't stack — the best " +
+        "single discount applies. Some components — the auditors and the RPC stack inside JACK.Core — " +
+        "could be separated into standalone open-source libraries; that's under consideration.";
 
     // ---- Demo terms ---------------------------------------------------------
 
@@ -147,6 +158,13 @@ public static class Pricing
         "of CI already, so configuring your own repo is a breeze.";
 
     // ---- Helpers ------------------------------------------------------------
+
+    /// <summary>
+    /// Applies the <see cref="CoinDiscount"/> (25% off) to a JACK platform base price — the price when
+    /// that platform is bought together with a coin from the foundry. Computed in one place so the
+    /// "buy a coin, save 25%" figure can never drift, e.g. <c>WithCoinGbp(100m) == 75m</c>.
+    /// </summary>
+    public static decimal WithCoinGbp(decimal gbp) => gbp * (1m - CoinDiscount);
 
     /// <summary>Converts a GBP amount to satoshis at the marketing rate (gbp × 2,500).</summary>
     public static long GbpToSatoshis(decimal gbp) => (long)decimal.Round(gbp * SatoshisPerGbp, MidpointRounding.AwayFromZero);
@@ -186,25 +204,28 @@ public sealed record MaintenanceTier(string Name, decimal Gbp, string PriceNote,
 }
 
 /// <summary>
-/// An additional-software product. Two pricing shapes are supported:
-/// <list type="bullet">
-///   <item>A <em>setup model</em> (default, <see cref="UnitNote"/> empty): two price points —
-///   <see cref="NoUpdatesGbp"/> (setup, no feature updates) and <see cref="WithUpdatesGbp"/>
-///   (on the updates plan).</item>
-///   <item>A <em>per-unit model</em> (<see cref="UnitNote"/> set, e.g. "per node / month"): a
-///   single "from {price} {UnitNote}" headline, where <see cref="NoUpdatesGbp"/> carries the
-///   from-price and <see cref="WithUpdatesGbp"/> is unused.</item>
-/// </list>
-/// The <see cref="Name"/> must match a <c>TechCatalog</c> item Name exactly so the marketing
-/// pricing view and the data-driven catalog can never drift.
+/// A sellable JACK platform — Platform-as-a-Service software the customer buys and runs themselves.
+/// Every platform uses the same two-price setup model: <see cref="NoUpdatesGbp"/> (setup, no feature
+/// updates) and <see cref="WithUpdatesGbp"/> (on the updates plan). Each price can be bought standalone
+/// at the base figure, or 25% cheaper alongside a coin from the foundry — the discounted figures are
+/// exposed via the <c>WithCoin*</c> members, computed through <see cref="Pricing.WithCoinGbp"/> so the
+/// discount lives in exactly one place.
+/// The <see cref="Name"/> must match a <c>TechCatalog</c> item Name exactly so the marketing pricing
+/// view and the data-driven catalog can never drift.
 /// </summary>
-public sealed record AddonProduct(string Name, decimal NoUpdatesGbp, decimal WithUpdatesGbp, string UnitNote = "")
+public sealed record AddonProduct(string Name, decimal NoUpdatesGbp, decimal WithUpdatesGbp)
 {
-    /// <summary>True when this product is priced per unit (per node, per share) rather than as a setup fee.</summary>
-    public bool IsPerUnit => !string.IsNullOrEmpty(UnitNote);
-
     public string NoUpdatesDisplay => Pricing.Gbp(NoUpdatesGbp);
     public string WithUpdatesDisplay => Pricing.Gbp(WithUpdatesGbp);
     public string NoUpdatesApproxBtc => Pricing.ApproxBtc(NoUpdatesGbp);
     public string WithUpdatesApproxBtc => Pricing.ApproxBtc(WithUpdatesGbp);
+
+    /// <summary>The "with a coin" base price (25% off <see cref="NoUpdatesGbp"/>).</summary>
+    public decimal WithCoinNoUpdatesGbp => Pricing.WithCoinGbp(NoUpdatesGbp);
+
+    /// <summary>The "with a coin" with-updates price (25% off <see cref="WithUpdatesGbp"/>).</summary>
+    public decimal WithCoinWithUpdatesGbp => Pricing.WithCoinGbp(WithUpdatesGbp);
+
+    public string WithCoinNoUpdatesDisplay => Pricing.Gbp(WithCoinNoUpdatesGbp);
+    public string WithCoinWithUpdatesDisplay => Pricing.Gbp(WithCoinWithUpdatesGbp);
 }

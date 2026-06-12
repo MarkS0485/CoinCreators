@@ -113,9 +113,10 @@ public static class TechCatalog
 
         // =====================================================================
         // The JACK suite — Just Another Crypto Kit. JACK.Core is in development;
-        // everything built on it is planned. Every JACK service shares the same
-        // common thread: full auditing, KYC compliance, extensive logging and
-        // real-time Slack/Discord integration.
+        // everything built on it is planned. Every JACK product is a PLATFORM the
+        // customer buys and runs themselves (Platform-as-a-Service), and every one
+        // shares the same common thread: full auditing, KYC compliance, extensive
+        // logging and real-time Slack/Discord integration.
         // =====================================================================
         new TechItem(
             Id: "jack-core",
@@ -150,7 +151,10 @@ public static class TechCatalog
 
                 "Because the same audited code path serves every JACK service, the wallet, the exchange, the " +
                 "masternode tools and the prediction market all rely on one backend authority. They differ in what " +
-                "they present, not in the security machinery they depend on."
+                "they present, not in the security machinery they depend on.",
+
+                "Every product built on it is a platform you buy and run yourself, with full auditing, KYC " +
+                "compliance, logging and Slack/Discord integration built in from the Core up."
             ],
             PartOf: "The JACK suite — the secure core every other JACK service is built on.",
             RelatedIds: ["jack-encryption", "jack-rpconly", "jack-webwallet", "forge"]),
@@ -235,12 +239,12 @@ public static class TechCatalog
             Codename: "JACK.WebWallet",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "A clean, hardened web wallet — multi-sig, MFA, custodian and cold storage.",
+            Tagline: "A clean, hardened web-wallet platform you run — multi-sig, MFA, custodian and cold storage.",
             WhatItIs:
             [
-                "JACK.WebWallet is an ASP.NET 10 web wallet, defensively coded throughout. It does balance " +
-                "tracking, multi-signature, multi-factor authentication and multi-stage authorisation — clean and " +
-                "simple, with full audit tools.",
+                "JACK.WebWallet is an ASP.NET 10 web-wallet platform you buy and run yourself, defensively coded " +
+                "throughout. It does balance tracking, multi-signature, multi-factor authentication and " +
+                "multi-stage authorisation — clean and simple, with full audit tools — branded as yours.",
 
                 "It is built on the reference-frame design via JACK.Core and JACK.RPCOnly. Nothing flashy: solid " +
                 "engineering with plenty of room to grow."
@@ -272,40 +276,43 @@ public static class TechCatalog
             Codename: "JACK.MasternodeHost",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "Hands-off masternode hosting — nodes online in ~8s, up to 100 per order.",
+            Tagline: "Be the masternode host — a platform you run, nodes online in ~8s, up to 100 per order.",
             WhatItIs:
             [
-                "JACK.MasternodeHost is a generic, plain-label masternode hosting service — fully functional and " +
-                "hands-off. Customers pay, the platform deploys, and no human intervention is needed in between.",
+                "JACK.MasternodeHost is the software to BE a masternode host — a generic, plain-label hosting " +
+                "platform you buy and run yourself, for your own nodes or as a business where your customers pay " +
+                "you. It's fully functional and hands-off: a customer pays, the platform deploys, and no human " +
+                "intervention is needed in between.",
 
-                "It is basic in features, but what's there works extremely well and is very secure. No customer " +
-                "coins are ever stored on the server: we are simply the remote-node provider, so recovery and " +
-                "resilience go hand in hand."
+                "It is basic in features, but what's there works extremely well and is very secure. No coins are " +
+                "ever stored on the box: you run the remote-node-provider model, so recovery and resilience go " +
+                "hand in hand. This is the platform you operate — not us hosting nodes for you."
             ],
             WhatItDoes:
             [
-                "Deploys masternodes automatically the moment a customer pays — no human in the loop.",
+                "Lets you run a masternode-hosting business: your customers pay you, and the platform deploys for them automatically — no human in the loop.",
                 "Runs at high density (500+ nodes per server) and supports dedicated servers via bring-your-own-server.",
                 "Brings nodes ready and online in as little as 8 seconds — they wait only for their keys — up to 100 per order.",
                 "Auto-recovers and is disaster-proof: redeploying the infrastructure is faster than restoring backups.",
-                "Stores no customer coins on the server; we are only the remote-node provider.",
+                "Stores no coins on the box; you operate purely as the remote-node provider.",
                 "Includes auditing and monitoring as standard.",
             ],
             HowItWorks:
             [
-                "Payment triggers an automated deployment: the platform stands up the node, and because a node " +
-                "waits only for its keys, it can be ready and online in as little as 8 seconds. Density is high — " +
-                "500+ nodes per server — and customers who prefer dedicated hardware can bring their own server.",
+                "You deploy and operate the platform. A payment triggers an automated deployment: it stands up the " +
+                "node, and because a node waits only for its keys, it can be ready and online in as little as 8 " +
+                "seconds. Density is high — 500+ nodes per server — and where you (or your customers) prefer " +
+                "dedicated hardware, the platform supports bring-your-own-server.",
 
-                "Resilience is the design centre. No customer coins live on the server, so the worst case is " +
-                "redeploying infrastructure — which is faster than restoring backups. Auto-recovery, auditing and " +
-                "monitoring keep it running. Linux skills are still required: the servers themselves take real work, " +
-                "and this helps with that work rather than eliminating it.",
+                "Resilience is the design centre. No coins live on the box, so the worst case is redeploying " +
+                "infrastructure — which is faster than restoring backups. Auto-recovery, auditing and monitoring " +
+                "keep it running. Linux skills are still required: the servers themselves take real work, and this " +
+                "helps with that work rather than eliminating it.",
 
-                "Like the rest of the suite, it carries full auditing, KYC compliance, extensive logging and " +
-                "real-time Slack/Discord integration through JACK.Core."
+                "Like the rest of the suite, the platform you run carries full auditing, KYC compliance, extensive " +
+                "logging and real-time Slack/Discord integration through JACK.Core."
             ],
-            PartOf: "The JACK suite — automated, plain-label masternode hosting.",
+            PartOf: "The JACK suite — the platform to run automated, plain-label masternode hosting yourself.",
             RelatedIds: ["jack-core", "jack-masternodeshares"]),
 
         new TechItem(
@@ -314,41 +321,44 @@ public static class TechCatalog
             Codename: "JACK.MasternodeShares",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "Own a slice of a masternode — fixed-price shares, sell back at face value.",
+            Tagline: "Run a masternode-shares platform — fixed-price shares, sold back at face value.",
             WhatItIs:
             [
-                "JACK.MasternodeShares is a masternode shares platform. You buy fixed-price shares, and each one " +
-                "entitles you to a slice of the pool's payout. When you're done, you sell the share back at face " +
-                "value and keep your initial investment plus every coin it earned.",
+                "JACK.MasternodeShares is a masternode-shares platform you buy and run yourself. Your participants " +
+                "buy fixed-price shares, and each one entitles its holder to a slice of the pool's payout. When a " +
+                "holder is done, they sell the share back at face value and keep their initial investment plus " +
+                "every coin it earned.",
 
-                "Masternodes are expensive, so the cost is spread over roughly 50 shares. The design is clean, " +
-                "simple, elegant and defensively coded."
+                "Masternodes are expensive, so on your platform the cost is spread over roughly 50 shares. The " +
+                "design is clean, simple, elegant and defensively coded — software for you to operate, not a pool " +
+                "we run for you."
             ],
             WhatItDoes:
             [
-                "Sells fixed-price shares, each entitling the holder to a slice of the pool's payout.",
-                "Buys shares back at face value, so you leave with your initial investment plus every coin earned.",
-                "Guarantees that, in coin terms (not GBP price), you can't leave with fewer coins than you arrived with — hold one share for one day and you've earned something.",
+                "Sells fixed-price shares to your participants, each entitling the holder to a slice of the pool's payout.",
+                "Buys shares back at face value, so a holder leaves with their initial investment plus every coin earned.",
+                "Guarantees that, in coin terms (not GBP price), a holder can't leave with fewer coins than they arrived with — hold one share for one day and you've earned something.",
                 "Spreads the cost of an expensive masternode over roughly 50 shares.",
                 "Auto-scales: when shares oversubscribe, a new node stands up automatically at the threshold.",
                 "Auto-downsizes when more than one node's worth of free shares exists, redistributing holders with the least disruption — the node with the fewest active shares moves first.",
             ],
             HowItWorks:
             [
-                "A masternode's collateral is divided into about 50 fixed-price shares. Buy one and you own a slice " +
-                "of the pool's rewards; sell it back at face value when you're finished and you walk away with your " +
-                "stake plus everything it earned. Measured in coins rather than GBP price, you can't end up with " +
-                "fewer than you started with — even a single share held for a single day earns.",
+                "On the platform you run, a masternode's collateral is divided into about 50 fixed-price shares. A " +
+                "participant buys one and owns a slice of the pool's rewards; they sell it back at face value when " +
+                "finished and walk away with their stake plus everything it earned. Measured in coins rather than " +
+                "GBP price, a holder can't end up with fewer than they started with — even a single share held for " +
+                "a single day earns.",
 
                 "The pool sizes itself. When shares oversubscribe, a new node stands up automatically at the " +
                 "threshold; when there's more than a node's worth of free shares, it downsizes, moving the node " +
                 "with the fewest active shares first so existing holders are disturbed as little as possible.",
 
                 "It uses JACK.Core for auditing, logging, monitoring, hands-off configuration and automated " +
-                "deployment, so the whole thing runs with full auditing, KYC compliance, extensive logging and " +
-                "real-time Slack/Discord integration."
+                "deployment, so the platform you operate runs with full auditing, KYC compliance, extensive logging " +
+                "and real-time Slack/Discord integration."
             ],
-            PartOf: "The JACK suite — fractional masternode ownership over JACK.Core.",
+            PartOf: "The JACK suite — the platform to run fractional masternode ownership yourself, over JACK.Core.",
             RelatedIds: ["jack-core", "jack-masternodehost"]),
 
         new TechItem(
@@ -357,11 +367,12 @@ public static class TechCatalog
             Codename: "JACK.Exchange",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "A lean, human exchange — no bots, no API, just solid trading.",
+            Tagline: "A lean, human exchange platform you run — no bots, no API, just solid trading.",
             WhatItIs:
             [
-                "JACK.Exchange is a simple, clean exchange: two pairs, two sets of traders, done. It is highly " +
-                "secure and encrypted, with full JACK.Core, WebWallet, RPCOnly and Encryption integration.",
+                "JACK.Exchange is a simple, clean exchange platform you buy and run yourself: two pairs, two sets " +
+                "of traders, done — branded as yours. It is highly secure and encrypted, with full JACK.Core, " +
+                "WebWallet, RPCOnly and Encryption integration.",
 
                 "It is fast and lightweight by intent. There's no clever trading, no bots, not even an API — it's " +
                 "an exchange for humans (and, no doubt, arbitrage)."
@@ -392,13 +403,14 @@ public static class TechCatalog
             Codename: "JACK.PolyMarket",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "Yes/no prediction markets — a cleaner take on Polymarket.",
+            Tagline: "Run a prediction market — yes/no markets, a cleaner take on Polymarket.",
             WhatItIs:
             [
-                "JACK.PolyMarket is a straight Polymarket clone with a different look and approach: safe, " +
-                "yes/no-style hedging on the outcome of real-world questions.",
+                "JACK.PolyMarket is a prediction-market platform you buy and run yourself — a straight Polymarket " +
+                "clone with a different look and approach, branded as yours: safe, yes/no-style hedging on the " +
+                "outcome of real-world questions.",
 
-                "Anything that site does, JACK.PolyMarket can do — presented its own way and built on the same " +
+                "Anything that site does, the platform you run can do — presented its own way and built on the same " +
                 "audited JACK foundation as the rest of the suite."
             ],
             WhatItDoes:

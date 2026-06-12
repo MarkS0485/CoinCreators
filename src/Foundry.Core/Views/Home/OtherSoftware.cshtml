@@ -2,11 +2,12 @@
     ViewData["Title"] = "Software pricing";
 }
 @*
-    OtherSoftware page — the "for sale" view for the sellable JACK services. Product identity
+    OtherSoftware page — the "for sale" view for the sellable JACK platforms. Product identity
     (name, codename, status, tagline) comes FROM TechCatalog; the numbers come from
     Models/Pricing.cs (AddonProducts). The two are joined on Name, which is asserted to match
-    by AddonPricingCatalogTests, so this page and the catalog can never drift. Keeps the
-    "full suite / à la carte / white-label 30%" framing. Content view only; _Layout owns chrome.
+    by AddonPricingCatalogTests, so this page and the catalog can never drift. Every JACK product
+    is a platform the customer runs themselves: buy standalone, or 25% off with a coin (the
+    discount is computed in Pricing.WithCoinGbp). Content view only; _Layout owns chrome.
 *@
 @{
     // Join each sellable AddonProduct to its catalog item by Name (guaranteed to resolve by test).
@@ -23,11 +24,12 @@
     <div class="main-container">
         <div class="mx-auto max-w-[760px] space-y-4 text-center">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Software pricing</span>
-            <h1 data-ns-animate data-delay="0.2">Everything around your coin</h1>
+            <h1 data-ns-animate data-delay="0.2">Platforms to launch and operate your coin</h1>
             <p data-ns-animate data-delay="0.3">
                 A coin is more useful with software around it &mdash; somewhere to hold it, somewhere to
-                earn with it, somewhere to trade it. These JACK services are built to drop straight onto a
-                coin from the foundry, offered as part of a custom full suite or à la carte.
+                earn with it, somewhere to trade it. Every JACK product is a platform you buy and run
+                yourself, branded as yours. Buy any one standalone, or buy a coin from the foundry and
+                take <strong class="text-secondary dark:text-accent">25% off</strong> the platform.
             </p>
             <p data-ns-animate data-delay="0.35" class="text-tagline-2 text-secondary/60 dark:text-accent/60">
                 Each has its own page in the
@@ -57,16 +59,20 @@
                         <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
                     </div>
                     <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
-                    <div class="text-secondary dark:text-accent">
-                        @if (price.IsPerUnit)
-                        {
-                            <p class="text-tagline-1 font-medium">from @price.NoUpdatesDisplay @price.UnitNote</p>
-                        }
-                        else
-                        {
+                    <div class="space-y-3 text-secondary dark:text-accent">
+                        <div>
+                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">Standalone</p>
                             <p class="text-tagline-1 font-medium">from @price.NoUpdatesDisplay</p>
                             <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">with updates @price.WithUpdatesDisplay</p>
-                        }
+                        </div>
+                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
+                            <div class="flex items-center gap-2">
+                                <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">With a coin</p>
+                                <span class="badge badge-green">&minus;25%</span>
+                            </div>
+                            <p class="text-tagline-1 font-medium">from @price.WithCoinNoUpdatesDisplay</p>
+                            <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">with updates @price.WithCoinWithUpdatesDisplay</p>
+                        </div>
                     </div>
                     <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
                        class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
@@ -87,13 +93,14 @@
         <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
             <div class="col-span-12 lg:col-span-5 space-y-4">
                 <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How it's sold</span>
-                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Full suite, or à la carte</h2>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Standalone, or 25% off with a coin</h2>
                 <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                    Each service comes as part of a Custom Full Suite, or you can add just the ones you
-                    want. Most use a setup model &mdash; a one-off setup, or setup plus our regular
-                    patch-file updates plan &mdash; while masternode hosting is priced per node per month
-                    and masternode shares per share. <strong class="text-secondary dark:text-accent">White-label
-                    accounts get 30% off.</strong>
+                    Every JACK product is a platform you run yourself, branded as yours. Each uses the same
+                    setup model &mdash; a one-off setup, or setup plus our regular patch-file updates plan.
+                    Buy any platform standalone at the base price, or buy a coin from the foundry and take
+                    <strong class="text-secondary dark:text-accent">25% off</strong> the platform.
+                    <strong class="text-secondary dark:text-accent">White-label accounts get 30% off</strong> &mdash;
+                    the white-label and coin discounts don't stack, so the best single discount applies.
                 </p>
                 <a asp-controller="Home" asp-action="Pricing" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
                     <span>See pricing</span>
@@ -105,16 +112,10 @@
                     {
                         <li class="flex items-baseline justify-between gap-3">
                             <span class="text-secondary dark:text-accent font-medium">@product.Name</span>
-                            <span class="text-tagline-2 whitespace-nowrap">
-                                @if (product.IsPerUnit)
-                                {
-                                    <text>from @product.NoUpdatesDisplay @product.UnitNote</text>
-                                }
-                                else
-                                {
-                                    <text>from @product.NoUpdatesDisplay</text>
-                                    <span class="text-secondary/80 dark:text-accent/80">&mdash; with updates @product.WithUpdatesDisplay</span>
-                                }
+                            <span class="text-tagline-2 whitespace-nowrap text-right">
+                                from @product.NoUpdatesDisplay
+                                <span class="text-secondary/80 dark:text-accent/80">&mdash; with updates @product.WithUpdatesDisplay</span>
+                                <span class="block text-tagline-3 text-secondary/70 dark:text-accent/70">with a coin from @product.WithCoinNoUpdatesDisplay (&minus;25%)</span>
                             </span>
                         </li>
                     }

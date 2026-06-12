@@ -16,6 +16,10 @@
 # Operator source IP for SSH/portal firewall rules (update when your IP changes):
 operator_ip: 86.141.178.213/32
 
+# Regions/environments (renamed when extra regions were granted): launchable only where a
+# keypair exists -> norway-1 (key Norway, A4000) and canada-2 / CANADA-1 (key canada, A6000).
+# Also granted but NOT launchable yet (no keypair): us1 / US-1 (A100 only) and canada-2 / CANADA-2.
+
 # Common to every box.
 common:
   key_image: "Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker"   # latest Ubuntu 24.04 + NVIDIA R570 + CUDA 12.8 + Docker
@@ -28,7 +32,7 @@ hardware:
   # RTX A4000 — Norway only. Cheapest GPU; small CPU. NO spot offering.
   a4000:
     region: NORWAY-1
-    environment_name: default-NORWAY-1
+    environment_name: norway-1
     key_name: Norway
     gpu: RTX-A4000
     price_per_gpu_hour_usd: 0.15
@@ -44,7 +48,7 @@ hardware:
   # RTX A6000 — Canada only. Big CPU/RAM per GPU; more expensive. On-demand.
   a6000:
     region: CANADA-1
-    environment_name: default-CANADA-1
+    environment_name: canada-2
     key_name: canada
     gpu: RTX-A6000
     price_per_gpu_hour_usd: 0.50
@@ -64,7 +68,7 @@ hardware:
   # or an in-flight long compile you can't resume.
   a6000-spot:
     region: CANADA-1
-    environment_name: default-CANADA-1
+    environment_name: canada-2
     key_name: canada
     gpu: RTX-A6000-spot
     price_per_gpu_hour_usd: 0.40

@@ -63,8 +63,18 @@ public class SettingsController(
             }
             else
             {
+                // Json is validated up-front: a malformed blob is rejected (TempData error) and the whole
+                // field is skipped, so the overlay never tries to flatten un-parseable text.
+                if (def.Kind == SettingKind.Json && !string.IsNullOrWhiteSpace(item.NewValue) && !IsValidJson(item.NewValue))
+                {
+                    TempData["Error"] = $"'{def.Label}' was not saved: the value is not valid JSON.";
+                    continue;
+                }
+
                 // Normalise by field kind so what we persist round-trips cleanly through the overlay's
-                // GetBool/Get readers and matches the effective value shown on reload.
+                // readers and matches the effective value shown on reload. Int/Decimal/MultilineList/Json
+                // are persisted verbatim as text — the AppSettingsConfigurationProvider explodes a
+                // newline-separated list into an indexed array and flattens a JSON blob into config paths.
                 var value = def.Kind switch
                 {
                     // A checkbox posts a hidden "false" plus (when ticked) "true"; the binder may hand us
@@ -72,6 +82,7 @@ public class SettingsController(
                     // and ALWAYS store an explicit "true"/"false" so it round-trips.
                     SettingKind.Bool => ParseCheckbox(item.NewValue) ? "true" : "false",
                     SettingKind.Select when !IsAllowedChoice(def, item.NewValue) => def.Placeholder ?? item.NewValue,
+                    SettingKind.MultilineList => NormaliseList(item.NewValue),
                     _ => item.NewValue,
                 };
                 await settings.SetAsync(def.Key, value, isSecret: false, userId, ct);
@@ -159,6 +170,36 @@ public class SettingsController(
            && posted is not null
            && def.Choices.Contains(posted, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>True when the posted text parses as JSON (for a <see cref="SettingKind.Json"/> field).</summary>
+    private static bool IsValidJson(string text)
+    {
+        try
+        {
+            using var _ = System.Text.Json.JsonDocument.Parse(text);
+            return true;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Normalise a multiline list (textarea) to <c>\n</c>-joined, trimmed, non-empty lines so the overlay's
+    /// shape-based provider explodes it into a clean indexed array. Storing an empty string clears the list.
+    /// </summary>
+    private static string NormaliseList(string? posted)
+    {
+        if (string.IsNullOrWhiteSpace(posted))
+        {
+            return string.Empty;
+        }
+        var lines = posted
+            .Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Join('\n', lines);
+    }
+
     private SettingsViewModel BuildViewModel()
     {
         var groups = SettingsCatalog.Definitions
@@ -180,9 +221,12 @@ public class SettingsController(
                         Kind = def.Kind,
                         Choices = def.Choices ?? [],
                         HasValue = hasValue,
+                        HelpText = def.HelpText,
                         // SECRETS: never surface plaintext — value left empty, masked in the view.
                         // NON-secrets show the EFFECTIVE value (DB overlay over appsettings/env), exactly
                         // what the running app's IOptions sees — so e.g. the GitHub toggle matches config.
+                        // A MultilineList is stored as a single newline-joined row, so the raw stored value
+                        // IS the textarea content; an unset list reads back from config as an empty string.
                         Value = def.IsSecret ? string.Empty : (settings.Get(def.Key) ?? string.Empty),
                         Placeholder = def.Placeholder,
                     };

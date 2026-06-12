@@ -1,0 +1,63 @@
+@model ReadinessReport
+@{
+    ViewData["Title"] = "Finish";
+    ViewData["Step"] = "Finish";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Almost done</h1>
+
+@if (Model.RequiredMet)
+{
+    <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+        Everything required is in place. Finish to unlock the site and head to the admin dashboard.
+    </p>
+}
+else
+{
+    <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+        A few required items are still outstanding. Resolve them (go back to the relevant step) before you can
+        finish — the site stays locked until then.
+    </p>
+}
+
+<ul class="space-y-3 mb-8">
+    @foreach (var item in Model.Items)
+    {
+        <li class="flex items-start gap-3">
+            @if (item.Ok)
+            {
+                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3.5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>
+                </span>
+            }
+            else
+            {
+                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-yellow-500 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path d="M10 2a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 13a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 10 15Z" /></svg>
+                </span>
+            }
+            <div>
+                <p class="text-tagline-1 font-medium text-secondary dark:text-accent">@item.Label</p>
+                @if (!string.IsNullOrEmpty(item.Detail))
+                {
+                    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55">@item.Detail</p>
+                }
+            </div>
+        </li>
+    }
+</ul>
+
+<div class="flex flex-wrap items-center gap-3">
+    <a asp-action="Welcome" class="btn btn-md btn-white dark:btn-accent"><span>Back to start</span></a>
+    @if (Model.RequiredMet)
+    {
+        <form asp-action="Finish" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Finish setup</span></button>
+        </form>
+    }
+    else
+    {
+        <button type="button" disabled class="btn btn-md btn-white dark:btn-accent opacity-50 cursor-not-allowed"><span>Finish setup</span></button>
+    }
+</div>

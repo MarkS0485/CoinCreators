@@ -19,6 +19,7 @@ using Foundry.Core.Services.Payments;
 using Foundry.Core.Services.Pricing;
 using Foundry.Core.Services.Recipe;
 using Foundry.Core.Services.Startup;
+using Foundry.Core.Services.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.RateLimiting;
@@ -189,6 +190,14 @@ builder.Services.AddSingleton<IHostedService>(sp =>
     new Foundry.Core.Services.Settings.AppSettingsConfigReloadBinder(
         appSettingsConfigSource, sp.GetRequiredService<IServiceScopeFactory>()));
 builder.Services.AddHostedService<Foundry.Core.Services.Settings.SettingsSeeder>();
+
+// ---- First-run setup: readiness checks + setup-state authority + hard gate ----
+// ReadinessChecks is SCOPED (Identity + secret resolver). SetupStateService is a SINGLETON so the gate's
+// hot path is a cached boolean read; it resolves the scoped pieces through a fresh scope and invalidates
+// its cache on the settings change token. The FirstRunGateMiddleware redirects every non-setup request to
+// /setup until the required readiness set is met AND an Admin account exists.
+builder.Services.AddScoped<Foundry.Core.Services.Setup.IReadinessChecks, Foundry.Core.Services.Setup.ReadinessChecks>();
+builder.Services.AddSingleton<Foundry.Core.Services.Setup.ISetupStateService, Foundry.Core.Services.Setup.SetupStateService>();
 
 // ---- DEVELOPMENT-ONLY demo-data seeder: top every domain table up to 100+ realistic fake rows ----
 // Registered ONLY in Development (and re-checks the environment internally) and LAST among the
@@ -625,6 +634,13 @@ app.UseCookiePolicy();
 app.UseWebSockets();
 
 app.UseRouting();
+
+// ---- First-run hard gate ----
+// Immediately after routing and BEFORE authentication: until first-run setup is complete, every request that
+// is not /setup, /health or a static asset is redirected (302) to the setup wizard. The wizard creates the
+// first admin, so the gate must run before UseAuthentication (no identity exists yet). Once setup is sealed
+// the middleware is a transparent cached-boolean pass-through.
+app.UseFirstRunGate();
 
 app.UseRateLimiter();
 

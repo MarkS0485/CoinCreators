@@ -1,0 +1,112 @@
+@model SetupIntegrationsModel
+@{
+    ViewData["Title"] = "Integrations";
+    ViewData["Step"] = "Integrations";
+    var input = "w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-2 text-secondary dark:text-accent";
+    var label = "block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1";
+    var card = "border border-stroke-3 dark:border-stroke-7 rounded-[16px] p-5";
+    var saveBtn = "btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent";
+    var ghToken = Model.GitHubHasToken ? "•••• (leave blank to keep)" : "ghp_… (leave blank to use the GH_TOKEN env var)";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Integrations (optional)</h1>
+<p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+    All optional — each card saves on its own. Secrets are stored encrypted; leave a secret field blank to keep
+    the current value (or fall back to the matching environment variable).
+</p>
+
+<div class="space-y-5">
+    <!-- GitHub -->
+    <form asp-action="Integrations" method="post" class="@card space-y-3">
+        @Html.AntiForgeryToken()
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">GitHub repo provisioning</h2>
+        <div>
+            <label asp-for="GitHubOrg" class="@label"></label>
+            <input asp-for="GitHubOrg" class="@input" placeholder="your-org" />
+        </div>
+        <div>
+            <label asp-for="GitHubToken" class="@label">Personal access token (classic, repo scope)</label>
+            <input asp-for="GitHubToken" autocomplete="new-password" class="@input" placeholder="@ghToken" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="submit" name="card" value="github" class="@saveBtn"><span>Save GitHub</span></button>
+            <button type="submit" name="card" value="github-validate" class="btn btn-sm btn-white dark:btn-accent"><span>Validate token</span></button>
+        </div>
+    </form>
+
+    <!-- Discord -->
+    <form asp-action="Integrations" method="post" class="@card space-y-3">
+        @Html.AntiForgeryToken()
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Discord</h2>
+        <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+            <input asp-for="DiscordEnabled" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+            Enable Discord
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+                <label asp-for="DiscordClientId" class="@label"></label>
+                <input asp-for="DiscordClientId" class="@input" />
+            </div>
+            <div>
+                <label asp-for="DiscordGuildId" class="@label"></label>
+                <input asp-for="DiscordGuildId" class="@input" />
+            </div>
+            <div class="sm:col-span-2">
+                <label asp-for="DiscordRedirectUri" class="@label"></label>
+                <input asp-for="DiscordRedirectUri" class="@input" placeholder="https://example.com/discord/callback" />
+            </div>
+            <div>
+                <label asp-for="DiscordBotToken" class="@label"></label>
+                <input asp-for="DiscordBotToken" autocomplete="new-password" class="@input" placeholder="leave blank to use DISCORD_BOT_TOKEN" />
+            </div>
+            <div>
+                <label asp-for="DiscordClientSecret" class="@label"></label>
+                <input asp-for="DiscordClientSecret" autocomplete="new-password" class="@input" placeholder="leave blank to use DISCORD_CLIENT_SECRET" />
+            </div>
+        </div>
+        <button type="submit" name="card" value="discord" class="@saveBtn"><span>Save Discord</span></button>
+    </form>
+
+    <!-- Slack -->
+    <form asp-action="Integrations" method="post" class="@card space-y-3">
+        @Html.AntiForgeryToken()
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Slack (ops alerts)</h2>
+        <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+            <input asp-for="SlackEnabled" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+            Enable Slack
+        </label>
+        <div>
+            <label asp-for="SlackToken" class="@label"></label>
+            <input asp-for="SlackToken" autocomplete="new-password" class="@input" placeholder="leave blank to use SLACK_TOKEN" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+            <input asp-for="SlackTest" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+            Send a test message on save
+        </label>
+        <div>
+            <button type="submit" name="card" value="slack" class="@saveBtn"><span>Save Slack</span></button>
+        </div>
+    </form>
+
+    <!-- Hyperstack -->
+    <form asp-action="Integrations" method="post" class="@card space-y-3">
+        @Html.AntiForgeryToken()
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">Cloud build farm (Hyperstack)</h2>
+        <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+            <input asp-for="HyperstackEnabled" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+            Enable cloud build farm
+        </label>
+        <div>
+            <label asp-for="HyperstackApiKey" class="@label"></label>
+            <input asp-for="HyperstackApiKey" autocomplete="new-password" class="@input" placeholder="leave blank to use HYPERSTACK_API_KEY" />
+        </div>
+        <button type="submit" name="card" value="hyperstack" class="@saveBtn"><span>Save Hyperstack</span></button>
+    </form>
+</div>
+
+<div class="mt-6 flex flex-wrap items-center gap-3">
+    <form asp-action="Integrations" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" name="card" value="skip" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Continue</span></button>
+    </form>
+</div>

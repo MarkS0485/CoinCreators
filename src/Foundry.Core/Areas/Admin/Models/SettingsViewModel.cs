@@ -28,6 +28,9 @@ public sealed class SettingItemViewModel
     /// <summary>The current value for NON-secret fields. Always empty for secrets.</summary>
     public string Value { get; init; } = string.Empty;
 
+    /// <summary>Optional inline guidance shown under the field.</summary>
+    public string? HelpText { get; init; }
+
     /// <summary>The effective value parsed as a bool — meaningful only when <see cref="Kind"/> is Bool.</summary>
     public bool BoolValue => bool.TryParse(Value, out var b) && b;
 

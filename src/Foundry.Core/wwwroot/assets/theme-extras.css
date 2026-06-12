@@ -146,8 +146,10 @@
    --------------------------------------------------------------------------- */
 
 /* --- text --- */
-.text-red-500   { color: oklch(63.7% 0.237 25.331); }
-.text-green-500 { color: oklch(72.3% 0.219 149.579); }
+.text-red-500    { color: oklch(63.7% 0.237 25.331); }
+.text-green-500  { color: oklch(72.3% 0.219 149.579); }
+.text-yellow-500 { color: oklch(79.5% 0.184 86.047); }
+.text-amber-500  { color: oklch(76.9% 0.188 70.08); }
 .text-green-600 { color: oklch(62.7% 0.194 149.214); }
 .text-green-700 { color: oklch(52.7% 0.154 150.069); }
 .dark\:text-green-300:where(.dark, .dark *) { color: oklch(87.1% 0.15 154.449); }
@@ -333,4 +335,49 @@ details.group[open] .group-open\:rotate-180 { rotate: 180deg; }
 }
 @media (min-width: 96rem) { /* 2xl */
   .\32xl\:max-w-\[1440px\] { max-width: 1440px; }
+}
+
+/* ============================================================================
+   12. DataTables — dark-mode legibility.
+   The vendored DataTables CSS only dark-themes its own borders/paging; the table
+   cells, headers and the info/length/search chrome use `color: inherit`, and the
+   prebuilt theme sets no base text colour, so in dark mode they fall back to near
+   black on the dark surface (unreadable). Re-colour the wrapper + table to the
+   theme accent so all inherited text becomes legible; cells with their own
+   text-* utility keep their colour (a directly-set colour beats inheritance).
+   Scoped to .dark (on <html>) so light mode is untouched. Covers DataTables 2.x
+   (dt-*) class names used across the Matrix and admin tables.
+   ============================================================================ */
+.dark .dt-container,
+.dark table.dataTable {
+  color: var(--color-accent);
+}
+
+/* Chrome that carries its own muted/explicit colour needs an explicit override. */
+.dark .dt-container .dt-info,
+.dark .dt-container .dt-length,
+.dark .dt-container .dt-length label,
+.dark .dt-container .dt-search,
+.dark .dt-container .dt-search label {
+  color: var(--color-accent);
+}
+
+/* Search box + page-length dropdown: readable field on the dark surface. */
+.dark .dt-container input.dt-input,
+.dark .dt-container select.dt-input {
+  color: var(--color-accent);
+  background-color: var(--color-background-7);
+  border: 1px solid var(--color-stroke-8);
+  border-radius: 6px;
+}
+.dark .dt-container select.dt-input option {
+  color: var(--color-accent);
+  background-color: var(--color-background-7);
+}
+
+/* Pagination buttons (the default sheet sets these with !important). */
+.dark .dt-container .dt-paging .dt-paging-button,
+.dark .dt-container .dt-paging .dt-paging-button.current,
+.dark .dt-container .dt-paging .dt-paging-button:hover {
+  color: var(--color-accent) !important;
 }

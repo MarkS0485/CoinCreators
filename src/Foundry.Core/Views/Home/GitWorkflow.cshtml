@@ -11,19 +11,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How we use Git</span>
-            <h1 data-ns-animate data-delay="0.2">Your coin lives in Git, from day one</h1>
-            <p data-ns-animate data-delay="0.3">
-                Every coin we build is committed to a private repository in our GitHub org, structured
-                so updates merge cleanly and you stay in control. Here is exactly how the repository is
-                laid out, how rebuilds reach you, and how you take it fully into your own hands.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "How we use Git", Title = "Your coin lives in Git, from day one", Description = "Every coin we build is committed to a private repository in our GitHub org, structured so updates merge cleanly and you stay in control. Here is exactly how the repository is laid out, how rebuilds reach you, and how you take it fully into your own hands." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      The repository

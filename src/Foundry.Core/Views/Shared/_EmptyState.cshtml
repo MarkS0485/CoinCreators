@@ -1,0 +1,15 @@
+@model Foundry.Core.Models.ViewModels.EmptyState
+@*
+    Shared empty-state card — the "you have no X yet → <a>do Y</a>" panel used on the Coins,
+    Orders and Support list pages. One card surface and one CTA convention everywhere.
+
+    Usage:
+        <partial name="_EmptyState" model='new EmptyState {
+            Message = "You haven't submitted any coins yet.",
+            CtaText = "Submit your first one.",
+            CtaHref = Url.Action("Submit", "Coins") }' />
+*@
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 text-center">
+    <p class="text-secondary/70 dark:text-accent/70">@Model.Message
+        <a href="@Model.CtaHref" class="footer-link-v2 font-medium text-secondary dark:text-accent">@Model.CtaText</a></p>
+</div>

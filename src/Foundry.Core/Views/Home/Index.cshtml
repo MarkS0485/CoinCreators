@@ -24,7 +24,7 @@
             <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8 relative z-10">
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
-                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">v0.9.98 · powered by Forge</span>
+                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">@SiteInfo.VersionLabel · powered by Forge</span>
                 </div>
                 <div class="space-y-3">
                     <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
@@ -52,8 +52,8 @@
                 <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed 62 random coins in 4 hours — zero build or generation issues.
             </p>
             <p class="text-center text-tagline-2 text-secondary/60 dark:text-accent/60 relative z-10 mt-2" data-ns-animate data-delay="0.6">
-                CoinGenerators v0.9.98, powered by Forge — 22 coin bases buildable today, across every family, with more on the
-                <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                @SiteInfo.Brand @SiteInfo.VersionLabel, powered by Forge — @SiteInfo.BaseCount coin bases buildable today, across every family, with more on the
+                <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
             </p>
 
             <!-- concentric circle decoration (theme hero backdrop) -->
@@ -121,7 +121,7 @@
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-6">
-            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <div class="flex items-center gap-3">
                     <h3 class="text-secondary dark:text-accent">Try it free</h3>
                     <span class="badge badge-green">Available now</span>
@@ -136,7 +136,7 @@
                     <span>Build a demo coin</span>
                 </a>
             </div>
-            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-10 space-y-4">
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <div class="flex items-center gap-3">
                     <h3 class="text-secondary dark:text-accent">Go custom</h3>
                     <span class="badge badge-cyan">From £1,000</span>

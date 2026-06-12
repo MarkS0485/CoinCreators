@@ -11,19 +11,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[720px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">FAQ</span>
-            <h1 data-ns-animate data-delay="0.2">Frequently asked questions</h1>
-            <p data-ns-animate data-delay="0.3">
-                The questions we hear most &mdash; what happens when a combination won't build, how
-                updates and the GitHub repo work, what you receive and on which platforms, custom and
-                white-label builds, the demo limit, and how payment and refunds work in crypto.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "FAQ", Title = "Frequently asked questions", Description = "The questions we hear most — what happens when a combination won't build, how updates and the GitHub repo work, what you receive and on which platforms, custom and white-label builds, the demo limit, and how payment and refunds work in crypto." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      Accordion

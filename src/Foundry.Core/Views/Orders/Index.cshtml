@@ -13,13 +13,13 @@
     };
 }
 
-<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
     <div class="main-container">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
             <h1 class="text-secondary dark:text-accent">My Orders</h1>
             <div class="flex flex-col sm:flex-row gap-3 sm:w-auto w-full">
-                <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full" asp-controller="Custom" asp-action="Index"><span>Custom coin</span></a>
                 <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-controller="Coins" asp-action="Index"><span>My Coins</span></a>
+                <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full" asp-controller="Custom" asp-action="Index"><span>Custom coin</span></a>
             </div>
         </div>
 
@@ -30,10 +30,8 @@
 
         @if (!Model.Any())
         {
-            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-10 text-center">
-                <p class="text-secondary/70 dark:text-accent/70">You have no orders yet.
-                    <a asp-controller="Coins" asp-action="Submit" class="footer-link-v2 font-medium text-secondary dark:text-accent">Build a coin.</a></p>
-            </div>
+            var ordersEmpty = new EmptyState { Message = "You have no orders yet.", CtaText = "Build a coin.", CtaHref = Url.Action("Submit", "Coins")! };
+            <partial name="_EmptyState" model="ordersEmpty" />
         }
         else
         {

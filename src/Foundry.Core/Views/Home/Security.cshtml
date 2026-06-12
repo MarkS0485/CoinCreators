@@ -9,19 +9,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[720px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Security</span>
-            <h1 data-ns-animate data-delay="0.2">Built to be hard to break</h1>
-            <p data-ns-animate data-delay="0.3">
-                Security is a design constraint here, not an afterthought. We hold no coin wallets,
-                compile to the strictest rules, and program defensively by default &mdash; on this
-                website and in the library beneath it.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "Security", Title = "Built to be hard to break", Description = "Security is a design constraint here, not an afterthought. We hold no coin wallets, compile to the strictest rules, and program defensively by default — on this website and in the library beneath it." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      Payments / Builds / Defensive

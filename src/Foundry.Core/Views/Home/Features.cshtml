@@ -25,19 +25,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[720px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-green">Growing fast</span>
-            <h1 data-ns-animate data-delay="0.2">Coin options</h1>
-            <p data-ns-animate data-delay="0.3">
-                Pick a base, then customise it. There's a vast range of combinations &mdash; not
-                everything works with everything else &mdash; but the generator is built to take it. Our
-                test suite deployed 62 random coins in 4 hours with zero build or generation issues.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "Growing fast", BadgeClass = "badge-green", Title = "Coin options", Description = "Pick a base, then customise it. There's a vast range of combinations — not everything works with everything else — but the generator is built to take it. Our test suite deployed 62 random coins in 4 hours with zero build or generation issues." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      How it actually works — the recipe + the genesis miner (real engine code)

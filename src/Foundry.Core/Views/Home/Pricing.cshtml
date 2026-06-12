@@ -11,20 +11,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[720px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Our pricing</span>
-            <h1 data-ns-animate data-delay="0.2">Simple prices, paid in crypto</h1>
-            <p data-ns-animate data-delay="0.3">
-                Try the generator for free with a demo coin, mirror an existing coin's native spec, or
-                commission a full custom coin. Prices are quoted in GBP for reference &mdash; you pay in
-                crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto
-                amount you paid.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = "Try the generator for free with a demo coin, mirror an existing coin's native spec, or commission a full custom coin. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      Core wallet prices

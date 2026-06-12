@@ -7,7 +7,7 @@ namespace Foundry.Core.Models.Tech;
 /// </summary>
 /// <remarks>
 /// Tone: plain, factual, engineering-honest — concept and capability, not implementation
-/// secrets. Facts to keep in sync: current version v0.9.98; 22 build-proven bases; the recipe
+/// secrets. Facts to keep in sync: current version 0.9.99 Alpha 2; 22 build-proven bases; the recipe
 /// schema id is <c>coincreators-recipe/v1</c> (frozen). Pricing is owned by Pricing.cs, not here.
 /// </remarks>
 public static class TechCatalog

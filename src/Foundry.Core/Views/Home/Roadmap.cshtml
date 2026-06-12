@@ -2,7 +2,7 @@
     ViewData["Title"] = "Roadmap";
 }
 @*
-    Roadmap page — where CoinGenerators (powered by Forge) is at v0.9.98 and what's next.
+    Roadmap page — where CoinGenerators (powered by Forge) is at SiteInfo.Version and what's next.
     Forward-looking companion to the Changelog (which records shipped versions). Content view
     only; header/footer/scripts live in _Layout. Theme classes per THEME-CONVENTIONS.md.
 *@
@@ -14,7 +14,7 @@
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <span data-ns-animate data-delay="0.1" class="badge badge-primary">v0.9.98</span>
+                <span data-ns-animate data-delay="0.1" class="badge badge-primary">@SiteInfo.VersionLabel</span>
                 <span data-ns-animate data-delay="0.15" class="badge badge-gray">powered by Forge</span>
             </div>
             <h1 data-ns-animate data-delay="0.2">Roadmap</h1>
@@ -27,13 +27,13 @@
 </section>
 
 <!-- =========================
-     Now — v0.9.98
+     Now — current release
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
             <span class="badge badge-green">Now</span>
-            <span class="badge badge-primary">v0.9.98</span>
+            <span class="badge badge-primary">@SiteInfo.VersionLabel</span>
         </div>
         <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Live today</h2>
         <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
@@ -41,8 +41,22 @@
             commerce, a white-label reseller API and an operator console behind it.
         </p>
         <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.05" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Just shipped in @SiteInfo.VersionLabel</h3>
+                    <span class="badge badge-green">New</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Role-gated, per-order Discord channels with the full order lifecycle posted to your private
+                    channel and a permanent invite; all-HTML branded emails and order receipts; an interactive
+                    API explorer at <code>/docs/api</code> alongside a new <code>/docs</code> documentation
+                    section; admin on-demand cloud build-server provisioning; and the coincreators.co.uk domain
+                    with a @SiteInfo.SupportEmail support address. See the
+                    <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
+                </p>
+            </div>
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">22 build-proven bases</h3>
+                <h3 class="text-heading-5 text-secondary dark:text-accent">@SiteInfo.BaseCount build-proven bases</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
                     Sixteen proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte,
                     Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo
@@ -55,7 +69,7 @@
                 <p class="text-secondary/80 dark:text-accent/80">
                     Full coin-spec form, live recipe validation, background build worker with genesis mining,
                     multi-platform wallet compiles, crypto checkout, reseller API and the admin console — all
-                    shipped. See the <a asp-controller="Home" asp-action="Changelog" class="underline text-secondary dark:text-accent">changelog</a>.
+                    shipped. See the <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
                 </p>
             </div>
         </div>
@@ -81,10 +95,10 @@
                     <span class="badge badge-yellow">In progress</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    With all 22 bases build-proven, the focus is keeping coins current: an update re-runs your
+                    With all @SiteInfo.BaseCount bases build-proven, the focus is keeping coins current: an update re-runs your
                     recipe against the newer upstream base and patches by exact anchors, then republishes
                     source, the patch as a changelog and rebuilt wallets. See how
-                    <a asp-controller="Home" asp-action="Updates" class="underline text-secondary dark:text-accent">updates work</a>.
+                    <a asp-controller="Home" asp-action="Updates" class="footer-link-v2 text-secondary dark:text-accent">updates work</a>.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
@@ -95,7 +109,7 @@
                 <p class="text-secondary/80 dark:text-accent/80">
                     Software around your coin — web wallet, masternode shares, stake pool, exchange and a
                     prediction market — over a universal front end. See the
-                    <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">software</a> page.
+                    <a asp-controller="Home" asp-action="Software" class="footer-link-v2 text-secondary dark:text-accent">software</a> page.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
@@ -128,7 +142,7 @@
                     We're holding the v1.0 label until the foundry earns it. The launch is planned for
                     <strong class="text-secondary dark:text-accent">1 July 2026</strong>, gated on a successful
                     run of <strong class="text-secondary dark:text-accent">at least 10 builds</strong> back to
-                    back. Clear that gate and v0.9.98 becomes v1.0; if it doesn't, we hold and fix rather than ship.
+                    back. Clear that gate and @SiteInfo.VersionLabel becomes v1.0; if it doesn't, we hold and fix rather than ship.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">

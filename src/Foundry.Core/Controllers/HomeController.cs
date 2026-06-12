@@ -122,7 +122,7 @@ public class HomeController(
         return View();
     }
 
-    // Public release notes / changelog — versioned entries, current version = v0.9.98.
+    // Public release notes / changelog — versioned entries, current version = 0.9.99 Alpha 2.
     public IActionResult Changelog()
     {
         return View();

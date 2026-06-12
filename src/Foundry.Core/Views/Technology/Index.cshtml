@@ -13,19 +13,8 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
-    <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Technology</span>
-            <h1 data-ns-animate data-delay="0.2">The technology behind the platform</h1>
-            <p data-ns-animate data-delay="0.3">
-                CoinGenerators isn't one program &mdash; it's a small family of them, each with a job to do.
-                The foundry is live today, powered by Forge; the JACK suite &mdash; everything around a coin
-                once it exists &mdash; is on its way. Pick any piece below to read more.
-            </p>
-        </div>
-    </div>
-</section>
+@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinGenerators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge; the JACK suite — everything around a coin once it exists — is on its way. Pick any piece below to read more." }; }
+<partial name="_PageHero" model="hero" />
 
 <!-- =========================
      Groups of packages
@@ -85,7 +74,7 @@
                 Looking for the plain-English tour instead? See
                 <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">the stack behind the platform</a>
                 and <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">everything around your coin</a>.
-                The foundry is live today at v0.9.98; the JACK suite is on the
+                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the
                 <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
             </p>
         </div>

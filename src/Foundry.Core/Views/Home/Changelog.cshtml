@@ -3,7 +3,7 @@
 }
 @*
     Changelog / release-notes page — versioned entries, newest first.
-    Current version is v0.9.98 (CoinGenerators, powered by Forge); what's next lives on
+    Current version is SiteInfo.Version (CoinGenerators, powered by Forge); what's next lives on
     the Roadmap. Content view only; header/footer/scripts live in _Layout. Theme classes
     per THEME-CONVENTIONS.md; dark-mode-safe throughout (dark cards use text-accent in both modes).
 *@
@@ -15,29 +15,96 @@
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <span data-ns-animate data-delay="0.1" class="badge badge-primary">v0.9.98</span>
+                <span data-ns-animate data-delay="0.1" class="badge badge-primary">@SiteInfo.VersionLabel</span>
                 <span data-ns-animate data-delay="0.15" class="badge badge-gray">powered by Forge</span>
             </div>
             <h1 data-ns-animate data-delay="0.2">Changelog</h1>
             <p data-ns-animate data-delay="0.3">
                 Where the foundry and this site stand today, version by version. We're at
-                <strong class="text-secondary dark:text-accent">v0.9.98</strong>, with 22 coin bases buildable.
-                What's next lives on the <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                <strong class="text-secondary dark:text-accent">@SiteInfo.VersionLabel</strong>, with @SiteInfo.BaseCount coin bases buildable.
+                What's next lives on the <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
             </p>
         </div>
     </div>
 </section>
 
 <!-- =========================
-     v0.9.98 — current (full categorised feature list)
+     This release — what's new (current version = SiteInfo.Version)
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
-            <span class="badge badge-primary">v0.9.98</span>
+            <span class="badge badge-primary">@SiteInfo.VersionLabel</span>
             <span class="badge badge-green">Current</span>
         </div>
-        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">v0.9.98 &mdash; everything shipped to date</h2>
+        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">@SiteInfo.VersionLabel &mdash; what's new in this release</h2>
+        <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
+            The latest release adds community, communication and documentation around the foundry,
+            and gives operators on-demand build capacity. Everything below the feature grid is the
+            full deployed feature set carried forward from earlier releases.
+        </p>
+
+        <div class="grid grid-cols-12 gap-6 items-stretch mb-[50px]">
+            <!-- Discord & order updates -->
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Community &amp; order updates</h3>
+                    <span class="badge badge-green">New</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>Role-gated, per-order Discord channels (CoinCreatorsDev) created on each order, with a permanent invite.</li>
+                    <li>The full order lifecycle is posted to your private channel, from confirmation through build to delivery.</li>
+                </ul>
+            </div>
+
+            <!-- Branded email -->
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Branded email &amp; receipts</h3>
+                    <span class="badge badge-green">New</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>All-HTML, branded transactional emails throughout the platform.</li>
+                    <li>Order receipts delivered as branded HTML email.</li>
+                </ul>
+            </div>
+
+            <!-- Docs & API explorer -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Docs &amp; API explorer</h3>
+                    <span class="badge badge-green">New</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>A full documentation section at <code>/docs</code> &mdash; getting started, building a coin, downloads and Discord.</li>
+                    <li>Interactive Swagger API explorer at <code>/docs/api</code>.</li>
+                </ul>
+            </div>
+
+            <!-- Cloud capacity & domain -->
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Cloud capacity &amp; domain</h3>
+                    <span class="badge badge-cyan">Operator</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>Admin on-demand cloud build-server provisioning (Hyperstack) for elastic build capacity.</li>
+                    <li>Live on the coincreators.co.uk domain with a @SiteInfo.SupportEmail support address.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Everything shipped to date (full categorised feature list)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
+            <span class="badge badge-gray">Everything to date</span>
+        </div>
+        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Everything shipped to date</h2>
         <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
             This is the full, deployed feature set: in-app coin generation over the Forge
             foundry library, end-to-end commerce with crypto checkout, a white-label reseller API,
@@ -56,7 +123,7 @@
                     <li>In-app, in-process generation over the Forge foundry library &mdash; no external CLI.</li>
                     <li>Full coin-spec form: coin type &amp; economics, supply, rewards, dynamic rewards, halvings, difficulty &amp; retarget, checkpointing, lottery blocks, networks and branding.</li>
                     <li>Live recipe validation against <code>Forge.Core</code> via the on-disk dev-switch before a build is queued.</li>
-                    <li>Base-tree provider with auto-clone &mdash; 22 build-proven bases: Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin (PoW), Dash and Syscoin (masternode), PIVX, Particl and Peercoin (PoS) and Ravencoin (token).</li>
+                    <li>Base-tree provider with auto-clone &mdash; @SiteInfo.BaseCount build-proven bases: Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin (PoW), Dash and Syscoin (masternode), PIVX, Particl and Peercoin (PoS) and Ravencoin (token).</li>
                     <li>Background build worker: queue, genesis mining, source zip, retry of stuck jobs, and a full step log.</li>
                     <li>Wallet compile pipeline delivering Windows (CLI + Qt), Linux (GUI + Qt) and macOS clients.</li>
                     <li>Themed multi-coin catalogue &mdash; 80 seeded coin variants &mdash; with a free demo tier (self-terminating builds).</li>
@@ -144,7 +211,7 @@
 <!-- =========================
      Earlier milestones (brief, honest — no fabricated dates)
 ========================== -->
-<section class="lg:py-[100px] py-[50px]">
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="text-center space-y-4 mb-[50px]">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How we got here</span>
@@ -184,7 +251,7 @@
 <!-- =========================
      Coming in v1.0
 ========================== -->
-<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+<section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
             <div class="col-span-12 lg:col-span-6 space-y-4">
@@ -198,9 +265,9 @@
                     <strong class="text-secondary dark:text-accent">1 July 2026</strong>, and it's gated on a
                     successful test of <strong class="text-secondary dark:text-accent">at least 10 builds</strong>
                     back to back &mdash; the same way the 62-coin suite proved the engine, but as the final
-                    pre-launch gate. Clear that gate and v0.9.98 becomes v1.0; if it doesn't, we hold and fix
+                    pre-launch gate. Clear that gate and @SiteInfo.VersionLabel becomes v1.0; if it doesn't, we hold and fix
                     rather than ship. The full picture lives on the
-                    <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                    <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">

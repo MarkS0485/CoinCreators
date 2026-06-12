@@ -16,7 +16,7 @@
     };
 }
 
-<section class="lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px]">
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
     <div class="main-container">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
             <h1 class="text-secondary dark:text-accent">Support</h1>
@@ -31,10 +31,8 @@
 
         @if (!Model.Any())
         {
-            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-10 text-center">
-                <p class="text-secondary/70 dark:text-accent/70">You have no support tickets yet.
-                    <a asp-action="New" class="footer-link-v2 font-medium text-secondary dark:text-accent">Raise one.</a></p>
-            </div>
+            var supportEmpty = new EmptyState { Message = "You have no support tickets yet.", CtaText = "Raise one.", CtaHref = Url.Action("New", "Support")! };
+            <partial name="_EmptyState" model="supportEmpty" />
         }
         else
         {

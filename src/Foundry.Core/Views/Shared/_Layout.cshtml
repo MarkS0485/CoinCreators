@@ -325,15 +325,15 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12L14 8L10 4" class="stroke-secondary/60 dark:stroke-accent/60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                             </span>
                         </button>
+                        @* Mirrors the desktop "Coins" mega-menu (Explore + How we work). Technology,
+                           Pricing and Docs are top-level mobile items, so they're not repeated here. *@
                         <ul class="mobile-submenu hidden" data-submenu="m-coins">
                             <li><a asp-controller="Home" asp-action="Features" class="@mSub">Coin options</a></li>
                             <li><a asp-controller="Matrix" asp-action="Index" class="@mSub">What's editable</a></li>
-                            <li><a asp-controller="Technology" asp-action="Index" class="@mSub">Technology</a></li>
-                            <li><a asp-controller="Home" asp-action="Pricing" class="@mSub">Pricing</a></li>
                             <li><a asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
                             <li><a asp-controller="Home" asp-action="GitWorkflow" class="@mSub">How we use Git</a></li>
+                            <li><a asp-controller="Home" asp-action="Changelog" class="@mSub">Changelog</a></li>
                             <li><a asp-controller="Home" asp-action="OtherSoftware" class="@mSub">Other software</a></li>
-                            <li><a asp-controller="Docs" asp-action="Index" class="@mSub">Docs &amp; API</a></li>
                             @if (isSignedIn)
                             {
                                 <li><a asp-controller="Coins" asp-action="Submit" class="@mSub">Build a coin</a></li>
@@ -341,6 +341,9 @@
                             }
                         </ul>
                     </li>
+
+                    <li><a asp-controller="Technology" asp-action="Index" class="@mLink">Technology</a></li>
+                    <li><a asp-controller="Docs" asp-action="Index" class="@mLink">Docs</a></li>
 
                     <li class="space-y-1">
                         <button type="button" class="@mToggle" data-menu="m-company">
@@ -509,12 +512,17 @@
                         </form>
                     </div>
                 </div>
+                @* Footer = the fuller sitemap, but its group names and labels mirror the main nav so it
+                   never reads like a different site. Product = the core offering (the nav's "Explore"
+                   column); Resources = the nav's "How we work" column; Developers mirrors the nav's
+                   "Docs & API"; Company/Help/Legal round it out. Same destinations, same words. *@
                 <div class="col-span-6 lg:col-span-2">
                     <p class="@footHead">Product</p>
                     <ul class="space-y-3">
                         <li><a asp-controller="Home" asp-action="Features" class="@footLink">Coin options</a></li>
                         <li><a asp-controller="Matrix" asp-action="Index" class="@footLink">What's editable</a></li>
                         <li><a asp-controller="Home" asp-action="Pricing" class="@footLink">Pricing</a></li>
+                        <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
                         @if (isSignedIn)
                         {
                             <li><a asp-controller="Coins" asp-action="Submit" class="@footLink">Build a coin</a></li>
@@ -523,21 +531,24 @@
                         {
                             <li><a asp-area="Identity" asp-page="/Account/Register" class="@footLink">Build a coin</a></li>
                         }
-                        <li><a asp-controller="Home" asp-action="Roadmap" class="@footLink">Roadmap</a></li>
-                        <li><a asp-controller="Home" asp-action="Updates" class="@footLink">Updates</a></li>
-                        <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
-                        <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">Git workflow</a></li>
-                        <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
-                        <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
-                        <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
                     </ul>
 
                     <p class="@footHead mt-8">Developers</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Docs" asp-action="Index" class="@footLink">Docs</a></li>
+                        <li><a asp-controller="Docs" asp-action="Index" class="@footLink">Docs &amp; API</a></li>
                         <li><a asp-controller="Docs" asp-action="BuildingACoin" class="@footLink">Building a coin</a></li>
-                        <li><a asp-controller="Docs" asp-action="Api" class="@footLink">API guide</a></li>
                         <li><a href="/docs/api" class="@footLink">API reference</a></li>
+                    </ul>
+                </div>
+                <div class="col-span-6 lg:col-span-2">
+                    <p class="@footHead">Resources</p>
+                    <ul class="space-y-3">
+                        <li><a asp-controller="Home" asp-action="Updates" class="@footLink">How updates work</a></li>
+                        <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">How we use Git</a></li>
+                        <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
+                        <li><a asp-controller="Home" asp-action="Roadmap" class="@footLink">Roadmap</a></li>
+                        <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
+                        <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
@@ -569,9 +580,8 @@
                             <li><a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="@footLink">Join our Discord</a></li>
                         }
                     </ul>
-                </div>
-                <div class="col-span-6 lg:col-span-2">
-                    <p class="@footHead">Legal</p>
+
+                    <p class="@footHead mt-8">Legal</p>
                     <ul class="space-y-3">
                         <li><a asp-controller="Home" asp-action="Privacy" class="@footLink">Privacy Policy</a></li>
                         <li><a asp-controller="Home" asp-action="Terms" class="@footLink">Terms &amp; Conditions</a></li>

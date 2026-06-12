@@ -164,7 +164,7 @@ public static class TechCatalog
             Name: "JACK.Encryption",
             Codename: "JACK.Encryption",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "End-to-end and in-flight encryption for the whole stack.",
             WhatItIs:
             [
@@ -200,7 +200,7 @@ public static class TechCatalog
             Name: "JACK.RPCOnly",
             Codename: "JACK.RPCOnly",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "Run wallets off the web server — a breach yields the website, never the keys.",
             WhatItIs:
             [
@@ -238,7 +238,7 @@ public static class TechCatalog
             Name: "JACK.WebWallet",
             Codename: "JACK.WebWallet",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "A clean, hardened web-wallet platform you run — multi-sig, MFA, custodian and cold storage.",
             WhatItIs:
             [
@@ -275,7 +275,7 @@ public static class TechCatalog
             Name: "JACK.MasternodeHost",
             Codename: "JACK.MasternodeHost",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "Be the masternode host — a platform you run, nodes online in ~8s, up to 100 per order.",
             WhatItIs:
             [
@@ -320,7 +320,7 @@ public static class TechCatalog
             Name: "JACK.MasternodeShares",
             Codename: "JACK.MasternodeShares",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "Run a masternode-shares platform — fixed-price shares, sold back at face value.",
             WhatItIs:
             [
@@ -366,7 +366,7 @@ public static class TechCatalog
             Name: "JACK.Exchange",
             Codename: "JACK.Exchange",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "A lean, human exchange platform you run — no bots, no API, just solid trading.",
             WhatItIs:
             [
@@ -402,7 +402,7 @@ public static class TechCatalog
             Name: "JACK.PolyMarket",
             Codename: "JACK.PolyMarket",
             Group: GroupJack,
-            Status: TechStatus.Planned,
+            Status: TechStatus.InDevelopment,
             Tagline: "Run a prediction market — yes/no markets, a cleaner take on Polymarket.",
             WhatItIs:
             [

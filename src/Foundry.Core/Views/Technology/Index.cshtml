@@ -32,6 +32,13 @@
         <div class="main-container">
             <div class="space-y-4 mb-10 text-center">
                 <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">@group</h2>
+                @if (group == TechCatalog.GroupJack)
+                {
+                    <p data-ns-animate data-delay="0.15" class="text-secondary/70 dark:text-accent/60 max-w-2xl mx-auto">
+                        The entire JACK suite is <span class="badge badge-cyan">in development</span> — every service below is
+                        being built now. Pre-order the suite from the <a asp-controller="Home" asp-action="Pricing" class="underline text-secondary dark:text-accent">pricing page</a>.
+                    </p>
+                }
             </div>
 
             <div class="grid grid-cols-12 gap-6 items-stretch">

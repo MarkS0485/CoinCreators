@@ -37,6 +37,8 @@
 
     var tiers = Array.isArray(pricing.modificationTiers) ? pricing.modificationTiers : [];
     var basePrice = typeof pricing.basePriceGbp === "number" ? pricing.basePriceGbp : 0;
+    // Flat £5 per modification group, linear and unbounded (mirrors Pricing.ModificationGroupGbp).
+    var modificationGroupGbp = typeof pricing.modificationGroupGbp === "number" ? pricing.modificationGroupGbp : 5;
     var demoTierValue = pricing.demoTierValue || "Demo";
     // £ per unsafe (out-of-safe-range) knob value — paid tiers only (mirrors Pricing.UnsafeOverrideGbp).
     var unsafeOverride = typeof pricing.unsafeOverrideGbp === "number" ? pricing.unsafeOverrideGbp : 10;
@@ -136,16 +138,11 @@
         return count;
     }
 
-    // Resolve the tier GBP for a modification count (mirrors ModificationTierFor: 1..3 exact,
-    // 4+ -> last tier). 0 modifications => £0 (no priced change yet).
+    // Modification cost: a flat £5 per group, linear and unbounded (mirrors ModificationTierFor /
+    // Pricing.ModificationGroupGbp). 0 changes => £0.
     function modificationsCost(count) {
-        if (count <= 0 || tiers.length === 0) { return 0; }
-        var exact = null;
-        for (var i = 0; i < tiers.length; i++) {
-            if (tiers[i].modifications === count) { exact = tiers[i]; break; }
-        }
-        var tier = exact || tiers[tiers.length - 1];
-        return Number(tier.gbp) || 0;
+        if (count <= 0) { return 0; }
+        return count * modificationGroupGbp;
     }
 
     function isDemo() {
@@ -204,11 +201,10 @@
         }
         if (elTierNote) {
             if (count <= 0) {
-                elTierNote.textContent = "No changes yet — defaults are free to apply.";
-            } else if (count >= 4) {
-                elTierNote.textContent = "4 or more changes — top modification tier.";
+                elTierNote.textContent = "No changes yet — a straight clone is the £25 base.";
             } else {
-                elTierNote.textContent = count + " modification" + (count === 1 ? "" : "s") + " from the base spec.";
+                elTierNote.textContent = count + " modification group" + (count === 1 ? "" : "s") +
+                    " from the base spec — " + gbp(modificationGroupGbp) + " each.";
             }
         }
 

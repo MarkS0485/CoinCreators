@@ -23,8 +23,22 @@ public static class Pricing
 
     // ---- Core wallet prices -------------------------------------------------
 
-    /// <summary>Mirror an existing coin's native spec (a faithful clone). Headline £25.</summary>
+    /// <summary>
+    /// The base coin: a clone of an existing chain's native spec (same algorithm/consensus) that the
+    /// customer can configure. Headline £25 — this IS the price of the clone, charged once per paid build.
+    /// </summary>
     public const decimal MirrorGbp = 25m;
+
+    /// <summary>
+    /// Price per "modification group" added to a base coin — each area of the spec the customer deviates
+    /// from the baseline (economics, networks, rewards, difficulty, …) adds a flat £5, LINEARLY and
+    /// unbounded. A base coin therefore costs <c>£25 + £5 × groups</c>. (A bespoke coin that changes the
+    /// algorithm or consensus is NOT priced here — that is a Custom build from £1,000, see <see cref="CustomWalletGbp"/>.)
+    /// </summary>
+    public const decimal ModificationGroupGbp = 5m;
+
+    /// <summary>The total price of a base coin with <paramref name="groups"/> modification groups: £25 + £5 × groups.</summary>
+    public static decimal BaseCoinGbp(int groups) => MirrorGbp + ModificationGroupGbp * Math.Max(0, groups);
 
     /// <summary>
     /// The <c>wallet.mirror</c> product is MANDATORY on every coin build — paid or unpaid — and is
@@ -50,21 +64,36 @@ public static class Pricing
     /// </summary>
     public const decimal UnsafeOverrideGbp = 10m;
 
-    /// <summary>Per-modification custom pricing, keyed by number of modifications from a native spec.</summary>
+    /// <summary>
+    /// Sample modification-group ladder for display (each group is a flat £5 added on top of the £25 base,
+    /// linearly and unbounded — see <see cref="ModificationGroupGbp"/>). The <c>Gbp</c> here is the
+    /// modification cost alone (£5 × groups), NOT including the £25 base. The engine prices any group count
+    /// directly via <see cref="ModificationGroupGbp"/>, so this list is just an illustrative ladder.
+    /// </summary>
     public static readonly IReadOnlyList<ModificationTier> ModificationTiers = new[]
     {
-        new ModificationTier(1, 5m, "1 modification"),
-        new ModificationTier(2, 8m, "2 modifications"),
-        new ModificationTier(3, 10m, "3 modifications"),
-        new ModificationTier(4, 15m, "4 or more modifications"),
+        new ModificationTier(1, 5m, "1 modification group"),
+        new ModificationTier(2, 10m, "2 modification groups"),
+        new ModificationTier(3, 15m, "3 modification groups"),
+        new ModificationTier(4, 20m, "4 modification groups"),
     };
 
     // ---- Custom (bespoke, dev-fulfilled) coin SKUs --------------------------
 
     /// <summary>
-    /// Custom Wallet: a bespoke coin built to spec with 90 days of updates. Headline £1,000.
-    /// Entitlement = <see cref="CustomWalletUpdateSessions"/> monthly update sessions over
-    /// <see cref="CustomSupportDays"/> days.
+    /// One-line definition of a Custom build, for consistent copy across the site: a PROPER bespoke coin
+    /// (new algorithm, custom consensus, bespoke engineering) — explicitly NOT a configured clone. A
+    /// configured clone of an existing chain is a Base coin (from £25); a Custom build starts at £1,000.
+    /// </summary>
+    public const string CustomDefinition =
+        "A Custom build is a proper bespoke coin — a new proof-of-work algorithm, custom consensus and " +
+        "bespoke engineering, not a clone of an existing chain. (A configured clone of an existing coin is " +
+        "a Base coin from £25.) Custom builds start at £1,000.";
+
+    /// <summary>
+    /// Custom Wallet: a bespoke coin (new algorithm / custom consensus, not a clone) built to spec with 90
+    /// days of updates. Headline £1,000. Entitlement = <see cref="CustomWalletUpdateSessions"/> monthly
+    /// update sessions over <see cref="CustomSupportDays"/> days.
     /// </summary>
     public const decimal CustomWalletGbp = 1_000m;
 

@@ -44,13 +44,14 @@
                     </p>
                     <ul class="list-disc pl-6 space-y-2">
                         <li>
-                            <strong class="text-secondary dark:text-accent">Mirror native spec</strong> &mdash; a faithful
-                            clone of an existing coin's native spec &mdash; @Pricing.Gbp(Pricing.MirrorGbp).
+                            <strong class="text-secondary dark:text-accent">Base coin</strong> &mdash; a clone of an existing
+                            coin's native spec (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp)
+                            base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline
+                            (linear, e.g. @Pricing.Gbp(Pricing.BaseCoinGbp(0)) clone-only, @Pricing.Gbp(Pricing.BaseCoinGbp(1)) for one group, @Pricing.Gbp(Pricing.BaseCoinGbp(3)) for three).
                         </li>
                         <li>
-                            <strong class="text-secondary dark:text-accent">Custom builds</strong> &mdash; priced by the
-                            number of modifications from a native spec:
-                            @string.Join(", ", Pricing.ModificationTiers.Select(t => $"{t.Label} {t.GbpDisplay}")).
+                            <strong class="text-secondary dark:text-accent">Custom (bespoke)</strong> &mdash; a proper bespoke coin
+                            (new algorithm, custom consensus, not a clone), built by our team from @Pricing.Gbp(Pricing.CustomWalletGbp) (see below).
                         </li>
                     </ul>
                     <p>Prices are quoted in GBP for reference; the exact crypto amount for your order is shown at checkout.</p>

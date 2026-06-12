@@ -41,10 +41,9 @@
                                 <tr><th class="py-2 pr-4 font-medium">Product</th><th class="py-2 pr-4 font-medium">Price</th><th class="py-2 font-medium">What it is</th></tr>
                             </thead>
                             <tbody class="text-secondary/70 dark:text-accent/70 align-top">
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Demo</td><td class="py-2 pr-4">Free</td><td class="py-2">Validate a recipe and build to see what the foundry produces. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Mirror</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A faithful clone of an existing coin's native spec. The mandatory <code>wallet.mirror</code> line (@Pricing.Gbp(Pricing.WalletMirrorGbp)) is on every build and is never waived — a Mirror order's core line already carries it.</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom by modifications</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.ModificationTiers[0].Gbp)</td><td class="py-2">Priced by how many changes you make from a native spec (see the tier table below), plus the mandatory wallet-mirror line.</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Wallet (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A bespoke, dev-built coin with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Demo</td><td class="py-2 pr-4">Free</td><td class="py-2">A straight clone — nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Base coin</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A clone of an existing coin's native spec (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline (linear).</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Wallet (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A proper bespoke coin — new algorithm, custom consensus, not a clone — dev-built, with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
                                 <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Full Suite (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates for your chosen JACK code packs.</td></tr>
                             </tbody>
                         </table>
@@ -53,16 +52,20 @@
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Custom-by-modifications tiers</h2>
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Base coin — modification groups</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2 text-tagline-2">
+                        A base coin is @Pricing.Gbp(Pricing.MirrorGbp) (the clone), plus a flat @Pricing.Gbp(Pricing.ModificationGroupGbp)
+                        for each modification group you deviate from the baseline — linear and unbounded.
+                    </p>
                     <div class="overflow-x-auto mt-4">
                         <table class="w-full text-left text-tagline-2">
                             <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
-                                <tr><th class="py-2 pr-4 font-medium">Modifications</th><th class="py-2 font-medium">Price</th></tr>
+                                <tr><th class="py-2 pr-4 font-medium">Groups</th><th class="py-2 pr-4 font-medium">Modifications</th><th class="py-2 font-medium">Total</th></tr>
                             </thead>
                             <tbody class="text-secondary/70 dark:text-accent/70">
                                 @foreach (var tier in Pricing.ModificationTiers)
                                 {
-                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">@tier.Label</td><td class="py-2">@tier.GbpDisplay</td></tr>
+                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">@tier.Modifications</td><td class="py-2 pr-4">@tier.GbpDisplay</td><td class="py-2">@Pricing.Gbp(Pricing.BaseCoinGbp(tier.Modifications))</td></tr>
                                 }
                             </tbody>
                         </table>

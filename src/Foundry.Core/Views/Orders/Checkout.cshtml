@@ -1,7 +1,6 @@
 @model CheckoutViewModel
 @{
     ViewData["Title"] = "Checkout";
-    var modTiers = Pricing.ModificationTiers;
 }
 
 <section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
@@ -27,40 +26,42 @@
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Demo" />
                             <span class="text-secondary dark:text-accent">
-                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0) build <span class="text-secondary/60 dark:text-accent/60">+ @Pricing.Gbp(Pricing.WalletMirrorGbp) mandatory wallet mirror</span>
+                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0) (free)
                                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                    Free evaluation build (the @Pricing.Gbp(Pricing.WalletMirrorGbp) wallet mirror applies to every build), expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
+                                    A straight clone &mdash; nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only.
+                                    Expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
                                 </span>
                             </span>
                         </label>
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Mirror" />
                             <span class="text-secondary dark:text-accent">
-                                <strong>Mirror</strong> &mdash; @Pricing.Gbp(Pricing.MirrorGbp)
-                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Faithful clone of an existing coin's native spec.</span>
-                            </span>
-                        </label>
-                        <label class="flex items-start gap-3 cursor-pointer">
-                            <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Custom" />
-                            <span class="text-secondary dark:text-accent">
-                                <strong>Custom</strong> &mdash; priced by modifications
-                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">From @Pricing.Gbp(modTiers[0].Gbp) for one change.</span>
+                                <strong>Base coin</strong> &mdash; from @Pricing.Gbp(Pricing.MirrorGbp)
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                    A clone of an existing coin's native spec (same algorithm &amp; consensus) that you configure:
+                                    @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group.
+                                </span>
                             </span>
                         </label>
                     </div>
 
                     <div id="mods-block" class="pl-7 pt-2">
-                        <label asp-for="ModificationCount" class="block text-tagline-2 font-medium text-secondary dark:text-accent mb-2">Number of modifications</label>
-                        <select asp-for="ModificationCount" class="auth-form-input max-w-[280px]">
-                            @foreach (var t in modTiers)
+                        <label asp-for="ModificationCount" class="block text-tagline-2 font-medium text-secondary dark:text-accent mb-2">Modification groups (deviations from the baseline)</label>
+                        <select asp-for="ModificationCount" class="auth-form-input max-w-[340px]">
+                            @for (var n = 0; n <= 8; n++)
                             {
-                                var label = t.Modifications >= 4
-                                    ? $"4 or more — {Pricing.Gbp(t.Gbp)}"
-                                    : $"{t.Modifications} — {Pricing.Gbp(t.Gbp)}";
-                                <option value="@t.Modifications">@label</option>
+                                var label = n == 0
+                                    ? $"0 — clone only ({Pricing.Gbp(Pricing.BaseCoinGbp(0))})"
+                                    : $"{n} group{(n == 1 ? "" : "s")} — {Pricing.Gbp(Pricing.BaseCoinGbp(n))}";
+                                <option value="@n">@label</option>
                             }
                         </select>
                         <span asp-validation-for="ModificationCount" class="block text-red-500 text-tagline-3 mt-1"></span>
+                    </div>
+
+                    <div class="rounded-[12px] bg-background-3 dark:bg-background-7 p-4 text-tagline-3 text-secondary/70 dark:text-accent/70">
+                        Need a <strong class="text-secondary dark:text-accent">bespoke coin</strong> &mdash; a new algorithm or custom consensus, not a clone?
+                        That's a <a asp-controller="Custom" asp-action="Index" class="underline text-secondary dark:text-accent">Custom build from @Pricing.Gbp(Pricing.CustomWalletGbp)</a>.
                     </div>
                 </div>
 
@@ -167,7 +168,8 @@
                 return r ? r.value : "Bitcoin";
             }
             function toggleMods() {
-                modsBlock.style.display = selectedProduct() === "Custom" ? "" : "none";
+                // Modification groups apply to the Base coin (Mirror); Demo is a fixed clone.
+                modsBlock.style.display = selectedProduct() === "Mirror" ? "" : "none";
             }
             function refresh() {
                 var product = selectedProduct();

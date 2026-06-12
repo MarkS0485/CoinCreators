@@ -21,9 +21,10 @@ public sealed class PricingService
     public decimal CoreWalletGbp(ProductCode product, int modificationCount)
         => product switch
         {
-            ProductCode.Demo => 0m,
-            ProductCode.Mirror => Models.Pricing.MirrorGbp,
-            ProductCode.Custom => ModificationTierFor(modificationCount).Gbp,
+            ProductCode.Demo => 0m, // Demo is a free, fixed clone — no charge.
+            // Base coin: the £25 clone + £5 per modification group (linear).
+            ProductCode.Mirror => Models.Pricing.BaseCoinGbp(modificationCount),
+            ProductCode.Custom => Models.Pricing.BaseCoinGbp(modificationCount),
             ProductCode.CustomWallet => Models.Pricing.CustomWalletGbp,
             ProductCode.CustomFullSuite => Models.Pricing.CustomFullSuiteGbp,
             _ => 0m,
@@ -38,14 +39,14 @@ public sealed class PricingService
             _ => 0m, // None and Monthly (included) are free.
         };
 
-    /// <summary>Selects the modification tier for a count (4+ maps to the "4 or more" tier).</summary>
+    /// <summary>The modification-group line for a count: £5 × groups, linear and unbounded.</summary>
     public static ModificationTier ModificationTierFor(int modificationCount)
     {
         var count = Math.Max(1, modificationCount);
-        var tiers = Models.Pricing.ModificationTiers;
-        // Exact tier for 1..3; the last tier ("4 or more") covers 4+.
-        var exact = tiers.FirstOrDefault(t => t.Modifications == count);
-        return exact ?? tiers[^1];
+        return new ModificationTier(
+            count,
+            Models.Pricing.ModificationGroupGbp * count,
+            $"{count} modification group{(count == 1 ? "" : "s")}");
     }
 
     private static MaintenanceTier MaintenanceTierByName(string keyword)
@@ -65,15 +66,40 @@ public sealed class PricingService
     {
         var lines = new List<OrderLine>();
 
-        var coreGbp = CoreWalletGbp(product, modificationCount);
-        var coreDesc = product switch
+        if (product == ProductCode.Demo)
         {
-            ProductCode.Demo => "Demo coin build (free, 90-day evaluation)",
-            ProductCode.Mirror => "Mirror build — faithful clone of an existing coin's native spec",
-            ProductCode.Custom => $"Custom coin build — {ModificationTierFor(modificationCount).Label}",
-            _ => "Coin build",
-        };
-        lines.Add(new OrderLine { Description = coreDesc, UnitGbp = coreGbp, Qty = 1, LineGbp = coreGbp });
+            // Demo is a free, fixed straight clone — no configuration, no charge.
+            lines.Add(new OrderLine { Description = "Demo coin — free straight clone (no configuration)", UnitGbp = 0m, Qty = 1, LineGbp = 0m });
+        }
+        else if (product is ProductCode.Mirror or ProductCode.Custom)
+        {
+            // Base coin: the £25 clone of an existing coin's native spec, plus £5 per modification group.
+            lines.Add(new OrderLine
+            {
+                Description = "Base coin — clone of an existing coin's native spec",
+                UnitGbp = Models.Pricing.MirrorGbp,
+                Qty = 1,
+                LineGbp = Models.Pricing.MirrorGbp,
+            });
+            var groups = Math.Max(0, modificationCount);
+            if (groups > 0)
+            {
+                var modGbp = Models.Pricing.ModificationGroupGbp * groups;
+                lines.Add(new OrderLine
+                {
+                    Description = $"Modifications — {groups} group{(groups == 1 ? "" : "s")} @ {Models.Pricing.Gbp(Models.Pricing.ModificationGroupGbp)} each",
+                    UnitGbp = Models.Pricing.ModificationGroupGbp,
+                    Qty = groups,
+                    LineGbp = modGbp,
+                });
+            }
+        }
+        else
+        {
+            // Bespoke wallets normally price via BuildCustomQuote; price the core defensively if routed here.
+            var coreGbp = CoreWalletGbp(product, modificationCount);
+            lines.Add(new OrderLine { Description = "Coin build", UnitGbp = coreGbp, Qty = 1, LineGbp = coreGbp });
+        }
 
         // Unsafe value override: £10 per out-of-safe-range knob, PAID tiers only (Demo is free).
         if (product != ProductCode.Demo && unsafeValueCount > 0)
@@ -108,42 +134,7 @@ public sealed class PricingService
 
         var subtotal = lines.Sum(l => l.LineGbp);
         var total = ApplyDiscount(lines, subtotal, discountPercent);
-        // Mandatory, never-waived wallet.mirror line — added AFTER discount so it is never reduced.
-        // For a Mirror order the core line already carries this £25, so it is not added twice.
-        var mirror = AddMandatoryWalletMirror(lines, alreadyIncluded: product == ProductCode.Mirror);
-        return new Quote(lines, subtotal + mirror, total + mirror);
-    }
-
-    /// <summary>
-    /// The fixed GBP price of the mandatory <c>wallet.mirror</c> product (single-sourced from
-    /// <see cref="Models.Pricing.WalletMirrorGbp"/> = £25). It is added to EVERY coin-build order —
-    /// paid or unpaid — and is never free and never waived.
-    /// </summary>
-    public const decimal MandatoryWalletMirrorGbp = Models.Pricing.WalletMirrorGbp;
-
-    /// <summary>
-    /// Appends the mandatory, non-removable <c>wallet.mirror</c> £25 line to a build quote and returns
-    /// the GBP amount added (£25, or £0 when already included). The £25 is added unconditionally and is
-    /// NOT subject to the white-label discount, so callers add the return value to BOTH the subtotal and
-    /// the total. When <paramref name="alreadyIncluded"/> is true (a <see cref="ProductCode.Mirror"/>
-    /// order, whose core line already IS the £25 mirror) the line is not added a second time, so the
-    /// customer is never charged £25 twice. The price is single-sourced from <see cref="MandatoryWalletMirrorGbp"/>.
-    /// </summary>
-    private static decimal AddMandatoryWalletMirror(List<OrderLine> lines, bool alreadyIncluded)
-    {
-        if (alreadyIncluded)
-        {
-            return 0m;
-        }
-
-        lines.Add(new OrderLine
-        {
-            Description = Models.Pricing.WalletMirrorLineDescription,
-            UnitGbp = MandatoryWalletMirrorGbp,
-            Qty = 1,
-            LineGbp = MandatoryWalletMirrorGbp,
-        });
-        return MandatoryWalletMirrorGbp;
+        return new Quote(lines, subtotal, total);
     }
 
     /// <summary>The custom-build flavour's base GBP price (Wallet £1,000 / Full Suite £2,000).</summary>
@@ -173,8 +164,8 @@ public sealed class PricingService
 
         var baseGbp = CustomFlavourGbp(flavour);
         var baseDesc = flavour == CustomFlavour.FullSuite
-            ? "Custom Full Suite — bespoke coin + 90 days wallet updates + annual software updates"
-            : "Custom Wallet — bespoke coin + 90 days of updates (3 monthly update sessions)";
+            ? "Custom Full Suite — bespoke coin (new algorithm / custom consensus) + 90 days wallet updates + annual software updates"
+            : "Custom Wallet — bespoke coin (new algorithm / custom consensus) + 90 days of updates (3 monthly update sessions)";
         lines.Add(new OrderLine { Description = baseDesc, UnitGbp = baseGbp, Qty = 1, LineGbp = baseGbp });
 
         foreach (var addon in ResolveAddons(addonNames))
@@ -190,10 +181,8 @@ public sealed class PricingService
 
         var subtotal = lines.Sum(l => l.LineGbp);
         var total = ApplyDiscount(lines, subtotal, discountPercent);
-        // Bespoke custom builds are full coin builds, so they carry the mandatory wallet.mirror £25 too
-        // (a bespoke order is never a Mirror SKU, so it is always added). Added after discount.
-        var mirror = AddMandatoryWalletMirror(lines, alreadyIncluded: false);
-        return new Quote(lines, subtotal + mirror, total + mirror);
+        // A bespoke coin is NOT a clone, so no wallet-mirror line — the £1,000 / £2,000 is the price.
+        return new Quote(lines, subtotal, total);
     }
 
     /// <summary>The <see cref="ProductCode"/> for a JACK pre-order: the bundled Suite or an individual platform order.</summary>

@@ -78,8 +78,8 @@ public class OrdersController(
             CoinRequestId = request.Id,
             CoinName = request.Name,
             CoinTicker = request.Ticker,
-            ProductCode = request.Tier == CoinTier.Demo ? ProductCode.Demo : ProductCode.Custom,
-            ModificationCount = 1,
+            ProductCode = request.Tier == CoinTier.Demo ? ProductCode.Demo : ProductCode.Mirror,
+            ModificationCount = 0,
             MaintenancePlan = MaintenancePlan.Monthly,
             Coin = available.Count > 0 ? available[0] : PaymentCoin.Bitcoin,
             // Authoritative unsafe-value count from the saved spec (server-side; never the client).
@@ -112,11 +112,15 @@ public class OrdersController(
             vm.Coin = available[0];
         }
 
-        // Modification count only matters for Custom; normalise it otherwise.
-        if (vm.ProductCode != ProductCode.Custom)
+        // Modification groups apply to the Base coin (Mirror). Demo is a fixed clone (no groups).
+        if (vm.ProductCode == ProductCode.Demo)
         {
             vm.ModificationCount = 0;
             ModelState.Remove(nameof(vm.ModificationCount));
+        }
+        else
+        {
+            vm.ModificationCount = Math.Max(0, vm.ModificationCount);
         }
 
         if (!ModelState.IsValid)
@@ -165,7 +169,7 @@ public class OrdersController(
         }
 
         order.ProductCode = vm.ProductCode;
-        order.ModificationCount = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
+        order.ModificationCount = vm.ProductCode == ProductCode.Demo ? 0 : Math.Max(0, vm.ModificationCount);
         order.MaintenancePlan = vm.MaintenancePlan;
         order.Coin = vm.Coin;
         order.ResellerId = reseller?.Id;
@@ -187,7 +191,7 @@ public class OrdersController(
     [HttpGet]
     public async Task<IActionResult> Quote(ProductCode productCode, int modificationCount, MaintenancePlan maintenancePlan, PaymentCoin coin = PaymentCoin.Bitcoin, int coinRequestId = 0)
     {
-        var count = productCode == ProductCode.Custom ? Math.Max(1, modificationCount) : 0;
+        var count = productCode == ProductCode.Demo ? 0 : Math.Max(0, modificationCount);
         var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
         // Authoritative unsafe-value count from the owned spec (server-side), so the live preview's
         // £10-per-override line matches what checkout will charge. 0 when no/owned request supplied.
@@ -941,7 +945,7 @@ public class OrdersController(
 
     private async Task PopulateQuoteAsync(CheckoutViewModel vm)
     {
-        var count = vm.ProductCode == ProductCode.Custom ? Math.Max(1, vm.ModificationCount) : 0;
+        var count = vm.ProductCode == ProductCode.Demo ? 0 : Math.Max(0, vm.ModificationCount);
         var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
         var quote = pricing.BuildQuote(vm.ProductCode, count, vm.MaintenancePlan, discount, vm.UnsafeValueCount);
         vm.Lines = quote.Lines;

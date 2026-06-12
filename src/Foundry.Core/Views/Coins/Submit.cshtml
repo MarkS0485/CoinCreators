@@ -12,7 +12,10 @@
     // display-only estimate; the server stays authoritative at checkout.
     var pricingData = new
     {
-        basePriceGbp = 0m,
+        // Base coin: the £25 clone of an existing spec; £0 for a Demo (struck through in the estimate).
+        basePriceGbp = Pricing.MirrorGbp,
+        // Each modification group adds a flat £5, linearly and unbounded.
+        modificationGroupGbp = Pricing.ModificationGroupGbp,
         demoTierValue = nameof(CoinTier.Demo),
         modificationTiers = Pricing.ModificationTiers
             .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
@@ -380,8 +383,8 @@
 
                         <dl class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <dt class="text-secondary/70 dark:text-accent/70">Base build</dt>
-                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-base">@Pricing.Gbp(0)</dd>
+                                <dt class="text-secondary/70 dark:text-accent/70">Base coin (clone)</dt>
+                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-base">@Pricing.Gbp(Pricing.MirrorGbp)</dd>
                             </div>
                             <div class="flex items-center justify-between">
                                 <dt class="text-secondary/70 dark:text-accent/70">Modifications</dt>

@@ -4,92 +4,82 @@ using Foundry.Core.Services.Pricing;
 namespace Foundry.Core.Tests;
 
 /// <summary>
-/// Stage 3 pricing plumbing: the £10-per-unsafe-knob override line on <see cref="PricingService"/>.
-/// Paid tiers are charged £10 × count; the free Demo tier is never charged.
+/// The self-serve coin-build pricing model: Demo is free; a Base coin is £25 + £5 per modification group
+/// (linear); the £10-per-unsafe-knob override applies on paid builds only. There is no "mandatory wallet
+/// mirror" line — the £25 IS the base coin. Bespoke Custom builds (£1,000+) are priced via BuildCustomQuote.
 /// </summary>
 public class UnsafeOverridePricingTests
 {
     private readonly PricingService _pricing = new();
 
     [Fact]
-    public void UnsafeOverride_Constant_IsTenPounds()
+    public void UnsafeOverride_Constant_IsTenPounds() => Assert.Equal(10m, Pricing.UnsafeOverrideGbp);
+
+    [Fact]
+    public void Demo_IsFree_AndNeverChargesUnsafeOverride()
     {
-        Assert.Equal(10m, Pricing.UnsafeOverrideGbp);
+        var quote = _pricing.BuildQuote(ProductCode.Demo, modificationCount: 0, MaintenancePlan.None, unsafeValueCount: 4);
+
+        Assert.Equal(0m, quote.TotalGbp);
+        Assert.DoesNotContain(quote.Lines, l => l.Description.StartsWith("Unsafe value override"));
+    }
+
+    [Theory]
+    [InlineData(0, 25)]   // £25 base clone
+    [InlineData(1, 30)]   // + £5
+    [InlineData(3, 40)]   // + £15
+    [InlineData(10, 75)]  // linear, unbounded
+    public void BaseCoin_Is25PlusFivePerModificationGroup(int groups, decimal expected)
+    {
+        Assert.Equal(expected, _pricing.BuildQuote(ProductCode.Mirror, groups, MaintenancePlan.None).TotalGbp);
     }
 
     [Fact]
-    public void PaidTier_AddsTenPoundsPerUnsafeValue()
+    public void BaseCoin_ModificationLine_IsFivePoundsEach()
     {
-        // Custom (paid) with 0 modifications but 3 unsafe values -> core tier + £30 override.
-        var quote = _pricing.BuildQuote(ProductCode.Custom, modificationCount: 0, MaintenancePlan.None, unsafeValueCount: 3);
+        var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 3, MaintenancePlan.None);
+
+        var mods = Assert.Single(quote.Lines, l => l.Description.StartsWith("Modifications"));
+        Assert.Equal(3, mods.Qty);
+        Assert.Equal(5m, mods.UnitGbp);
+        Assert.Equal(15m, mods.LineGbp);
+    }
+
+    [Fact]
+    public void PaidBuild_AddsTenPoundsPerUnsafeValue()
+    {
+        // Base coin (£25), 0 mods, 3 unsafe values -> £25 + £30 = £55.
+        var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 0, MaintenancePlan.None, unsafeValueCount: 3);
 
         var line = Assert.Single(quote.Lines, l => l.Description == "Unsafe value override (£10 each)");
         Assert.Equal(3, line.Qty);
         Assert.Equal(30m, line.LineGbp);
-        Assert.Equal(10m, line.UnitGbp);
+        Assert.Equal(55m, quote.TotalGbp);
     }
 
     [Fact]
-    public void DemoTier_NeverChargesUnsafeOverride()
+    public void NoMandatoryWalletMirrorLine_OnAnyBuild()
     {
-        var quote = _pricing.BuildQuote(ProductCode.Demo, modificationCount: 0, MaintenancePlan.None, unsafeValueCount: 4);
+        var demo = _pricing.BuildQuote(ProductCode.Demo, 0, MaintenancePlan.None);
+        var baseCoin = _pricing.BuildQuote(ProductCode.Mirror, 2, MaintenancePlan.None);
 
-        Assert.DoesNotContain(quote.Lines, l => l.Description.StartsWith("Unsafe value override"));
-        // The Demo build itself is free, but the mandatory £25 wallet.mirror is never waived,
-        // so the order total is exactly £25 (never £0).
-        Assert.Equal(Pricing.WalletMirrorGbp, quote.TotalGbp);
+        Assert.DoesNotContain(demo.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
+        Assert.DoesNotContain(baseCoin.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
     }
 
     [Fact]
-    public void EveryBuild_IncludesMandatoryWalletMirrorAtTwentyFivePounds()
+    public void WhitelabelDiscount_AppliesToBaseCoin()
     {
-        // Free Demo: still carries the non-waivable £25 wallet.mirror line.
-        var demo = _pricing.BuildQuote(ProductCode.Demo, modificationCount: 0, MaintenancePlan.None);
-        var demoMirror = Assert.Single(demo.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
-        Assert.Equal(25m, demoMirror.LineGbp);
-        Assert.Equal(25m, demo.TotalGbp);
+        // £25 base + £5 mod = £30; 30% off = £21.
+        var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 1, MaintenancePlan.None, discountPercent: 30);
 
-        // Paid Custom build: the mandatory mirror is added on top of the tier price.
-        var custom = _pricing.BuildQuote(ProductCode.Custom, modificationCount: 1, MaintenancePlan.None);
-        var customMirror = Assert.Single(custom.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
-        Assert.Equal(25m, customMirror.LineGbp);
-    }
-
-    [Fact]
-    public void MirrorProduct_DoesNotChargeWalletMirrorTwice()
-    {
-        // A Mirror order's core line already IS the £25 mirror — it must not be charged a second time.
-        var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 0, MaintenancePlan.None);
-
-        Assert.DoesNotContain(quote.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
-        Assert.Equal(Pricing.MirrorGbp, quote.TotalGbp);
-    }
-
-    [Fact]
-    public void MandatoryWalletMirror_IsNotReducedByWhitelabelDiscount()
-    {
-        // With a 30% white-label discount the tier price is discounted, but the £25 mirror is not.
-        var quote = _pricing.BuildQuote(ProductCode.Custom, modificationCount: 1, MaintenancePlan.None, discountPercent: 30);
-
-        var mirror = Assert.Single(quote.Lines, l => l.Description == Pricing.WalletMirrorLineDescription);
-        Assert.Equal(25m, mirror.LineGbp);
-        // £5 tier @30% off = £3.50, plus the full £25 mirror = £28.50.
-        Assert.Equal(28.50m, quote.TotalGbp);
+        Assert.Equal(21m, quote.TotalGbp);
     }
 
     [Fact]
     public void NoUnsafeValues_AddsNoOverrideLine()
     {
-        var quote = _pricing.BuildQuote(ProductCode.Custom, modificationCount: 1, MaintenancePlan.None, unsafeValueCount: 0);
-
-        Assert.DoesNotContain(quote.Lines, l => l.Description.StartsWith("Unsafe value override"));
-    }
-
-    [Fact]
-    public void DefaultUnsafeCount_IsZero_BackwardCompatible()
-    {
-        // Existing callers (no unsafeValueCount argument) must be unchanged.
-        var quote = _pricing.BuildQuote(ProductCode.Custom, modificationCount: 2, MaintenancePlan.None);
+        var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 1, MaintenancePlan.None, unsafeValueCount: 0);
 
         Assert.DoesNotContain(quote.Lines, l => l.Description.StartsWith("Unsafe value override"));
     }

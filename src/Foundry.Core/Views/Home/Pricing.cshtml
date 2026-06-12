@@ -30,15 +30,15 @@
                     </div>
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">@Pricing.Gbp(0m)</h2>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        A fully-built coin to try the foundry &mdash; almost the complete source.
-                        Perfect for evaluation and experimentation.
+                        A straight clone to try the foundry &mdash; <strong class="text-secondary dark:text-accent">nothing configurable, no settings</strong>.
+                        Perfect for evaluation.
                     </p>
                 </div>
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
-                    <li>Fully-built, runnable coin daemon</li>
+                    <li>Fixed straight clone &mdash; no modifications</li>
+                    <li>Windows <em>or</em> Linux Qt wallet + source code only</li>
                     <li>Will no longer launch @Pricing.DemoExpiryDays days after the build</li>
-                    <li>Limit @Pricing.DemoLimitPerYear demos per year</li>
-                    <li>Up to @Pricing.DeliveryHours hours for delivery</li>
+                    <li>Limit @Pricing.DemoLimitPerYear demos per year &middot; up to @Pricing.DeliveryHours hours for delivery</li>
                 </ul>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full">
                     <span>Build a demo coin</span>
@@ -101,7 +101,7 @@
                     }
                 </ul>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-secondary dark:btn-accent btn-md w-full">
-                    <span>Build a custom coin</span>
+                    <span>Configure a base coin</span>
                 </a>
             </div>
         </div>
@@ -119,12 +119,14 @@
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Custom coin</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">A full custom coin, built and maintained</h2>
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Custom &mdash; bespoke</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">A proper bespoke coin &mdash; not a clone</h2>
             <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto">
-                For a coin you intend to run for real. Built to your spec, delivered with Windows, Linux
-                and macOS wallets and your own private GitHub repo &mdash; then kept healthy with monthly
-                update sessions.
+                A Custom build is a <strong class="text-secondary dark:text-accent">proper bespoke coin</strong> &mdash;
+                a new proof-of-work algorithm, custom consensus and bespoke engineering, not a configured clone.
+                (A configured clone of an existing chain is a <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">Base coin from @Pricing.Gbp(Pricing.MirrorGbp)</a>.)
+                Built to your spec, delivered with Windows, Linux and macOS wallets and your own private GitHub repo,
+                then kept healthy with monthly update sessions.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">

@@ -101,8 +101,18 @@ public class RegisterModel : PageModel
                     values: new { area = "Identity", userId, code, returnUrl },
                     protocol: Request.Scheme);
 
-                await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                    $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
+                // The account already exists at this point; a misconfigured email channel (e.g. empty SMTP
+                // password on a fresh box) must NOT 500 registration. Log and continue — the user can request
+                // a resend, and the confirmation link is written to the log when Email:LogOnly is on.
+                try
+                {
+                    await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
+                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Confirmation email could not be sent for {Email}; account was created.", Input.Email);
+                }
 
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)
                 {

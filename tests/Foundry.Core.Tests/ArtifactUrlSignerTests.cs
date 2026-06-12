@@ -28,6 +28,7 @@ public sealed class ArtifactUrlSignerTests : IDisposable
                 SigningKeyEnvVar = _envVar,
                 TtlMinutes = ttlMinutes,
             }),
+            new TestSecretResolver(),
             clock);
 
     private void SetKey()

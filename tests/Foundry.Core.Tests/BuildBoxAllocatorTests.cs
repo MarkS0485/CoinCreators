@@ -108,7 +108,7 @@ public class BuildBoxAllocatorTests
         var monitor = new StaticOptionsMonitor<HyperstackOptions>(opts);
         // Provider disabled ⇒ the price book uses the configured FallbackGpuPrices (no HTTP), so cost maths works.
         var priceBook = new HyperstackGpuPriceBook(
-            new ThrowingHttpClientFactory(), monitor, TimeProvider.System, NullLogger<HyperstackGpuPriceBook>.Instance);
+            new ThrowingHttpClientFactory(), monitor, new TestSecretResolver(), TimeProvider.System, NullLogger<HyperstackGpuPriceBook>.Instance);
         var allocator = new HyperstackBuildBoxAllocator(
             provisioner, priceBook, monitor, TimeProvider.System, NullLogger<HyperstackBuildBoxAllocator>.Instance);
         return (allocator, provisioner);
@@ -240,6 +240,7 @@ public class BuildBoxAllocatorTests
         => new HyperstackGpuPriceBook(
             new ThrowingHttpClientFactory(),
             new StaticOptionsMonitor<HyperstackOptions>(opts),
+            new TestSecretResolver(),
             TimeProvider.System,
             NullLogger<HyperstackGpuPriceBook>.Instance);
 

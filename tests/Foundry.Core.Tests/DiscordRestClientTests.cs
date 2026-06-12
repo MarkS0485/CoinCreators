@@ -28,6 +28,7 @@ public class DiscordRestClientTests
         var handler = new RecordingHttpHandler(responder);
         var client = new DiscordRestClient(
             new SingleClientFactory(handler), new StaticOptionsMonitor<DiscordOptions>(opts),
+            new TestSecretResolver(),
             NullLogger<DiscordRestClient>.Instance);
         return (client, handler);
     }

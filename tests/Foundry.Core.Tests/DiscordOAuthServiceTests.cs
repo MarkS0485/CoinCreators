@@ -29,6 +29,7 @@ public class DiscordOAuthServiceTests
         var handler = new RecordingHttpHandler(responder);
         return new DiscordOAuthService(
             new SingleClientFactory(handler), new StaticOptionsMonitor<DiscordOptions>(opts),
+            new TestSecretResolver(),
             NullLogger<DiscordOAuthService>.Instance);
     }
 

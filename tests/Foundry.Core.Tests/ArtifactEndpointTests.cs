@@ -45,7 +45,7 @@ public sealed class ArtifactEndpointTests : IDisposable
             SigningKeyEnvVar = _envVar,
             TtlMinutes = 15,
         });
-        var signer = new ArtifactUrlSigner(opts, TimeProvider.System);
+        var signer = new ArtifactUrlSigner(opts, new TestSecretResolver(), TimeProvider.System);
         var endpoint = new ArtifactEndpoint(
             signer, opts, new FakeEnv(_dir), NullLogger<ArtifactEndpoint>.Instance);
         return (endpoint, signer);

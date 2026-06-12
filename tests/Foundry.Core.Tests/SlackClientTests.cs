@@ -27,6 +27,7 @@ public class SlackClientTests
         var handler = new RecordingHttpHandler(responder);
         var client = new SlackClient(
             new SingleClientFactory(handler), new StaticOptionsMonitor<SlackOptions>(opts),
+            new TestSecretResolver(),
             NullLogger<SlackClient>.Instance);
         return (client, handler);
     }

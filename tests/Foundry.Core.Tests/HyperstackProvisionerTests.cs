@@ -76,6 +76,7 @@ public class HyperstackProvisionerTests
         var provisioner = new HyperstackProvisioner(
             new StubHttpClientFactory(handler),
             new StaticOptionsMonitor<HyperstackOptions>(opts),
+            new TestSecretResolver(),
             NullLogger<HyperstackProvisioner>.Instance);
         return (provisioner, handler);
     }
@@ -428,6 +429,7 @@ public class HyperstackProvisionerTests
         var provisioner = new HyperstackProvisioner(
             new StubHttpClientFactory(handler),
             new StaticOptionsMonitor<HyperstackOptions>(opts),
+            new TestSecretResolver(),
             NullLogger<HyperstackProvisioner>.Instance);
         return (provisioner, handler);
     }

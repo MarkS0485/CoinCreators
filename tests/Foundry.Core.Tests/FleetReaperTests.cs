@@ -2,6 +2,7 @@ using Foundry.Core.Data;
 using Foundry.Core.Models.Build;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Build.Cloud;
+using Foundry.Core.Services.Diagnostics;
 using Foundry.Core.Services.Forge;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -168,6 +169,7 @@ public class FleetReaperTests : IDisposable
             new FakeEnv(environmentName),
             _clock,
             TestNotifications.Dispatcher(),
+            new WorkerHeartbeatRegistry(),
             NullLogger<FleetReaper>.Instance);
 
     /// <summary>

@@ -116,6 +116,7 @@ public sealed class RemoteServersCloudControllerTests : IDisposable
             boxProvisioner ?? new StubBuildBoxProvisioner(),
             new StubPriceBook(),
             Options(opts),
+            new TestSecretResolver(),
             NullLogger<RemoteServersController>.Instance);
 
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };

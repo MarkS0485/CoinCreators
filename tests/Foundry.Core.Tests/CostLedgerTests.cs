@@ -278,6 +278,7 @@ public class HyperstackBalanceTests
             new StubHttpClientFactory(new StubHandler(status, body)),
             new StaticOptionsMonitor<HyperstackOptions>(hyper),
             new StaticOptionsMonitor<BalanceGuardOptions>(guard),
+            new TestSecretResolver(),
             TimeProvider.System,
             NullLogger<HyperstackBalance>.Instance);
     }

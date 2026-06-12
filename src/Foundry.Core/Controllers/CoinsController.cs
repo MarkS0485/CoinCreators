@@ -25,6 +25,7 @@ public class CoinsController(
     NotificationDispatcher notifications,
     Foundry.Core.Services.Pricing.OrderNumberService orderNumbers,
     IConfiguration config,
+    IWebHostEnvironment env,
     ILogger<CoinsController> logger) : Controller
 {
     private static readonly JsonSerializerOptions RecipeFormJson = new()
@@ -159,7 +160,7 @@ public class CoinsController(
     }
 
     [HttpPost]
-    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(CoinRecipeForm form)
     {
         if (!ModelState.IsValid)
@@ -235,9 +236,10 @@ public class CoinsController(
         // TEST(e2e): with Testing:AutoCompleteOnSubmit, finalise a free Paid demo order and queue the
         // build immediately — skipping checkout + payment validation — so a self-contained local run
         // can drive the full submit→generate→build pipeline with one POST per coin and no configured
-        // payment pools. Dev/test only (the flag is absent/false in production config). REMOVE/keep-off
-        // before go-live: this bypasses pricing + payment entirely.
-        if (config.GetValue<bool>("Testing:AutoCompleteOnSubmit"))
+        // payment pools. This bypasses pricing + payment entirely, so it is DEFENSIVELY GATED: it is
+        // a hard no-op in the Production environment regardless of config, and only fires when the
+        // flag is explicitly true in a non-Production environment.
+        if (IsAutoCompleteForTestEnabled())
         {
             return await AutoCompleteForTestAsync(request);
         }
@@ -281,8 +283,38 @@ public class CoinsController(
             stage, errs.Count, string.Join(" | ", errs));
     }
 
+    /// <summary>
+    /// True only when the payment-skipping test auto-complete path is permitted: never in the
+    /// Production environment (hard guard), and otherwise only when <c>Testing:AutoCompleteOnSubmit</c>
+    /// is explicitly set true. This is the single authority for the seam so it can't be turned on by
+    /// config alone in production.
+    /// </summary>
+    private bool IsAutoCompleteForTestEnabled()
+        => IsAutoCompleteForTestEnabled(env.EnvironmentName, config.GetValue<bool>("Testing:AutoCompleteOnSubmit"));
+
+    /// <summary>
+    /// Pure predicate for the payment-skipping test auto-complete seam (separated for unit testing):
+    /// a HARD no-op in the Production environment regardless of the flag, otherwise honours the flag.
+    /// </summary>
+    internal static bool IsAutoCompleteForTestEnabled(string? environmentName, bool flagEnabled)
+    {
+        if (string.Equals(environmentName, Microsoft.Extensions.Hosting.Environments.Production, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return flagEnabled;
+    }
+
     private async Task<IActionResult> AutoCompleteForTestAsync(CoinRequest request)
     {
+        // Defence in depth: even if reached directly, never settle a payment-free order in Production.
+        if (env.IsProduction())
+        {
+            logger.LogError("AutoCompleteForTestAsync invoked in Production — refusing to settle a payment-free order for coin {CoinRequestId}.", request.Id);
+            return RedirectToAction("Checkout", "Orders", new { coinRequestId = request.Id });
+        }
+
         var now = DateTime.UtcNow;
         var order = new Order
         {
@@ -330,7 +362,7 @@ public class CoinsController(
 
     // ---- Retry a Failed build for FREE (no new charge) ----
     [HttpPost]
-    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Retry(int id)
     {
         var request = await GetOwnedRequest(id);
@@ -380,7 +412,7 @@ public class CoinsController(
 
     // ---- Restart payment: cancel the current intent and allocate a fresh address ----
     [HttpPost, ActionName("Restart")]
-    // TEMP(e2e): antiforgery disabled for scripted order testing — RESTORE [ValidateAntiForgeryToken] before go-live (CSRF).
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestartPost(int id)
     {
         var request = await GetOwnedRequest(id);

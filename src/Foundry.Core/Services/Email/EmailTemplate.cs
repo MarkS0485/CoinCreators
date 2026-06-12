@@ -7,10 +7,13 @@ namespace Foundry.Core.Services.Email;
 
 /// <summary>
 /// Shared, email-client-safe HTML template for every transactional email the platform sends.
-/// The look mirrors the on-site invoice/receipt (a clean white content card on a light page,
-/// a branded header, a tidy key/value + line-items table, a muted footer) but is rebuilt with
-/// INLINE styles on a single outer table so it survives Outlook/Gmail/Apple Mail — Tailwind and
-/// any external CSS are deliberately not used here.
+/// The look is a faithful port of the on-site invoice/receipt (<c>Views/Orders/Receipt.cshtml</c>):
+/// one rounded "sheet" card on a soft neutral page, a two-column sheet header (brand + title on the
+/// left, the order/status details on the right), a tidy line-items table with a bold total row, an
+/// inset settlement panel, and a muted footer — rebuilt with INLINE styles on nested tables so it
+/// survives Outlook/Gmail/Apple Mail. Tailwind and external CSS are deliberately not used here; the
+/// colours are lifted straight from the site palette (<c>wwwroot/assets/main.css</c>) so a branded
+/// email and the on-site document read as the same thing.
 ///
 /// Callers describe an email structurally via <see cref="EmailContent"/>; <see cref="Render"/>
 /// returns both an HTML body (for <c>IsBodyHtml=true</c>) and a plaintext alternative. Brand,
@@ -19,18 +22,19 @@ namespace Foundry.Core.Services.Email;
 /// </summary>
 public static class EmailTemplate
 {
-    // Palette derived from the invoice/receipt aesthetic: a dark indigo brand bar, a white card,
-    // muted grey supporting text. Web-safe font stack only.
+    // Palette lifted from the site (wwwroot/assets/main.css) so the email matches the receipt/invoice
+    // exactly: secondary ink #1a1a1c, sheet = background-1 #fcfcfd, inset panel = background-3 #f4f5f8,
+    // stroke-1 #dfe4eb, primary-500 #1366ff. Web-safe font stack only.
     private const string FontStack = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-    private const string PageBg = "#f4f5f7";
-    private const string BrandBg = "#1e1b4b";   // indigo-950-ish brand bar
-    private const string BrandText = "#ffffff";
-    private const string CardBg = "#ffffff";
-    private const string InkColor = "#1f2937";   // primary text
-    private const string MutedColor = "#6b7280"; // secondary text
-    private const string BorderColor = "#e5e7eb";
-    private const string AccentColor = "#4f46e5"; // CTA / links
-    private const string PanelBg = "#f9fafb";    // inset panel (BTC settlement etc.)
+    private const string PageBg = "#eceff4";     // soft neutral page so the sheet reads as elevated
+    private const string SheetBg = "#fcfcfd";    // the receipt "sheet" card (background-1)
+    private const string InkColor = "#1a1a1c";   // primary text (secondary)
+    private const string MutedColor = "#6b6b72"; // secondary text (~secondary/60)
+    private const string BorderColor = "#dfe4eb"; // stroke-1
+    private const string AccentColor = "#1366ff"; // primary-500 — CTA / links
+    private const string PanelBg = "#f4f5f8";    // inset panel (BTC settlement etc.) — background-3
+    private const string BadgeBg = "#dcfce7";    // green "Paid"-style status badge
+    private const string BadgeInk = "#15803d";
 
     /// <summary>
     /// Renders the structured <paramref name="content"/> into a client-safe HTML body and a
@@ -70,92 +74,111 @@ public static class EmailTemplate
         sb.Append("<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;\">")
           .Append(preheader).Append("</div>");
 
-        // Single outer table, centred, max-width 600.
+        // Single outer table, centred, max-width 640 — matches the on-site receipt's max-w-[760px]
+        // content column scaled for email.
         sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:")
-          .Append(PageBg).Append(";\"><tr><td align=\"center\" style=\"padding:24px 12px;\">");
+          .Append(PageBg).Append(";\"><tr><td align=\"center\" style=\"padding:28px 14px;\">");
         sb.Append("<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:600px;max-width:600px;\">");
 
-        // Brand header.
-        sb.Append("<tr><td style=\"background:").Append(BrandBg).Append(";border-radius:12px 12px 0 0;padding:24px 32px;\">");
-        sb.Append("<div style=\"font-size:22px;font-weight:700;color:").Append(BrandText).Append(";letter-spacing:0.2px;\">")
-          .Append(brand).Append("</div>");
-        sb.Append("<div style=\"font-size:13px;color:#c7d2fe;margin-top:2px;\">").Append(tagline).Append("</div>");
-        sb.Append("</td></tr>");
+        // ---- The "sheet" — one rounded card, exactly like Views/Orders/Receipt.cshtml ----
+        sb.Append("<tr><td style=\"background:").Append(SheetBg)
+          .Append(";border:1px solid ").Append(BorderColor)
+          .Append(";border-radius:20px;padding:36px;\">");
 
-        // White content card.
-        sb.Append("<tr><td style=\"background:").Append(CardBg)
-          .Append(";padding:32px;border-left:1px solid ").Append(BorderColor)
-          .Append(";border-right:1px solid ").Append(BorderColor).Append(";\">");
+        // Sheet header: two columns. LEFT = title + brand identity; RIGHT = details + status badge.
+        sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
 
+        // Left column.
+        sb.Append("<td valign=\"top\" style=\"padding-bottom:24px;\">");
         if (!string.IsNullOrWhiteSpace(c.Heading))
         {
-            sb.Append("<h1 style=\"margin:0 0 16px 0;font-size:20px;font-weight:600;color:").Append(InkColor)
-              .Append(";\">").Append(Enc(c.Heading)).Append("</h1>");
+            sb.Append("<div style=\"font-size:24px;font-weight:700;line-height:1.2;color:").Append(InkColor)
+              .Append(";margin-bottom:6px;\">").Append(Enc(c.Heading)).Append("</div>");
         }
+        sb.Append("<div style=\"font-size:13px;line-height:1.5;color:").Append(MutedColor).Append(";\">")
+          .Append(brand);
+        if (!string.IsNullOrWhiteSpace(b.Tagline)) sb.Append(" — ").Append(tagline);
+        sb.Append("</div>");
+        sb.Append("<div style=\"font-size:12px;line-height:1.5;color:").Append(MutedColor).Append(";\">")
+          .Append("<a href=\"mailto:").Append(support).Append("\" style=\"color:").Append(MutedColor)
+          .Append(";text-decoration:none;\">").Append(support).Append("</a> &middot; ")
+          .Append("<a href=\"").Append(url).Append("\" style=\"color:").Append(MutedColor)
+          .Append(";text-decoration:none;\">").Append(displayUrl).Append("</a></div>");
+        sb.Append("</td>");
 
+        // Right column — details stacked + optional status badge (mirrors the receipt's right header).
+        if (c.Details.Count > 0 || !string.IsNullOrWhiteSpace(c.StatusBadge))
+        {
+            sb.Append("<td valign=\"top\" align=\"right\" style=\"padding-bottom:24px;\">");
+            foreach (var (k, v) in c.Details)
+            {
+                sb.Append("<div style=\"font-size:13px;line-height:1.55;\">")
+                  .Append("<span style=\"color:").Append(MutedColor).Append(";\">").Append(Enc(k)).Append("</span> ")
+                  .Append("<span style=\"color:").Append(InkColor).Append(";font-weight:600;\">").Append(Enc(v)).Append("</span></div>");
+            }
+            if (!string.IsNullOrWhiteSpace(c.StatusBadge))
+            {
+                sb.Append("<div style=\"margin-top:8px;\"><span style=\"display:inline-block;background:")
+                  .Append(BadgeBg).Append(";color:").Append(BadgeInk)
+                  .Append(";font-size:12px;font-weight:600;padding:3px 12px;border-radius:999px;\">")
+                  .Append(Enc(c.StatusBadge)).Append("</span></div>");
+            }
+            sb.Append("</td>");
+        }
+        sb.Append("</tr></table>");
+
+        // Body paragraphs.
         foreach (var p in c.Paragraphs)
         {
-            sb.Append("<p style=\"margin:0 0 14px 0;font-size:15px;line-height:1.55;color:").Append(InkColor)
+            sb.Append("<p style=\"margin:0 0 14px 0;font-size:15px;line-height:1.6;color:").Append(InkColor)
               .Append(";\">").Append(ParaHtml(p)).Append("</p>");
         }
 
         // Optional CTA button (bulletproof-ish, table-based).
         if (c.Cta is { } cta && !string.IsNullOrWhiteSpace(cta.Url))
         {
-            sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 18px 0;\"><tr><td style=\"border-radius:8px;background:")
+            sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 18px 0;\"><tr><td style=\"border-radius:10px;background:")
               .Append(AccentColor).Append(";\">");
             sb.Append("<a href=\"").Append(Enc(cta.Url))
-              .Append("\" style=\"display:inline-block;padding:12px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;\">")
+              .Append("\" style=\"display:inline-block;padding:12px 30px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;\">")
               .Append(Enc(cta.Label)).Append("</a>");
             sb.Append("</td></tr></table>");
         }
 
-        // Optional key/value detail table (order number, date, status, …).
-        if (c.Details.Count > 0)
-        {
-            sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:4px 0 18px 0;font-size:14px;\">");
-            foreach (var (k, v) in c.Details)
-            {
-                sb.Append("<tr><td style=\"padding:6px 16px 6px 0;color:").Append(MutedColor)
-                  .Append(";white-space:nowrap;\">").Append(Enc(k)).Append("</td>");
-                sb.Append("<td style=\"padding:6px 0;color:").Append(InkColor).Append(";font-weight:600;\">")
-                  .Append(Enc(v)).Append("</td></tr>");
-            }
-            sb.Append("</table>");
-        }
-
-        // Optional line-items table (the invoice/receipt items).
+        // Optional "Paid by"/coin block — when there are line items, lead with a small muted label row
+        // so the body reads like the receipt before the itemised table.
         if (c.LineItems.Count > 0)
         {
-            sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:4px 0 8px 0;font-size:14px;border-collapse:collapse;\">");
+            // Line-items table (Description / Amount), border-b rows like the receipt.
+            sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:18px 0 8px 0;font-size:14px;border-collapse:collapse;\">");
             sb.Append("<tr><th align=\"left\" style=\"padding:8px 0;border-bottom:1px solid ").Append(BorderColor)
               .Append(";color:").Append(MutedColor).Append(";font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:0.4px;\">Description</th>");
             sb.Append("<th align=\"right\" style=\"padding:8px 0;border-bottom:1px solid ").Append(BorderColor)
               .Append(";color:").Append(MutedColor).Append(";font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:0.4px;\">Amount</th></tr>");
             foreach (var item in c.LineItems)
             {
-                sb.Append("<tr><td style=\"padding:8px 0;border-bottom:1px solid ").Append(BorderColor)
+                sb.Append("<tr><td style=\"padding:10px 0;border-bottom:1px solid ").Append(BorderColor)
                   .Append(";color:").Append(InkColor).Append(";\">").Append(Enc(item.Description)).Append("</td>");
-                sb.Append("<td align=\"right\" style=\"padding:8px 0;border-bottom:1px solid ").Append(BorderColor)
+                sb.Append("<td align=\"right\" style=\"padding:10px 0;border-bottom:1px solid ").Append(BorderColor)
                   .Append(";color:").Append(InkColor).Append(";white-space:nowrap;\">").Append(Enc(item.Amount)).Append("</td></tr>");
             }
             sb.Append("</table>");
 
             if (!string.IsNullOrWhiteSpace(c.TotalLabel))
             {
-                sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 18px 0;font-size:16px;\">");
-                sb.Append("<tr><td style=\"padding:10px 0;color:").Append(InkColor).Append(";font-weight:700;\">")
+                sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 22px 0;font-size:18px;\">");
+                sb.Append("<tr><td style=\"padding:12px 0;color:").Append(InkColor).Append(";font-weight:600;\">")
                   .Append(Enc(c.TotalLabel)).Append("</td>");
-                sb.Append("<td align=\"right\" style=\"padding:10px 0;color:").Append(InkColor)
-                  .Append(";font-weight:700;white-space:nowrap;\">").Append(Enc(c.TotalValue ?? string.Empty)).Append("</td></tr></table>");
+                sb.Append("<td align=\"right\" style=\"padding:12px 0;color:").Append(InkColor)
+                  .Append(";font-weight:600;white-space:nowrap;\">").Append(Enc(c.TotalValue ?? string.Empty)).Append("</td></tr></table>");
             }
         }
 
-        // Optional inset panel (e.g. Bitcoin settlement details).
+        // Optional inset panel (e.g. Bitcoin settlement details) — rounded-16 light panel, like the receipt.
         if (c.Panel is { } panel)
         {
             sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 18px 0;\"><tr><td style=\"background:")
-              .Append(PanelBg).Append(";border:1px solid ").Append(BorderColor).Append(";border-radius:10px;padding:16px 18px;\">");
+              .Append(PanelBg).Append(";border-radius:16px;padding:18px 20px;\">");
             if (!string.IsNullOrWhiteSpace(panel.Heading))
             {
                 sb.Append("<div style=\"font-size:14px;font-weight:600;color:").Append(InkColor).Append(";margin-bottom:6px;\">")
@@ -163,7 +186,7 @@ public static class EmailTemplate
             }
             foreach (var line in panel.Lines)
             {
-                sb.Append("<div style=\"font-size:13px;line-height:1.5;color:").Append(MutedColor)
+                sb.Append("<div style=\"font-size:13px;line-height:1.6;color:").Append(MutedColor)
                   .Append(";word-break:break-all;\">").Append(ParaHtml(line)).Append("</div>");
             }
             sb.Append("</td></tr></table>");
@@ -171,23 +194,21 @@ public static class EmailTemplate
 
         foreach (var p in c.Outro)
         {
-            sb.Append("<p style=\"margin:14px 0 0 0;font-size:13px;line-height:1.55;color:").Append(MutedColor)
+            sb.Append("<p style=\"margin:18px 0 0 0;font-size:13px;line-height:1.6;color:").Append(MutedColor)
               .Append(";\">").Append(ParaHtml(p)).Append("</p>");
         }
 
         sb.Append("</td></tr>");
 
-        // Footer.
-        sb.Append("<tr><td style=\"background:").Append(CardBg)
-          .Append(";border:1px solid ").Append(BorderColor)
-          .Append(";border-top:none;border-radius:0 0 12px 12px;padding:20px 32px;\">");
+        // Footer — outside the sheet, muted, like the page chrome under the receipt.
+        sb.Append("<tr><td style=\"padding:20px 36px 4px 36px;\">");
         sb.Append("<div style=\"font-size:12px;line-height:1.6;color:").Append(MutedColor).Append(";\">");
         sb.Append(brand).Append(" &middot; <a href=\"mailto:").Append(support)
           .Append("\" style=\"color:").Append(AccentColor).Append(";text-decoration:none;\">").Append(support).Append("</a>");
         sb.Append(" &middot; <a href=\"").Append(url).Append("\" style=\"color:").Append(AccentColor)
           .Append(";text-decoration:none;\">").Append(displayUrl).Append("</a>");
         sb.Append("</div>");
-        sb.Append("<div style=\"font-size:11px;color:#9ca3af;margin-top:8px;\">")
+        sb.Append("<div style=\"font-size:11px;color:#9aa0aa;margin-top:8px;\">")
           .Append(Enc(c.FooterNote ?? "This is a transactional email about your account or order. Please do not reply to this address; contact us at the support address above."))
           .Append("</div>");
         sb.Append("</td></tr>");
@@ -318,8 +339,11 @@ public sealed class EmailContent
     public IReadOnlyList<EmailParagraph> Paragraphs { get; init; } = [];
     public EmailCta? Cta { get; init; }
 
-    /// <summary>Key/value rows (order number, date, status, …).</summary>
+    /// <summary>Key/value rows (order number, date, status, …) shown top-right of the sheet header.</summary>
     public IReadOnlyList<(string Key, string Value)> Details { get; init; } = [];
+
+    /// <summary>Optional green pill under the header details, e.g. "Paid" — mirrors the receipt's status badge.</summary>
+    public string? StatusBadge { get; init; }
 
     public IReadOnlyList<EmailLineItem> LineItems { get; init; } = [];
     public string? TotalLabel { get; init; }

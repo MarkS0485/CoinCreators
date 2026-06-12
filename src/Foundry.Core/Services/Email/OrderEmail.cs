@@ -37,6 +37,7 @@ public static class OrderEmail
             Preheader = $"Receipt for order {order.OrderNumber}",
             Paragraphs = ["Thank you — we've received your payment. Here is your receipt."],
             Details = details,
+            StatusBadge = "Paid",
             LineItems = LineItems(order),
             TotalLabel = isTokens ? "Total paid (tokens)" : "Total paid",
             TotalValue = isTokens

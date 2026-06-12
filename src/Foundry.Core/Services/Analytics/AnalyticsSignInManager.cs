@@ -136,30 +136,27 @@ public class AnalyticsSignInManager : SignInManager<IdentityUser>
         {
             try
             {
-                var safeEmail = System.Net.WebUtility.HtmlEncode(attemptedEmail);
-                var safeIp    = System.Net.WebUtility.HtmlEncode(ip);
-                var safeUa    = System.Net.WebUtility.HtmlEncode(ua);
-                var safeUid   = System.Net.WebUtility.HtmlEncode(userId ?? "");
-                var safeName  = System.Net.WebUtility.HtmlEncode(businessName);
+                var subject = businessName + " - Sign-in: " + attemptedEmail;
+                var rendered = Foundry.Core.Services.Email.EmailTemplate.Render(
+                    new Foundry.Core.Services.Email.EmailContent
+                    {
+                        Title = subject,
+                        Heading = "New sign-in",
+                        Preheader = "Sign-in: " + attemptedEmail,
+                        Paragraphs = ["A user just signed in to the " + businessName + " website."],
+                        Details =
+                        [
+                            ("Email", attemptedEmail),
+                            ("User ID", userId ?? ""),
+                            ("IP", ip),
+                            ("User agent", ua),
+                            ("When", nowUtc.ToString("yyyy-MM-dd HH:mm:ss") + " UTC"),
+                        ],
+                        FooterNote = "Automated operator alert.",
+                    },
+                    _business);
 
-                var html =
-                    "<p>A user just signed in to the " + safeName + " website.</p>" +
-                    "<table style=\"font-size:13px;border-collapse:collapse;\">" +
-                    "<tr><td style=\"padding:4px 12px 4px 0;color:#6b7280;\">Email</td><td style=\"padding:4px 0;\"><strong>" + safeEmail + "</strong></td></tr>" +
-                    "<tr><td style=\"padding:4px 12px 4px 0;color:#6b7280;\">User&nbsp;ID</td><td style=\"padding:4px 0;font-family:monospace;font-size:11px;\">" + safeUid + "</td></tr>" +
-                    "<tr><td style=\"padding:4px 12px 4px 0;color:#6b7280;\">IP</td><td style=\"padding:4px 0;font-family:monospace;\">" + safeIp + "</td></tr>" +
-                    "<tr><td style=\"padding:4px 12px 4px 0;color:#6b7280;\">User&nbsp;agent</td><td style=\"padding:4px 0;font-family:monospace;font-size:11px;\">" + safeUa + "</td></tr>" +
-                    "<tr><td style=\"padding:4px 12px 4px 0;color:#6b7280;\">When</td><td style=\"padding:4px 0;\">" + nowUtc.ToString("yyyy-MM-dd HH:mm:ss") + " UTC</td></tr>" +
-                    "</table>";
-                var plain =
-                    "Sign-in to the " + businessName + " website.\n" +
-                    "Email: " + attemptedEmail + "\n" +
-                    "User ID: " + (userId ?? "") + "\n" +
-                    "IP: " + ip + "\n" +
-                    "User agent: " + ua + "\n" +
-                    "When: " + nowUtc.ToString("yyyy-MM-dd HH:mm:ss") + " UTC";
-
-                await _email.SendAsync(operatorTo, businessName + " - Sign-in: " + attemptedEmail, html, plain);
+                await _email.SendAsync(operatorTo, subject, rendered.Html, rendered.Text);
             }
             catch (Exception ex)
             {

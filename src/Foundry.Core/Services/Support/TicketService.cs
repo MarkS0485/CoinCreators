@@ -1,4 +1,3 @@
-using System.Net;
 using Foundry.Core.Models.Business;
 using Foundry.Core.Models.Support;
 using Foundry.Core.Services.Email;
@@ -42,12 +41,24 @@ public sealed class TicketService(
     public Task NotifyTicketCreatedAsync(Ticket ticket, string firstMessageBody, CancellationToken ct = default)
     {
         var subject = $"[Ticket #{ticket.Id}] {ticket.Type} — {ticket.Subject}";
-        var html =
-            $"<p>A new <strong>{Enc(ticket.Type.ToString())}</strong> support ticket has been raised.</p>" +
-            $"<p><strong>Subject:</strong> {Enc(ticket.Subject)}</p>" +
-            ContextHtml(ticket) +
-            $"<hr/><p>{Enc(firstMessageBody).Replace("\n", "<br/>")}</p>";
-        return FanOutAsync(ticket.OwnerUserId, subject, html, ct);
+        var details = new List<(string, string)>
+        {
+            ("Ticket", $"#{ticket.Id}"),
+            ("Type", ticket.Type.ToString()),
+            ("Subject", ticket.Subject),
+        };
+        AddContext(details, ticket);
+
+        var content = new EmailContent
+        {
+            Title = subject,
+            Heading = "New support ticket",
+            Preheader = $"#{ticket.Id} — {ticket.Subject}",
+            Paragraphs = [$"A new {ticket.Type} support ticket has been raised."],
+            Details = details,
+            Outro = SplitParagraphs(firstMessageBody),
+        };
+        return FanOutAsync(ticket.OwnerUserId, subject, content, ct);
     }
 
     /// <summary>Notify the business + the owner that a reply was posted to a ticket.</summary>
@@ -55,11 +66,20 @@ public sealed class TicketService(
     {
         var who = fromStaff ? "Our support team" : "The customer";
         var subject = $"[Ticket #{ticket.Id}] New reply — {ticket.Subject}";
-        var html =
-            $"<p>{who} replied to ticket <strong>#{ticket.Id}</strong> ({Enc(ticket.Subject)}).</p>" +
-            $"<p><strong>Status:</strong> {Enc(ticket.Status.ToString())}</p>" +
-            $"<hr/><p>{Enc(body).Replace("\n", "<br/>")}</p>";
-        return FanOutAsync(ticket.OwnerUserId, subject, html, ct);
+        var content = new EmailContent
+        {
+            Title = subject,
+            Heading = "New reply on your ticket",
+            Preheader = $"#{ticket.Id} — {ticket.Subject}",
+            Paragraphs = [$"{who} replied to ticket #{ticket.Id} ({ticket.Subject})."],
+            Details =
+            [
+                ("Ticket", $"#{ticket.Id}"),
+                ("Status", ticket.Status.ToString()),
+            ],
+            Outro = SplitParagraphs(body),
+        };
+        return FanOutAsync(ticket.OwnerUserId, subject, content, ct);
     }
 
     /// <summary>
@@ -72,16 +92,32 @@ public sealed class TicketService(
         CancellationToken ct = default)
     {
         var subject = $"[Ticket #{ticket.Id}] Refund approved — order {orderNumber}";
-        var html =
-            $"<p>A refund has been <strong>approved</strong> for order <strong>{Enc(orderNumber)}</strong>.</p>" +
-            $"<p>The refund will be paid as the <strong>original crypto amount</strong> you paid: " +
-            $"<strong>{amountSmallestUnits:N0} {Enc(smallestUnitName)}</strong> ({Enc(coinName)}).</p>" +
-            "<p>Payout is processed manually and will be sent to your nominated address; you'll be " +
-            "notified again once it has been sent.</p>";
-        return FanOutAsync(ticket.OwnerUserId, subject, html, ct);
+        var content = new EmailContent
+        {
+            Title = subject,
+            Heading = "Refund approved",
+            Preheader = $"Refund approved for order {orderNumber}",
+            Paragraphs =
+            [
+                $"A refund has been approved for order {orderNumber}.",
+                $"The refund will be paid as the original crypto amount you paid: " +
+                $"{amountSmallestUnits:N0} {smallestUnitName} ({coinName}).",
+            ],
+            Details =
+            [
+                ("Order", orderNumber),
+                ("Refund", $"{amountSmallestUnits:N0} {smallestUnitName} ({coinName})"),
+            ],
+            Outro =
+            [
+                "Payout is processed manually and will be sent to your nominated address; " +
+                "you'll be notified again once it has been sent.",
+            ],
+        };
+        return FanOutAsync(ticket.OwnerUserId, subject, content, ct);
     }
 
-    private async Task FanOutAsync(string ownerUserId, string subject, string html, CancellationToken ct)
+    private async Task FanOutAsync(string ownerUserId, string subject, EmailContent content, CancellationToken ct)
     {
         var recipients = new List<string> { _business.Email };
         var ownerEmail = await ResolveEmailAsync(ownerUserId);
@@ -93,7 +129,8 @@ public sealed class TicketService(
 
         try
         {
-            await email.SendAsync(recipients, subject, html, ct: ct);
+            var rendered = EmailTemplate.Render(content, _business);
+            await email.SendAsync(recipients, subject, rendered.Html, rendered.Text, ct);
         }
         catch (Exception ex)
         {
@@ -103,7 +140,7 @@ public sealed class TicketService(
         }
     }
 
-    private static string ContextHtml(Ticket ticket)
+    private static void AddContext(List<(string, string)> details, Ticket ticket)
     {
         var parts = new List<string>();
         if (ticket.OrderId is { } oid)
@@ -114,8 +151,22 @@ public sealed class TicketService(
         {
             parts.Add($"Coin request #{crid}");
         }
-        return parts.Count == 0 ? string.Empty : $"<p><strong>Linked to:</strong> {Enc(string.Join(", ", parts))}</p>";
+        if (parts.Count > 0)
+        {
+            details.Add(("Linked to", string.Join(", ", parts)));
+        }
     }
 
-    private static string Enc(string s) => WebUtility.HtmlEncode(s);
+    private static IReadOnlyList<EmailParagraph> SplitParagraphs(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return [];
+        }
+        return text
+            .Replace("\r\n", "\n")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => new EmailParagraph(line))
+            .ToList();
+    }
 }

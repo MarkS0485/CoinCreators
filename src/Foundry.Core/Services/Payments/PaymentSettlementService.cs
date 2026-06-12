@@ -52,12 +52,14 @@ public sealed class PaymentSettlementService(
         // Whether THIS call is the first to mark the order Paid — gates the one-shot "payment confirmed"
         // Discord notification (enqueued only after the settlement has been persisted below).
         var orderJustPaid = false;
+        Order? settledOrder = null;
 
         // Settle the order this intent belongs to (idempotent: only the first transition marks it
         // Paid, stamps the receipt/txid and refreshes the machine-readable flags for other systems).
         if (intent.OrderId is { } orderId)
         {
             var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+            settledOrder = order;
             if (order is not null && order.Status != OrderStatus.Paid)
             {
                 orderJustPaid = true;
@@ -74,6 +76,12 @@ public sealed class PaymentSettlementService(
                     "Order {OrderNumber} marked Paid via intent {IntentId} (tx {TxId})",
                     order.OrderNumber, intent.Id, txId);
             }
+        }
+
+        if (orderJustPaid && settledOrder is not null)
+        {
+            settledOrder.CoinRequest = request; // populate the nav so the receipt shows the coin
+            await SendReceiptEmailAsync(settledOrder, ct);
         }
 
         // Idempotency: only queue once. Anything past AwaitingPayment is already moving.
@@ -105,6 +113,35 @@ public sealed class PaymentSettlementService(
             if (orderJustPaid)
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
                     $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}).");
+        }
+    }
+
+    /// <summary>
+    /// Best-effort: email the owner their receipt the moment an order settles to Paid via the
+    /// background/admin settlement path (mirrors the on-site Receipt page through the shared email
+    /// template). Resolved lazily from the service provider so the settlement core stays focused; a
+    /// failure is logged but never disturbs settlement — the order is already persisted Paid.
+    /// </summary>
+    private async Task SendReceiptEmailAsync(Order order, CancellationToken ct)
+    {
+        try
+        {
+            var users = sp.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser>>();
+            var to = (await users.FindByIdAsync(order.OwnerUserId))?.Email;
+            if (string.IsNullOrWhiteSpace(to))
+            {
+                return;
+            }
+
+            var business = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Models.Business.BusinessOptions>>().Value;
+            var emailSvc = sp.GetRequiredService<Email.IEmailService>();
+            var content = Email.OrderEmail.Receipt(order, to);
+            var rendered = Email.EmailTemplate.Render(content, business);
+            await emailSvc.SendAsync(to, $"Your receipt — order {order.OrderNumber}", rendered.Html, rendered.Text, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Receipt email send failed for order {OrderNumber}", order.OrderNumber);
         }
     }
 
@@ -199,8 +236,10 @@ public sealed class PaymentSettlementService(
         }
 
         // Common Paid transition (idempotent: only the first transition stamps receipt/refund basis).
+        var justPaid = false;
         if (order.Status != OrderStatus.Paid)
         {
+            justPaid = true;
             order.Status = OrderStatus.Paid;
             order.PaidUtc = now;
             order.TxId = txId;
@@ -218,6 +257,11 @@ public sealed class PaymentSettlementService(
                 order.OrderNumber, intent.Id, txId);
         }
         await db.SaveChangesAsync(ct);
+
+        if (justPaid)
+        {
+            await SendReceiptEmailAsync(order, ct);
+        }
 
         // Credit-pack only: grant the purchased tokens (idempotent).
         if (order.ProductCode == ProductCode.CreditPack

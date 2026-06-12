@@ -21,6 +21,7 @@ public class SettingsController(
     SettingsService settings,
     IEmailService email,
     IOptionsMonitor<EmailSettings> emailOptions,
+    IOptionsMonitor<Foundry.Core.Models.Business.BusinessOptions> businessOptions,
     IOptionsMonitor<GitHubOptions> gitHubOptions,
     GitHubTokenValidator gitHubTokenValidator,
     ILogger<SettingsController> logger) : Controller
@@ -97,11 +98,21 @@ public class SettingsController(
 
         try
         {
-            await email.SendAsync(to,
-                "Foundry test email",
-                "<p>This is a test email from the Foundry admin Settings page. SMTP is configured correctly.</p>",
-                "This is a test email from the Foundry admin Settings page. SMTP is configured correctly.",
-                ct);
+            var rendered = Foundry.Core.Services.Email.EmailTemplate.Render(
+                new Foundry.Core.Services.Email.EmailContent
+                {
+                    Title = "Foundry test email",
+                    Heading = "Test email",
+                    Paragraphs =
+                    [
+                        "This is a test email from the admin Settings page.",
+                        "If you can read this, your SMTP configuration is working correctly.",
+                    ],
+                    FooterNote = "Sent from the admin Settings page.",
+                },
+                businessOptions.CurrentValue);
+
+            await email.SendAsync(to, "Foundry test email", rendered.Html, rendered.Text, ct);
             TempData["Message"] = emailOptions.CurrentValue.LogOnly
                 ? $"Email is in LogOnly mode — the test to {to} was logged, not sent. Set a real SMTP token and turn LogOnly off for live sends."
                 : $"Test email sent to {to}.";

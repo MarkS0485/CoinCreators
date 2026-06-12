@@ -36,6 +36,7 @@ public class OrdersController(
     RecipeAssembler recipeAssembler,
     UserManager<IdentityUser> userManager,
     ResellerService resellers,
+    Foundry.Core.Services.Email.IEmailService email,
     IOptions<BusinessOptions> businessOptions,
     ILogger<OrdersController> logger) : Controller
 {
@@ -305,6 +306,8 @@ public class OrdersController(
             logger.LogInformation("Order {OrderNumber} settled free (£0); request {RequestId} queued",
                 order.OrderNumber, request.Id);
 
+            await SendReceiptEmailAsync(order);
+
             TempData["Message"] = $"Order {order.OrderNumber} confirmed (free). \"{request.Name}\" is queued for the next build.";
             return RedirectToAction(nameof(Receipt), new { id = order.Id });
         }
@@ -475,6 +478,8 @@ public class OrdersController(
                 "Custom order {OrderNumber} settled in {Tokens} tokens for reseller {ResellerId} (manual fulfilment)",
                 order.OrderNumber, cost.Tokens, reseller.Id);
 
+            await SendReceiptEmailAsync(order);
+
             TempData["Message"] =
                 $"Order {order.OrderNumber} confirmed — {cost.Tokens} build tokens deducted. Our team will be in touch to start your custom build.";
             return RedirectToAction(nameof(Receipt), new { id = order.Id });
@@ -592,6 +597,8 @@ public class OrdersController(
         logger.LogInformation(
             "Custom order {OrderNumber} finalised Paid from intent {IntentId} (manual fulfilment; no build enqueued)",
             order.OrderNumber, paidIntent.Id);
+
+        await SendReceiptEmailAsync(order);
     }
 
     private async Task<CustomConfirmViewModel> BuildCustomConfirmVmAsync(Order order)
@@ -680,6 +687,32 @@ public class OrdersController(
 
     private async Task<string> OwnerEmailAsync()
         => (await userManager.FindByIdAsync(UserId))?.Email ?? "(your account)";
+
+    /// <summary>
+    /// Best-effort: email the customer their receipt once an order settles to Paid. Mirrors the
+    /// on-site Receipt page (same lines/totals/numbers) via the shared template. A render or send
+    /// failure is logged but never blocks the order flow — the order is already persisted Paid.
+    /// </summary>
+    private async Task SendReceiptEmailAsync(Order order)
+    {
+        try
+        {
+            var user = await userManager.FindByIdAsync(order.OwnerUserId);
+            var to = user?.Email;
+            if (string.IsNullOrWhiteSpace(to))
+            {
+                return;
+            }
+
+            var content = Foundry.Core.Services.Email.OrderEmail.Receipt(order, to);
+            var rendered = Foundry.Core.Services.Email.EmailTemplate.Render(content, _business);
+            await email.SendAsync(to, $"Your receipt — order {order.OrderNumber}", rendered.Html, rendered.Text);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Receipt email send failed for order {OrderNumber}", order.OrderNumber);
+        }
+    }
 
     private bool TryAssembleRecipe(CoinRequest request, out string recipeJson)
     {

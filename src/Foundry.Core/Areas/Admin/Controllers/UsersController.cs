@@ -20,6 +20,7 @@ public class UsersController(
     AppDbContext db,
     UserManager<IdentityUser> userManager,
     IEmailService email,
+    Microsoft.Extensions.Options.IOptions<Foundry.Core.Models.Business.BusinessOptions> businessOptions,
     ILogger<UsersController> logger) : Controller
 {
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -226,12 +227,25 @@ public class UsersController(
             values: new { area = "Identity", code },
             protocol: Request.Scheme);
 
-        await email.SendAsync(
-            user.Email!,
-            "Reset your password",
-            $"An administrator has initiated a password reset for your account. " +
-            $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl ?? string.Empty)}'>clicking here</a>. " +
-            $"If you did not expect this, you can ignore this email.");
+        var link = callbackUrl ?? string.Empty;
+        var rendered = EmailTemplate.Render(new EmailContent
+        {
+            Title = "Reset your password",
+            Heading = "Reset your password",
+            Paragraphs =
+            [
+                "An administrator has initiated a password reset for your account. " +
+                "Use the button below to choose a new password.",
+            ],
+            Cta = string.IsNullOrEmpty(link) ? null : new EmailCta("Reset your password", link),
+            Outro =
+            [
+                new EmailParagraph("If the button doesn't work, copy and paste this link into your browser:", link, link),
+                "If you did not expect this, you can safely ignore this email.",
+            ],
+        }, businessOptions.Value);
+
+        await email.SendAsync(user.Email!, "Reset your password", rendered.Html, rendered.Text);
 
         logger.LogInformation("Admin {Admin} initiated a password reset for {Email}",
             User.Identity?.Name, user.Email);

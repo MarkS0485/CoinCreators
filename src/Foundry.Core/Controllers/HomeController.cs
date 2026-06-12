@@ -57,19 +57,27 @@ public class HomeController(
             ? $"Contact form message from {form.FullName}"
             : $"[Contact] {form.Subject}";
 
-        var html =
-            $"<p><strong>From:</strong> {System.Net.WebUtility.HtmlEncode(form.FullName)} " +
-            $"&lt;{System.Net.WebUtility.HtmlEncode(form.Email)}&gt;</p>" +
-            $"<p><strong>Subject:</strong> {System.Net.WebUtility.HtmlEncode(form.Subject)}</p>" +
-            $"<hr/><p>{System.Net.WebUtility.HtmlEncode(form.Message).Replace("\n", "<br/>")}</p>";
+        var rendered = EmailTemplate.Render(new EmailContent
+        {
+            Title = subject,
+            Heading = "New contact form message",
+            Preheader = $"From {form.FullName}: {form.Subject}",
+            Details =
+            [
+                ("From", $"{form.FullName} <{form.Email}>"),
+                ("Subject", form.Subject),
+            ],
+            Paragraphs = SplitParagraphs(form.Message),
+            FooterNote = "This message was submitted through the website contact form.",
+        }, _business);
 
         try
         {
             await email.SendAsync(
                 to: _business.Email,
                 subject: subject,
-                htmlBody: html,
-                plainText: $"From: {form.FullName} <{form.Email}>\nSubject: {form.Subject}\n\n{form.Message}",
+                htmlBody: rendered.Html,
+                plainText: rendered.Text,
                 ct: ct);
 
             TempData["ContactSuccess"] = "Thanks — your message has been sent. We'll get back to you shortly.";
@@ -82,6 +90,21 @@ public class HomeController(
                 "Sorry — we couldn't send your message right now. Please try again later or email us directly.");
             return View(form);
         }
+    }
+
+    // Split a free-text message into paragraphs on blank lines so the templated email keeps the
+    // sender's structure (each line break becomes its own paragraph at minimum).
+    private static IReadOnlyList<EmailParagraph> SplitParagraphs(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return [new EmailParagraph("(no message)")];
+        }
+        return text
+            .Replace("\r\n", "\n")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => new EmailParagraph(line))
+            .ToList();
     }
 
     public IActionResult Security()

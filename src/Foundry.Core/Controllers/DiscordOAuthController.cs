@@ -30,6 +30,7 @@ public sealed class DiscordOAuthController(
     AppDbContext db,
     IDiscordOAuthService oauth,
     IDiscordClient discord,
+    DiscordOrderProvisioner provisioner,
     IOptionsMonitor<DiscordOptions> options,
     IDataProtectionProvider dataProtection,
     ILogger<DiscordOAuthController> logger) : Controller
@@ -52,7 +53,23 @@ public sealed class DiscordOAuthController(
     public IActionResult Connect()
     {
         if (!oauth.Enabled)
-            return BackToManage("Discord connect isn't available right now.");
+        {
+            // Distinguish the cause for the operator (the user just sees the friendly line). The OAuth
+            // service is "enabled" only when Discord:Enabled AND ClientId set AND the client-secret env var
+            // resolves — name whichever is missing so this isn't a guessing game.
+            var opts = options.CurrentValue;
+            string adminReason;
+            if (!opts.Enabled)
+                adminReason = "Discord:Enabled is false.";
+            else if (string.IsNullOrWhiteSpace(opts.ClientId))
+                adminReason = "Discord:ClientId is empty.";
+            else if (opts.ResolveClientSecret(out var secretErr) is null)
+                adminReason = secretErr!;
+            else
+                adminReason = "OAuth connect is unavailable for an unknown reason.";
+            logger.LogWarning("Discord connect blocked for user {UserId}: {Reason}", UserId, adminReason);
+            return BackToManage("Discord connect isn't available right now. If you're the operator, check the logs for the exact reason.");
+        }
 
         var redirectUri = ResolveRedirectUri();
 
@@ -81,14 +98,27 @@ public sealed class DiscordOAuthController(
         if (!string.IsNullOrEmpty(error))
             return BackToManage($"Discord connect was cancelled ({error}).");
         if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) || string.IsNullOrEmpty(protectedState))
-            return BackToManage("Discord connect failed (missing or expired request).");
+        {
+            // The state cookie is short-lived (10 min) — an expired/absent cookie is the usual cause here.
+            logger.LogWarning("Discord callback for user {UserId} missing code/state/cookie (cookie likely expired).", UserId);
+            return BackToManage("Discord connect timed out or the request was incomplete — please try connecting again.");
+        }
         if (!ValidateState(protectedState, state))
-            return BackToManage("Discord connect failed (security check).");
+        {
+            logger.LogWarning("Discord callback for user {UserId} failed the anti-forgery state check.", UserId);
+            return BackToManage("Discord connect failed a security check — please try connecting again.");
+        }
 
         var redirectUri = ResolveRedirectUri();
-        var result = await oauth.ExchangeCodeAsync(code, redirectUri, ct);
-        if (result is null)
-            return BackToManage("Couldn't complete the Discord connection — please try again.");
+        var exchange = await oauth.ExchangeCodeAsync(code, redirectUri, ct);
+        if (exchange.Result is null)
+        {
+            // Precise admin diagnostic in the log; a cause-specific, friendly line to the user.
+            logger.LogWarning("Discord connect failed for user {UserId}: {Error} — {Diagnostic}",
+                UserId, exchange.Error, exchange.Diagnostic);
+            return BackToManage(UserMessageFor(exchange.Error));
+        }
+        var result = exchange.Result;
 
         // Force-join the user to the guild so their channel overwrites become visible (idempotent).
         var joined = await discord.AddGuildMemberAsync(result.DiscordUserId, result.AccessToken, ct);
@@ -122,24 +152,39 @@ public sealed class DiscordOAuthController(
         if (link is null)
             return BackToManage("No Discord account was connected.");
 
-        // Best-effort: remove the user's access from each of their coin channels.
-        var channels = await db.CoinRequests
-            .Where(c => c.OwnerUserId == UserId && c.DiscordChannelId != null)
-            .Select(c => c.DiscordChannelId!)
+        // Best-effort: remove the user's per-order ROLE assignments so they lose channel access (membership IS
+        // the access in the role model). We leave the roles + channels intact (they're per-order, not per-user).
+        var roleIds = await db.CoinRequests
+            .Where(c => c.OwnerUserId == UserId && c.DiscordRoleId != null)
+            .Select(c => c.DiscordRoleId!)
             .ToListAsync(ct);
-        foreach (var channelId in channels)
-            await discord.RevokeUserChannelAccessAsync(channelId, link.DiscordUserId, ct);
+        foreach (var roleId in roleIds)
+            await discord.RemoveMemberRoleAsync(link.DiscordUserId, roleId, ct);
 
         db.DiscordUserLinks.Remove(link);
         await db.SaveChangesAsync(ct);
         return BackToManage("Discord disconnected.");
     }
 
+    /// <summary>Map a precise exchange failure to a clear, cause-specific user message.</summary>
+    private static string UserMessageFor(DiscordOAuthError error) => error switch
+    {
+        DiscordOAuthError.MissingClientSecret =>
+            "Discord connect isn't fully configured on our side yet — we've logged it. Please try again later.",
+        DiscordOAuthError.TokenExchangeFailed =>
+            "Discord couldn't verify the connection (this usually means the site's Discord redirect setting is off). We've logged it; please try again.",
+        DiscordOAuthError.Transport =>
+            "We couldn't reach Discord just now — please try connecting again in a moment.",
+        _ => "Couldn't complete the Discord connection — please try again.",
+    };
+
     // ---- helpers ----
 
     /// <summary>
-    /// Grant the (re)linked Discord user access to every existing coin channel, and create channels for the
-    /// user's coins that were deferred while they were unlinked (capped so a power user can't trigger a flood).
+    /// Reconcile a freshly-(re)linked user across ALL their orders (Task 12): for each order, ensure its role +
+    /// channel exist and ASSIGN the user the order role so they see the channel (membership IS the access).
+    /// Newly-provisioned channels get a welcome line. Capped so a power user can't trigger a creation flood;
+    /// already-provisioned orders only re-grant the role (cheap + idempotent) and are NOT subject to the cap.
     /// </summary>
     private async Task ReconcileChannelsAsync(string discordUserId, CancellationToken ct)
     {
@@ -151,27 +196,23 @@ public sealed class DiscordOAuthController(
                 .OrderByDescending(c => c.CreatedUtc)
                 .ToListAsync(ct);
 
-            var created = 0;
-            var changed = false;
+            var newlyProvisioned = 0;
             foreach (var coin in coins)
             {
-                if (!string.IsNullOrWhiteSpace(coin.DiscordChannelId))
-                {
-                    await discord.GrantUserChannelAccessAsync(coin.DiscordChannelId!, discordUserId, ct);
-                    continue;
-                }
-                if (created >= MaxChannelsToReconcile) continue;
+                var alreadyHadChannel = !string.IsNullOrWhiteSpace(coin.DiscordChannelId);
 
-                var newId = await discord.CreateCoinChannelAsync($"{coin.Ticker}-{coin.Id}", discordUserId, ct);
-                if (newId is null) continue;
-                coin.DiscordChannelId = newId;
-                coin.DiscordChannelCreatedUtc = DateTime.UtcNow;
-                created++;
-                changed = true;
-                await discord.PostMessageAsync(newId,
-                    $"👋 This channel will carry every update for **{coin.Name}** ({coin.Ticker}).", ct);
+                // Cap only the CREATION of brand-new channels; re-granting an existing order's role is unbounded.
+                if (!alreadyHadChannel && newlyProvisioned >= MaxChannelsToReconcile)
+                    continue;
+
+                var channelId = await provisioner.EnsureOrderAccessAsync(db, coin, discordUserId, ct);
+                if (!alreadyHadChannel && channelId is not null)
+                {
+                    newlyProvisioned++;
+                    await discord.PostMessageAsync(channelId,
+                        $"👋 This channel will carry every update for **{coin.Name}** ({coin.Ticker}).", ct);
+                }
             }
-            if (changed) await db.SaveChangesAsync(ct);
             if (coins.Count(c => string.IsNullOrWhiteSpace(c.DiscordChannelId)) > MaxChannelsToReconcile)
                 logger.LogInformation("Discord: reconcile for user {UserId} capped at {Cap} new channels.", UserId, MaxChannelsToReconcile);
         }
@@ -198,11 +239,22 @@ public sealed class DiscordOAuthController(
         }
     }
 
-    /// <summary>The configured redirect URI, or the absolute URL of this controller's callback action.</summary>
+    /// <summary>
+    /// The redirect URI sent to Discord on BOTH the authorize and the token-exchange call (they MUST match,
+    /// and both must match a redirect registered in the developer portal). Priority:
+    /// <list type="number">
+    /// <item>the explicit <c>Discord:RedirectUri</c> config (preferred — survives reverse proxies);</item>
+    /// <item>else the request's own scheme+host + <c>/discord/callback</c> (works for an unproxied dev box);</item>
+    /// <item>else the production ROOT-domain default (<c>https://coincreators.co.uk/discord/callback</c>).</item>
+    /// </list>
+    /// The brand is served at ROOT (no path base), so the path is always the bare <c>/discord/callback</c>.
+    /// </summary>
     private string ResolveRedirectUri()
     {
         var configured = options.CurrentValue.RedirectUri;
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
-        return $"{Request.Scheme}://{Request.Host}/discord/callback";
+        if (Request.Host.HasValue)
+            return $"{Request.Scheme}://{Request.Host}/discord/callback";
+        return DiscordOptions.DefaultRedirectUri;
     }
 }

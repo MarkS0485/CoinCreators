@@ -99,15 +99,26 @@ public sealed class StartupValidator(
             }
 
             // --- Discord notifications (only when enabled) ---
+            // Each warning names the EXACT config key or env var to set, so the operator never has to guess
+            // which knob is wrong (Task 4).
             var discord = discordOptions.Value;
             if (discord.Enabled)
             {
                 if (discord.ResolveBotToken(out var botErr) is null)
-                    warnings.Add($"Discord:Enabled is true but the bot token is missing ({botErr}) — per-coin channels won't be created.");
+                    warnings.Add($"Discord:Enabled is true but the bot token is missing ({botErr}) — set env var '{discord.BotTokenEnvVar}' " +
+                                 "to the bot token. Without it no roles/channels are created. (Bot needs MANAGE_ROLES + MANAGE_CHANNELS + CREATE_INSTANT_INVITE, and its role above the order roles.)");
                 if (string.IsNullOrWhiteSpace(discord.GuildId))
-                    warnings.Add("Discord:Enabled is true but Discord:GuildId is empty — channels can't be created in any server.");
-                if (string.IsNullOrWhiteSpace(discord.ClientId) || discord.ResolveClientSecret(out _) is null)
-                    warnings.Add("Discord:Enabled is true but the OAuth ClientId/secret is missing — users can't connect their Discord.");
+                    warnings.Add("Discord:Enabled is true but Discord:GuildId is empty — set Discord:GuildId to your server's id, or no channels/roles can be created.");
+                if (string.IsNullOrWhiteSpace(discord.ClientId))
+                    warnings.Add("Discord:Enabled is true but Discord:ClientId is empty — set Discord:ClientId to the OAuth application id, or users can't connect their Discord.");
+                if (discord.ResolveClientSecret(out var secretErr) is null)
+                    warnings.Add($"Discord:Enabled is true but the OAuth client secret is missing ({secretErr}) — set env var '{discord.ClientSecretEnvVar}' to the OAuth2 client secret, or the Connect-Discord callback will fail.");
+                if (string.IsNullOrWhiteSpace(discord.RedirectUri))
+                    warnings.Add($"Discord:RedirectUri is empty — it will be derived from each request (fragile behind a proxy). Set it explicitly to the registered redirect " +
+                                 $"(production: '{DiscordOptions.DefaultRedirectUri}'); it MUST match an OAuth2 → Redirect registered in the Discord developer portal.");
+                if (string.IsNullOrWhiteSpace(discord.InviteChannelId))
+                    warnings.Add("Discord:InviteChannelId is empty — the permanent server-invite link will fall back to the standing server channel, " +
+                                 "and is skipped entirely if ops channels are off. Set Discord:InviteChannelId to a public channel id to guarantee the invite link.");
             }
 
             // --- Slack notifications (only when enabled) ---

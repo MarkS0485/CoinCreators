@@ -19,12 +19,12 @@ public sealed class DiscordRestClient : IDiscordClient
     public const string HttpClientName = "discord-api";
 
     // Discord permission bitfield (sent as decimal strings). VIEW_CHANNEL is what makes a channel
-    // visible/hidden; we also grant the owner read-history + send so it feels like their own channel.
+    // visible/hidden; the order/dev roles also get read-history + send so members can talk in the channel.
     private const long ViewChannel        = 1L << 10; // 1024
     private const long SendMessages       = 1L << 11; // 2048
     private const long ReadMessageHistory = 1L << 16; // 65536
-    private static readonly string OwnerAllow = (ViewChannel | SendMessages | ReadMessageHistory).ToString();
-    private static readonly string ViewDeny   = ViewChannel.ToString();
+    private static readonly string RoleAllow = (ViewChannel | SendMessages | ReadMessageHistory).ToString();
+    private static readonly string ViewDeny  = ViewChannel.ToString();
 
     private const int OverwriteTypeRole   = 0;
     private const int OverwriteTypeMember = 1;
@@ -56,7 +56,85 @@ public sealed class DiscordRestClient : IDiscordClient
         }
     }
 
-    public async Task<string?> CreateCoinChannelAsync(string channelName, string? ownerDiscordUserId, CancellationToken ct)
+    public async Task<string?> CreateRoleAsync(string roleName, CancellationToken ct)
+    {
+        var opts = _options.CurrentValue;
+        if (!Ready(opts, out var token)) return null;
+        if (string.IsNullOrWhiteSpace(opts.GuildId))
+        {
+            _log.LogWarning("Discord: cannot create role — no GuildId configured.");
+            return null;
+        }
+
+        // permissions "0": the role grants NO guild-wide powers; access is granted per-channel via the
+        // channel overwrite for this role. Not hoisted / not mentionable keeps the member list tidy.
+        var body = new Dictionary<string, object>
+        {
+            ["name"] = SanitizeRoleName(roleName),
+            ["permissions"] = "0",
+            ["mentionable"] = false,
+            ["hoist"] = false,
+        };
+
+        using var resp = await SendAsync(opts, token, HttpMethod.Post, $"guilds/{opts.GuildId}/roles", body, ct);
+        if (resp is null || !resp.IsSuccessStatusCode)
+        {
+            await LogFailureAsync("create role", resp, ct);
+            return null;
+        }
+
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        if (doc.RootElement.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String)
+            return idEl.GetString();
+
+        _log.LogWarning("Discord: role created but response had no id.");
+        return null;
+    }
+
+    public async Task<string?> EnsureRoleAsync(string roleName, CancellationToken ct)
+    {
+        var opts = _options.CurrentValue;
+        if (!Ready(opts, out var token)) return null;
+        if (string.IsNullOrWhiteSpace(opts.GuildId))
+        {
+            _log.LogWarning("Discord: cannot ensure role — no GuildId configured.");
+            return null;
+        }
+
+        var wanted = SanitizeRoleName(roleName);
+
+        // Find existing (idempotent across restarts): list the guild's roles and match by name.
+        using (var list = await SendAsync(opts, token, HttpMethod.Get, $"guilds/{opts.GuildId}/roles", body: null, ct))
+        {
+            if (list is not null && list.IsSuccessStatusCode)
+            {
+                await using var stream = await list.Content.ReadAsStreamAsync(ct);
+                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var role in doc.RootElement.EnumerateArray())
+                    {
+                        if (role.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
+                            && string.Equals(n.GetString(), wanted, StringComparison.OrdinalIgnoreCase)
+                            && role.TryGetProperty("id", out var existingId) && existingId.ValueKind == JsonValueKind.String)
+                        {
+                            return existingId.GetString();
+                        }
+                    }
+                }
+            }
+            else
+            {
+                await LogFailureAsync("list guild roles", list, ct);
+            }
+        }
+
+        // Not found — create it.
+        return await CreateRoleAsync(wanted, ct);
+    }
+
+    public async Task<string?> CreateCoinChannelAsync(string channelName, string? orderRoleId, CancellationToken ct)
     {
         var opts = _options.CurrentValue;
         if (!Ready(opts, out var token)) return null;
@@ -66,15 +144,24 @@ public sealed class DiscordRestClient : IDiscordClient
             return null;
         }
 
-        // Born private: deny VIEW to @everyone (role id == guild id), allow the owner, optionally allow staff.
+        // Born private: deny VIEW to @everyone (role id == guild id); allow the ORDER ROLE (members of it
+        // see/use the channel); allow the standing CoinCreatorsDev role so staff see every order channel; and
+        // allow the optional legacy StaffRoleId if one is still configured. NO per-user overwrite: access is
+        // membership in the order role. The overwrites go in the create call so the channel is never public.
         var overwrites = new List<Dictionary<string, object>>
         {
             new() { ["id"] = opts.GuildId, ["type"] = OverwriteTypeRole, ["deny"] = ViewDeny },
         };
-        if (!string.IsNullOrWhiteSpace(ownerDiscordUserId))
-            overwrites.Add(new() { ["id"] = ownerDiscordUserId!, ["type"] = OverwriteTypeMember, ["allow"] = OwnerAllow });
+        if (!string.IsNullOrWhiteSpace(orderRoleId))
+            overwrites.Add(new() { ["id"] = orderRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = RoleAllow });
+
+        // Resolve-or-create the CoinCreatorsDev role and add it so devs/support see all order channels.
+        var devRoleId = await EnsureRoleAsync(opts.DevRoleName, ct);
+        if (!string.IsNullOrWhiteSpace(devRoleId))
+            overwrites.Add(new() { ["id"] = devRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = RoleAllow });
+
         if (!string.IsNullOrWhiteSpace(opts.StaffRoleId))
-            overwrites.Add(new() { ["id"] = opts.StaffRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = OwnerAllow });
+            overwrites.Add(new() { ["id"] = opts.StaffRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = RoleAllow });
 
         var body = new Dictionary<string, object>
         {
@@ -147,7 +234,7 @@ public sealed class DiscordRestClient : IDiscordClient
             new() { ["id"] = opts.GuildId, ["type"] = OverwriteTypeRole, ["deny"] = ViewDeny },
         };
         if (!string.IsNullOrWhiteSpace(opts.StaffRoleId))
-            overwrites.Add(new() { ["id"] = opts.StaffRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = OwnerAllow });
+            overwrites.Add(new() { ["id"] = opts.StaffRoleId!, ["type"] = OverwriteTypeRole, ["allow"] = RoleAllow });
 
         var body = new Dictionary<string, object>
         {
@@ -175,40 +262,72 @@ public sealed class DiscordRestClient : IDiscordClient
         return null;
     }
 
-    public async Task<bool> GrantUserChannelAccessAsync(string channelId, string discordUserId, CancellationToken ct)
+    public async Task<bool> AddMemberRoleAsync(string discordUserId, string roleId, CancellationToken ct)
     {
         var opts = _options.CurrentValue;
         if (!Ready(opts, out var token)) return false;
+        if (string.IsNullOrWhiteSpace(opts.GuildId) || string.IsNullOrWhiteSpace(roleId)) return false;
 
-        var body = new Dictionary<string, object>
-        {
-            ["type"] = OverwriteTypeMember,
-            ["allow"] = OwnerAllow,
-            ["deny"] = "0",
-        };
+        // PUT with no body: idempotent — Discord returns 204 whether it just added the role or the member
+        // already had it. The member must already be in the guild (the OAuth guilds.join handles that).
         using var resp = await SendAsync(opts, token, HttpMethod.Put,
-            $"channels/{channelId}/permissions/{discordUserId}", body, ct);
-        if (resp is null || !resp.IsSuccessStatusCode)
+            $"guilds/{opts.GuildId}/members/{discordUserId}/roles/{roleId}", body: null, ct);
+        if (resp is null || !(resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent))
         {
-            await LogFailureAsync("grant channel access", resp, ct);
+            await LogFailureAsync("assign member role", resp, ct);
             return false;
         }
         return true;
     }
 
-    public async Task<bool> RevokeUserChannelAccessAsync(string channelId, string discordUserId, CancellationToken ct)
+    public async Task<bool> RemoveMemberRoleAsync(string discordUserId, string roleId, CancellationToken ct)
     {
         var opts = _options.CurrentValue;
         if (!Ready(opts, out var token)) return false;
+        if (string.IsNullOrWhiteSpace(opts.GuildId) || string.IsNullOrWhiteSpace(roleId)) return false;
 
         using var resp = await SendAsync(opts, token, HttpMethod.Delete,
-            $"channels/{channelId}/permissions/{discordUserId}", body: null, ct);
-        if (resp is null || !resp.IsSuccessStatusCode)
+            $"guilds/{opts.GuildId}/members/{discordUserId}/roles/{roleId}", body: null, ct);
+        // 204 (removed) and 404 (member gone / role not held) are both acceptable outcomes for a revoke.
+        if (resp is null || !(resp.IsSuccessStatusCode || resp.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound))
         {
-            await LogFailureAsync("revoke channel access", resp, ct);
+            await LogFailureAsync("remove member role", resp, ct);
             return false;
         }
         return true;
+    }
+
+    public async Task<string?> CreatePermanentInviteAsync(string channelId, CancellationToken ct)
+    {
+        var opts = _options.CurrentValue;
+        if (!Ready(opts, out var token)) return null;
+        if (string.IsNullOrWhiteSpace(channelId)) return null;
+
+        // Permanent + unlimited: max_age 0 (never expires), max_uses 0 (unlimited), not temporary (joiners stay).
+        var body = new Dictionary<string, object>
+        {
+            ["max_age"] = 0,
+            ["max_uses"] = 0,
+            ["temporary"] = false,
+        };
+
+        using var resp = await SendAsync(opts, token, HttpMethod.Post, $"channels/{channelId}/invites", body, ct);
+        if (resp is null || !resp.IsSuccessStatusCode)
+        {
+            await LogFailureAsync("create permanent invite", resp, ct);
+            return null;
+        }
+
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        if (doc.RootElement.TryGetProperty("code", out var codeEl) && codeEl.ValueKind == JsonValueKind.String)
+        {
+            var code = codeEl.GetString();
+            return string.IsNullOrWhiteSpace(code) ? null : $"https://discord.gg/{code}";
+        }
+
+        _log.LogWarning("Discord: invite created but response had no code.");
+        return null;
     }
 
     public async Task<bool> PostMessageAsync(string channelId, string content, CancellationToken ct)
@@ -350,5 +469,16 @@ public sealed class DiscordRestClient : IDiscordClient
         var result = sb.ToString().Trim('-');
         if (result.Length == 0) result = "coin";
         return result.Length > 100 ? result[..100] : result;
+    }
+
+    /// <summary>
+    /// Discord role names allow spaces/mixed case but are capped at 100 chars. Trim + clamp defensively so a
+    /// stray long value can never 400 the create call. (Unlike channel names, roles aren't slugified.)
+    /// </summary>
+    private static string SanitizeRoleName(string name)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (trimmed.Length == 0) trimmed = "order";
+        return trimmed.Length > 100 ? trimmed[..100] : trimmed;
     }
 }

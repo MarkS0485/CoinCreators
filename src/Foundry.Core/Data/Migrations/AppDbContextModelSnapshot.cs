@@ -957,6 +957,10 @@ namespace Foundry.Core.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DiscordRoleId")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExtraSpecNotes")
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");

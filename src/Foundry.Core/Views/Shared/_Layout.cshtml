@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Identity
 @inject SignInManager<IdentityUser> SignInManager
 @inject UserManager<IdentityUser> UserManager
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
 @*
     CoinGen themed layout — ported from the CoinGenTheme "pos-system" demo family.
     Theme assets live under wwwroot/{assets,vendor,fonts,images} preserving the
@@ -543,6 +544,10 @@
                             <li><a asp-controller="Home" asp-action="Contact" class="@footLink">Support</a></li>
                         }
                         <li><a asp-controller="Home" asp-action="Security" class="@footLink">Security</a></li>
+                        @if (DiscordInvite.HasInvite)
+                        {
+                            <li><a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="@footLink">Join our Discord</a></li>
+                        }
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">

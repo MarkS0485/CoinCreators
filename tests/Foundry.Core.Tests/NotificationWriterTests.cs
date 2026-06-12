@@ -37,9 +37,17 @@ public class NotificationWriterTests : IDisposable
     {
         public bool Enabled { get; set; } = true;
         public int CreateCalls { get; private set; }
+        public int RoleCreateCalls { get; private set; }
+        public List<(string User, string Role)> RoleAssignments { get; } = [];
         public List<(string Channel, string Text)> Posts { get; } = [];
 
-        public Task<string?> CreateCoinChannelAsync(string channelName, string? owner, CancellationToken ct)
+        public Task<string?> CreateRoleAsync(string roleName, CancellationToken ct)
+        {
+            RoleCreateCalls++;
+            return Task.FromResult<string?>("role-1");
+        }
+        public Task<string?> EnsureRoleAsync(string roleName, CancellationToken ct) => Task.FromResult<string?>("dev-role");
+        public Task<string?> CreateCoinChannelAsync(string channelName, string? orderRoleId, CancellationToken ct)
         {
             CreateCalls++;
             return Task.FromResult<string?>("chan-1");
@@ -50,8 +58,13 @@ public class NotificationWriterTests : IDisposable
             StandingEnsured.Add(channelName);
             return Task.FromResult<string?>($"ops-{channelName}");
         }
-        public Task<bool> GrantUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> RevokeUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> AddMemberRoleAsync(string u, string r, CancellationToken ct)
+        {
+            RoleAssignments.Add((u, r));
+            return Task.FromResult(true);
+        }
+        public Task<bool> RemoveMemberRoleAsync(string u, string r, CancellationToken ct) => Task.FromResult(true);
+        public Task<string?> CreatePermanentInviteAsync(string channelId, CancellationToken ct) => Task.FromResult<string?>("https://discord.gg/abc");
         public Task<bool> PostMessageAsync(string channelId, string text, CancellationToken ct)
         {
             Posts.Add((channelId, text));
@@ -83,11 +96,13 @@ public class NotificationWriterTests : IDisposable
     {
         var dispatcher = TestNotifications.Dispatcher();
         var discord = new FakeDiscordClient();
+        var provisioner = new DiscordOrderProvisioner(discord, NullLogger<DiscordOrderProvisioner>.Instance);
         var writer = new NotificationWriter(
             dispatcher,
             _provider.GetRequiredService<IServiceScopeFactory>(),
             discord,
             new DiscordOpsChannels(),
+            provisioner,
             new NoopSlackNotifier(),
             NullLogger<NotificationWriter>.Instance);
         return (writer, dispatcher, discord);

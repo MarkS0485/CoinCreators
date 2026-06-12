@@ -134,15 +134,24 @@ public class CoinRequest
     /// <summary>True once the customer has been granted access to <see cref="RepoUrl"/>.</summary>
     public bool RepoAccessGranted { get; set; }
 
-    // ---- Discord (per-coin private notification channel; populated by the notification writer) ----
+    // ---- Discord (per-order private notification channel + access role; populated by the notification writer) ----
 
     /// <summary>
-    /// The Discord channel snowflake created for this coin (a private channel hidden from @everyone and
-    /// visible only to the owner + staff). Null until provisioned. Non-null is the idempotency guard that
-    /// stops the notification writer ever creating a second channel for the same coin.
+    /// The Discord channel snowflake created for this coin/order (a private channel hidden from @everyone and
+    /// visible to the order ROLE + the CoinCreatorsDev staff role). Null until provisioned. Non-null is the
+    /// idempotency guard that stops the notification writer ever creating a second channel for the same coin.
     /// </summary>
     [StringLength(32)]
     public string? DiscordChannelId { get; set; }
+
+    /// <summary>
+    /// The Discord ROLE snowflake created for this order (Task 12). The order's private channel grants this
+    /// role access; a user gains access by being ASSIGNED this role (membership IS the access), so it can be
+    /// shared with more than one person without per-user overwrites. Null until provisioned; non-null is the
+    /// idempotency guard that stops a second role ever being created for the same order.
+    /// </summary>
+    [StringLength(32)]
+    public string? DiscordRoleId { get; set; }
 
     /// <summary>When the Discord channel was created, if it has been.</summary>
     public DateTime? DiscordChannelCreatedUtc { get; set; }

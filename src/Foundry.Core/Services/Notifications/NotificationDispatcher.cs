@@ -16,6 +16,8 @@ public enum DiscordEvent
     BuildProgress,
     BuildSucceeded,
     BuildFailed,
+    /// <summary>The coin was delivered to the customer (e.g. private GitHub repo provisioned + access granted).</summary>
+    Delivered,
     UpdateCompleted,
     UpdateFailed,
 }
@@ -81,7 +83,8 @@ public sealed class NotificationDispatcher
         // The success allowlist Mark asked to keep visible: order placed (CoinCreated), payment complete,
         // queued, processing started, build-stage progress, processing completed.
         DiscordEvent.CoinCreated or DiscordEvent.PaymentSettled or DiscordEvent.BuildQueued
-            or DiscordEvent.BuildStarted or DiscordEvent.BuildProgress or DiscordEvent.BuildSucceeded => NotificationSeverity.Success,
+            or DiscordEvent.BuildStarted or DiscordEvent.BuildProgress or DiscordEvent.BuildSucceeded
+            or DiscordEvent.Delivered => NotificationSeverity.Success,
         _ => NotificationSeverity.Info, // UpdateCompleted (already-up-to-date / republished)
     };
 
@@ -97,11 +100,12 @@ public sealed class NotificationDispatcher
         };
     }
 
-    private bool AllowDiscord(DiscordEvent ev)
-    {
-        if (_policy.CurrentValue.Mode == NotificationMode.Firehose) return true;
-        return SeverityOf(ev) is NotificationSeverity.Error or NotificationSeverity.Success;
-    }
+    // NOTE (Task 13): there is deliberately NO AllowDiscord gate on the per-ORDER user channel. That channel
+    // is the customer's private order thread and must carry the FULL happy-path lifecycle (placed → paid →
+    // queued → started → progress → succeeded/failed → updates → delivery) regardless of the ErrorsOnly ops
+    // policy. The ErrorsOnly/Firehose policy governs the OPS surfaces only: the Slack ops channels and the
+    // standing Discord ops-channel mirror (see AllowSlack). So EnqueueDiscord always enqueues the user-channel
+    // delivery; only its optional Slack ops mirror is policy-gated.
 
     private static Channel<T> MakeChannel<T>() =>
         Channel.CreateBounded<T>(new BoundedChannelOptions(ChannelCapacity)
@@ -112,17 +116,19 @@ public sealed class NotificationDispatcher
         });
 
     /// <summary>
-    /// Enqueue a per-coin Discord notification. O(1); never throws. When
-    /// <see cref="SlackOptions.MirrorCoinEventsToServer"/> is set, the same event is ALSO mirrored to the
-    /// Slack <see cref="SlackChannelKind.Server"/> firehose — independent of whether Discord is enabled, so
-    /// ops still sees every coin event even before Discord channels are configured.
+    /// Enqueue a per-ORDER Discord notification destined for the customer's private order channel. O(1); never
+    /// throws. ALWAYS enqueued — the user's order channel carries the full lifecycle independent of the
+    /// ErrorsOnly ops policy (Task 13); only the optional Slack ops mirror below is policy-gated. When
+    /// <see cref="SlackOptions.MirrorCoinEventsToServer"/> is set, the event is ALSO mirrored to the Slack
+    /// <see cref="SlackChannelKind.Server"/> firehose (subject to <see cref="AllowSlack"/>), so ops sees coin
+    /// events even before Discord channels are configured.
     /// </summary>
     public void EnqueueDiscord(int coinRequestId, DiscordEvent ev, string text)
     {
-        if (!AllowDiscord(ev)) return; // suppressed (and no Slack mirror) under ErrorsOnly
-
+        // User order channel: full lifecycle, no policy suppression.
         Try(Discord.Writer, new DiscordNotification(coinRequestId, ev, text), "Discord");
 
+        // Slack ops mirror: still policy-gated inside EnqueueSlack (ErrorsOnly keeps non-error/non-success out).
         if (_slackOptions.CurrentValue.MirrorCoinEventsToServer)
             EnqueueSlack(SlackChannelKind.Server, FormatCoinEventForSlack(coinRequestId, ev, text), SeverityOf(ev));
     }

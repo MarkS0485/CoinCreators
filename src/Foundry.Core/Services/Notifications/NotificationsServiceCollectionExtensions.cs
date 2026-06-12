@@ -37,6 +37,10 @@ public static class NotificationsServiceCollectionExtensions
         services.AddSingleton<IDiscordClient, DiscordRestClient>();
         services.AddSingleton<IDiscordOAuthService, DiscordOAuthService>();
         services.AddSingleton<DiscordOpsChannels>();
+        services.AddSingleton<DiscordInvite>();
+        // Per-order role/channel provisioning shared by the writer + the OAuth callback (stateless; uses
+        // the client + the per-call AppDbContext, so a singleton is safe).
+        services.AddSingleton<DiscordOrderProvisioner>();
         services.AddSingleton<ISlackClient, SlackClient>();
         services.AddSingleton<ISlackNotifier, SlackNotifier>();
 

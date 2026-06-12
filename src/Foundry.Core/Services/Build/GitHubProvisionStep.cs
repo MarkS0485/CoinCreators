@@ -116,6 +116,12 @@ public sealed class GitHubProvisionStep(
         logger.LogInformation(
             "GitHub repo provisioned for request {RequestId}: {RepoUrl} (access granted: {Granted})",
             request.Id, result.RepoUrl, result.AccessGranted);
+
+        // Lifecycle (Task 13): tell the customer's order channel that delivery happened. Posted to the
+        // user's private order channel regardless of the ErrorsOnly ops policy (see EnqueueDiscord).
+        notifications.EnqueueDiscord(request.Id, DiscordEvent.Delivered, result.AccessGranted
+            ? $"📦 **{request.Name}** ({request.Ticker}) delivered — your private repo is ready: {result.RepoUrl}"
+            : $"📦 **{request.Name}** ({request.Ticker}) delivered — repo: {result.RepoUrl}. We'll grant your access shortly.");
     }
 
     /// <summary>

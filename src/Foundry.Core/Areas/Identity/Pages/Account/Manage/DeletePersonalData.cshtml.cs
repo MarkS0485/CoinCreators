@@ -80,17 +80,17 @@ public class DeletePersonalDataModel : PageModel
 
         var userId = await _userManager.GetUserIdAsync(user);
 
-        // GDPR: remove the Discord link (and best-effort revoke the user's access to their coin channels)
-        // before the account is deleted, so we stop processing their Discord id.
+        // GDPR: remove the Discord link (and best-effort revoke the user's per-order ROLE assignments so they
+        // lose channel access) before the account is deleted, so we stop processing their Discord id.
         var link = await _db.DiscordUserLinks.FirstOrDefaultAsync(l => l.UserId == userId);
         if (link is not null)
         {
-            var channels = await _db.CoinRequests
-                .Where(c => c.OwnerUserId == userId && c.DiscordChannelId != null)
-                .Select(c => c.DiscordChannelId!)
+            var roleIds = await _db.CoinRequests
+                .Where(c => c.OwnerUserId == userId && c.DiscordRoleId != null)
+                .Select(c => c.DiscordRoleId!)
                 .ToListAsync();
-            foreach (var channelId in channels)
-                await _discord.RevokeUserChannelAccessAsync(channelId, link.DiscordUserId, default);
+            foreach (var roleId in roleIds)
+                await _discord.RemoveMemberRoleAsync(link.DiscordUserId, roleId, default);
 
             _db.DiscordUserLinks.Remove(link);
             await _db.SaveChangesAsync();

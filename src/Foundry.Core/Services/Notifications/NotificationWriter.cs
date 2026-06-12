@@ -24,6 +24,7 @@ public sealed class NotificationWriter : BackgroundService
     private readonly IServiceScopeFactory _scopes;
     private readonly IDiscordClient _discord;
     private readonly DiscordOpsChannels _opsChannels;
+    private readonly DiscordOrderProvisioner _provisioner;
     private readonly ISlackNotifier _slack;
     private readonly ILogger<NotificationWriter> _log;
 
@@ -32,6 +33,7 @@ public sealed class NotificationWriter : BackgroundService
         IServiceScopeFactory scopes,
         IDiscordClient discord,
         DiscordOpsChannels opsChannels,
+        DiscordOrderProvisioner provisioner,
         ISlackNotifier slack,
         ILogger<NotificationWriter> log)
     {
@@ -39,6 +41,7 @@ public sealed class NotificationWriter : BackgroundService
         _scopes = scopes;
         _discord = discord;
         _opsChannels = opsChannels;
+        _provisioner = provisioner;
         _slack = slack;
         _log = log;
     }
@@ -137,28 +140,19 @@ public sealed class NotificationWriter : BackgroundService
     }
 
     /// <summary>
-    /// Return the coin's Discord channel id, creating it on demand when the owner is Discord-linked and no
-    /// channel exists yet. Idempotent: a non-null <see cref="CoinRequest.DiscordChannelId"/> short-circuits,
-    /// and the new id is persisted immediately so a retry/crash never makes a duplicate channel.
+    /// Return the coin's Discord channel id, creating its ROLE + CHANNEL on demand (Task 12) when the owner is
+    /// Discord-linked and they don't exist yet, and ensuring the owner holds the order role. Idempotent: the
+    /// persisted <see cref="CoinRequest.DiscordRoleId"/>/<see cref="CoinRequest.DiscordChannelId"/> short-circuit
+    /// the creation, so a retry/crash never makes a duplicate role or channel.
     /// </summary>
     private async Task<string?> ResolveChannelAsync(AppDbContext db, CoinRequest coin, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(coin.DiscordChannelId))
-            return coin.DiscordChannelId;
-
+        // If the channel already exists we still want the owner to hold the role (cheap + idempotent), but
+        // when they're unlinked there's no point provisioning anything yet.
         var link = await db.DiscordUserLinks.FirstOrDefaultAsync(l => l.UserId == coin.OwnerUserId, ct);
         if (link is null)
-            return null; // owner hasn't connected Discord — no channel yet (created after they link)
+            return coin.DiscordChannelId; // owner not linked: post only if a channel somehow already exists
 
-        var name = $"{coin.Ticker}-{coin.Id}";
-        var newId = await _discord.CreateCoinChannelAsync(name, link.DiscordUserId, ct);
-        if (newId is null) return null;
-
-        coin.DiscordChannelId = newId;
-        coin.DiscordChannelCreatedUtc = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
-        _log.LogInformation("Notification: created Discord channel {Channel} for coin {Id} ({Ticker}).",
-            newId, coin.Id, coin.Ticker);
-        return newId;
+        return await _provisioner.EnsureOrderAccessAsync(db, coin, link.DiscordUserId, ct);
     }
 }

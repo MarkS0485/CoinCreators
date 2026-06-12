@@ -26,14 +26,22 @@ public class DiscordChannelInitializerTests
         public List<string> Ensured { get; } = [];
         public List<(string Channel, string Text)> Posts { get; } = [];
 
+        public string? InviteChannelSeen { get; private set; }
         public Task<string?> EnsureStandingChannelAsync(string channelName, CancellationToken ct)
         {
             Ensured.Add(channelName);
             return Task.FromResult<string?>($"id-{channelName}");
         }
+        public Task<string?> CreateRoleAsync(string roleName, CancellationToken ct) => Task.FromResult<string?>("role");
+        public Task<string?> EnsureRoleAsync(string roleName, CancellationToken ct) => Task.FromResult<string?>("dev-role");
         public Task<string?> CreateCoinChannelAsync(string n, string? o, CancellationToken ct) => Task.FromResult<string?>("coin");
-        public Task<bool> GrantUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> RevokeUserChannelAccessAsync(string c, string u, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> AddMemberRoleAsync(string u, string r, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> RemoveMemberRoleAsync(string u, string r, CancellationToken ct) => Task.FromResult(true);
+        public Task<string?> CreatePermanentInviteAsync(string channelId, CancellationToken ct)
+        {
+            InviteChannelSeen = channelId;
+            return Task.FromResult<string?>($"https://discord.gg/{channelId}");
+        }
         public Task<bool> PostMessageAsync(string channelId, string text, CancellationToken ct)
         {
             Posts.Add((channelId, text));
@@ -42,8 +50,8 @@ public class DiscordChannelInitializerTests
         public Task<bool> AddGuildMemberAsync(string u, string t, CancellationToken ct) => Task.FromResult(true);
     }
 
-    private static DiscordChannelInitializer Make(FakeDiscord discord, DiscordOpsChannels ops, DiscordOptions discordOpts) =>
-        new(discord, ops,
+    private static DiscordChannelInitializer Make(FakeDiscord discord, DiscordOpsChannels ops, DiscordOptions discordOpts, DiscordInvite? invite = null) =>
+        new(discord, ops, invite ?? new DiscordInvite(),
             new StaticOptionsMonitor<DiscordOptions>(discordOpts),
             new StaticOptionsMonitor<SlackOptions>(new SlackOptions()),
             TestNotifications.Dispatcher(),
@@ -87,6 +95,7 @@ public class DiscordChannelInitializerTests
     {
         var discord = new FakeDiscord();
         var ops = new DiscordOpsChannels();
+        // Ops off AND no InviteChannelId AND no standing server channel ⇒ no ensure/post/invite.
         var init = Make(discord, ops, new DiscordOptions { Enabled = true, OpsChannelsEnabled = false });
 
         await init.StartAsync(CancellationToken.None);
@@ -95,5 +104,24 @@ public class DiscordChannelInitializerTests
         Assert.Empty(discord.Ensured);
         Assert.Empty(discord.Posts);
         Assert.False(ops.Ready);
+        Assert.Null(discord.InviteChannelSeen);
+    }
+
+    [Fact]
+    public async Task Resolves_permanent_invite_from_configured_channel()
+    {
+        var discord = new FakeDiscord();
+        var ops = new DiscordOpsChannels();
+        var invite = new DiscordInvite();
+        // Ops off, but an explicit InviteChannelId ⇒ the invite is minted independently of ops channels.
+        var init = Make(discord, ops,
+            new DiscordOptions { Enabled = true, OpsChannelsEnabled = false, InviteChannelId = "welcome-1" }, invite);
+
+        await init.StartAsync(CancellationToken.None);
+        await WaitUntilAsync(() => invite.HasInvite);
+        await init.StopAsync(CancellationToken.None);
+
+        Assert.Equal("welcome-1", discord.InviteChannelSeen);
+        Assert.Equal("https://discord.gg/welcome-1", invite.Url);
     }
 }

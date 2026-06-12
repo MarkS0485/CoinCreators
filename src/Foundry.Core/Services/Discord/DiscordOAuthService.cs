@@ -56,14 +56,15 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
         return $"{opts.AuthorizeUrl}?{qs}";
     }
 
-    public async Task<DiscordOAuthResult?> ExchangeCodeAsync(string code, string redirectUri, CancellationToken ct)
+    public async Task<DiscordOAuthExchange> ExchangeCodeAsync(string code, string redirectUri, CancellationToken ct)
     {
         var opts = _options.CurrentValue;
         var secret = opts.ResolveClientSecret(out var error);
         if (secret is null)
         {
+            // Distinct from a token-exchange error: the secret env var itself is missing/blank.
             _log.LogWarning("Discord OAuth: {Error}.", error);
-            return null;
+            return DiscordOAuthExchange.Fail(DiscordOAuthError.MissingClientSecret, error!);
         }
 
         var client = _httpFactory.CreateClient(DiscordRestClient.HttpClientName);
@@ -86,22 +87,31 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
             using var tokenResp = await client.SendAsync(tokenReq, ct);
             if (!tokenResp.IsSuccessStatusCode)
             {
-                _log.LogWarning("Discord OAuth: token exchange failed ({Status}).", (int)tokenResp.StatusCode);
-                return null;
+                // The single most common cause of a 400 here is a redirect_uri that doesn't match a
+                // registered redirect in the Discord developer portal — surface that explicitly so the
+                // operator doesn't chase the wrong knob. The body usually carries Discord's error code.
+                var detail = await SafeReadAsync(tokenResp, ct);
+                var diagnostic =
+                    $"token exchange returned {(int)tokenResp.StatusCode}; sent redirect_uri='{redirectUri}'. " +
+                    $"Verify this EXACT URI is registered under OAuth2 → Redirects in the Discord developer portal, " +
+                    $"and that ClientId/secret are correct. Discord said: {detail}";
+                _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
+                return DiscordOAuthExchange.Fail(DiscordOAuthError.TokenExchangeFailed, diagnostic);
             }
             await using var ts = await tokenResp.Content.ReadAsStreamAsync(ct);
             using var tokenDoc = await JsonDocument.ParseAsync(ts, cancellationToken: ct);
             if (!tokenDoc.RootElement.TryGetProperty("access_token", out var atEl) || atEl.ValueKind != JsonValueKind.String)
             {
-                _log.LogWarning("Discord OAuth: token response had no access_token.");
-                return null;
+                const string diagnostic = "token response had no access_token field.";
+                _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
+                return DiscordOAuthExchange.Fail(DiscordOAuthError.TokenResponseInvalid, diagnostic);
             }
             accessToken = atEl.GetString()!;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             _log.LogWarning(ex, "Discord OAuth: transport error during token exchange.");
-            return null;
+            return DiscordOAuthExchange.Fail(DiscordOAuthError.Transport, $"transport error during token exchange: {ex.Message}");
         }
 
         // 2) Read the verified identity (users/@me with the user's bearer token).
@@ -112,26 +122,39 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
             using var meResp = await client.SendAsync(meReq, ct);
             if (!meResp.IsSuccessStatusCode)
             {
-                _log.LogWarning("Discord OAuth: users/@me failed ({Status}).", (int)meResp.StatusCode);
-                return null;
+                var diagnostic = $"users/@me returned {(int)meResp.StatusCode} — the access token was rejected.";
+                _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
+                return DiscordOAuthExchange.Fail(DiscordOAuthError.IdentityLookupFailed, diagnostic);
             }
             await using var ms = await meResp.Content.ReadAsStreamAsync(ct);
             using var meDoc = await JsonDocument.ParseAsync(ms, cancellationToken: ct);
             var root = meDoc.RootElement;
             if (!root.TryGetProperty("id", out var idEl) || idEl.ValueKind != JsonValueKind.String)
             {
-                _log.LogWarning("Discord OAuth: users/@me response had no id.");
-                return null;
+                const string diagnostic = "users/@me response had no id field.";
+                _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
+                return DiscordOAuthExchange.Fail(DiscordOAuthError.IdentityLookupFailed, diagnostic);
             }
             var username = root.TryGetProperty("username", out var uEl) && uEl.ValueKind == JsonValueKind.String
                 ? uEl.GetString() : null;
-            return new DiscordOAuthResult(accessToken, idEl.GetString()!, username);
+            return DiscordOAuthExchange.Ok(new DiscordOAuthResult(accessToken, idEl.GetString()!, username));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             _log.LogWarning(ex, "Discord OAuth: transport error reading users/@me.");
-            return null;
+            return DiscordOAuthExchange.Fail(DiscordOAuthError.Transport, $"transport error reading users/@me: {ex.Message}");
         }
+    }
+
+    /// <summary>Read a (bounded) response body for diagnostics; never throws. Discord error bodies are not secret.</summary>
+    private static async Task<string> SafeReadAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        try
+        {
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            return body.Length > 300 ? body[..300] : body;
+        }
+        catch { return "<unreadable>"; }
     }
 
     private static string Combine(string baseUrl, string relative) =>

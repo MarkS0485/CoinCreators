@@ -66,20 +66,40 @@ public class NotificationPolicyTests
     }
 
     [Theory]
-    [InlineData(DiscordEvent.BuildFailed, true)]      // error
-    [InlineData(DiscordEvent.UpdateFailed, true)]     // error
-    [InlineData(DiscordEvent.CoinCreated, true)]      // success allowlist (order placed)
-    [InlineData(DiscordEvent.PaymentSettled, true)]   // success allowlist
-    [InlineData(DiscordEvent.BuildStarted, true)]     // success allowlist (processing started)
-    [InlineData(DiscordEvent.BuildSucceeded, true)]   // success allowlist (processing completed)
-    [InlineData(DiscordEvent.BuildQueued, true)]      // success allowlist
-    [InlineData(DiscordEvent.UpdateCompleted, false)] // info → suppressed
-    public void ErrorsOnly_discord_allows_errors_and_success_allowlist_only(DiscordEvent ev, bool expectEmit)
+    // Task 13: the per-ORDER user channel gets the FULL lifecycle regardless of the ErrorsOnly OPS policy —
+    // EVERY DiscordEvent is enqueued to the user channel, including the Info-severity UpdateCompleted.
+    [InlineData(DiscordEvent.BuildFailed)]
+    [InlineData(DiscordEvent.UpdateFailed)]
+    [InlineData(DiscordEvent.CoinCreated)]
+    [InlineData(DiscordEvent.PaymentSettled)]
+    [InlineData(DiscordEvent.BuildStarted)]
+    [InlineData(DiscordEvent.BuildProgress)]
+    [InlineData(DiscordEvent.BuildSucceeded)]
+    [InlineData(DiscordEvent.BuildQueued)]
+    [InlineData(DiscordEvent.Delivered)]
+    [InlineData(DiscordEvent.UpdateCompleted)] // Info — STILL reaches the user channel (not suppressed)
+    public void ErrorsOnly_user_order_channel_gets_full_lifecycle(DiscordEvent ev)
     {
         var d = TestNotifications.Dispatcher(mode: NotificationMode.ErrorsOnly,
             slack: new SlackOptions { MirrorCoinEventsToServer = false });
         d.EnqueueDiscord(1, ev, "msg");
-        Assert.Equal(expectEmit ? 1 : 0, DrainDiscord(d).Count);
+        Assert.Single(DrainDiscord(d)); // always delivered to the customer's order channel
+    }
+
+    [Theory]
+    // The Slack OPS mirror still respects the ErrorsOnly policy: only error + success-allowlist events mirror
+    // to the Server firehose; the Info UpdateCompleted is suppressed there.
+    [InlineData(DiscordEvent.BuildFailed, true)]
+    [InlineData(DiscordEvent.CoinCreated, true)]
+    [InlineData(DiscordEvent.BuildSucceeded, true)]
+    [InlineData(DiscordEvent.Delivered, true)]
+    [InlineData(DiscordEvent.UpdateCompleted, false)]
+    public void ErrorsOnly_slack_ops_mirror_is_still_policy_gated(DiscordEvent ev, bool expectMirror)
+    {
+        var d = TestNotifications.Dispatcher(mode: NotificationMode.ErrorsOnly,
+            slack: new SlackOptions { MirrorCoinEventsToServer = true });
+        d.EnqueueDiscord(1, ev, "msg");
+        Assert.Equal(expectMirror ? 1 : 0, DrainSlack(d).Count);
     }
 
     [Fact]

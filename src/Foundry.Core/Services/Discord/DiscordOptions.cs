@@ -20,6 +20,14 @@ public sealed class DiscordOptions
     public const string DefaultApiBaseUrl = "https://discord.com/api/v10/";
 
     /// <summary>
+    /// The PRODUCTION OAuth redirect URI: the brand domain served at ROOT (no path base). MUST be registered
+    /// verbatim in the Discord developer portal's OAuth2 redirects. Dev uses <c>https://localhost:7241/discord/callback</c>
+    /// (set in appsettings.Development.json). The path is the stable <c>/discord/callback</c> route on
+    /// <c>DiscordOAuthController</c>.
+    /// </summary>
+    public const string DefaultRedirectUri = "https://coincreators.co.uk/discord/callback";
+
+    /// <summary>
     /// Master switch. Default <c>false</c> — even with everything else filled in, the client stays inert
     /// (no HTTP) until an operator turns it on.
     /// </summary>
@@ -47,10 +55,28 @@ public sealed class DiscordOptions
     public string? CategoryId { get; set; }
 
     /// <summary>
-    /// Optional staff/support role id that should also see EVERY coin channel (in addition to the owner). When
-    /// set, channel creation adds an allow-VIEW overwrite for this role. Blank ⇒ owner + bot only.
+    /// Optional staff/support role id that should also see EVERY coin channel (in addition to the order role).
+    /// When set, channel creation adds an allow-VIEW overwrite for this role. This is now largely SUPERSEDED by
+    /// the by-NAME <see cref="DevRoleName"/> ("CoinCreatorsDev") role which is resolved-or-created automatically;
+    /// keep <see cref="StaffRoleId"/> set only if you want an ADDITIONAL pre-existing role on every channel.
+    /// Blank ⇒ the order role + the CoinCreatorsDev role + bot only.
     /// </summary>
     public string? StaffRoleId { get; set; }
+
+    /// <summary>
+    /// The NAME of the staff/dev role that should see EVERY per-order channel. Resolved-or-created at first use
+    /// (GET /guilds/{id}/roles → match by name, else POST a new role) and cached, so an operator never has to
+    /// paste a role id. Defaults to <c>CoinCreatorsDev</c>. Every order channel grants this role
+    /// VIEW+SEND+READ_HISTORY, so support/dev staff in the role automatically see all order channels.
+    /// </summary>
+    public string DevRoleName { get; set; } = "CoinCreatorsDev";
+
+    /// <summary>
+    /// Optional channel id used to mint the PERMANENT public server-invite link surfaced on the site (footer,
+    /// support page, coin progress page). Should be a channel @everyone can see (e.g. a #welcome/#general).
+    /// Blank ⇒ the invite service falls back to the first standing ops channel, else skips gracefully (no link).
+    /// </summary>
+    public string? InviteChannelId { get; set; }
 
     // ---- Standing ops channels (mirror the Slack ops channels into Discord) ----
 

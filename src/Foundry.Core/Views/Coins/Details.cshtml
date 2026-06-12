@@ -1,4 +1,5 @@
 @model BuildStatusViewModel
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
 @{
     ViewData["Title"] = $"Build status — {Model.Name}";
 
@@ -110,6 +111,16 @@
             @if (TempData["Message"] is string msg)
             {
                 <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 text-secondary dark:text-accent text-tagline-2">@msg</div>
+            }
+
+            @if (DiscordInvite.HasInvite)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="text-secondary/70 dark:text-accent/70 text-tagline-2">
+                        Get this coin's progress in real time in its own private Discord channel — connect Discord in your account, then join our server.
+                    </p>
+                    <a class="btn btn-secondary dark:btn-accent btn-sm whitespace-nowrap" href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer"><span>Join our Discord</span></a>
+                </div>
             }
 
             @* ---- At-a-glance ---- *@

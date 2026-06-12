@@ -17,11 +17,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Build (strict)
-        run: dotnet build Forge.slnx -c Release
+        run: dotnet build CoinCreators.slnx -c Release
       - name: Test
         # The 'Slow' mainnet-difficulty managed mine is excluded here — the coin-build job below
         # is a stronger proof: the actual compiled daemon validates its own genesis on startup.
-        run: dotnet test Forge.slnx -c Release --filter "Category!=Slow"
+        run: dotnet test CoinCreators.slnx -c Release --filter "Category!=Slow"
 
   # The compile offload: generate a coin and build the real C++ daemon on Ubuntu, then confirm
   # the daemon accepts its freshly-mined genesis. This is the work the laptop cannot do.

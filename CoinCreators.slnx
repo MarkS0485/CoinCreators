@@ -14,6 +14,7 @@
     <Project Path="src/Forge.Protocol/Forge.Protocol.csproj" />
     <Project Path="src/Forge.Templates/Forge.Templates.csproj" />
     <Project Path="src/Forge.Update/Forge.Update.csproj" />
+    <Project Path="src/Foundry.Core/Foundry.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Forge.Core.Tests/Forge.Core.Tests.csproj" />
@@ -26,5 +27,6 @@
     <Project Path="tests/Forge.Patches.Tests/Forge.Patches.Tests.csproj" />
     <Project Path="tests/Forge.Protocol.Tests/Forge.Protocol.Tests.csproj" />
     <Project Path="tests/Forge.Templates.Tests/Forge.Templates.Tests.csproj" />
+    <Project Path="tests/Foundry.Core.Tests/Foundry.Core.Tests.csproj" />
   </Folder>
 </Solution>

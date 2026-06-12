@@ -100,7 +100,8 @@ sets the hash. This is proven on Dash/X11, and the technique (named after the Ge
 
 ## Project responsibilities
 
-The solution (`Forge.slnx`) has 14 source projects and 10 test projects.
+The solution (`CoinCreators.slnx`) has 15 source projects (14 `Forge.*` engine
+projects plus the `Foundry.Core` web app) and 11 test projects.
 
 | Project | Responsibility |
 |---------|----------------|

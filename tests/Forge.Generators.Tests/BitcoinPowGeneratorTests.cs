@@ -453,12 +453,12 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Forge.slnx")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "CoinCreators.slnx")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new DirectoryNotFoundException("could not locate repo root (Forge.slnx)");
+        return dir?.FullName ?? throw new DirectoryNotFoundException("could not locate repo root (CoinCreators.slnx)");
     }
 
     public void Dispose()

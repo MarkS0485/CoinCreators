@@ -63,7 +63,7 @@ dotnet run --project src/Forge.Cli -- validate --recipe samples/mvp-moon.json
 ### Build the solution
 
 ```bash
-dotnet build Forge.slnx
+dotnet build CoinCreators.slnx
 ```
 
 This builds every project under the strict ruleset (`TreatWarningsAsErrors`, analyzers,
@@ -71,7 +71,7 @@ checked arithmetic). To also run the test suite (the genesis golden-vector tests
 serialization reproduces Bitcoin's real genesis hashes):
 
 ```bash
-dotnet test Forge.slnx --filter "Category!=Slow"
+dotnet test CoinCreators.slnx --filter "Category!=Slow"
 ```
 
 The `Category=Slow` test mines Bitcoin's *mainnet-difficulty* genesis from nonce 0

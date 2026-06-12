@@ -210,8 +210,8 @@ public sealed class JobRunnerTests : IDisposable
     private static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d is not null && !File.Exists(Path.Combine(d.FullName, "Forge.slnx"))) { d = d.Parent; }
-        return d?.FullName ?? throw new DirectoryNotFoundException("Forge.slnx not found");
+        while (d is not null && !File.Exists(Path.Combine(d.FullName, "CoinCreators.slnx"))) { d = d.Parent; }
+        return d?.FullName ?? throw new DirectoryNotFoundException("CoinCreators.slnx not found");
     }
 
     private static string NewTemp()

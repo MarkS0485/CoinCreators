@@ -32,11 +32,11 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Product>Forge — from-scratch coin foundry</Product>
-    <Company>Forge</Company>
-    <Authors>Forge</Authors>
-    <Copyright>Copyright (C) 2026 Forge</Copyright>
-    <!-- Release versioning (all Forge.* projects inherit this). -->
+    <Product>CoinCreators — coin foundry engine + web portal</Product>
+    <Company>CoinCreators</Company>
+    <Authors>CoinCreators</Authors>
+    <Copyright>Copyright (C) 2026 CoinCreators</Copyright>
+    <!-- Release versioning (all projects inherit this unless they override it). -->
     <Version>0.9.99-alpha2</Version>
     <AssemblyVersion>0.9.99.0</AssemblyVersion>
     <FileVersion>0.9.99.0</FileVersion>

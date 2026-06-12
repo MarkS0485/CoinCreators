@@ -69,12 +69,12 @@ public sealed class CoinUpdaterTests
     private static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d is not null && !File.Exists(Path.Combine(d.FullName, "Forge.slnx")))
+        while (d is not null && !File.Exists(Path.Combine(d.FullName, "CoinCreators.slnx")))
         {
             d = d.Parent;
         }
 
-        return d?.FullName ?? throw new DirectoryNotFoundException("could not locate the repo root (Forge.slnx)");
+        return d?.FullName ?? throw new DirectoryNotFoundException("could not locate the repo root (CoinCreators.slnx)");
     }
 
     /// <summary>A minimal Bitcoin/sha256d generator that copies the base tree and rewrites one line.</summary>

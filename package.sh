@@ -22,7 +22,7 @@ echo "==> Packaging Forge $VER"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 # 0) Clean Release build of everything (fails loud on any analyzer/warning).
-dotnet build "$HERE/Forge.slnx" -c Release
+dotnet build "$HERE/CoinCreators.slnx" -c Release
 
 publish_selfcontained () { # <projPath> <rid> <name>
   local proj="$1" rid="$2" name="$3" dir="$OUT/$name-$rid"

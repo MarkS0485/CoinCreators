@@ -28,7 +28,7 @@ while true; do
     echo "############################################################"
   } >> "$LOG"
 
-  if ! dotnet build Forge.slnx -c Release > "$bl" 2>&1; then
+  if ! dotnet build CoinCreators.slnx -c Release > "$bl" 2>&1; then
     echo "## RESULT: GENERATOR_BUILD_FAILED (see build-$sha.log)" >> "$LOG"
     grep -E 'error' "$bl" | head -20 >> "$LOG"; continue
   fi

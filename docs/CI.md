@@ -12,7 +12,7 @@ other 18 generators are proven on the build box (see `templates/bases/manifest.j
 cross-compile on the build box — see [`BUILDING.md`](BUILDING.md).
 
 ## `dotnet` — build + test the foundry
-Builds `Forge.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
+Builds `CoinCreators.slnx` under the strict ruleset (`TreatWarningsAsErrors`, analyzers at
 `latest-all`, checked arithmetic) and runs the test suite. The genesis golden-vector tests prove
 the serialization reproduces Bitcoin's real mainnet/testnet/regtest genesis hashes byte-for-byte.
 

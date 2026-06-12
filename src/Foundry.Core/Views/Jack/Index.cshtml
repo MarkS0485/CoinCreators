@@ -1,0 +1,146 @@
+@model Foundry.Core.Models.Orders.JackPreOrderViewModel
+@using Foundry.Core.Services.Payments
+@using Foundry.Core.Services.Pricing
+@{
+    ViewData["Title"] = "Pre-order the JACK suite";
+}
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="max-w-[820px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
+                <span class="badge badge-cyan">Pre-order &mdash; in development</span>
+                <h1 class="text-secondary dark:text-accent">Pre-order the JACK suite</h1>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Expected delivery <strong class="text-secondary dark:text-accent">@Model.ExpectedDeliveryLabel</strong>.
+                    Secured with a non-refundable <strong class="text-secondary dark:text-accent">@Model.DepositPercent% deposit</strong> today;
+                    the balance is due on delivery.
+                </p>
+            </div>
+
+            <div class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-5 mb-8 text-tagline-3 text-secondary/80 dark:text-accent/80">
+                @Model.PreOrderNote
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4"></div>
+
+            <form asp-action="Index" method="post" class="space-y-8" id="jackForm">
+                @Html.AntiForgeryToken()
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
+                    <h3 class="text-secondary dark:text-accent">What to pre-order</h3>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input class="mt-1" type="radio" name="Suite" value="true" checked="@Model.Suite" />
+                            <span class="text-secondary dark:text-accent">
+                                <strong>Full JACK Suite</strong> &mdash; @Pricing.Gbp(Model.SuiteNoUpdatesGbp)
+                                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@Pricing.Gbp(Model.SuiteWithUpdatesGbp) with updates)</span>
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                    Every platform together at the bundle price &mdash; the best value.
+                                </span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input class="mt-1" type="radio" name="Suite" value="false" checked="@(!Model.Suite)" />
+                            <span class="text-secondary dark:text-accent">
+                                <strong>Individual platforms</strong>
+                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                    Pick only the platforms you want.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div id="platformList" class="space-y-3 border-t border-stroke-1 dark:border-stroke-8 pt-4">
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">Choose one or more platforms:</p>
+                        @foreach (var p in Model.Platforms)
+                        {
+                            var selected = Model.PlatformNames.Contains(p.Name);
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input class="mt-1" type="checkbox" name="PlatformNames" value="@p.Name" @(selected ? "checked" : "") />
+                                <span class="text-secondary dark:text-accent">
+                                    <strong>@p.Name</strong> &mdash; @p.NoUpdatesDisplay
+                                    <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">@p.WithUpdatesDisplay with updates.</span>
+                                </span>
+                            </label>
+                        }
+                        <span asp-validation-for="PlatformNames" class="block text-red-500 text-tagline-3 mt-1"></span>
+                    </div>
+
+                    <label class="flex items-start gap-3 cursor-pointer border-t border-stroke-1 dark:border-stroke-8 pt-4">
+                        <input class="mt-1" type="checkbox" asp-for="WithUpdates" />
+                        <span class="text-secondary dark:text-accent">
+                            <strong>Include the updates plan</strong>
+                            <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                Our regular patch-file updates on a two-weekly cycle (priced higher). Leave off for the one-off setup price.
+                            </span>
+                        </span>
+                    </label>
+                </div>
+
+                @if (Model.LinkableCoinOrders.Count > 0)
+                {
+                    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                        <h3 class="text-secondary dark:text-accent">Ship with a coin (optional)</h3>
+                        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                            Bundle this pre-order with one of your open coin orders and we'll ship them together as a single package.
+                        </p>
+                        <select asp-for="LinkCoinOrderId" class="auth-form-input">
+                            <option value="">— Ship on its own —</option>
+                            @foreach (var o in Model.LinkableCoinOrders)
+                            {
+                                <option value="@o.Id">@o.Label</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                @if (Model.AvailableCoins.Count > 0)
+                {
+                    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                        <h3 class="text-secondary dark:text-accent">Pay deposit with</h3>
+                        <div class="space-y-3">
+                            @foreach (var c in Model.AvailableCoins)
+                            {
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1" type="radio" asp-for="Coin" value="@c" />
+                                    <span class="text-secondary dark:text-accent">
+                                        <strong>@CoinMeta.Name(c)</strong> (@CoinMeta.Ticker(c))
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">The non-refundable @Model.DepositPercent% deposit is settled in @CoinMeta.Name(c).</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Review pre-order</span>
+                    </button>
+                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Home" asp-action="Pricing"><span>Back to pricing</span></a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var form = document.getElementById('jackForm');
+            if (!form) return;
+            var list = document.getElementById('platformList');
+            function sync() {
+                var suite = form.querySelector('input[name="Suite"]:checked');
+                var isSuite = suite && suite.value === 'true';
+                list.style.display = isSuite ? 'none' : '';
+            }
+            form.querySelectorAll('input[name="Suite"]').forEach(function (r) {
+                r.addEventListener('change', sync);
+            });
+            sync();
+        })();
+    </script>
+}

@@ -142,6 +142,56 @@ public static class Pricing
         "single discount applies. Some components — the auditors and the RPC stack inside JACK.Core — " +
         "could be separated into standalone open-source libraries; that's under consideration.";
 
+    // ---- JACK suite pre-orders ---------------------------------------------
+
+    /// <summary>
+    /// The JACK suite is in development and sold as a PRE-ORDER. This is the expected delivery date the
+    /// software ships on; orders placed now reserve a build slot and (if a coin is ordered alongside) the
+    /// coin ships together as a single package. Single source of truth for the date across the site.
+    /// </summary>
+    public static readonly DateOnly JackExpectedDelivery = new(2026, 10, 1);
+
+    /// <summary>Human-readable expected delivery for display, e.g. "1 October 2026".</summary>
+    public static string JackExpectedDeliveryLabel =>
+        JackExpectedDelivery.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Non-refundable deposit taken at checkout on a JACK pre-order — 10% of the order value. The
+    /// remaining balance (<see cref="BalanceGbp"/>) is due on delivery. The deposit is non-refundable;
+    /// only the balance is refundable if an order is cancelled before delivery.
+    /// </summary>
+    public const decimal JackPreOrderDepositPercent = 0.10m;
+
+    /// <summary>
+    /// The saving when every JACK platform is bought together as the full Suite bundle (15% off the sum of
+    /// the individual platform prices). Defined once so the bundle figure is computed in exactly one place.
+    /// </summary>
+    public const decimal JackSuiteBundleDiscount = 0.15m;
+
+    /// <summary>Sum of every JACK platform's standalone no-updates / with-updates price.</summary>
+    public static decimal JackSuitePartsNoUpdatesGbp => AddonProducts.Sum(p => p.NoUpdatesGbp);
+    public static decimal JackSuitePartsWithUpdatesGbp => AddonProducts.Sum(p => p.WithUpdatesGbp);
+
+    /// <summary>The full-suite bundle price (all platforms) with the <see cref="JackSuiteBundleDiscount"/> applied.</summary>
+    public static decimal JackSuiteNoUpdatesGbp =>
+        decimal.Round(JackSuitePartsNoUpdatesGbp * (1m - JackSuiteBundleDiscount), 0, MidpointRounding.AwayFromZero);
+
+    public static decimal JackSuiteWithUpdatesGbp =>
+        decimal.Round(JackSuitePartsWithUpdatesGbp * (1m - JackSuiteBundleDiscount), 0, MidpointRounding.AwayFromZero);
+
+    /// <summary>The non-refundable deposit (10%) for a given pre-order total, rounded to the penny.</summary>
+    public static decimal DepositGbp(decimal total) =>
+        decimal.Round(total * JackPreOrderDepositPercent, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>The balance due on delivery for a given pre-order total (total minus the deposit).</summary>
+    public static decimal BalanceGbp(decimal total) => total - DepositGbp(total);
+
+    public const string JackPreOrderNote =
+        "The JACK suite is in active development and available to pre-order now. A pre-order is secured with " +
+        "a non-refundable 10% deposit at checkout; the remaining 90% balance is due on delivery, expected " +
+        "1 October 2026. The deposit is non-refundable, but the balance is only taken on delivery. Order a " +
+        "coin from the foundry at the same time and it ships together with the software as a single package.";
+
     // ---- Demo terms ---------------------------------------------------------
 
     public const int DemoExpiryDays = 90;

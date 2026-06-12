@@ -81,7 +81,34 @@
                     </div>
                 </div>
 
-                @if (awaiting && o.ExpectedSatoshis > 0)
+                @if (o.IsPreOrder)
+                {
+                    var deliveryLabel = o.ExpectedDeliveryUtc?.ToString("d MMMM yyyy") ?? Pricing.JackExpectedDeliveryLabel;
+                    <div class="bg-background-3 dark:bg-background-7 rounded-[16px] p-5 mt-8 space-y-2">
+                        <p class="text-secondary dark:text-accent font-medium">Pre-order — paid in two parts</p>
+                        <div class="flex justify-between text-tagline-2 text-secondary/70 dark:text-accent/70">
+                            <span>Deposit (10%, non-refundable)@(o.DepositPaid ? " — paid" : " — due now")</span><span>@Pricing.Gbp(o.DepositGbp)</span>
+                        </div>
+                        <div class="flex justify-between text-tagline-2 text-secondary/70 dark:text-accent/70">
+                            <span>Balance@(o.BalancePaid ? " — paid" : $" — due on delivery ({deliveryLabel})")</span><span>@Pricing.Gbp(o.BalanceGbp)</span>
+                        </div>
+                        <div class="no-print pt-2">
+                            @if (!o.DepositPaid)
+                            {
+                                <a class="btn btn-primary btn-sm" asp-action="PreOrderPay" asp-route-id="@o.Id"><span>Pay deposit</span></a>
+                            }
+                            else if (!o.BalancePaid)
+                            {
+                                <a class="btn btn-primary btn-sm" asp-action="PreOrderBalance" asp-route-id="@o.Id"><span>Pay balance</span></a>
+                            }
+                            else
+                            {
+                                <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-action="Receipt" asp-route-id="@o.Id">View receipt.</a>
+                            }
+                        </div>
+                    </div>
+                }
+                else if (awaiting && o.ExpectedSatoshis > 0)
                 {
                     <div class="bg-background-3 dark:bg-background-7 rounded-[16px] p-5 mt-8 space-y-2">
                         <p class="text-secondary dark:text-accent font-medium">Payment due in Bitcoin</p>

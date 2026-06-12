@@ -196,6 +196,54 @@ public sealed class PricingService
         return new Quote(lines, subtotal + mirror, total + mirror);
     }
 
+    /// <summary>The <see cref="ProductCode"/> for a JACK pre-order: the bundled Suite or an individual platform order.</summary>
+    public static ProductCode JackProductCode(bool suite) => suite ? ProductCode.JackSuite : ProductCode.JackPlatform;
+
+    /// <summary>
+    /// Builds the itemised lines + totals for a JACK pre-order (software only — a coin, if ordered
+    /// alongside, is a separate linked order). When <paramref name="suite"/> is true the whole suite is
+    /// quoted as a single bundled line (<see cref="Models.Pricing.JackSuiteNoUpdatesGbp"/> /
+    /// <see cref="Models.Pricing.JackSuiteWithUpdatesGbp"/>); otherwise one line per selected platform from
+    /// <paramref name="platformNames"/>. <paramref name="withUpdates"/> picks the with-updates price tier.
+    /// A white-label <paramref name="discountPercent"/> appends the usual negative discount line. No
+    /// mandatory wallet.mirror line is added — a JACK pre-order is not a coin build.
+    /// </summary>
+    public Quote BuildJackPreOrderQuote(bool suite, IEnumerable<string>? platformNames, bool withUpdates, int discountPercent = 0)
+    {
+        var lines = new List<OrderLine>();
+        var tier = withUpdates ? "with updates" : "no updates";
+
+        if (suite)
+        {
+            var gbp = withUpdates ? Models.Pricing.JackSuiteWithUpdatesGbp : Models.Pricing.JackSuiteNoUpdatesGbp;
+            lines.Add(new OrderLine
+            {
+                Description = $"JACK Suite — every platform ({tier}); pre-order",
+                UnitGbp = gbp,
+                Qty = 1,
+                LineGbp = gbp,
+            });
+        }
+        else
+        {
+            foreach (var platform in ResolveAddons(platformNames))
+            {
+                var gbp = withUpdates ? platform.WithUpdatesGbp : platform.NoUpdatesGbp;
+                lines.Add(new OrderLine
+                {
+                    Description = $"{platform.Name} ({tier}); pre-order",
+                    UnitGbp = gbp,
+                    Qty = 1,
+                    LineGbp = gbp,
+                });
+            }
+        }
+
+        var subtotal = lines.Sum(l => l.LineGbp);
+        var total = ApplyDiscount(lines, subtotal, discountPercent);
+        return new Quote(lines, subtotal, total);
+    }
+
     /// <summary>Resolves add-on display names to the matching <see cref="AddonProduct"/> entries (order preserved, unknowns dropped).</summary>
     public static IReadOnlyList<AddonProduct> ResolveAddons(IEnumerable<string>? addonNames)
     {

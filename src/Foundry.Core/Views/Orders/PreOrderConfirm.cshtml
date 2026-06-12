@@ -1,0 +1,76 @@
+@model Foundry.Core.Models.Orders.PreOrderConfirmViewModel
+@using Foundry.Core.Services.Payments
+@{
+    ViewData["Title"] = "Confirm pre-order";
+    var order = Model.Order;
+    var coinName = CoinMeta.Name(order.Coin);
+    var coinTicker = CoinMeta.Ticker(order.Coin);
+}
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="max-w-[680px] mx-auto w-full">
+            <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
+                <span class="badge badge-cyan">Pre-order</span>
+                <h1 class="text-secondary dark:text-accent">Confirm your pre-order</h1>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    Order <strong class="text-secondary dark:text-accent">@order.OrderNumber</strong> &mdash;
+                    expected delivery <strong class="text-secondary dark:text-accent">@Model.ExpectedDeliveryLabel</strong>
+                </p>
+            </div>
+
+            @if (TempData["Error"] is string err)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-red-500/40 rounded-[16px] p-4 mb-6 text-red-500 text-tagline-2">@err</div>
+            }
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
+                <h3 class="text-secondary dark:text-accent">What you're pre-ordering</h3>
+                <dl class="space-y-2">
+                    @foreach (var line in order.GetLines())
+                    {
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-secondary/80 dark:text-accent/80">@line.Description</dt>
+                            <dd class="text-secondary dark:text-accent font-medium whitespace-nowrap">@Pricing.Gbp(line.LineGbp)</dd>
+                        </div>
+                    }
+                </dl>
+                <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3 flex items-baseline justify-between">
+                    <span class="text-secondary/80 dark:text-accent/80">Order total</span>
+                    <span class="text-heading-6 font-semibold text-secondary dark:text-accent">@Pricing.Gbp(order.TotalGbp)</span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.LinkedCoinOrderLabel))
+                {
+                    <div class="rounded-[12px] bg-background-3 dark:bg-background-7 p-3 text-tagline-3 text-secondary/80 dark:text-accent/80">
+                        Ships together with coin order <strong class="text-secondary dark:text-accent">@Model.LinkedCoinOrderLabel</strong> as a single package.
+                    </div>
+                }
+            </div>
+
+            <div class="bg-secondary dark:bg-background-8 rounded-[20px] p-8 space-y-4 mt-6">
+                <div class="flex items-baseline justify-between">
+                    <span class="text-accent/80">Deposit due now (non-refundable)</span>
+                    <span class="text-heading-5 font-semibold text-accent">@Pricing.Gbp(Model.DepositGbp)</span>
+                </div>
+                <p class="text-tagline-3 text-accent/60">
+                    &asymp; @Model.DepositCoin.ToString("0.########") @coinTicker at the live rate &mdash; the exact @coinName amount is locked at checkout.
+                </p>
+                <div class="flex items-baseline justify-between border-t border-accent/20 pt-3">
+                    <span class="text-accent/80">Balance due on delivery (@Model.ExpectedDeliveryLabel)</span>
+                    <span class="text-accent font-medium">@Pricing.Gbp(Model.BalanceGbp)</span>
+                </div>
+            </div>
+
+            <form asp-action="PreOrderConfirm" asp-route-id="@order.Id" method="post" class="mt-8">
+                @Html.AntiForgeryToken()
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Pay @Pricing.Gbp(Model.DepositGbp) deposit</span>
+                    </button>
+                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Jack" asp-action="Index"><span>Change</span></a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,74 @@
+@{
+    ViewData["Title"] = "Building a coin";
+}
+@*
+    Docs: Building a coin — the submit wizard, the bases, and what's editable (references the Matrix).
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Building a coin</span>
+            <h1 data-ns-animate data-delay="0.2">From a recipe to a real daemon</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                A build starts with a recipe: the base you fork, your coin's identity, and the
+                parameters you change. Here's what the wizard asks for and what each base allows.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Pick a base</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Every coin forks one of our @SiteInfo.BaseCount proven bases — established PoW,
+                        PoS, masternode and token codebases. The base sets the consensus family and the
+                        defaults; your recipe applies changes on top of it. Browse the families on the
+                        <a asp-controller="Home" asp-action="Features" class="underline">coin options</a> page.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-4">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The submit wizard</h2>
+                    <ul class="space-y-3 text-secondary/70 dark:text-accent/70">
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Identity</span><span>Coin name, ticker symbol and the genesis "psz" timestamp message embedded in your chain's first block.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Consensus</span><span>Algorithm and block parameters — constrained to what your chosen base safely supports.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Economics</span><span>Genesis/block reward, supply schedule and the knobs the base exposes.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Validate</span><span>Your recipe is checked against the real build engine before anything is queued — invalid recipes are rejected with a clear reason.</span></li>
+                    </ul>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">What's editable, locked or forbidden</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Not everything can be changed on every base — some fields are fixed for safety,
+                        and some combinations are forbidden because they'd produce a chain that won't run.
+                        The per-base matrix shows exactly which fields are editable, locked or forbidden so
+                        there are no surprises at build time.
+                    </p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a asp-controller="Matrix" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Open the matrix</span></a>
+                        <a asp-controller="Docs" asp-action="Downloads" class="btn btn-secondary dark:btn-accent btn-md"><span>What you get</span></a>
+                    </div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Building programmatically</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Resellers and integrators can submit the same recipe over the HTTP API instead of
+                        the wizard, spending one prepaid build token per build. See the
+                        <a asp-controller="Docs" asp-action="Api" class="underline">API guide</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

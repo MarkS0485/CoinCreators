@@ -1,0 +1,159 @@
+@{
+    ViewData["Title"] = "API guide";
+    // Keep the signing-string field order verbatim in sync with HmacCanonicalRequest.Build.
+}
+@*
+    Docs: API guide — programmatic build API overview, HMAC auth walk-through with a concrete
+    signed-request example, rate/erroring notes, and a prominent link to the live Swagger UI (/docs/api).
+    The HMAC detail mirrors Services/Api/Hmac/* and ApiHmacAuthenticationHandler exactly.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Developers</span>
+            <h1 data-ns-animate data-delay="0.2">The @SiteInfo.Brand build API</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                Submit builds, track status, download artifacts and manage credits over HTTP. Every
+                request is signed with an HMAC-SHA256 envelope. This guide walks through signing one,
+                end to end — then try it live in the interactive reference.
+            </p>
+            <div data-ns-animate data-delay="0.4" class="pt-2">
+                <a href="/docs/api" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
+                    <span>Open the interactive API reference</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <!-- Overview -->
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Overview</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        The API is rooted at <code>/api/v1</code>. It's intended for reseller / white-label
+                        accounts: you buy build tokens, then spend one token per build. Responses are JSON;
+                        errors are RFC 7807 <code>application/problem+json</code> with a stable <code>code</code>
+                        field. Key endpoints:
+                    </p>
+                    <ul class="mt-4 space-y-2 text-secondary/70 dark:text-accent/70">
+                        <li><code class="text-secondary dark:text-accent">POST /api/v1/builds</code> — submit a recipe, spend one token, queue a build.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;</code> — poll a build's status.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;/download</code> — fetch the artifact zip once Ready.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/credits</code> — token balance + ledger; <code>POST /api/v1/credits/orders</code> to top up.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/variants</code> / <code class="text-secondary dark:text-accent">/pricing</code> — catalogue + price book.</li>
+                    </ul>
+                </div>
+
+                <!-- Auth walk-through -->
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Authentication: signing a request</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        You get a <strong>key id</strong> and a <strong>secret</strong> when your API key is
+                        issued (rotate any time with <code>POST /api/v1/account/rotate-key</code> — the new
+                        secret is shown once). Send four headers on every call, over HTTPS:
+                    </p>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Header</th><th class="py-2 font-medium">Value</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70">
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><code>X-CC-Key</code></td><td class="py-2">Your public API key id.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><code>X-CC-Timestamp</code></td><td class="py-2">Current unix time in <strong>seconds</strong> (within &plusmn;90s of server time).</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><code>X-CC-Nonce</code></td><td class="py-2">A unique random value per request (replay-guarded for 180s).</td></tr>
+                                <tr><td class="py-2 pr-4"><code>X-CC-Signature</code></td><td class="py-2">Base64 HMAC-SHA256 of the canonical string below.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 class="text-heading-6 text-secondary dark:text-accent font-semibold mt-6">The canonical string</h3>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2">Build this exact string, fields joined with <code>|</code>:</p>
+                    <pre class="bg-background-8 dark:bg-background-9 text-accent rounded-[14px] p-5 mt-3 overflow-x-auto text-tagline-2"><code>METHOD|path|canonicalQuery|SHA256hex(body)|unixSeconds|nonce|keyId</code></pre>
+                    <ul class="mt-3 space-y-2 text-secondary/70 dark:text-accent/70 text-tagline-2">
+                        <li><strong>METHOD</strong> — upper-cased HTTP verb, e.g. <code>POST</code>.</li>
+                        <li><strong>path</strong> — the request path, e.g. <code>/api/v1/builds</code>.</li>
+                        <li><strong>canonicalQuery</strong> — query string with keys sorted ordinal and values url-decoded then re-encoded; empty string when there is none.</li>
+                        <li><strong>SHA256hex(body)</strong> — lower-case hex SHA-256 of the raw request body (hash of the empty body for a GET).</li>
+                        <li><strong>unixSeconds / nonce / keyId</strong> — echo the same values you put in the headers.</li>
+                    </ul>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-4">
+                        Then <code>X-CC-Signature = Base64( HMAC_SHA256( secret, canonicalString ) )</code>.
+                    </p>
+                </div>
+
+                <!-- Concrete example -->
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Worked example</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Submitting a build with body <code>&#123;"identity":&#123;"name":"Acme","ticker":"ACME"&#125;&#125;</code>:
+                    </p>
+                    <pre class="bg-background-8 dark:bg-background-9 text-accent rounded-[14px] p-5 mt-3 overflow-x-auto text-tagline-2"><code># 1. hash the body
+bodyHash = sha256_hex('{"identity":{"name":"Acme","ticker":"ACME"}}')
+
+# 2. build the canonical string (no query → empty field between the two pipes)
+canonical = "POST|/api/v1/builds||" + bodyHash + "|1733846400|6f1c9a2b|cc_live_abcd"
+
+# 3. sign it with your secret
+signature = base64( hmac_sha256(secret, canonical) )
+
+# 4. send it
+POST /api/v1/builds  HTTP/1.1
+Host: @(SiteInfo.SiteUrl.Replace("https://", "").Split('/')[0])
+Content-Type: application/json
+X-CC-Key:        cc_live_abcd
+X-CC-Timestamp:  1733846400
+X-CC-Nonce:      6f1c9a2b
+X-CC-Signature:  &lt;base64 signature&gt;
+Idempotency-Key: build-acme-001        # optional, safe to retry
+
+{"identity":{"name":"Acme","ticker":"ACME"}}</code></pre>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
+                        Reuse the same <code>Idempotency-Key</code> to retry safely — a repeated key returns
+                        the original build instead of spending another token.
+                    </p>
+                </div>
+
+                <!-- Rate limits & errors -->
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Rate limits</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Builds are capped per reseller over a rolling window; exceeding it returns
+                            <code>429</code> with <code>code: builds.rate-limited</code>. Idempotent replays
+                            don't count against the limit.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Errors</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Errors are <code>problem+json</code> with a stable <code>code</code>: e.g.
+                            <code>401 security.hmac.signature-mismatch</code>, <code>402 credits.insufficient</code>,
+                            <code>404 build.not-found</code>, <code>409 build.not-ready</code>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- CTA to Swagger -->
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 text-center">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Try it live</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2">
+                        The interactive reference lists every endpoint with its schemas and lets you
+                        construct real, signed calls in the browser.
+                    </p>
+                    <div class="mt-5">
+                        <a href="/docs/api" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg"><span>Open API reference (Swagger)</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

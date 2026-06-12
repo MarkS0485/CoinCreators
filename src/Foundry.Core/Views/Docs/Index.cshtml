@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "Documentation";
+}
+@*
+    Docs landing (task 17). Public/anonymous; rendered against the site _Layout. Hero + a topic-card
+    grid, plus the shared left side-nav. Real content drawn from the site's own copy + the API code.
+*@
+
+<!-- Hero -->
+<section class="pt-32 pb-12 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[70px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Documentation</span>
+            <h1 data-ns-animate data-delay="0.2">@SiteInfo.Brand docs</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                Everything you need to describe a coin, build it, keep it current, and integrate with
+                our build API. New here? Start with getting started — or jump straight to a topic.
+            </p>
+            <div data-ns-animate data-delay="0.4" class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <a asp-controller="Docs" asp-action="GettingStarted" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Get started</span></a>
+                <a href="/docs/api" class="btn btn-secondary dark:btn-accent btn-md"><span>API reference</span></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Body: side-nav + topic cards -->
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28">
+                    <partial name="_DocsNav" />
+                </div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9">
+                @{
+                    (string Action, string Title, string Desc, string Badge)[] cards =
+                    {
+                        ("GettingStarted", "Getting started", "What the foundry does, how to sign up, and the free demo path to your first coin.", "Start here"),
+                        ("BuildingACoin", "Building a coin", "The submit wizard, the coin bases, and exactly what's editable, locked or forbidden.", "Build"),
+                        ("Downloads", "Downloads & updates", "The artifacts you receive — Linux/Windows wallets and a source zip — and how rebuilds work.", "Artifacts"),
+                        ("Discord", "Discord", "Link your account, find your per-order channel, and see where build updates land.", "Community"),
+                        ("Api", "API guide", "The programmatic build API: HMAC signing walked through end to end, with the live console.", "Developers"),
+                        ("Support", "Support & FAQ", "Where to get help — raise a ticket, contact us, or ask in Discord.", "Help"),
+                    };
+                }
+                <div class="grid grid-cols-12 gap-6">
+                    @foreach (var (action, title, desc, badge) in cards)
+                    {
+                        <a asp-controller="Docs" asp-action="@action"
+                           class="group col-span-12 sm:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-7 transition-all duration-300 hover:-translate-y-1">
+                            <span class="badge badge-green">@badge</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent mt-4 font-semibold">@title</h3>
+                            <p class="text-secondary/70 dark:text-accent/70 mt-2">@desc</p>
+                            <span class="text-tagline-1 text-secondary dark:text-accent mt-4 inline-flex items-center gap-1 font-medium">
+                                Read
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" class="transition-transform duration-300 group-hover:translate-x-1"><path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </span>
+                        </a>
+                    }
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 mt-8 rounded-[20px] p-7">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent font-semibold">Need a hand?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2">
+                        Can't find what you need? Email <a href="mailto:@SiteInfo.SupportEmail" class="underline">@SiteInfo.SupportEmail</a>
+                        or open a support ticket — see <a asp-controller="Docs" asp-action="Support" class="underline">Support &amp; FAQ</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

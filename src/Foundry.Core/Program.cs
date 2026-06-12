@@ -8,6 +8,7 @@ using Foundry.Core.Models.WhiteLabel;
 using Foundry.Core.Services;
 using Foundry.Core.Services.Analytics;
 using Foundry.Core.Services.Api;
+using Foundry.Core.Services.Api.Docs;
 using Foundry.Core.Services.Api.Hmac;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -74,6 +75,12 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+
+// ---- OpenAPI / Swagger for the /api/v1 reseller surface (interactive UI at /docs/api) ----
+// Generates the OpenAPI document for the HMAC-authenticated /api/v1 endpoints only (Razor/MVC
+// controllers + the anonymous analytics beacon are filtered out), feeds it the project's XML
+// doc comments, and documents the X-CC-* HMAC signing scheme. See OpenApiExtensions.
+builder.Services.AddCoinGeneratorsOpenApi();
 
 // ---- Bundling + minification (LigerShark.WebOptimizer) ----
 // Conservative, minify-IN-PLACE configuration: each pipeline's output path is the SAME as the
@@ -600,6 +607,10 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// ---- OpenAPI JSON (/docs/api/v1/swagger.json) + skinned Swagger UI (/docs/api) ----
+// The interactive console lets a reader construct real signed calls against the /api/v1 surface.
+app.UseCoinGeneratorsOpenApi();
 
 // First-party analytics middleware. After UseRouting + UseAuthentication so the
 // signed-in user and route values (area/controller/action) are populated; its

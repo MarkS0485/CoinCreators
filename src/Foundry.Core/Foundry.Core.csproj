@@ -11,6 +11,16 @@
     <AssemblyVersion>0.9.99.0</AssemblyVersion>
     <FileVersion>0.9.99.0</FileVersion>
     <InformationalVersion>0.9.99 Alpha 2</InformationalVersion>
+
+    <!-- Emit the XML doc file so Swashbuckle can surface the existing /// comments in Swagger.
+         The project builds with TreatWarningsAsErrors (via the engine's Directory.Build.props),
+         so suppress CS1591 (missing XML comment on a public member) — otherwise enabling the doc
+         file turns every undocumented public member across the project into a build-breaking error.
+         CS1573 (param has no matching tag) is suppressed for the same doc-only reason. The other
+         doc-only diagnostics newly surfaced by emitting the doc file are suppressed too: CS1570
+         (badly-formed XML, e.g. &ndash;), CS1574 (unresolved cref) and CS0419 (ambiguous cref). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1570;CS1574;CS0419</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -104,6 +114,10 @@
 
     <!-- Real email: MailKit-backed SMTP sender (matches TSGBWebsite's proven version). -->
     <PackageReference Include="MailKit" Version="4.17.0" />
+
+    <!-- OpenAPI / Swagger: generates the OpenAPI document for the /api surface and serves the
+         interactive Swagger UI at /docs/api (skinned to the CoinGenerators palette). -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="8.1.4" />
 
     <!-- Observability: structured logging (console + rolling file) and health checks. -->
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />

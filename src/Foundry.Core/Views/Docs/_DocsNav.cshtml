@@ -1,0 +1,32 @@
+@{
+    // Left side-nav for the docs section. The active item is keyed off the current action so the
+    // same partial highlights correctly on every docs page. Rendered inside a sticky aside.
+    var current = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var navItem = "block rounded-xl px-4 py-2.5 text-tagline-1 font-normal transition-all duration-200 text-secondary/70 hover:text-secondary hover:bg-background-3 dark:text-accent/70 dark:hover:text-accent dark:hover:bg-background-7";
+    var navItemActive = "block rounded-xl px-4 py-2.5 text-tagline-1 font-medium transition-all duration-200 bg-background-3 text-secondary dark:bg-background-7 dark:text-accent";
+    string Cls(string action) => string.Equals(current, action, StringComparison.OrdinalIgnoreCase) ? navItemActive : navItem;
+
+    (string Action, string Label)[] items =
+    {
+        ("Index", "Overview"),
+        ("GettingStarted", "Getting started"),
+        ("BuildingACoin", "Building a coin"),
+        ("Downloads", "Downloads & updates"),
+        ("Discord", "Discord"),
+        ("Api", "API guide"),
+        ("Support", "Support & FAQ"),
+    };
+}
+<nav class="space-y-1" aria-label="Documentation">
+    <p class="text-tagline-2 text-secondary/50 dark:text-accent/50 px-4 pb-2 font-medium uppercase tracking-wide">Documentation</p>
+    @foreach (var (action, label) in items)
+    {
+        <a asp-controller="Docs" asp-action="@action" class="@Cls(action)">@label</a>
+    }
+    <div class="border-stroke-1 dark:border-white/10 mt-3 border-t pt-3">
+        <a href="/docs/api" class="@navItem flex items-center justify-between">
+            <span>API reference</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M7 5l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </a>
+    </div>
+</nav>

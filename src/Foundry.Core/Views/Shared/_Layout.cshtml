@@ -143,6 +143,13 @@
                                             <div class="relative z-10"><p class="@ddTitle">Other software</p><p class="@ddDesc">Wallets, explorers and the wider toolkit</p></div>
                                         </a>
                                     </li>
+                                    <li>
+                                        <a asp-controller="Docs" asp-action="Index" class="@ddItem">
+                                            <div class="@ddOverlay"></div>
+                                            <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5.833 2.5h8.334a1.667 1.667 0 011.666 1.667v11.666a1.667 1.667 0 01-1.666 1.667H5.833a1.667 1.667 0 01-1.666-1.667V4.167A1.667 1.667 0 015.833 2.5zM7.5 6.667h5M7.5 10h5M7.5 13.333h3.333" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                                            <div class="relative z-10"><p class="@ddTitle">Docs &amp; API</p><p class="@ddDesc">Guides, how-tos and the developer API</p></div>
+                                        </a>
+                                    </li>
                                     @if (isSignedIn)
                                     {
                                         <li>
@@ -177,6 +184,10 @@
 
                 <li class="nav-item py-2.5">
                     <a asp-controller="Technology" asp-action="Index" class="@navLink">Technology</a>
+                </li>
+
+                <li class="nav-item py-2.5">
+                    <a asp-controller="Docs" asp-action="Index" class="@navLink">Docs</a>
                 </li>
 
                 <li class="nav-item py-2.5">
@@ -322,6 +333,7 @@
                             <li><a asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
                             <li><a asp-controller="Home" asp-action="GitWorkflow" class="@mSub">How we use Git</a></li>
                             <li><a asp-controller="Home" asp-action="OtherSoftware" class="@mSub">Other software</a></li>
+                            <li><a asp-controller="Docs" asp-action="Index" class="@mSub">Docs &amp; API</a></li>
                             @if (isSignedIn)
                             {
                                 <li><a asp-controller="Coins" asp-action="Submit" class="@mSub">Build a coin</a></li>
@@ -518,6 +530,14 @@
                         <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
                         <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
                         <li><a asp-controller="Home" asp-action="OtherSoftware" class="@footLink">Other software</a></li>
+                    </ul>
+
+                    <p class="@footHead mt-8">Developers</p>
+                    <ul class="space-y-3">
+                        <li><a asp-controller="Docs" asp-action="Index" class="@footLink">Docs</a></li>
+                        <li><a asp-controller="Docs" asp-action="BuildingACoin" class="@footLink">Building a coin</a></li>
+                        <li><a asp-controller="Docs" asp-action="Api" class="@footLink">API guide</a></li>
+                        <li><a href="/docs/api" class="@footLink">API reference</a></li>
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">

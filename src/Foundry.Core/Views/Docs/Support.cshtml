@@ -1,0 +1,80 @@
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@{
+    ViewData["Title"] = "Support & FAQ";
+}
+@*
+    Docs: Support & FAQ pointer — where to get help. Links to the Support ticket area (signed-in),
+    the public Contact form, the FAQ, and the Discord invite when available.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Support &amp; FAQ</span>
+            <h1 data-ns-animate data-delay="0.2">Get help, fast</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                Stuck, or have a question before you build? Here's the quickest way to reach us.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Support tickets</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Signed-in customers can raise a ticket against an order or build and reply on the
+                            thread — every message is mirrored to you by email.
+                        </p>
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            <a asp-controller="Support" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md mt-2"><span>Open my tickets</span></a>
+                        }
+                        else
+                        {
+                            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md mt-2"><span>Sign in to raise a ticket</span></a>
+                        }
+                    </div>
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Contact us</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Not a customer yet? Use the contact form, or email us directly at
+                            <a href="mailto:@SiteInfo.SupportEmail" class="underline">@SiteInfo.SupportEmail</a>.
+                        </p>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-secondary dark:btn-accent btn-md mt-2"><span>Contact form</span></a>
+                    </div>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">More answers</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Common questions are answered on the <a asp-controller="Home" asp-action="Faq" class="underline">FAQ</a>,
+                        and our <a asp-controller="Home" asp-action="Security" class="underline">security</a> page covers how we
+                        keep your account and builds safe.
+                        @if (DiscordInvite.HasInvite)
+                        {
+                            <text> You can also ask the community on <a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="underline">Discord</a>.</text>
+                        }
+                    </p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a asp-controller="Home" asp-action="Faq" class="btn btn-secondary dark:btn-accent btn-md"><span>Read the FAQ</span></a>
+                        @if (DiscordInvite.HasInvite)
+                        {
+                            <a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="btn btn-secondary dark:btn-accent btn-md"><span>Join our Discord</span></a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

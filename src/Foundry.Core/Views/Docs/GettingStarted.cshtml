@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Getting started";
+}
+@*
+    Docs: Getting started — what the foundry does, sign up, build your first coin (the demo path).
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Getting started</span>
+            <h1 data-ns-animate data-delay="0.2">Build your first coin</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                @SiteInfo.Brand is an automated foundry: you describe the coin you want, and our engine
+                produces a complete, forkable cryptocurrency daemon — source and all. Here's the path
+                from sign-up to your first build.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">What the foundry does</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        You pick a proven base (a battle-tested coin codebase), set your coin's identity
+                        and parameters, and our engine re-derives a fresh daemon from that base with your
+                        changes applied by exact anchors. You get the full C++ source, a genesis block,
+                        and compiled wallets — not a template you have to finish yourself. There are
+                        currently @SiteInfo.BaseCount coin bases live.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 1</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Create an account</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Sign up with your email and confirm it. Your account holds your coins, orders,
+                            downloads and support tickets in one place.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 2</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Describe your coin</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Use the submit wizard to choose a base and set your name, ticker, supply and
+                            consensus options. The matrix shows what each base lets you change.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 3</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Build &amp; download</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            We queue the build, generate the source, compile the wallets and zip the
+                            artifacts. When it's Ready you download it from your coins page.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Try the demo first</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Not ready to pay? You can validate a recipe and run a demo build to see exactly
+                        what the foundry produces before committing to a paid, maintained coin. See
+                        <a asp-controller="Home" asp-action="Pricing" class="underline">pricing</a> for what's
+                        included in demo, mirror and full custom builds.
+                    </p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Sign up to build</span></a>
+                        <a asp-controller="Docs" asp-action="BuildingACoin" class="btn btn-secondary dark:btn-accent btn-md"><span>How building works</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

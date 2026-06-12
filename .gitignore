@@ -7,6 +7,9 @@ obj/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
+# The admin Logs VIEW folder is Razor source, not log output — keep it tracked despite [Ll]ogs/ above.
+!src/Foundry.Core/Areas/Admin/Views/Logs/
+!src/Foundry.Core/Areas/Admin/Views/Logs/**
 *.user
 *.suo
 *.userosscache

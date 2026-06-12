@@ -1,0 +1,119 @@
+@using Foundry.Core.Areas.Admin.Models
+@model LogsViewModel
+@{
+    ViewData["Title"] = "Logs";
+
+    // Colour a Serilog line by its level token (matches the controller's INF/WRN/ERR filter).
+    static string LineClass(string line)
+    {
+        if (line.Contains("[ERR]", StringComparison.OrdinalIgnoreCase) || line.Contains("[FTL]", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || line.Contains("FATAL", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text-red-500";
+        }
+        if (line.Contains("[WRN]", StringComparison.OrdinalIgnoreCase) || line.Contains("WARN", StringComparison.OrdinalIgnoreCase))
+        {
+            return "text-yellow-500";
+        }
+        return "text-secondary/80 dark:text-accent/70";
+    }
+
+    var levels = new[] { ("", "All levels"), ("INF", "Info"), ("WRN", "Warnings"), ("ERR", "Errors") };
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Logs</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    Read-only viewer for the daily Serilog files. Files live in
+    <code class="font-mono text-secondary dark:text-accent">@Model.LogDir</code> and the newest is shown by default.
+    The view tails the last 500 lines and refreshes automatically.
+</p>
+
+@if (Model.Files.Count == 0)
+{
+    <div class="rounded-xl bg-background-1 dark:bg-background-6 p-6 text-tagline-2 text-secondary/70 dark:text-accent/70">
+        No log files found yet in <code class="font-mono">@Model.LogDir</code>. They appear once the app has written its first daily log.
+    </div>
+}
+else
+{
+    <form method="get" asp-area="Admin" asp-controller="Logs" asp-action="Index"
+          class="flex flex-col sm:flex-row sm:items-end gap-3 mb-5" id="logs-controls">
+        <div>
+            <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">File</label>
+            <select name="file" class="bg-background-3 dark:bg-background-7 text-secondary dark:text-accent rounded-lg border border-stroke-1 dark:border-stroke-8 px-3 py-2 min-w-[220px]">
+                @foreach (var f in Model.Files)
+                {
+                    <option value="@f" selected="@(f == Model.SelectedFile)">@f</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Level</label>
+            <select name="level" class="bg-background-3 dark:bg-background-7 text-secondary dark:text-accent rounded-lg border border-stroke-1 dark:border-stroke-8 px-3 py-2 min-w-[160px]">
+                @foreach (var (val, label) in levels)
+                {
+                    <option value="@val" selected="@(string.Equals(val, Model.Level, StringComparison.OrdinalIgnoreCase) || (val == "" && Model.Level is null))">@label</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Apply</span></button>
+        <label class="flex items-center gap-2 text-tagline-3 text-secondary/70 dark:text-accent/70 sm:ml-auto">
+            <input type="checkbox" id="logs-autorefresh" checked /> Auto-refresh
+        </label>
+    </form>
+
+    <div class="rounded-[16px] bg-background-1 dark:bg-background-9 border border-stroke-1 dark:border-stroke-8 overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2 border-b border-stroke-1 dark:border-stroke-8 text-tagline-3 text-secondary/60 dark:text-accent/60">
+            <span><code class="font-mono text-secondary dark:text-accent">@Model.SelectedFile</code> · last @Model.Lines.Count line(s)</span>
+            <span id="logs-status">live</span>
+        </div>
+        <pre id="logs-output" class="font-mono text-tagline-3 leading-relaxed p-4 overflow-auto max-h-[70vh] whitespace-pre-wrap break-all">@foreach (var line in Model.Lines)
+{<span class="block @LineClass(line)">@line</span>}</pre>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.Files.Count > 0)
+    {
+    <script>
+        (function () {
+            var out = document.getElementById('logs-output');
+            var status = document.getElementById('logs-status');
+            var auto = document.getElementById('logs-autorefresh');
+            var fileSel = document.querySelector('#logs-controls select[name="file"]');
+            var levelSel = document.querySelector('#logs-controls select[name="level"]');
+            var tailUrl = '@Url.Action("Tail", "Logs", new { area = "Admin" })';
+
+            function cls(line) {
+                var u = line.toUpperCase();
+                if (u.indexOf('[ERR]') >= 0 || u.indexOf('[FTL]') >= 0 || u.indexOf('ERROR') >= 0 || u.indexOf('FATAL') >= 0) return 'block text-red-500';
+                if (u.indexOf('[WRN]') >= 0 || u.indexOf('WARN') >= 0) return 'block text-yellow-500';
+                return 'block text-secondary/80 dark:text-accent/70';
+            }
+            function render(lines) {
+                var atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
+                out.textContent = '';
+                lines.forEach(function (l) {
+                    var span = document.createElement('span');
+                    span.className = cls(l);
+                    span.textContent = l;
+                    out.appendChild(span);
+                });
+                if (atBottom) out.scrollTop = out.scrollHeight;
+            }
+            function poll() {
+                if (!auto.checked) { status.textContent = 'paused'; return; }
+                var url = tailUrl + '?file=' + encodeURIComponent(fileSel.value) + '&level=' + encodeURIComponent(levelSel.value);
+                status.textContent = 'refreshing…';
+                fetch(url, { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) { if (d.lines) render(d.lines); status.textContent = 'live'; })
+                    .catch(function () { status.textContent = 'offline'; });
+            }
+            // Jump to newest on load, then poll.
+            out.scrollTop = out.scrollHeight;
+            setInterval(poll, 5000);
+        })();
+    </script>
+    }
+}

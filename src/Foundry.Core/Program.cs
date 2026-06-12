@@ -209,6 +209,10 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddHostedService<Foundry.Core.Services.Startup.DevDataSeeder>();
     // Dev-only admin login, additionally gated by the SeedDevAdmin flag (env SEED_DEV_ADMIN=true).
     builder.Services.AddHostedService<Foundry.Core.Areas.Admin.Services.DevAdminSeeder>();
+    // Dev-only config seeder: encrypts the env-var secrets (+ the gitignored dev-secrets.json PAT) into the
+    // DB-backed settings, seeds Business/Admin identity, and marks Setup:Complete so the first-run gate is
+    // satisfied on a dev box. Idempotent (absent-only); opt out with SeedDevConfig=false / SEED_DEV_CONFIG=false.
+    builder.Services.AddHostedService<Foundry.Core.Services.Startup.DevConfigSeeder>();
 }
 
 // ---- Cookie hardening (auth / session / antiforgery) ----

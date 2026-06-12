@@ -219,10 +219,14 @@ public sealed class CryptoRateRefresher(
     CryptoRateService rate,
     IHttpClientFactory httpFactory,
     IOptions<PricingOptions> options,
+    Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry heartbeats,
     ILogger<CryptoRateRefresher> logger) : BackgroundService
 {
     /// <summary>The named HttpClient used for rate fetches (configured in Program.cs).</summary>
     public const string HttpClientName = "CryptoRate";
+
+    /// <summary>The worker name reported to the heartbeat registry (admin "Worker health" board).</summary>
+    private const string HeartbeatName = "CryptoRateRefresher";
 
     private readonly PricingOptions _opts = options.Value;
 
@@ -311,5 +315,9 @@ public sealed class CryptoRateRefresher(
             logger.LogWarning("No live {Coin} rate this cycle; keeping {Rate} £/{Ticker} (live={Live})",
                 coin, rate.GbpPer(coin), CoinMeta.Ticker(coin), rate.IsLive(coin));
         }
+
+        heartbeats.Beat(HeartbeatName, stillNeeded.Count == 0
+            ? "refreshed BTC + LTC"
+            : $"refreshed (stale: {string.Join(", ", stillNeeded.Select(CoinMeta.Ticker))})");
     }
 }

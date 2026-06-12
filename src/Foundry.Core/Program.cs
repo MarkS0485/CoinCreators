@@ -250,6 +250,13 @@ builder.Services.Configure<BuildFolderOptions>("BuildIntake", o =>
 builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
     o.Path = ResolvePath(builder, builder.Configuration["BuildOutput:Path"] ?? "App_Data/output"));
 
+// ---- Background-worker heartbeat registry (admin "Worker health" board) ----
+// A singleton, in-memory map of worker name → last tick/status/error. Each long-running hosted service
+// beats once per loop iteration and reports errors from its catch blocks; the admin board reads a snapshot.
+// Cheap (a couple of dictionary writes per cycle, no DB) and has no effect on the workers' behaviour.
+builder.Services.AddSingleton<Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry,
+    Foundry.Core.Services.Diagnostics.WorkerHeartbeatRegistry>();
+
 // ---- Service seams (default implementations; swap via DI when real providers land) ----
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();

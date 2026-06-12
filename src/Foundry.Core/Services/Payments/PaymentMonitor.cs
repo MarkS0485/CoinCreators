@@ -24,8 +24,12 @@ public sealed class PaymentMonitor(
     IOptions<PaymentsOptions> options,
     IHostEnvironment environment,
     NotificationDispatcher notifications,
+    Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry heartbeats,
     ILogger<PaymentMonitor> logger) : BackgroundService
 {
+    /// <summary>The worker name reported to the heartbeat registry (admin "Worker health" board).</summary>
+    private const string HeartbeatName = "PaymentMonitor";
+
     private readonly PaymentsOptions _opts = options.Value;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -35,6 +39,7 @@ public sealed class PaymentMonitor(
             logger.LogWarning(
                 "PaymentMonitor is INERT in Development: on-chain polling is skipped — use the admin " +
                 "'Approve payment' action to settle intents while debugging.");
+            heartbeats.Beat(HeartbeatName, "inert (Development: on-chain polling skipped)");
             return;
         }
 
@@ -44,6 +49,7 @@ public sealed class PaymentMonitor(
         {
             try
             {
+                heartbeats.Beat(HeartbeatName, "polling deposits");
                 await PollAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -53,6 +59,7 @@ public sealed class PaymentMonitor(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Payment monitor cycle failed");
+                heartbeats.Error(HeartbeatName, ex.Message);
                 notifications.EnqueueSlack(SlackChannelKind.Systems, $"Payment monitor cycle failed: {ex.Message}", NotificationSeverity.Error);
             }
         }

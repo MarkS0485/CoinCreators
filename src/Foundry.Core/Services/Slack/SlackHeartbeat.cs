@@ -21,7 +21,11 @@ public sealed class SlackHeartbeat : BackgroundService
     private readonly IOptionsMonitor<DiscordOptions> _discordOptions;
     private readonly ISecretResolver _secrets;
     private readonly IHostEnvironment _env;
+    private readonly Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry _heartbeats;
     private readonly ILogger<SlackHeartbeat> _log;
+
+    /// <summary>The worker name reported to the heartbeat registry (admin "Worker health" board).</summary>
+    private const string HeartbeatName = "SlackHeartbeat";
 
     public SlackHeartbeat(
         ISlackNotifier slack,
@@ -30,6 +34,7 @@ public sealed class SlackHeartbeat : BackgroundService
         IOptionsMonitor<DiscordOptions> discordOptions,
         ISecretResolver secrets,
         IHostEnvironment env,
+        Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry heartbeats,
         ILogger<SlackHeartbeat> log)
     {
         _slack = slack;
@@ -38,13 +43,17 @@ public sealed class SlackHeartbeat : BackgroundService
         _discordOptions = discordOptions;
         _secrets = secrets;
         _env = env;
+        _heartbeats = heartbeats;
         _log = log;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!_slack.Enabled)
+        {
+            _heartbeats.Beat(HeartbeatName, "inert (Slack disabled)");
             return;
+        }
 
         try
         {
@@ -53,16 +62,23 @@ public sealed class SlackHeartbeat : BackgroundService
 
             var minutes = _slackOptions.CurrentValue.HeartbeatIntervalMinutes;
             if (minutes <= 0)
+            {
+                _heartbeats.Beat(HeartbeatName, "boot banner only (heartbeat interval ≤ 0)");
                 return; // boot banner only
+            }
 
             using var timer = new PeriodicTimer(TimeSpan.FromMinutes(Math.Max(1, minutes)));
             while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                _heartbeats.Beat(HeartbeatName, "posted status");
                 await PostStatusAsync(stoppingToken);
+            }
         }
         catch (OperationCanceledException) { /* shutting down */ }
         catch (Exception ex)
         {
             _log.LogWarning(ex, "Slack heartbeat loop ended unexpectedly.");
+            _heartbeats.Error(HeartbeatName, ex.Message);
         }
     }
 

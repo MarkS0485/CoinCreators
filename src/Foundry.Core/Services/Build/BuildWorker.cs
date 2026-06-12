@@ -34,8 +34,12 @@ public sealed class BuildWorker(
     IOptionsMonitor<BuildFolderOptions> buildFolders,
     IOptionsMonitor<CompileOptions> compileOptions,
     NotificationDispatcher notifications,
+    Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry heartbeats,
     ILogger<BuildWorker> logger) : BackgroundService
 {
+    /// <summary>The worker name reported to the heartbeat registry (admin "Worker health" board).</summary>
+    private const string HeartbeatName = "BuildWorker";
+
     private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
 
     /// <summary>
@@ -113,10 +117,12 @@ public sealed class BuildWorker(
 
                 if (claimedId is null)
                 {
+                    heartbeats.Beat(HeartbeatName, $"idle (lane {label}, queue empty)");
                     await Task.Delay(poll, ct); // queue empty — back off, then re-check
                     continue;
                 }
 
+                heartbeats.Beat(HeartbeatName, $"working: req-{claimedId.Value} (lane {label})");
                 await ProcessClaimAsync(claimedId.Value, lane, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -126,6 +132,7 @@ public sealed class BuildWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BuildWorker lane {Lane} (#{Index}) failed", label, laneIndex);
+                heartbeats.Error(HeartbeatName, $"lane {label}: {ex.Message}");
                 notifications.EnqueueSlack(SlackChannelKind.Systems, $"BuildWorker lane {label} failed: {ex.Message}", NotificationSeverity.Error);
                 try { await Task.Delay(poll, ct); } catch (OperationCanceledException) { break; } // avoid a hot error loop
             }

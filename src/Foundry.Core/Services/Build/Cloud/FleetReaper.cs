@@ -54,8 +54,12 @@ public sealed class FleetReaper(
     IHostEnvironment environment,
     TimeProvider clock,
     Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
+    Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry heartbeats,
     ILogger<FleetReaper> logger) : BackgroundService
 {
+    /// <summary>The worker name reported to the heartbeat registry (admin "Worker health" board).</summary>
+    private const string HeartbeatName = "FleetReaper";
+
     /// <summary>
     /// The role label the allocator still STAMPS on every build box (future-proof) — but the provider currently
     /// DROPS key=value labels on create, so the reaper no longer uses this to identify or filter boxes. Box
@@ -94,6 +98,10 @@ public sealed class FleetReaper(
             try
             {
                 await RunCycleAsync(stoppingToken);
+                var enabled = reaperOptions.CurrentValue.Enabled && hyperstackOptions.CurrentValue.Enabled;
+                heartbeats.Beat(HeartbeatName, enabled
+                    ? $"swept fleet (${CurrentHourlySpend:0.##}/hr)"
+                    : "inert (Reaper/Hyperstack disabled)");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -102,6 +110,7 @@ public sealed class FleetReaper(
             catch (Exception ex)
             {
                 logger.LogError(ex, "FleetReaper cycle failed");
+                heartbeats.Error(HeartbeatName, ex.Message);
                 notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "FleetReaper cycle failed", ex);
             }
         }

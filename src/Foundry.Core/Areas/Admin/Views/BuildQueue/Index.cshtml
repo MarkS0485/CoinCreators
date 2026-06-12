@@ -1,0 +1,170 @@
+@model Foundry.Core.Areas.Admin.Models.BuildQueueViewModel
+@{
+    ViewData["Title"] = "Build queue";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+
+    static string Elapsed(DateTime? from, DateTime? to)
+    {
+        if (from is null) return "—";
+        var end = to ?? DateTime.UtcNow;
+        var s = end - from.Value;
+        if (s < TimeSpan.Zero) s = TimeSpan.Zero;
+        if (s.TotalSeconds < 60) return $"{(int)s.TotalSeconds}s";
+        if (s.TotalMinutes < 60) return $"{(int)s.TotalMinutes}m {s.Seconds}s";
+        return $"{(int)s.TotalHours}h {s.Minutes}m";
+    }
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Build queue</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    The live build pipeline — queued and building jobs up top, recently finished below. Expand a row to tail
+    its build log. Requeue / Retry reuse the same engine action as the Builds page. Auto-refreshes every 10s
+    (paused while a log panel is open so you can read it).
+</p>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-4 mb-3">Active (Queued / Building) — @Model.Active.Count</h2>
+<div class="w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Tier</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Att.</th><th class="px-3 py-2 font-medium">Started</th><th class="px-3 py-2 font-medium">Elapsed</th><th class="px-3 py-2 font-medium">Log</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Active)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Builds" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
+                <td class="px-3 py-2">@b.Name <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@b.Ticker)</span></td>
+                <td class="px-3 py-2">@b.Tier.Humanize()</td>
+                <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(b.Status)">@b.Status.Humanize()</span></td>
+                <td class="px-3 py-2">@b.Attempts</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(b.StartedUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@Elapsed(b.StartedUtc, b.FinishedUtc)</td>
+                <td class="px-3 py-2">
+                    @if (b.HasLog)
+                    {
+                        <button type="button" class="footer-link-v2 text-primary-500 text-tagline-3 js-log-toggle" data-id="@b.Id">view log</button>
+                    }
+                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">—</span> }
+                </td>
+                <td class="px-3 py-2">
+                    @if (b.Status == CoinRequestStatus.Building)
+                    {
+                        <form asp-controller="Builds" asp-action="Requeue" method="post" class="inline">
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="submit"><span>Requeue (stuck)</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+            <tr class="hidden js-log-row" id="qlog-@b.Id">
+                <td colspan="9" class="px-3 pb-3">
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading…</pre>
+                </td>
+            </tr>
+        }
+        @if (!Model.Active.Any())
+        {
+            <tr><td colspan="9" class="px-3 py-4 text-secondary/60 dark:text-accent/60">Queue is empty.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Recently finished — @Model.Recent.Count</h2>
+<div class="w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Att.</th><th class="px-3 py-2 font-medium">Finished</th><th class="px-3 py-2 font-medium">Took</th><th class="px-3 py-2 font-medium">Last error</th><th class="px-3 py-2 font-medium">Log</th><th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Recent)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Builds" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
+                <td class="px-3 py-2">@b.Name <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@b.Ticker)</span></td>
+                <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(b.Status)">@b.Status.Humanize()</span></td>
+                <td class="px-3 py-2">@b.Attempts</td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(b.FinishedUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@Elapsed(b.StartedUtc, b.FinishedUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @if (string.IsNullOrWhiteSpace(b.LastError)) { <span class="text-secondary/50 dark:text-accent/50">—</span> }
+                    else { <span class="text-red-500">@b.LastError</span> }
+                </td>
+                <td class="px-3 py-2">
+                    @if (b.HasLog)
+                    {
+                        <button type="button" class="footer-link-v2 text-primary-500 text-tagline-3 js-log-toggle" data-id="@b.Id">view log</button>
+                    }
+                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">—</span> }
+                </td>
+                <td class="px-3 py-2">
+                    @if (b.Status == CoinRequestStatus.Failed)
+                    {
+                        <form asp-controller="Builds" asp-action="Requeue" method="post" class="inline">
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="submit"><span>Retry</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+            <tr class="hidden js-log-row" id="qlog-@b.Id">
+                <td colspan="9" class="px-3 pb-3">
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading…</pre>
+                </td>
+            </tr>
+        }
+        @if (!Model.Recent.Any())
+        {
+            <tr><td colspan="9" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No finished builds yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var openIds = new Set();
+            var refreshTimer = null;
+
+            async function loadLog(id) {
+                var pre = document.querySelector('pre[data-log-for="' + id + '"]');
+                if (!pre) { return; }
+                try {
+                    var resp = await fetch('@Url.Action("Log", "BuildQueue")?id=' + id, { headers: { 'X-Requested-With': 'fetch' } });
+                    if (!resp.ok) { pre.textContent = '(log unavailable)'; return; }
+                    var data = await resp.json();
+                    var text = data.log || '(empty)';
+                    if (data.error) { text = 'ERROR: ' + data.error + '\n\n' + text; }
+                    var stick = (pre.scrollHeight - pre.scrollTop - pre.clientHeight) < 40;
+                    pre.textContent = text;
+                    if (stick) { pre.scrollTop = pre.scrollHeight; }
+                } catch (e) { pre.textContent = '(log fetch failed)'; }
+            }
+
+            document.querySelectorAll('.js-log-toggle').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var id = btn.getAttribute('data-id');
+                    var row = document.getElementById('qlog-' + id);
+                    if (!row) { return; }
+                    var nowHidden = row.classList.toggle('hidden');
+                    if (!nowHidden) { openIds.add(id); loadLog(id); }
+                    else { openIds.delete(id); }
+                });
+            });
+
+            // Auto-refresh the page every 10s, but ONLY while no log panel is open (so an operator can read a
+            // log without it being yanked out from under them). Open logs live-refresh themselves below.
+            function tick() {
+                if (openIds.size === 0) { window.location.reload(); return; }
+                openIds.forEach(loadLog);
+            }
+            refreshTimer = setInterval(tick, 10000);
+        })();
+    </script>
+}

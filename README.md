@@ -120,7 +120,7 @@ the work copy. Base trees and the work dir live **outside the repo** by default.
   Committed config ships `Password` empty + `LogOnly:true` (dev logs instead of sending); the real
   SMTP token goes only in the gitignored `appsettings.Production.json` / user-secrets / env.
 - `Business` — identity on invoices/receipts + the Contact-form destination
-  (`Name/Email/Url/Tagline`, default email `mark@twinscrollgridbalancer.co.uk`).
+  (`Name/Email/Url/Tagline`, default email `support@coincreators.co.uk`).
 - `Serilog:LogDir` — daily rolling-file log directory (relative → content root; default `logs/`).
 - `AllowedHosts` — real hostname(s) in production; `*` only in Development.
 

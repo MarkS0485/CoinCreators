@@ -13,10 +13,10 @@ public sealed class BusinessOptions
     public string Name { get; set; } = "CoinGenerators";
 
     /// <summary>Contact / billing email; the Contact form delivers here.</summary>
-    public string Email { get; set; } = "mark@twinscrollgridbalancer.co.uk";
+    public string Email { get; set; } = "support@coincreators.co.uk";
 
     /// <summary>Public website URL shown on documents.</summary>
-    public string Url { get; set; } = "https://coingen.twinscrollgridbalancer.co.uk";
+    public string Url { get; set; } = "https://coincreators.co.uk/foundary";
 
     /// <summary>Short strapline shown under the business name.</summary>
     public string Tagline { get; set; } = "Bespoke cryptocurrency builds";

@@ -6,11 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-Foundry.Core-57538dfc-205d-470d-85e5-14a5a7cc54ad</UserSecretsId>
 
-    <!-- Release versioning (build/assembly metadata only; displayed version strings live in views). -->
-    <Version>0.9.98</Version>
-    <AssemblyVersion>0.9.98.0</AssemblyVersion>
-    <FileVersion>0.9.98.0</FileVersion>
-    <InformationalVersion>0.9.98</InformationalVersion>
+    <!-- Release versioning (build/assembly metadata only; the DISPLAYED version string lives in SiteInfo). -->
+    <Version>0.9.99-alpha2</Version>
+    <AssemblyVersion>0.9.99.0</AssemblyVersion>
+    <FileVersion>0.9.99.0</FileVersion>
+    <InformationalVersion>0.9.99 Alpha 2</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

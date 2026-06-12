@@ -1,0 +1,108 @@
+#cloud-config
+# =============================================================================
+# ROLE: build-node (portal + local coin compiler). Use as a VM's user-data.
+#
+# Brings a fresh Ubuntu 22.04/24.04 VM to a running Foundry (CoinGenerators):
+#   1. .NET 10 SDK
+#   2. deploy/server-setup.sh  -> host toolchain + docker + coin-build:focal2 image
+#   3. clone MarkS0485/CoinCreators (private; uses the injected GH token)
+#   4. dotnet publish self-contained -> /home/ubuntu/foundry/app
+#   5. systemd unit + EnvironmentFile -> start the `foundry` service on :5000
+#
+# Repo is the CURRENT unified repo (NOT the retired JACK/Foundry.Core).
+#
+# SECRETS: the __REPLACE_*__ placeholders below are filled FROM ENV at deploy time
+# (see D:\_work\hs_watch.py build_website_userdata()). Never commit real values,
+# and never store a secret-filled copy in a saved Hyperstack profile.
+# =============================================================================
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - git
+  - curl
+  - ca-certificates
+
+write_files:
+  - path: /etc/systemd/system/foundry.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Foundry (CoinGenerators) web app
+      After=network-online.target docker.service
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=ubuntu
+      WorkingDirectory=/home/ubuntu/foundry/app
+      EnvironmentFile=/home/ubuntu/foundry/foundry.env
+      ExecStart=/home/ubuntu/foundry/app/Foundry.Core
+      Restart=on-failure
+      RestartSec=5
+      NoNewPrivileges=true
+      ProtectSystem=full
+      PrivateTmp=true
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /home/ubuntu/foundry/foundry.env
+    permissions: '0600'
+    owner: ubuntu:ubuntu
+    content: |
+      ASPNETCORE_ENVIRONMENT=Production
+      ASPNETCORE_URLS=http://0.0.0.0:5000
+      # Accessed by floating IP (no domain/TLS yet). Tighten to the real host for go-live.
+      AllowedHosts=*
+      ConnectionStrings__DefaultConnection=Data Source=/home/ubuntu/foundry/data/foundry.db;Cache=Shared
+      # --- Secrets (filled from env at deploy time; blanks are fine for a build box) ---
+      GH_TOKEN=__REPLACE_github_pat__
+      DISCORD_BOT_TOKEN=__REPLACE_discord_bot_token__
+      DISCORD_CLIENT_SECRET=__REPLACE_discord_oauth_client_secret__
+      SLACK_TOKEN=__REPLACE_slack_bot_token__
+      HYPERSTACK_API_KEY=__REPLACE_hyperstack_api_key__
+      Email__Password=__REPLACE_smtp_password__
+      Email__LogOnly=true
+      # Local wallet compilation on this box (provisioned as a build node below).
+      Compile__Enabled=true
+      Compile__Mode=local
+      Compile__Jobs=4
+      Compile__AutotoolsDockerImage=coin-build:focal2
+      Compile__Targets__0=linux
+      Compile__Targets__1=windows
+
+  - path: /home/ubuntu/foundry-deploy.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      # Idempotent: clone-or-pull, publish self-contained, (re)install service.
+      set -euo pipefail
+      REPO="${FOUNDRY_REPO:-https://github.com/MarkS0485/CoinCreators.git}"
+      ROOT=/home/ubuntu/foundry
+      SRC="$ROOT/src"
+      mkdir -p "$ROOT/data"
+      export PATH="$PATH:/home/ubuntu/.dotnet:/usr/share/dotnet"
+      if [ -n "${GH_TOKEN:-}" ]; then
+        REPO="https://x-access-token:${GH_TOKEN}@github.com/MarkS0485/CoinCreators.git"
+      fi
+      if [ -d "$SRC/.git" ]; then git -C "$SRC" pull --ff-only; else git clone --depth 1 "$REPO" "$SRC"; fi
+      sudo bash "$SRC/deploy/server-setup.sh" || true
+      rm -rf "$ROOT/app.new"
+      dotnet publish "$SRC/src/Foundry.Core/Foundry.Core.csproj" -c Release -r linux-x64 --self-contained true -o "$ROOT/app.new"
+      [ -d "$ROOT/app/App_Data/_bases" ] && mkdir -p "$ROOT/app.new/App_Data/_bases" && cp -rn "$ROOT/app/App_Data/_bases/." "$ROOT/app.new/App_Data/_bases/" 2>/dev/null || true
+      sudo systemctl stop foundry 2>/dev/null || true
+      rm -rf "$ROOT/app.old"; [ -d "$ROOT/app" ] && mv "$ROOT/app" "$ROOT/app.old" || true
+      mv "$ROOT/app.new" "$ROOT/app"
+      chmod +x "$ROOT/app/Foundry.Core"
+      sudo systemctl daemon-reload
+      sudo systemctl enable --now foundry
+      echo "foundry deployed: $(systemctl is-active foundry)"
+
+runcmd:
+  - [ bash, -lc, "curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet && ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet" ]
+  - [ bash, -lc, "chown -R ubuntu:ubuntu /home/ubuntu/foundry* && sudo -u ubuntu --preserve-env bash -lc 'set -a; . /home/ubuntu/foundry/foundry.env; set +a; /home/ubuntu/foundry-deploy.sh' >> /var/log/foundry-deploy.log 2>&1" ]
+
+final_message: "Foundry build-node cloud-init finished. Check: systemctl status foundry ; /var/log/foundry-deploy.log"

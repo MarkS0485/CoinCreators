@@ -1,0 +1,109 @@
+# =============================================================================
+# Hyperstack (NexGen Cloud) deployment matrix — CoinGenerators build fleet.
+# Source of truth for every box we provision. Pair a HARDWARE block (a4000 /
+# a6000 / a6000-spot) with a ROLE block (build-node / agent) when creating a VM.
+#
+# Create flow (see the grabber D:\_work\hs_watch.py and deploy/templates/README.md):
+#   POST core/virtual-machines  with
+#     name, environment_name, image_name, flavor_name, key_name,
+#     assign_floating_ip, count, user_data(=role cloud-init with secrets injected)
+#   then POST core/virtual-machines/{id}/sg-rules for each firewall rule.
+#
+# SECRETS: never live here. The role cloud-init keeps __REPLACE_*__ placeholders;
+# they are filled from env at deploy time (GH_TOKEN, DISCORD_*, SLACK_TOKEN,
+# HYPERSTACK_API_KEY). Do NOT bake secrets into committed templates or saved profiles.
+#
+# Operator source IP for SSH/portal firewall rules (update when your IP changes):
+operator_ip: 86.141.178.213/32
+
+# Common to every box.
+common:
+  key_image: "Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker"   # latest Ubuntu 24.04 + NVIDIA R570 + CUDA 12.8 + Docker
+  assign_floating_ip: true        # public IP so we can SSH / reach the portal; firewall locks it down
+  count: 1
+
+# ---- HARDWARE templates -----------------------------------------------------
+hardware:
+
+  # RTX A4000 — Norway only. Cheapest GPU; small CPU. NO spot offering.
+  a4000:
+    region: NORWAY-1
+    environment_name: default-NORWAY-1
+    key_name: Norway
+    gpu: RTX-A4000
+    price_per_gpu_hour_usd: 0.15
+    spot: false
+    flavors:                       # name -> {gpus, vcpu, ram_gb}
+      n3-RTX-A4000x1:  { gpus: 1,  vcpu: 4,  ram_gb: 21 }
+      n3-RTX-A4000x2:  { gpus: 2,  vcpu: 8,  ram_gb: 43 }
+      n3-RTX-A4000x4:  { gpus: 4,  vcpu: 16, ram_gb: 86 }
+      n3-RTX-A4000x8:  { gpus: 8,  vcpu: 32, ram_gb: 172 }
+      n3-RTX-A4000x10: { gpus: 10, vcpu: 56, ram_gb: 215 }
+    default_flavor: n3-RTX-A4000x1
+
+  # RTX A6000 — Canada only. Big CPU/RAM per GPU; more expensive. On-demand.
+  a6000:
+    region: CANADA-1
+    environment_name: default-CANADA-1
+    key_name: canada
+    gpu: RTX-A6000
+    price_per_gpu_hour_usd: 0.50
+    spot: false
+    flavors:
+      n3-RTX-A6000x1:          { gpus: 1, vcpu: 28,  ram_gb: 58 }
+      n3-RTX-A6000x2:          { gpus: 2, vcpu: 60,  ram_gb: 116 }
+      n3-RTX-A6000x2-bigroot:  { gpus: 2, vcpu: 60,  ram_gb: 116 }   # larger root disk
+      n3-RTX-A6000x4:          { gpus: 4, vcpu: 124, ram_gb: 232 }
+      n3-RTX-A6000x4-bigroot:  { gpus: 4, vcpu: 124, ram_gb: 232 }
+      n3-RTX-A6000x8:          { gpus: 8, vcpu: 252, ram_gb: 464 }
+      n3-RTX-A6000x8-bigroot:  { gpus: 8, vcpu: 252, ram_gb: 464 }
+    default_flavor: n3-RTX-A6000x1
+
+  # RTX A6000 SPOT — Canada. ~20% cheaper, RECLAIMABLE WITHOUT NOTICE.
+  # Use only for interruption-tolerant work (the agent / testing), never the portal
+  # or an in-flight long compile you can't resume.
+  a6000-spot:
+    region: CANADA-1
+    environment_name: default-CANADA-1
+    key_name: canada
+    gpu: RTX-A6000-spot
+    price_per_gpu_hour_usd: 0.40
+    spot: true
+    flavors:
+      n3-RTX-A6000x1-spot:         { gpus: 1, vcpu: 28,  ram_gb: 58 }
+      n3-RTX-A6000x2-spot:         { gpus: 2, vcpu: 60,  ram_gb: 116 }
+      n3-RTX-A6000x2-bigroot-spot: { gpus: 2, vcpu: 60,  ram_gb: 116 }
+      n3-RTX-A6000x4-spot:         { gpus: 4, vcpu: 124, ram_gb: 232 }
+      n3-RTX-A6000x4-bigroot-spot: { gpus: 4, vcpu: 124, ram_gb: 232 }
+      n3-RTX-A6000x8-spot:         { gpus: 8, vcpu: 252, ram_gb: 464 }
+      n3-RTX-A6000x8-bigroot-spot: { gpus: 8, vcpu: 252, ram_gb: 464 }
+    default_flavor: n3-RTX-A6000x1-spot
+
+# ---- ROLE templates (what the box does → which cloud-init + firewall) --------
+roles:
+
+  # The portal + build node: runs the Foundry web app on :5000 and compiles coins locally.
+  build-node:
+    cloud_init: build-node.cloud-init.yaml
+    firewall:                      # ingress rules added post-create, from operator_ip
+      - { protocol: tcp, port: 22,   desc: SSH }
+      - { protocol: tcp, port: 5000, desc: Foundry portal (Kestrel) }
+    notes: >
+      Self-deploys: .NET 10 -> server-setup.sh (toolchain + coin-build:focal2 Docker
+      image) -> clone MarkS0485/CoinCreators -> dotnet publish -> systemd 'foundry'.
+
+  # Remote build agent: dials the portal's WSS channel and runs builds it is handed.
+  agent:
+    cloud_init: agent.cloud-init.yaml
+    firewall:
+      - { protocol: tcp, port: 22, desc: SSH }   # outbound-only otherwise; no inbound app ports
+    notes: >
+      Needs the portal's public base URL + WSS URL + FORGE_ARTIFACT_SIGNING_KEY,
+      known only once the build-node box is up. Interruption-tolerant -> spot-friendly.
+
+# ---- Standard fleet bring-up -------------------------------------------------
+# box 1 = a4000 (or a6000 if A4000 is out of stock) + build-node role
+# box 2 = a4000 (or a6000-spot) + agent role, pointed at box 1
+fleet:
+  box1: { hardware: a4000, flavor: n3-RTX-A4000x1, role: build-node }
+  box2: { hardware: a4000, flavor: n3-RTX-A4000x1, role: agent }

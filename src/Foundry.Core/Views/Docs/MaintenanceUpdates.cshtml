@@ -1,0 +1,87 @@
+@using Foundry.Core.Models
+@{
+    ViewData["Title"] = "Maintenance & updates";
+}
+@*
+    Docs: Maintenance & updates — Monthly (included) / Weekly (£100/yr) / Daily (£400/yr) and the
+    source-tree patching model. Tiers render FROM Pricing.MaintenanceTiers.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Maintenance &amp; updates</span>
+            <h1 data-ns-animate data-delay="0.2">Keeping your coin current</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                A coin you build with us is a fork of a proven upstream base with your changes patched in
+                by exact anchors. On your chosen cadence we re-run your recipe against newer upstream and
+                republish — but only when the result actually works.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The cadence tiers</h2>
+                    <div class="grid grid-cols-12 gap-6 mt-4">
+                        @foreach (var m in Pricing.MaintenanceTiers)
+                        {
+                            <div class="col-span-12 md:col-span-4 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                                <h3 class="text-heading-6 text-secondary dark:text-accent">@m.Name</h3>
+                                <p class="text-heading-5 text-secondary dark:text-accent font-semibold">@m.GbpDisplay <span class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">@m.Suffix</span></p>
+                                <p class="text-secondary/70 dark:text-accent/70">@m.Detail</p>
+                            </div>
+                        }
+                    </div>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-4">
+                        Monthly updates are bundled with every paid build at no extra cost. Weekly and Daily are
+                        annual paid upgrades for owners who want fresher patch sets. Each runs at the same time each
+                        period — the next update is scheduled one cadence after the paid time and advanced by whole
+                        cadences, never "now + cadence".
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The source-tree patching model</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">@Pricing.SourceUpdatesExplainer</p>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Because your changes are applied by exact anchors rather than a brittle line diff, an update
+                        either re-applies cleanly or fails loudly on a moved anchor — so a coin's buildability depends
+                        only on upstream. A clean update recompiles and republishes the source, the patch as a
+                        changelog, and freshly compiled wallets.
+                    </p>
+                    <div class="bg-background-8 dark:bg-background-9 text-accent rounded-[14px] p-5 mt-4 text-tagline-2">@Pricing.MaintenanceCaveat</div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">A rebuild only lands if it works</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Each update branches on the engine's outcome. If the changes re-apply, it compiles, and the
+                        rebuilt chain is accepted, the repo updates and fresh wallets are included. If it's blocked on
+                        upstream, we retry later without advancing your schedule — you're never penalised. If it fails,
+                        we retry without burning a slot. Either way, your last good version stays put and you're never
+                        pushed a broken tree.
+                    </p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Related</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        See what each rebuild delivers on <a asp-controller="Docs" asp-action="Downloads" class="underline text-secondary dark:text-accent">downloads &amp; updates</a>,
+                        the plan prices on <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>,
+                        and the marketing detail on <a asp-controller="Home" asp-action="Updates" class="underline text-secondary dark:text-accent">how updates work</a> and
+                        <a asp-controller="Home" asp-action="GitWorkflow" class="underline text-secondary dark:text-accent">how we use Git</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

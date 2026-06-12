@@ -1,0 +1,120 @@
+@using Foundry.Core.Models.Recipe
+@{
+    ViewData["Title"] = "Coin families & bases";
+}
+@*
+    Docs: Coin families & bases — the 4 consensus families and the 22 build-proven bases.
+    Bases/families rendered FROM BaseCatalog so the page can never drift from the engine roster.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Coin families &amp; bases</span>
+            <h1 data-ns-animate data-delay="0.2">Four families, @SiteInfo.BaseCount proven bases</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                Every coin forks a real, battle-tested codebase. The base you pick sets the consensus
+                family and the defaults; your recipe applies changes on top. Here's how the families
+                differ and which bases sit in each.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The four consensus families</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        A family decides how blocks are produced and rewarded — and that, in turn, decides
+                        which knobs you can safely steer. All @SiteInfo.BaseCount bases are build-proven: a real
+                        generator exists for each, and compile, self-mined genesis and regtest all passed on
+                        the build box.
+                    </p>
+                    <div class="grid grid-cols-12 gap-6 mt-5">
+                        <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Proof-of-Work</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">PoW (16 bases)</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">Miners hash blocks. The most tunable family: block time, halving interval, initial block reward, max supply, the retarget window and an experimental block lottery are all editable.</p>
+                        </div>
+                        <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Masternode</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Masternode (2 bases)</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">Collateral-backed service tier with governance. Block time and difficulty are tunable; supply/reward knobs are fixed, and the miner/governance/masternode reward split is exposed but only engine-wired on Dash today.</p>
+                        </div>
+                        <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Proof-of-Stake</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">PoS (3 bases)</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">Holders mint blocks by staking. Block time, initial reward, max supply, max reorg depth and checkpoints are tunable; the halving interval and PoW retarget window don't apply.</p>
+                        </div>
+                        <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Token</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Token (1 base)</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">Mine the base coin and issue your own named assets on top. Like PoW, but max supply is fixed by the asset layer.</p>
+                        </div>
+                    </div>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
+                        Exactly which knobs are editable, locked, coming-soon or forbidden per family is on the
+                        <a asp-controller="Docs" asp-action="PolicyMatrix" class="underline text-secondary dark:text-accent">policy matrix guide</a>.
+                    </p>
+                </div>
+
+                @foreach (var family in CoinTypeCatalog.All.Keys)
+                {
+                    var bases = BaseCatalog.AvailableFor(family);
+                    if (bases.Count == 0) { continue; }
+                    var def = CoinTypeCatalog.For(family);
+                    <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">@family.ToString() bases</h2>
+                            <span class="badge badge-gray">@bases.Count available</span>
+                            <span class="badge badge-cyan">default: @def.Base</span>
+                        </div>
+                        <div class="overflow-x-auto mt-4">
+                            <table class="w-full text-left text-tagline-2">
+                                <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                    <tr>
+                                        <th class="py-2 pr-4 font-medium">Base</th>
+                                        <th class="py-2 pr-4 font-medium">Version</th>
+                                        <th class="py-2 pr-4 font-medium">Algorithm</th>
+                                        <th class="py-2 font-medium">What makes it special</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-secondary/70 dark:text-accent/70">
+                                    @foreach (var b in bases)
+                                    {
+                                        <tr class="border-b border-stroke-1/60 dark:border-white/5 align-top">
+                                            <td class="py-2 pr-4"><span class="text-secondary dark:text-accent font-medium">@b.Name</span></td>
+                                            <td class="py-2 pr-4"><code>@b.BaseVersion</code></td>
+                                            <td class="py-2 pr-4"><code>@b.Algorithm</code></td>
+                                            <td class="py-2">@b.UniqueHook</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Pick one and build</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Browse every family on the <a asp-controller="Home" asp-action="Features" class="underline text-secondary dark:text-accent">coin options</a> page,
+                        compare what each base unlocks in the <a asp-controller="Matrix" asp-action="Index" class="underline text-secondary dark:text-accent">policy matrix</a>,
+                        then describe yours in the <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">submit wizard</a>.
+                    </p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a asp-controller="Matrix" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Open the matrix</span></a>
+                        <a asp-controller="Coins" asp-action="Submit" class="btn btn-secondary dark:btn-accent btn-md"><span>Build a coin</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

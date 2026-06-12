@@ -25,6 +25,42 @@ public class DocsController : Controller
     [HttpGet("building-a-coin")]
     public IActionResult BuildingACoin() => View();
 
+    /// <summary>Coin families &amp; bases: the 4 consensus families and the 22 build-proven bases.</summary>
+    [HttpGet("coin-bases")]
+    public IActionResult CoinBases() => View();
+
+    /// <summary>Policy matrix guide: editable / locked / coming-soon / forbidden and safe ranges.</summary>
+    [HttpGet("policy-matrix")]
+    public IActionResult PolicyMatrix() => View();
+
+    /// <summary>Pricing &amp; billing: demo/mirror/custom/bespoke SKUs, maintenance, discounts, crypto checkout.</summary>
+    [HttpGet("pricing-billing")]
+    public IActionResult PricingBilling() => View();
+
+    /// <summary>Pre-orders &amp; the JACK suite: the platforms, the 1 Oct 2026 ETA, the 10% deposit model.</summary>
+    [HttpGet("preorders-jack")]
+    public IActionResult PreordersJack() => View();
+
+    /// <summary>Maintenance &amp; updates: Monthly/Weekly/Daily cadences and the source-tree patching model.</summary>
+    [HttpGet("maintenance-updates")]
+    public IActionResult MaintenanceUpdates() => View();
+
+    /// <summary>Payments &amp; crypto: BTC/LTC receive-only pools, the payment window and confirmations.</summary>
+    [HttpGet("payments")]
+    public IActionResult Payments() => View();
+
+    /// <summary>White-label / reseller: build tokens, volume tiers, the 30% discount and HMAC signing.</summary>
+    [HttpGet("white-label")]
+    public IActionResult WhiteLabel() => View();
+
+    /// <summary>Security: no self-termination, private repo delivery, receive-only (no private keys held).</summary>
+    [HttpGet("security")]
+    public IActionResult Security() => View();
+
+    /// <summary>Troubleshooting / FAQ: common issues — delivery time, demo expiry, payments, repo access.</summary>
+    [HttpGet("faq")]
+    public IActionResult Faq() => View();
+
     /// <summary>Downloads &amp; updates: the artifacts you receive and how rebuilds/updates work.</summary>
     [HttpGet("downloads")]
     public IActionResult Downloads() => View();

@@ -61,11 +61,36 @@
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The recipe is the contract</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Your choices compile into a frozen <code>coincreators-recipe/v1</code> document — the
+                        exact, replayable description of your coin. Everything downstream is driven by it, so
+                        the same recipe produces the same coin every time. Forge forks your base, applies the
+                        recipe's changes by exact anchors (never a brittle line diff), mines a genuine
+                        proof-of-work genesis block, and emits the source. The generated daemon asserts on its
+                        own genesis at startup — a chain that is wrong by even a single bit simply won't come
+                        up — which is what lets a standard build run unattended.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">What you receive</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        When the build reaches Ready you get the complete, forkable C++ source for your coin,
+                        a real genesis block, and freshly compiled Windows, Linux and macOS wallets. On a paid
+                        build the source is also committed to a private repository you own. The full artifact
+                        breakdown and the rebuild model are on
+                        <a asp-controller="Docs" asp-action="Downloads" class="underline text-secondary dark:text-accent">downloads &amp; updates</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Building programmatically</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
                         Resellers and integrators can submit the same recipe over the HTTP API instead of
                         the wizard, spending one prepaid build token per build. See the
-                        <a asp-controller="Docs" asp-action="Api" class="underline">API guide</a>.
+                        <a asp-controller="Docs" asp-action="Api" class="underline text-secondary dark:text-accent">API guide</a>
+                        and <a asp-controller="Docs" asp-action="WhiteLabel" class="underline text-secondary dark:text-accent">white-label / reseller</a>.
                     </p>
                 </div>
             </div>

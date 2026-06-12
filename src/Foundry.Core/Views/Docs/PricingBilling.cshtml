@@ -1,0 +1,137 @@
+@using Foundry.Core.Models
+@{
+    ViewData["Title"] = "Pricing & billing";
+}
+@*
+    Docs: Pricing & billing — demo/mirror/by-modifications/bespoke/full-suite SKUs, maintenance,
+    white-label, and how crypto checkout + the marketing GBP rate work. Figures render FROM
+    Models/Pricing.cs so they can never be hard-coded wrong.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Pricing &amp; billing</span>
+            <h1 data-ns-animate data-delay="0.2">What it costs, and how you pay</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                GBP is the headline price; you pay in crypto. Here are the build products, the
+                maintenance plans, the discounts, and exactly how the marketing rate and crypto
+                checkout fit together.
+            </p>
+            <div data-ns-animate data-delay="0.4" class="pt-2">
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg"><span>See full pricing</span></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Build products</h2>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Product</th><th class="py-2 pr-4 font-medium">Price</th><th class="py-2 font-medium">What it is</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70 align-top">
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Demo</td><td class="py-2 pr-4">Free</td><td class="py-2">Validate a recipe and build to see what the foundry produces. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Mirror</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A faithful clone of an existing coin's native spec. The mandatory <code>wallet.mirror</code> line (@Pricing.Gbp(Pricing.WalletMirrorGbp)) is on every build and is never waived — a Mirror order's core line already carries it.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom by modifications</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.ModificationTiers[0].Gbp)</td><td class="py-2">Priced by how many changes you make from a native spec (see the tier table below), plus the mandatory wallet-mirror line.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Wallet (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A bespoke, dev-built coin with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
+                                <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Full Suite (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates for your chosen JACK code packs.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">@Pricing.UpdateSessionNote</p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Custom-by-modifications tiers</h2>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Modifications</th><th class="py-2 font-medium">Price</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70">
+                                @foreach (var tier in Pricing.ModificationTiers)
+                                {
+                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">@tier.Label</td><td class="py-2">@tier.GbpDisplay</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-4">
+                        Setting a capable numeric knob outside its <a asp-controller="Docs" asp-action="PolicyMatrix" class="underline text-secondary dark:text-accent">safe range</a>
+                        adds an "unsafe override" of @Pricing.Gbp(Pricing.UnsafeOverrideGbp) per knob on paid tiers.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Maintenance plans</h2>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Plan</th><th class="py-2 pr-4 font-medium">Price</th><th class="py-2 font-medium">Detail</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70">
+                                @foreach (var m in Pricing.MaintenanceTiers)
+                                {
+                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">@m.Name</td><td class="py-2 pr-4">@m.GbpDisplay @m.Suffix</td><td class="py-2">@m.Detail</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
+                        Full detail on cadences and the patching model is on
+                        <a asp-controller="Docs" asp-action="MaintenanceUpdates" class="underline text-secondary dark:text-accent">maintenance &amp; updates</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">JACK platforms &amp; discounts</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Each JACK platform has a one-off setup price ("no updates") and a setup-plus-updates price.
+                        Buy a coin from the foundry alongside a platform and take @((int)(Pricing.CoinDiscount * 100))% off the platform; the
+                        white-label discount (30%) and the coin discount don't stack — the best single
+                        discount applies. The suite is pre-orderable — see
+                        <a asp-controller="Docs" asp-action="PreordersJack" class="underline text-secondary dark:text-accent">pre-orders &amp; the JACK suite</a>.
+                    </p>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Platform</th><th class="py-2 pr-4 font-medium">Setup</th><th class="py-2 pr-4 font-medium">With updates</th><th class="py-2 font-medium">With a coin (25% off)</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70">
+                                @foreach (var p in Pricing.AddonProducts)
+                                {
+                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">@p.Name</td><td class="py-2 pr-4">@p.NoUpdatesDisplay</td><td class="py-2 pr-4">@p.WithUpdatesDisplay</td><td class="py-2">@p.WithCoinNoUpdatesDisplay / @p.WithCoinWithUpdatesDisplay</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">@Pricing.AddonNote</p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">The GBP rate &amp; crypto checkout</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        GBP is the headline price. The marketing site shows an approximate BTC figure at a fixed
+                        rate of £1 = @Pricing.SatoshisPerGbp satoshis (1 BTC = @Pricing.Gbp(Pricing.GbpPerBtc)) purely as a cue.
+                        The <em>exact</em> crypto amount is computed at checkout from the live order and the live rate,
+                        then locked for a payment window — so you always pay a precise amount, not a moving target.
+                        White-label resellers buy <a asp-controller="Docs" asp-action="WhiteLabel" class="underline text-secondary dark:text-accent">build tokens</a> instead
+                        of paying per build. Full mechanics are on
+                        <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments &amp; crypto</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,111 @@
+@{
+    ViewData["Title"] = "Policy matrix guide";
+}
+@*
+    Docs: Policy matrix guide — editable / locked / coming-soon / forbidden, safe ranges, and why
+    some knobs are locked per family. Mirrors Models/Recipe/PolicyCatalog.cs. Links to /Matrix.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Policy matrix</span>
+            <h1 data-ns-animate data-delay="0.2">What you can change, and why</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                The matrix tells you, for every base, which knobs are editable, which are locked, which
+                are coming soon, and which feature combinations are forbidden. It exists so there are no
+                surprises at build time — you only steer what your base safely supports.
+            </p>
+            <div data-ns-animate data-delay="0.4" class="pt-2">
+                <a asp-controller="Matrix" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg"><span>Open the live matrix</span></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The four states</h2>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">State</th><th class="py-2 font-medium">What it means</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70 align-top">
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><span class="badge badge-green">Editable</span></td><td class="py-2">The engine applies this knob on this base. You set it within (or, for a surcharge, outside) its safe range.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><span class="badge badge-gray">Locked</span></td><td class="py-2">Not capable on this family — the engine doesn't patch it here, so it stays at the base's default.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4"><span class="badge badge-yellow">Coming soon</span></td><td class="py-2">Captured and priced, but not yet patched by the engine ("planned / needs engine support"). The masternode reward split is the live example.</td></tr>
+                                <tr><td class="py-2 pr-4"><span class="badge badge-gray">Forbidden</span></td><td class="py-2">An optional feature that can't be selected on this base/family because it would break the chain — shown with the reason.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Safe ranges, and the unsafe-value path</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Each editable numeric knob carries an inclusive, conservative "safe" range. These are a
+                        first-cut policy owned by the site, not an engine guarantee — they keep you out of
+                        configurations that tend to produce a chain that won't behave. The first-cut ranges:
+                    </p>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left text-tagline-2">
+                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
+                                <tr><th class="py-2 pr-4 font-medium">Knob</th><th class="py-2 font-medium">Safe range (inclusive)</th></tr>
+                            </thead>
+                            <tbody class="text-secondary/70 dark:text-accent/70">
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Block time</td><td class="py-2">15 – 1,200 seconds</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Halving interval</td><td class="py-2">10,000 – 10,500,000 blocks</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Initial block reward</td><td class="py-2">1 sat – 100,000,000,000 sat (1 sat … 1,000 coins)</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Max supply</td><td class="py-2">1,000 … 21,000,000 coins</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Retarget window</td><td class="py-2">3,600 – 2,419,200 seconds (1 hour … 4 weeks)</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Max reorg depth</td><td class="py-2">6 – 1,000,000 blocks</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">Lottery odds (1-in-N)</td><td class="py-2">20 – 100,000</td></tr>
+                                <tr><td class="py-2 pr-4">Lottery bonus multiplier</td><td class="py-2">2 – 100</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-4">
+                        You <em>can</em> set a capable numeric knob outside its safe range — it's flagged "unsafe"
+                        and carries a @Foundry.Core.Models.Pricing.Gbp(Foundry.Core.Models.Pricing.UnsafeOverrideGbp) surcharge per
+                        knob on paid tiers (the free demo previews the badge but is never charged). A locked knob,
+                        or one with no defined range, is never "unsafe".
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Why some knobs are locked per family</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Capability is transcribed from the engine's documented capability matrix and assigned by
+                        family — every base in a family shares the same policy. A few notable cases:
+                    </p>
+                    <ul class="mt-4 space-y-2 text-secondary/70 dark:text-accent/70">
+                        <li><strong>Masternode</strong> locks the halving interval, initial block reward and max supply (its emission is governed differently), and the reward split is <span class="badge badge-yellow">coming soon</span> — engine-wired on Dash, planned on Syscoin.</li>
+                        <li><strong>PoS</strong> locks the halving interval and the PoW retarget window — they don't apply to staked minting.</li>
+                        <li><strong>Token</strong> locks max supply (it's governed by the asset layer).</li>
+                        <li><strong>Max reorg depth</strong> is locked on PoW, Masternode and Token; it's editable on PoS.</li>
+                        <li>The optional <strong>block lottery</strong> is allowed (experimental) on PoW and Token, but <span class="badge badge-gray">forbidden</span> on Masternode and PoS — its bonus blocks collide with those families' reward splits and would corrupt payment accounting.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">See it for your base</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        The live matrix shows every editable knob and forbidden feature for every base, side by side.
+                        New to the families? Start with <a asp-controller="Docs" asp-action="CoinBases" class="underline text-secondary dark:text-accent">coin bases</a>.
+                    </p>
+                    <div class="mt-5">
+                        <a asp-controller="Matrix" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Open the matrix</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

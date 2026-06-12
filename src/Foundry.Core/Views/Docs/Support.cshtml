@@ -55,11 +55,24 @@
                     </div>
                 </div>
 
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Before you raise a ticket</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Most quick questions — how long a build takes, when a demo expires, how to confirm a
+                        crypto payment, or how to get into your private repo — are answered in the docs
+                        <a asp-controller="Docs" asp-action="Faq" class="underline text-secondary dark:text-accent">Troubleshooting / FAQ</a>.
+                        How we keep your account and builds safe is on the docs
+                        <a asp-controller="Docs" asp-action="Security" class="underline text-secondary dark:text-accent">security</a> page.
+                        If your build is in Discord, your per-order channel is the fastest place to ask — see
+                        <a asp-controller="Docs" asp-action="Discord" class="underline text-secondary dark:text-accent">Discord</a>.
+                    </p>
+                </div>
+
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
                     <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">More answers</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Common questions are answered on the <a asp-controller="Home" asp-action="Faq" class="underline">FAQ</a>,
-                        and our <a asp-controller="Home" asp-action="Security" class="underline">security</a> page covers how we
+                        Common questions are answered on the <a asp-controller="Home" asp-action="Faq" class="underline text-secondary dark:text-accent">site FAQ</a>,
+                        and our <a asp-controller="Home" asp-action="Security" class="underline text-secondary dark:text-accent">security</a> page covers how we
                         keep your account and builds safe.
                         @if (DiscordInvite.HasInvite)
                         {

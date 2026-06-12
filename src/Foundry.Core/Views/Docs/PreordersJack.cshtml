@@ -1,0 +1,116 @@
+@using Foundry.Core.Models
+@using Foundry.Core.Models.Tech
+@{
+    ViewData["Title"] = "Pre-orders & the JACK suite";
+}
+@*
+    Docs: Pre-orders & the JACK suite — the platforms (from TechCatalog/Pricing.AddonProducts), the
+    1 Oct 2026 ETA, the 10% non-refundable deposit / 90% on delivery model, and ship-together.
+    Platform list rendered FROM TechCatalog so it can't drift.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Pre-orders &amp; JACK</span>
+            <h1 data-ns-animate data-delay="0.2">The JACK suite — pre-order now</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                JACK — Just Another Crypto Kit — is a family of platforms you buy and run yourself. The
+                suite is in development and open to pre-order, expected <strong>1 October 2026</strong>.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">What the JACK suite is</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Every JACK product is a platform you operate yourself, not a service we host for you. They
+                        all share one secure foundation — JACK.Core, the audited command-and-control engine — so
+                        each comes with full auditing, KYC compliance, extensive logging and real-time
+                        Slack/Discord integration built in. JACK.Core, JACK.RPCOnly and JACK.Encryption are the
+                        foundation pieces (not sold standalone); the platforms below are what you pre-order.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The platforms</h2>
+                    <div class="grid grid-cols-12 gap-6 mt-4">
+                        @foreach (var item in TechCatalog.InGroup(TechCatalog.GroupJack))
+                        {
+                            var product = Pricing.AddonProducts.FirstOrDefault(a => a.Name == item.Name);
+                            <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-heading-6 text-secondary dark:text-accent">@item.Name</h3>
+                                    @if (product is not null)
+                                    {
+                                        <span class="badge badge-cyan">from @product.NoUpdatesDisplay</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-gray">foundation</span>
+                                    }
+                                </div>
+                                <p class="text-secondary/70 dark:text-accent/70">@item.Tagline</p>
+                            </div>
+                        }
+                    </div>
+                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
+                        Both individual platforms and a bundled "JACK Suite" are pre-orderable. Full prices and the
+                        25%-with-a-coin discount are on
+                        <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>;
+                        the engineering detail is in the <a asp-controller="Technology" asp-action="Index" class="underline text-secondary dark:text-accent">technology</a> section.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">How a pre-order works</h2>
+                    <div class="grid grid-cols-12 gap-6 mt-4">
+                        <div class="col-span-12 md:col-span-4 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Deposit</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">10% at checkout</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">A pre-order takes a non-refundable 10% deposit at checkout to reserve your build slot.</p>
+                        </div>
+                        <div class="col-span-12 md:col-span-4 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">Balance</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">90% on delivery</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">The remaining 90% balance is due on delivery — you only pay the rest when your platform ships.</p>
+                        </div>
+                        <div class="col-span-12 md:col-span-4 bg-background-3 dark:bg-background-7 rounded-[16px] p-6 space-y-2">
+                            <span class="badge badge-green">ETA</span>
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">1 October 2026</h3>
+                            <p class="text-secondary/70 dark:text-accent/70">That's the expected delivery date for the suite. The deposit reserves your place in the queue.</p>
+                        </div>
+                    </div>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-5">
+                        Note the deposit is <strong>non-refundable</strong> — it reserves a slot for software still in
+                        development. Pay the deposit in crypto exactly as any other order; see
+                        <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments &amp; crypto</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Order a coin at the same time, ship together</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Pre-order a JACK platform alongside a coin from the foundry and the two ship together as a
+                        single package when the platform is ready — and you take @((int)(Pricing.CoinDiscount * 100))% off the
+                        platform for buying a coin with it. It's the natural pairing: your coin, and the platform to
+                        run it on.
+                    </p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a asp-controller="Custom" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Start a bespoke order</span></a>
+                        <a asp-controller="Technology" asp-action="Index" class="btn btn-secondary dark:btn-accent btn-md"><span>Explore the suite</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

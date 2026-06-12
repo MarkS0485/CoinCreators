@@ -68,11 +68,27 @@
                     </div>
                 </div>
 
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">How the private repo works</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        On a paid build we commit your coin to a private repository — named
+                        <code>&#123;OrderNumber&#125;-&#123;CoinName&#125;</code> — with the generated source on an
+                        <code>original-coinbase</code> branch and a <code>changelog</code> branch, plus the genesis
+                        data. We share that repo with you, the coin owner; you fork it into your own public repo.
+                        Because of how the changes are anchored, most updates simply merge; a few may need a small
+                        patch set generated, which is more or less painless. We make heavy use of CI, so wiring up
+                        your own repo is quick. To get read access automatically, supply your GitHub username in the
+                        order's notes as <code>github:USERNAME</code>; otherwise access instructions are recorded for you.
+                    </p>
+                </div>
+
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
                     <p class="text-secondary/70 dark:text-accent/70">
-                        Want the full detail on the cadence tiers and the GitHub workflow? See
-                        <a asp-controller="Home" asp-action="Updates" class="underline">how updates work</a> and
-                        <a asp-controller="Home" asp-action="GitWorkflow" class="underline">how we use Git</a>.
+                        Cadence tiers and the source-tree patching model are covered in
+                        <a asp-controller="Docs" asp-action="MaintenanceUpdates" class="underline text-secondary dark:text-accent">maintenance &amp; updates</a>.
+                        For the marketing detail see
+                        <a asp-controller="Home" asp-action="Updates" class="underline text-secondary dark:text-accent">how updates work</a> and
+                        <a asp-controller="Home" asp-action="GitWorkflow" class="underline text-secondary dark:text-accent">how we use Git</a>.
                     </p>
                 </div>
             </div>

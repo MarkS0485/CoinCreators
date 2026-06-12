@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "Security";
+}
+@*
+    Docs: Security — no self-termination on paid builds, private repo delivery, the app holds no
+    private keys (receive-only), key handling. Mirrors appsettings Payments/GitHub + WhiteLabel HMAC.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Security</span>
+            <h1 data-ns-animate data-delay="0.2">How we keep your build and your money safe</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                The platform is designed so that the worst case is contained. It custodies no funds, holds
+                no private keys, and delivers your source privately. Here's what that means in practice.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Receive-only — no private keys</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Checkout is receive-only. The app watches public block-explorer data for payments to
+                            pooled Bitcoin/Litecoin addresses; it holds no wallets, custodies no funds and never
+                            spends. There are no private keys on the box to steal. See
+                            <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments &amp; crypto</a>.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Private-repo delivery</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            On a paid build your source is pushed to a <strong>private</strong> repository named
+                            <code>&#123;OrderNumber&#125;-&#123;CoinName&#125;</code> and shared only with you (read access),
+                            on the <code>original-coinbase</code> and <code>changelog</code> branches. Your coin's
+                            source isn't public until you fork it into your own public repo.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">No self-termination on paid builds</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            The cost-control reaper that tears down idle build boxes never touches a legitimate,
+                            in-window paid build — it only reaps orphaned or runaway infrastructure, and it never
+                            kills a healthy, in-budget paid box to enforce a spending ceiling. Your paid build runs
+                            to completion.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Secrets are never committed</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Tokens and API secrets are read from environment variables at call time — never stored,
+                            logged or displayed. Reseller API secrets are issued once and stored encrypted at rest in
+                            the database; the GitHub token uses a least-privilege classic PAT (the <code>repo</code>
+                            scope only, never <code>delete_repo</code>).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Signed API access</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Every API call is authenticated with an HMAC-SHA256 envelope — a key id, a timestamp checked
+                        against a ±90s skew, a replay-guarded nonce and a signature over a canonical request string.
+                        A leaked timestamp or nonce is useless on its own, and an old request can't be replayed. The
+                        signing scheme is walked through end to end in the
+                        <a asp-controller="Docs" asp-action="Api" class="underline text-secondary dark:text-accent">API guide</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        For the full marketing-level account, see our
+                        <a asp-controller="Home" asp-action="Security" class="underline text-secondary dark:text-accent">security</a> page.
+                        Found something concerning? Email
+                        <a href="mailto:@SiteInfo.SupportEmail" class="underline text-secondary dark:text-accent">@SiteInfo.SupportEmail</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

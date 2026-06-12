@@ -1,0 +1,106 @@
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
+@using Foundry.Core.Models
+@{
+    ViewData["Title"] = "Troubleshooting & FAQ";
+}
+@*
+    Docs: Troubleshooting / FAQ — common issues (delivery time, demo expiry, confirming payment,
+    private-repo access, first-run/login). Facts drawn from Pricing.cs + appsettings.
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Troubleshooting &amp; FAQ</span>
+            <h1 data-ns-animate data-delay="0.2">Common questions, answered</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                The quick answers to the things people most often ask before and after a build. Still
+                stuck? Head to <a asp-controller="Docs" asp-action="Support" class="underline text-secondary dark:text-accent">support</a>.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">How long does a build take?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Once payment is confirmed the build is queued, the genesis block is mined, wallets are
+                        compiled and the artifacts are zipped. Paid builds are typically delivered within
+                        @Pricing.DeliveryHours hours; the order moves to Ready and appears on your coins page, with a
+                        notice by email (and in your Discord channel if linked).
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">When does a demo expire?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        A demo build expires @Pricing.DemoExpiryDays days after it's created, and each account can run
+                        up to @Pricing.DemoLimitPerYear demos per year. A demo is for evaluating what the foundry
+                        produces — upgrade to a paid tier (Mirror or Custom) for a maintained coin and a private
+                        repo. See <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">I paid but it isn't confirming — what now?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        We poll public explorers roughly once a minute, so a payment usually appears within a couple
+                        of minutes. Make sure you sent the <em>exact</em> locked amount, in full, to the assigned
+                        address inside the ~30-minute window. If it still doesn't show, check the explorer for that
+                        address and raise a ticket with the transaction id. Full mechanics are on
+                        <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments &amp; crypto</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">How do I access my private repo?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        On a paid build we create a private repo and grant you read access automatically <em>if</em> we
+                        know your GitHub username — supply it in the order's notes as <code>github:USERNAME</code>.
+                        If we don't have it, access instructions are recorded for you instead. Once you're in, fork
+                        it into your own public repo. More on <a asp-controller="Docs" asp-action="Downloads" class="underline text-secondary dark:text-accent">downloads &amp; updates</a>.
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">Logging in &amp; first-run setup</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Register with your email and confirm the link we send before signing in. Your account is
+                        where coins, orders, downloads and tickets all live. To get build notices in real time, link
+                        Discord from your profile (<a asp-controller="Docs" asp-action="Discord" class="underline text-secondary dark:text-accent">how that works</a>).
+                        @if (DiscordInvite.HasInvite)
+                        {
+                            <text> You can also <a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="underline text-secondary dark:text-accent">join our Discord</a>.</text>
+                        }
+                    </p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">Why is a field locked or a feature greyed out?</h3>
+                    <p class="text-secondary/70 dark:text-accent/70">
+                        Each base only exposes the knobs its family can safely apply; others are locked, coming soon,
+                        or forbidden because they'd break the chain. The <a asp-controller="Docs" asp-action="PolicyMatrix" class="underline text-secondary dark:text-accent">policy matrix guide</a>
+                        explains each state, and the <a asp-controller="Matrix" asp-action="Index" class="underline text-secondary dark:text-accent">live matrix</a> shows it per base.
+                    </p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Didn't find it?</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Try the wider <a asp-controller="Home" asp-action="Faq" class="underline text-secondary dark:text-accent">site FAQ</a>, or reach us via
+                        <a asp-controller="Docs" asp-action="Support" class="underline text-secondary dark:text-accent">support</a> —
+                        email <a href="mailto:@SiteInfo.SupportEmail" class="underline text-secondary dark:text-accent">@SiteInfo.SupportEmail</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

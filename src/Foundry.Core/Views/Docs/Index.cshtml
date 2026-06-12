@@ -35,15 +35,52 @@
             </aside>
 
             <div class="col-span-12 lg:col-span-9">
+                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 mb-8">
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">What @SiteInfo.Brand is</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        @SiteInfo.Brand is a self-serve cryptocurrency foundry. You describe a coin — its
+                        name, ticker, economics, consensus and algorithm — and our engine forks one of
+                        @SiteInfo.BaseCount build-proven bases, applies your changes by exact anchors, mines a
+                        real proof-of-work genesis block and emits complete, forkable C++ daemon source plus
+                        compiled wallets. A standard build needs no human in the loop: you configure, you pay
+                        in crypto, and the platform delivers the finished coin and a private repository you own.
+                    </p>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Around the foundry sits the <a asp-controller="Docs" asp-action="PreordersJack" class="underline text-secondary dark:text-accent">JACK suite</a>
+                        — a family of platforms (web wallet, exchange, masternode hosting and more) you run
+                        yourself. The foundry is live today; the JACK suite is in development and open to
+                        pre-order. Running @SiteInfo.VersionLabel.
+                    </p>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-7 mb-8">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent font-semibold">New here? Read in this order</h3>
+                    <ol class="text-secondary/70 dark:text-accent/70 mt-3 space-y-1 list-decimal list-inside">
+                        <li><a asp-controller="Docs" asp-action="GettingStarted" class="underline text-secondary dark:text-accent">Getting started</a> — sign up and run the free demo.</li>
+                        <li><a asp-controller="Docs" asp-action="BuildingACoin" class="underline text-secondary dark:text-accent">Building a coin</a> — the submit wizard, end to end.</li>
+                        <li><a asp-controller="Docs" asp-action="CoinBases" class="underline text-secondary dark:text-accent">Coin bases</a> and <a asp-controller="Docs" asp-action="PolicyMatrix" class="underline text-secondary dark:text-accent">the policy matrix</a> — what you can tune, and where.</li>
+                        <li><a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">Pricing &amp; billing</a> and <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments</a> — what it costs and how crypto checkout works.</li>
+                    </ol>
+                </div>
+
                 @{
                     (string Action, string Title, string Desc, string Badge)[] cards =
                     {
                         ("GettingStarted", "Getting started", "What the foundry does, how to sign up, and the free demo path to your first coin.", "Start here"),
                         ("BuildingACoin", "Building a coin", "The submit wizard, the coin bases, and exactly what's editable, locked or forbidden.", "Build"),
+                        ("CoinBases", "Coin bases", "The 4 consensus families and the 22 build-proven bases — and what each lets you tune.", "Bases"),
+                        ("PolicyMatrix", "Policy matrix", "Editable, locked, coming-soon and forbidden knobs, with safe ranges, explained.", "Policy"),
+                        ("PricingBilling", "Pricing & billing", "Demo, mirror, by-modifications, bespoke and full-suite SKUs, maintenance and discounts.", "Pricing"),
+                        ("PreordersJack", "Pre-orders & JACK", "The JACK suite, the 1 Oct 2026 ETA, and the 10% non-refundable deposit pre-order model.", "Pre-order"),
+                        ("MaintenanceUpdates", "Maintenance & updates", "Monthly, Weekly and Daily cadences, and how source-tree patching keeps your coin current.", "Updates"),
+                        ("Payments", "Payments", "BTC/LTC receive-only pools, the payment window, confirmations and refunds.", "Crypto"),
+                        ("WhiteLabel", "White-label / reseller", "Build tokens, volume tiers, the 30% discount and the signed build API.", "Reseller"),
+                        ("Api", "API guide", "The programmatic build API: HMAC signing walked through end to end, with the live console.", "Developers"),
                         ("Downloads", "Downloads & updates", "The artifacts you receive — Linux/Windows wallets and a source zip — and how rebuilds work.", "Artifacts"),
                         ("Discord", "Discord", "Link your account, find your per-order channel, and see where build updates land.", "Community"),
-                        ("Api", "API guide", "The programmatic build API: HMAC signing walked through end to end, with the live console.", "Developers"),
+                        ("Security", "Security", "No self-termination on paid builds, private-repo delivery, and a receive-only design.", "Security"),
                         ("Support", "Support & FAQ", "Where to get help — raise a ticket, contact us, or ask in Discord.", "Help"),
+                        ("Faq", "Troubleshooting / FAQ", "Common issues — delivery time, demo expiry, confirming payment and repo access.", "FAQ"),
                     };
                 }
                 <div class="grid grid-cols-12 gap-6">

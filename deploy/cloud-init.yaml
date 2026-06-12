@@ -1,0 +1,125 @@
+#cloud-config
+# =============================================================================
+# cloud-init / user-data — bring a fresh Ubuntu 22.04/24.04 VM up to a running
+# Foundry (CoinGenerators) instance in one shot, and also provision it as a
+# coin-build node (server-setup.sh).
+#
+# WHAT IT DOES, in order (see runcmd):
+#   1. install prerequisites (git, curl) + the .NET 10 SDK
+#   2. run deploy/server-setup.sh  → host build toolchain + docker + the
+#      coin-build:focal2 autotools image (so this box can also COMPILE coins)
+#   3. clone the Foundry.Core repo (private → uses the GH token you inject below)
+#   4. `dotnet publish` a self-contained linux-x64 build into /home/ubuntu/foundry/app
+#   5. write the systemd unit + EnvironmentFile, create the persistent data dir
+#   6. enable + start the `foundry` service
+#
+# SECRETS: do NOT commit real secrets into this file. Fill the placeholders in
+# the foundry.env write_files block (or, better, have your provider inject them
+# via its secret mechanism / a post-boot `cloud-init` vendor-data overlay).
+# Everything marked __REPLACE__ must be set before the service will work.
+#
+# After dialling this in, this file is the single source for box bring-up and
+# for recovering from a spot reclaim — just relaunch a VM with it.
+# =============================================================================
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - git
+  - curl
+  - ca-certificates
+
+write_files:
+  # ---- systemd unit -------------------------------------------------------
+  - path: /etc/systemd/system/foundry.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Foundry (CoinGenerators) web app
+      After=network-online.target docker.service
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=ubuntu
+      WorkingDirectory=/home/ubuntu/foundry/app
+      EnvironmentFile=/home/ubuntu/foundry/foundry.env
+      ExecStart=/home/ubuntu/foundry/app/Foundry.Core
+      Restart=on-failure
+      RestartSec=5
+      # Hardening
+      NoNewPrivileges=true
+      ProtectSystem=full
+      PrivateTmp=true
+
+      [Install]
+      WantedBy=multi-user.target
+
+  # ---- environment / secrets (TEMPLATE — replace the __REPLACE__ values) --
+  - path: /home/ubuntu/foundry/foundry.env
+    permissions: '0600'
+    owner: ubuntu:ubuntu
+    content: |
+      ASPNETCORE_ENVIRONMENT=Production
+      # Bind; put a TLS reverse proxy (nginx/caddy) in front, or point Kestrel at a cert.
+      ASPNETCORE_URLS=http://0.0.0.0:5000
+      AllowedHosts=coincreators.co.uk;www.coincreators.co.uk
+      # Persistent SQLite DB OUTSIDE the app dir so redeploys never wipe it.
+      ConnectionStrings__DefaultConnection=Data Source=/home/ubuntu/foundry/data/foundry.db;Cache=Shared
+      # --- Secrets (env-var NAMES referenced by config; set the real values here) ---
+      GH_TOKEN=__REPLACE_github_pat__
+      DISCORD_BOT_TOKEN=__REPLACE_discord_bot_token__
+      DISCORD_CLIENT_SECRET=__REPLACE_discord_oauth_client_secret__
+      SLACK_TOKEN=__REPLACE_slack_bot_token__
+      HYPERSTACK_API_KEY=__REPLACE_hyperstack_api_key__
+      # SMTP (built-in email service). Leave Email__LogOnly=true until creds are set.
+      Email__Password=__REPLACE_smtp_password__
+      Email__LogOnly=true
+      # Wallet compilation on THIS box (it was provisioned as a build node below).
+      Compile__Enabled=true
+      Compile__Mode=local
+      Compile__Jobs=4
+      Compile__AutotoolsDockerImage=coin-build:focal2
+      Compile__Targets__0=linux
+      Compile__Targets__1=windows
+
+  # ---- one-shot deploy script (kept on disk for re-runs) ------------------
+  - path: /home/ubuntu/foundry-deploy.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      # Idempotent: clone-or-pull, publish self-contained, (re)install service.
+      set -euo pipefail
+      REPO="${FOUNDRY_REPO:-https://github.com/JACK-Just-Another-Crypto-Kit/Foundry.Core.git}"
+      ROOT=/home/ubuntu/foundry
+      SRC="$ROOT/src"
+      mkdir -p "$ROOT/data"
+      export PATH="$PATH:/home/ubuntu/.dotnet:/usr/share/dotnet"
+      # Auth the private clone with the injected token if present.
+      if [ -n "${GH_TOKEN:-}" ]; then
+        REPO="https://x-access-token:${GH_TOKEN}@github.com/JACK-Just-Another-Crypto-Kit/Foundry.Core.git"
+      fi
+      if [ -d "$SRC/.git" ]; then git -C "$SRC" pull --ff-only; else git clone --depth 1 "$REPO" "$SRC"; fi
+      # Provision the build toolchain + coin-build image (idempotent).
+      sudo bash "$SRC/deploy/server-setup.sh" || true
+      # Publish self-contained, preserving any already-cloned base trees.
+      rm -rf "$ROOT/app.new"
+      dotnet publish "$SRC/src/Foundry.Core/Foundry.Core.csproj" -c Release -r linux-x64 --self-contained true -o "$ROOT/app.new"
+      [ -d "$ROOT/app/App_Data/_bases" ] && mkdir -p "$ROOT/app.new/App_Data/_bases" && cp -rn "$ROOT/app/App_Data/_bases/." "$ROOT/app.new/App_Data/_bases/" 2>/dev/null || true
+      sudo systemctl stop foundry 2>/dev/null || true
+      rm -rf "$ROOT/app.old"; [ -d "$ROOT/app" ] && mv "$ROOT/app" "$ROOT/app.old" || true
+      mv "$ROOT/app.new" "$ROOT/app"
+      chmod +x "$ROOT/app/Foundry.Core"
+      sudo systemctl daemon-reload
+      sudo systemctl enable --now foundry
+      echo "foundry deployed: $(systemctl is-active foundry)"
+
+runcmd:
+  # .NET 10 SDK (dotnet-install handles the channel without distro-pkg lag).
+  - [ bash, -lc, "curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet && ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet" ]
+  # Build + install Foundry as the ubuntu user, sourcing the env (for GH_TOKEN).
+  - [ bash, -lc, "chown -R ubuntu:ubuntu /home/ubuntu/foundry* && sudo -u ubuntu --preserve-env bash -lc 'set -a; . /home/ubuntu/foundry/foundry.env; set +a; /home/ubuntu/foundry-deploy.sh' >> /var/log/foundry-deploy.log 2>&1" ]
+
+final_message: "Foundry cloud-init finished. Check: systemctl status foundry ; /var/log/foundry-deploy.log"

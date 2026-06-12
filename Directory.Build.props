@@ -36,6 +36,11 @@
     <Company>Forge</Company>
     <Authors>Forge</Authors>
     <Copyright>Copyright (C) 2026 Forge</Copyright>
+    <!-- Release versioning (all Forge.* projects inherit this). -->
+    <Version>0.9.99-alpha2</Version>
+    <AssemblyVersion>0.9.99.0</AssemblyVersion>
+    <FileVersion>0.9.99.0</FileVersion>
+    <InformationalVersion>0.9.99 Alpha 2</InformationalVersion>
   </PropertyGroup>
 
 </Project>

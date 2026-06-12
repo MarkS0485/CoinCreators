@@ -15,7 +15,7 @@ public static class TechCatalog
     /// <summary>Group label: the live foundry (website + engine).</summary>
     public const string GroupFoundry = "The foundry";
 
-    /// <summary>Group label: the JACK suite (backend + front end + the mode-locked apps).</summary>
+    /// <summary>Group label: the JACK suite (the secure JACK.Core + the services built on it).</summary>
     public const string GroupJack = "The JACK suite";
 
     /// <summary>Every package in the platform, in display order within its group.</summary>
@@ -112,247 +112,313 @@ public static class TechCatalog
             RelatedIds: ["coingenerators"]),
 
         // =====================================================================
-        // The JACK suite — backend + front end (In development)
+        // The JACK suite — Just Another Crypto Kit. JACK.Core is in development;
+        // everything built on it is planned. Every JACK service shares the same
+        // common thread: full auditing, KYC compliance, extensive logging and
+        // real-time Slack/Discord integration.
         // =====================================================================
         new TechItem(
             Id: "jack-core",
             Name: "JACK.Core",
-            Codename: "",
+            Codename: "JACK.Core",
             Group: GroupJack,
             Status: TechStatus.InDevelopment,
-            Tagline: "The headless backend authority for everything around a coin.",
+            Tagline: "The secure command-and-control core behind every JACK service.",
             WhatItIs:
             [
-                "JACK.Core is the headless authority that sits behind the JACK suite. It has no user interface " +
-                "of its own — it is the audited engine that does the sensitive work, so the surfaces in front of " +
-                "it can stay thin.",
+                "JACK.Core — Just Another Crypto Kit — is a .NET 10 library and the secure foundation for the " +
+                "whole JACK family. It handles everything that must be securely executed and communicated, and " +
+                "provides the abstraction that makes doing so safe.",
 
-                "It is designed once and shared across every JACK application. Whichever face a deployment wears, " +
-                "the security-critical machinery underneath is the same backend."
+                "It is defensively coded by design: warnings are treated as errors everywhere and it is kept as " +
+                "pedantic as possible, with the analyzer and advice library treated as the authority rather than " +
+                "the enemy. The security-critical work lives here once, so every surface in front of it can stay thin."
             ],
             WhatItDoes:
             [
-                "Owns the security and HMAC layer that protects requests between front end and backend.",
-                "Keeps a hash-chained audit trail, so the record of what happened is tamper-evident.",
-                "Runs a unified ledger as the single account of balances and movements.",
-                "Provides the identity and authentication stack for accounts and sessions.",
-                "Exposes RPC and a wallet channel to talk to coin nodes, plus push notifications and KYC.",
-                "Offers a mode-composition API so one binary can be assembled into any of the suite's applications.",
+                "Acts as the command-and-control engine for the suite — everything sensitive flows through its pipeline.",
+                "Handles auditing, communications and RPC for every service built on it.",
+                "Provides the secure abstraction that lets the surfaces above it execute and communicate safely.",
+                "Gives every JACK service full auditing, KYC compliance and extensive logging out of the box.",
+                "Wires in real-time Slack and Discord integration so operators see what's happening as it happens.",
             ],
             HowItWorks:
             [
-                "JACK.Core is deliberately split from its front end: one audited backend does the work that " +
-                "matters, and a separate surface presents it. The two are wired together through the " +
-                "mode-composition API, which selects which feature modules a given deployment exposes.",
+                "JACK.Core is a command-and-control engine, not a data layer. By deliberate design it cannot touch " +
+                "the database at all — everything flows through the pipeline instead. That single constraint is " +
+                "what keeps the trust boundary clean: the Core executes and communicates, and nothing routes around it.",
 
-                "Because the backend is headless, the same trusted code path serves the wallet, the exchange, " +
-                "the staking and masternode tools and the prediction market — they differ in what they show, " +
-                "not in the authority they rely on."
+                "Because the same audited code path serves every JACK service, the wallet, the exchange, the " +
+                "masternode tools and the prediction market all rely on one backend authority. They differ in what " +
+                "they present, not in the security machinery they depend on."
             ],
-            PartOf: "The JACK suite — the backend half of every JACK application.",
-            RelatedIds: ["jack-frontend", "jack-webwallet", "jack-exchange"]),
+            PartOf: "The JACK suite — the secure core every other JACK service is built on.",
+            RelatedIds: ["jack-encryption", "jack-rpconly", "jack-webwallet", "forge"]),
 
         new TechItem(
-            Id: "jack-frontend",
-            Name: "JACK.FrontEnd",
-            Codename: "",
+            Id: "jack-encryption",
+            Name: "JACK.Encryption",
+            Codename: "JACK.Encryption",
             Group: GroupJack,
-            Status: TechStatus.InDevelopment,
-            Tagline: "One universal surface that locks to a mode at startup and runs over JACK.Core.",
+            Status: TechStatus.Planned,
+            Tagline: "End-to-end and in-flight encryption for the whole stack.",
             WhatItIs:
             [
-                "JACK.FrontEnd is a single universal front-end surface that runs over JACK.Core. Rather than " +
-                "shipping five separate applications, it ships one that can become any of them — the mode is " +
-                "chosen at startup and held for the life of the process.",
+                "JACK.Encryption is the encryption engine for the suite — both high-level and low-level. It lets " +
+                "everything across the stack be end-to-end encrypted, with opportunistic in-flight encryption on " +
+                "top.",
 
-                "Combined with JACK.Core, it is what the suite's individual applications actually are: " +
-                "the same front end and the same backend, locked into one role."
+                "It is the shared cryptographic layer the rest of the JACK services lean on, so encryption is a " +
+                "property of the platform rather than something each service has to reinvent."
             ],
             WhatItDoes:
             [
-                "Presents the user-facing surface — pages, theme and interactions — for whichever mode it's running.",
-                "Locks to a single mode at startup (wallet, exchange, masternode, staking or markets) for the whole process.",
-                "Uses [FeatureMode] gating so only the active mode's surfaces are reachable; the others stay closed off.",
-                "Carries your coin's branding rather than presenting a generic tool.",
-                "Delegates all the sensitive work to JACK.Core, staying a thin, presentation-focused layer.",
+                "Provides end-to-end encryption across the whole stack.",
+                "Adds opportunistic in-flight encryption to protect data on the wire.",
+                "Exposes both high-level and low-level primitives so services pick the right tool for the job.",
+                "Gives the rest of the JACK suite one consistent encryption layer to build on.",
             ],
             HowItWorks:
             [
-                "At startup a flag or configuration value selects the mode, and that choice is fixed for the " +
-                "running instance. From then on, [FeatureMode] attributes gate each mode's surfaces, so a " +
-                "wallet deployment exposes only wallet features and an exchange deployment only exchange features.",
+                "JACK.Encryption sits underneath the suite as a dual high-level / low-level engine. Services that " +
+                "want simple, safe defaults use the high-level surface; those that need fine control reach for the " +
+                "low-level primitives — both backed by the same engine.",
 
-                "This is what lets one codebase become five products: deploy the same front end five times, each " +
-                "locked to a different mode, each talking to JACK.Core, each branded as the coin it serves."
+                "End-to-end encryption keeps payloads sealed between the endpoints that matter, while the " +
+                "opportunistic in-flight layer encrypts the transport whenever it can, so traffic is protected by " +
+                "default rather than by exception."
             ],
-            PartOf: "The JACK suite — the front-end half of every JACK application.",
-            RelatedIds: ["jack-core", "jack-webwallet", "jack-masternodeshares", "jack-stakepool", "jack-exchange", "jack-polymarket"]),
+            PartOf: "The JACK suite — the shared encryption layer beneath the services.",
+            RelatedIds: ["jack-core", "jack-rpconly", "jack-exchange"]),
 
-        // =====================================================================
-        // The JACK suite — the five mode-locked applications (Planned)
-        // =====================================================================
+        new TechItem(
+            Id: "jack-rpconly",
+            Name: "JACK.RPCOnly",
+            Codename: "JACK.RPCOnly",
+            Group: GroupJack,
+            Status: TechStatus.Planned,
+            Tagline: "Run wallets off the web server — a breach yields the website, never the keys.",
+            WhatItIs:
+            [
+                "JACK.RPCOnly is a reference-frame-design client built on a simple principle: you should never run " +
+                "wallets on the web server. It is the answer to that problem — the public-facing surface talks to " +
+                "the wallet over RPC while the Core that actually holds the keys runs elsewhere, behind the lines.",
+
+                "It behaves much like a microservice split, except the underlying network is the public internet. " +
+                "The wallet, carrying the encrypted library, runs on Windows or Linux on a web server, and the " +
+                "library does the talking."
+            ],
+            WhatItDoes:
+            [
+                "Keeps wallets off the web server entirely, running the Core elsewhere and reaching it over RPC.",
+                "Validates built-in certificates and begins key exchange once notified, before any sensitive traffic flows.",
+                "Carries every exchange over full HMAC, so messages between the website and the Core are authenticated.",
+                "Runs on Windows or Linux on a web server, embedding the encrypted library as the client.",
+                "Contains a breach: an attacker who takes the website gets only the website — not the client, the coins or the database.",
+            ],
+            HowItWorks:
+            [
+                "The model is a reference frame: the public website is a thin client, and the real authority — " +
+                "JACK.Core — lives on a separate machine behind the lines. When the client is notified, JACK.Core " +
+                "validates its built-in certificates and begins a key exchange, after which the two talk over full HMAC.",
+
+                "Because the library does all the talking, taking the website yields nothing of value. The keys, the " +
+                "coins and the database are on the other side of the RPC boundary — like microservices, but with the " +
+                "public internet as the network between them."
+            ],
+            PartOf: "The JACK suite — the secure RPC client that keeps wallets off the web server.",
+            RelatedIds: ["jack-core", "jack-encryption", "jack-webwallet"]),
+
         new TechItem(
             Id: "jack-webwallet",
             Name: "JACK.WebWallet",
-            Codename: "",
+            Codename: "JACK.WebWallet",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "A browser-based wallet for your coin — nothing to install.",
+            Tagline: "A clean, hardened web wallet — multi-sig, MFA, custodian and cold storage.",
             WhatItIs:
             [
-                "JACK.WebWallet is the wallet mode of the suite: a browser-based wallet for your coin. Holders " +
-                "create a wallet, check their balance, and send and receive from any device, with nothing to " +
-                "install. It's the simplest way to give people a usable wallet on day one, branded as your coin."
+                "JACK.WebWallet is an ASP.NET 10 web wallet, defensively coded throughout. It does balance " +
+                "tracking, multi-signature, multi-factor authentication and multi-stage authorisation — clean and " +
+                "simple, with full audit tools.",
+
+                "It is built on the reference-frame design via JACK.Core and JACK.RPCOnly. Nothing flashy: solid " +
+                "engineering with plenty of room to grow."
             ],
             WhatItDoes:
             [
-                "Lets holders create a wallet and manage it entirely in the browser, on desktop or mobile.",
-                "Shows balances and a running transaction history per account.",
-                "Sends and receives, building and broadcasting transactions to your coin's own nodes.",
-                "Shows confirmations as they arrive on chain.",
-                "Wears your coin's branding — it's your wallet, not a generic one.",
+                "Tracks balances and presents a clean, simple wallet for holders.",
+                "Supports multi-signature, two-factor authentication and multi-stage authorisation.",
+                "Offers custodian and cold-storage options alongside everyday spending.",
+                "Lets you broadcast your own transactions via our node.",
+                "Ships with full audit tools so every action is accountable.",
             ],
             HowItWorks:
             [
-                "It is JACK.FrontEnd locked to wallet mode over JACK.Core. The backend talks to your coin's nodes " +
-                "over RPC through the wallet channel, builds and broadcasts transactions, and tracks confirmations; " +
-                "the front end is the hosted door to the same chain the desktop wallets use.",
+                "JACK.WebWallet is the web surface of the reference-frame design: it runs on the web server and " +
+                "talks to the keys through JACK.RPCOnly, so the wallet authority sits behind the lines in JACK.Core " +
+                "rather than on the public host.",
 
-                "That makes it a hosted front door for the people who'll never download a daemon but still want to " +
-                "hold and spend the coin."
+                "On top of that secure base it layers the wallet features holders expect — multi-sig, MFA, " +
+                "multi-stage authorisation, custodian and cold storage — and lets you broadcast transactions through " +
+                "our node. It's deliberately uncomplicated, with headroom to grow."
             ],
-            PartOf: "The JACK suite — wallet mode of JACK.FrontEnd over JACK.Core.",
-            RelatedIds: ["jack-frontend", "jack-core"]),
+            PartOf: "The JACK suite — the hardened web wallet on JACK.Core + JACK.RPCOnly.",
+            RelatedIds: ["jack-core", "jack-rpconly", "jack-encryption"]),
+
+        new TechItem(
+            Id: "jack-masternodehost",
+            Name: "JACK.MasternodeHost",
+            Codename: "JACK.MasternodeHost",
+            Group: GroupJack,
+            Status: TechStatus.Planned,
+            Tagline: "Hands-off masternode hosting — nodes online in ~8s, up to 100 per order.",
+            WhatItIs:
+            [
+                "JACK.MasternodeHost is a generic, plain-label masternode hosting service — fully functional and " +
+                "hands-off. Customers pay, the platform deploys, and no human intervention is needed in between.",
+
+                "It is basic in features, but what's there works extremely well and is very secure. No customer " +
+                "coins are ever stored on the server: we are simply the remote-node provider, so recovery and " +
+                "resilience go hand in hand."
+            ],
+            WhatItDoes:
+            [
+                "Deploys masternodes automatically the moment a customer pays — no human in the loop.",
+                "Runs at high density (500+ nodes per server) and supports dedicated servers via bring-your-own-server.",
+                "Brings nodes ready and online in as little as 8 seconds — they wait only for their keys — up to 100 per order.",
+                "Auto-recovers and is disaster-proof: redeploying the infrastructure is faster than restoring backups.",
+                "Stores no customer coins on the server; we are only the remote-node provider.",
+                "Includes auditing and monitoring as standard.",
+            ],
+            HowItWorks:
+            [
+                "Payment triggers an automated deployment: the platform stands up the node, and because a node " +
+                "waits only for its keys, it can be ready and online in as little as 8 seconds. Density is high — " +
+                "500+ nodes per server — and customers who prefer dedicated hardware can bring their own server.",
+
+                "Resilience is the design centre. No customer coins live on the server, so the worst case is " +
+                "redeploying infrastructure — which is faster than restoring backups. Auto-recovery, auditing and " +
+                "monitoring keep it running. Linux skills are still required: the servers themselves take real work, " +
+                "and this helps with that work rather than eliminating it.",
+
+                "Like the rest of the suite, it carries full auditing, KYC compliance, extensive logging and " +
+                "real-time Slack/Discord integration through JACK.Core."
+            ],
+            PartOf: "The JACK suite — automated, plain-label masternode hosting.",
+            RelatedIds: ["jack-core", "jack-masternodeshares"]),
 
         new TechItem(
             Id: "jack-masternodeshares",
             Name: "JACK.MasternodeShares",
-            Codename: "",
+            Codename: "JACK.MasternodeShares",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "Managed, shared masternodes — earn without running hardware.",
+            Tagline: "Own a slice of a masternode — fixed-price shares, sell back at face value.",
             WhatItIs:
             [
-                "JACK.MasternodeShares is the masternode mode of the suite: managed, shared masternodes for your " +
-                "coin. Nodes are hosted and monitored for you, and rewards are split fairly by contribution, so " +
-                "holders can earn from masternodes without owning a whole node or babysitting an uptime."
+                "JACK.MasternodeShares is a masternode shares platform. You buy fixed-price shares, and each one " +
+                "entitles you to a slice of the pool's payout. When you're done, you sell the share back at face " +
+                "value and keep your initial investment plus every coin it earned.",
+
+                "Masternodes are expensive, so the cost is spread over roughly 50 shares. The design is clean, " +
+                "simple, elegant and defensively coded."
             ],
             WhatItDoes:
             [
-                "Hosts and monitors masternodes so holders don't run their own always-on servers.",
-                "Records each participant's stake toward the shared collateral.",
-                "Splits block rewards by contribution, transparently.",
-                "Lets small holders take part in masternodes that would normally need fixed collateral.",
+                "Sells fixed-price shares, each entitling the holder to a slice of the pool's payout.",
+                "Buys shares back at face value, so you leave with your initial investment plus every coin earned.",
+                "Guarantees that, in coin terms (not GBP price), you can't leave with fewer coins than you arrived with — hold one share for one day and you've earned something.",
+                "Spreads the cost of an expensive masternode over roughly 50 shares.",
+                "Auto-scales: when shares oversubscribe, a new node stands up automatically at the threshold.",
+                "Auto-downsizes when more than one node's worth of free shares exists, redistributing holders with the least disruption — the node with the fewest active shares moves first.",
             ],
             HowItWorks:
             [
-                "It is JACK.FrontEnd locked to masternode mode over JACK.Core. A masternode normally needs a fixed " +
-                "collateral and an always-on server; this takes both off the holder's plate — the platform keeps " +
-                "the nodes up and monitored while JACK.Core's ledger records who contributed what.",
+                "A masternode's collateral is divided into about 50 fixed-price shares. Buy one and you own a slice " +
+                "of the pool's rewards; sell it back at face value when you're finished and you walk away with your " +
+                "stake plus everything it earned. Measured in coins rather than GBP price, you can't end up with " +
+                "fewer than you started with — even a single share held for a single day earns.",
 
-                "When rewards arrive they're divided across participants by their share, on the books, so the split " +
-                "is auditable rather than taken on trust."
-            ],
-            PartOf: "The JACK suite — masternode mode of JACK.FrontEnd over JACK.Core.",
-            RelatedIds: ["jack-frontend", "jack-stakepool", "jack-core"]),
+                "The pool sizes itself. When shares oversubscribe, a new node stands up automatically at the " +
+                "threshold; when there's more than a node's worth of free shares, it downsizes, moving the node " +
+                "with the fewest active shares first so existing holders are disturbed as little as possible.",
 
-        new TechItem(
-            Id: "jack-stakepool",
-            Name: "JACK.StakePool",
-            Codename: "",
-            Group: GroupJack,
-            Status: TechStatus.Planned,
-            Tagline: "Pooled staking — small holders stake together and share the rewards.",
-            WhatItIs:
-            [
-                "JACK.StakePool is the staking mode of the suite: pooled staking for your coin. Small holders " +
-                "stake together and share the rewards, earning by helping secure the network even when they " +
-                "couldn't stake meaningfully on their own."
+                "It uses JACK.Core for auditing, logging, monitoring, hands-off configuration and automated " +
+                "deployment, so the whole thing runs with full auditing, KYC compliance, extensive logging and " +
+                "real-time Slack/Discord integration."
             ],
-            WhatItDoes:
-            [
-                "Pools the stake of many small holders so they can earn together.",
-                "Keeps the staking wallet online for them, so no one has to leave their own machine running.",
-                "Tracks each participant's contribution to the pool.",
-                "Shares staking rewards out by contribution, transparently.",
-            ],
-            HowItWorks:
-            [
-                "It is JACK.FrontEnd locked to staking mode over JACK.Core. Proof-of-stake normally needs a wallet " +
-                "left online to be eligible for rewards; the pool keeps that wallet up on everyone's behalf and " +
-                "JACK.Core's ledger records each holder's share.",
-
-                "Rewards are then distributed by contribution on the same auditable ledger, so participants earn a " +
-                "fair slice without running anything themselves."
-            ],
-            PartOf: "The JACK suite — staking mode of JACK.FrontEnd over JACK.Core.",
-            RelatedIds: ["jack-frontend", "jack-masternodeshares", "jack-core"]),
+            PartOf: "The JACK suite — fractional masternode ownership over JACK.Core.",
+            RelatedIds: ["jack-core", "jack-masternodehost"]),
 
         new TechItem(
             Id: "jack-exchange",
             Name: "JACK.Exchange",
-            Codename: "",
+            Codename: "JACK.Exchange",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "A branded order-book venue so your coin has somewhere to trade.",
+            Tagline: "A lean, human exchange — no bots, no API, just solid trading.",
             WhatItIs:
             [
-                "JACK.Exchange is the exchange mode of the suite: a branded trading venue for your coin. Buyers " +
-                "and sellers post orders, the order book matches them, and balances settle — the machinery a " +
-                "market needs, ready to brand as your own exchange so your coin has somewhere to change hands " +
-                "from the start."
+                "JACK.Exchange is a simple, clean exchange: two pairs, two sets of traders, done. It is highly " +
+                "secure and encrypted, with full JACK.Core, WebWallet, RPCOnly and Encryption integration.",
+
+                "It is fast and lightweight by intent. There's no clever trading, no bots, not even an API — it's " +
+                "an exchange for humans (and, no doubt, arbitrage)."
             ],
             WhatItDoes:
             [
-                "Runs an order book with market and limit orders, matched on price-time priority.",
-                "Credits deposits when they confirm on chain and processes withdrawals back out.",
-                "Keeps per-account balances on an auditable ledger.",
-                "Gives a new coin a venue on day one instead of waiting on a third party to list it.",
+                "Runs a lean exchange over two pairs and two sets of traders — nothing more than it needs.",
+                "Keeps trading highly secure and encrypted, integrating JACK.Core, WebWallet, RPCOnly and Encryption.",
+                "Stays fast and lightweight rather than feature-heavy.",
+                "Deliberately offers no bots and no API — it's an exchange for people, not automated trading desks.",
             ],
             HowItWorks:
             [
-                "It is JACK.FrontEnd locked to exchange mode over JACK.Core. The backend runs the matching engine " +
-                "and settles trades against its ledger, while the wallet channel handles deposits and withdrawals " +
-                "to and from your coin's chain.",
+                "The exchange is intentionally minimal: a small set of pairs, matched between human traders, with " +
+                "no programmatic API and no bot accommodations. That keeps the surface small, fast and easy to " +
+                "reason about.",
 
-                "A new coin's hardest early problem is having anywhere to trade at all; this provides a branded " +
-                "venue so it does, under your control rather than someone else's."
+                "Security comes from the suite around it — JACK.Core for the audited authority, JACK.RPCOnly to " +
+                "keep keys off the public host, JACK.WebWallet for balances and JACK.Encryption on the wire — so a " +
+                "lean exchange doesn't mean a soft one."
             ],
-            PartOf: "The JACK suite — exchange mode of JACK.FrontEnd over JACK.Core.",
-            RelatedIds: ["jack-frontend", "jack-polymarket", "jack-core"]),
+            PartOf: "The JACK suite — a lean, human-only exchange over the JACK stack.",
+            RelatedIds: ["jack-core", "jack-webwallet", "jack-rpconly", "jack-encryption"]),
 
         new TechItem(
             Id: "jack-polymarket",
             Name: "JACK.PolyMarket",
-            Codename: "",
+            Codename: "JACK.PolyMarket",
             Group: GroupJack,
             Status: TechStatus.Planned,
-            Tagline: "A prediction market — a real reason to hold and use your coin.",
+            Tagline: "Yes/no prediction markets — a cleaner take on Polymarket.",
             WhatItIs:
             [
-                "JACK.PolyMarket is the markets mode of the suite: a prediction market for your coin. People " +
-                "stake on the outcome of real-world events, and the winners share the pot when a market resolves. " +
-                "It gives the coin a genuine use that isn't just speculation on the coin itself — an activity " +
-                "people come back for."
+                "JACK.PolyMarket is a straight Polymarket clone with a different look and approach: safe, " +
+                "yes/no-style hedging on the outcome of real-world questions.",
+
+                "Anything that site does, JACK.PolyMarket can do — presented its own way and built on the same " +
+                "audited JACK foundation as the rest of the suite."
             ],
             WhatItDoes:
             [
-                "Runs yes/no markets on real-world questions, each with a close time and a resolution.",
-                "Lets holders back the side they believe in with your coin.",
-                "Pays the winning side from the pool when a market resolves.",
-                "Gives the coin a reason to be spent and held beyond trading it.",
+                "Runs yes/no prediction markets on real-world questions.",
+                "Supports safe, hedging-style positions on either outcome.",
+                "Matches the capabilities of Polymarket, with a different look and approach.",
+                "Settles on the JACK foundation, so payouts are auditable rather than taken on trust.",
             ],
             HowItWorks:
             [
-                "It is JACK.FrontEnd locked to markets mode over JACK.Core. Each market is a question with a close " +
-                "time; holders stake your coin on an outcome, the stakes are held on JACK.Core's ledger, and on " +
-                "resolution the pool is paid out to the correct side.",
+                "Each market is a yes/no question. Participants take a side, the stakes are held on the platform, " +
+                "and on resolution the pool pays out to the correct outcome — the familiar prediction-market " +
+                "mechanic, rebuilt with a cleaner approach.",
 
-                "Because settlement runs on the same audited ledger as the rest of the suite, the payout is " +
-                "transparent rather than taken on trust."
+                "Because it runs on the JACK foundation, it inherits the suite's full auditing, KYC compliance, " +
+                "extensive logging and real-time Slack/Discord integration, so settlement is transparent."
             ],
-            PartOf: "The JACK suite — markets mode of JACK.FrontEnd over JACK.Core.",
-            RelatedIds: ["jack-frontend", "jack-exchange", "jack-core"]),
+            PartOf: "The JACK suite — yes/no prediction markets on the JACK foundation.",
+            RelatedIds: ["jack-core", "jack-exchange"]),
     ];
 
     /// <summary>Find an item by its URL slug, case-insensitively. Returns null if not found.</summary>

@@ -108,18 +108,28 @@ public static class Pricing
 
     // ---- Additional software (coming SOON) ---------------------------------
 
+    // The sellable JACK services. Names match TechCatalog item Names EXACTLY so the catalog and
+    // pricing can never drift (asserted by AddonPricingCatalogTests). The infrastructure pieces —
+    // JACK.Core, JACK.RPCOnly and JACK.Encryption — are not sold standalone and have no entry here.
+    // GBP values are indicative and editable. Setup-model products carry a no-updates / with-updates
+    // pair; per-unit products (UnitNote set) carry a single "from {price} {UnitNote}" headline.
     public static readonly IReadOnlyList<AddonProduct> AddonProducts = new[]
     {
-        new AddonProduct("Web Wallet System", 50m, 75m),
-        new AddonProduct("Masternode Platform", 100m, 350m),
-        new AddonProduct("Exchange System", 500m, 1_500m),
-        new AddonProduct("Polymarket System", 500m, 1_500m),
+        new AddonProduct("JACK.WebWallet", 150m, 250m),
+        new AddonProduct("JACK.Exchange", 750m, 1_750m),
+        new AddonProduct("JACK.PolyMarket", 500m, 1_250m),
+        new AddonProduct("JACK.MasternodeHost", 4m, 0m, "per node / month"),
+        new AddonProduct("JACK.MasternodeShares", 25m, 0m, "per share"),
     };
 
     public const string AddonNote =
-        "“No updates” means no feature updates — but we still patch security bugs, and our CI " +
-        "git copilot resolves minor issues. Systems on the updates plan receive a patch-file set " +
-        "on a regular two-weekly cycle. All software is updated regularly.";
+        "Most services use a setup model: a one-off setup price, or the setup plus our regular " +
+        "patch-file updates plan — “no updates” means no feature updates, but we still patch " +
+        "security bugs and our CI git copilot resolves minor issues, with update-plan systems " +
+        "receiving a patch-file set on a two-weekly cycle. Masternode hosting is priced per node " +
+        "per month (up to 100 nodes per order) and masternode shares per share. Some components — " +
+        "the auditors and the RPC stack inside JACK.Core — could be separated into standalone " +
+        "open-source libraries; that's under consideration.";
 
     // ---- Demo terms ---------------------------------------------------------
 
@@ -175,9 +185,24 @@ public sealed record MaintenanceTier(string Name, decimal Gbp, string PriceNote,
     public string ApproxBtc => Pricing.ApproxBtc(Gbp);
 }
 
-/// <summary>An additional-software product with two price points: without and with updates.</summary>
-public sealed record AddonProduct(string Name, decimal NoUpdatesGbp, decimal WithUpdatesGbp)
+/// <summary>
+/// An additional-software product. Two pricing shapes are supported:
+/// <list type="bullet">
+///   <item>A <em>setup model</em> (default, <see cref="UnitNote"/> empty): two price points —
+///   <see cref="NoUpdatesGbp"/> (setup, no feature updates) and <see cref="WithUpdatesGbp"/>
+///   (on the updates plan).</item>
+///   <item>A <em>per-unit model</em> (<see cref="UnitNote"/> set, e.g. "per node / month"): a
+///   single "from {price} {UnitNote}" headline, where <see cref="NoUpdatesGbp"/> carries the
+///   from-price and <see cref="WithUpdatesGbp"/> is unused.</item>
+/// </list>
+/// The <see cref="Name"/> must match a <c>TechCatalog</c> item Name exactly so the marketing
+/// pricing view and the data-driven catalog can never drift.
+/// </summary>
+public sealed record AddonProduct(string Name, decimal NoUpdatesGbp, decimal WithUpdatesGbp, string UnitNote = "")
 {
+    /// <summary>True when this product is priced per unit (per node, per share) rather than as a setup fee.</summary>
+    public bool IsPerUnit => !string.IsNullOrEmpty(UnitNote);
+
     public string NoUpdatesDisplay => Pricing.Gbp(NoUpdatesGbp);
     public string WithUpdatesDisplay => Pricing.Gbp(WithUpdatesGbp);
     public string NoUpdatesApproxBtc => Pricing.ApproxBtc(NoUpdatesGbp);

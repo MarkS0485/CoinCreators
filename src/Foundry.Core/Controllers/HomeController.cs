@@ -146,8 +146,8 @@ public class HomeController(
         return View();
     }
 
-    // The software stack behind the platform, by name: Forge (this site),
-    // Forge (the generator library), and the JACK suite (JACK.FrontEnd over JACK.Core).
+    // The software stack behind the platform: CoinGenerators (this site), Forge (the generator
+    // library), and the JACK suite — eight services over JACK.Core. Identity/status come from TechCatalog.
     public IActionResult Software()
     {
         return View();

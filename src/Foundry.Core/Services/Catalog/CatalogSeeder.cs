@@ -214,10 +214,31 @@ public sealed class CatalogSeeder(
             });
         }
 
-        // ---- Add-ons (coming soon; two rows each: no-updates and with-updates) ----
+        // ---- Add-ons (coming soon) ----
+        // Setup-model products get two rows (no-updates / with-updates); per-unit products
+        // (UnitNote set, e.g. masternode hosting/shares) get a single "from {price} {UnitNote}" row.
         foreach (var addon in PriceBook.AddonProducts)
         {
             var slug = AddonSlug(addon.Name);
+
+            if (addon.IsPerUnit)
+            {
+                list.Add(new Product
+                {
+                    Code = $"addon.{slug}",
+                    Category = ProductCategory.Addon,
+                    Name = $"{addon.Name} (from {PriceBook.Gbp(addon.NoUpdatesGbp)} {addon.UnitNote})",
+                    Description = $"{addon.Name} — priced from {PriceBook.Gbp(addon.NoUpdatesGbp)} {addon.UnitNote}.",
+                    PriceGbp = addon.NoUpdatesGbp,
+                    Recurring = false,
+                    BillingPeriod = BillingPeriod.None,
+                    ComingSoon = true,
+                    Active = true,
+                    SortOrder = sort++,
+                    MetadataJson = """{"perUnit":true}""",
+                });
+                continue;
+            }
 
             list.Add(new Product
             {
@@ -260,10 +281,11 @@ public sealed class CatalogSeeder(
 
     private static string AddonSlug(string name) => name switch
     {
-        "Web Wallet System" => "webwallet",
-        "Masternode Platform" => "masternode",
-        "Exchange System" => "exchange",
-        "Polymarket System" => "polymarket",
+        "JACK.WebWallet" => "webwallet",
+        "JACK.MasternodeHost" => "masternodehost",
+        "JACK.MasternodeShares" => "masternodeshares",
+        "JACK.Exchange" => "exchange",
+        "JACK.PolyMarket" => "polymarket",
         _ => new string(name.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()),
     };
 

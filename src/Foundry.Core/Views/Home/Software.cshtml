@@ -2,12 +2,16 @@
     ViewData["Title"] = "Software";
 }
 @*
-    Software page — the stack behind the platform, listed by name (internal codenames are
-    fine to show publicly). Two groups:
-      1. The foundry: CoinGenerators (this website / Foundry.Core) + Forge (the engine / Forge.Core).
-      2. The JACK suite: JACK.FrontEnd over JACK.Core, providing five mode-locked surfaces.
-    JACK is forthcoming ("available soon"). Content view only; _Layout owns chrome.
+    Software page — the stack behind the platform. The product identity (name, codename,
+    status, tagline) is rendered FROM TechCatalog so this page can never drift from the
+    Technology section: it loops TechCatalog.InGroup("The foundry") and ("The JACK suite").
+    The narrative around the cards (the foundry is live; the JACK Core-as-C2 architecture
+    and the RPCOnly security model) is page-specific copy. Content view only; _Layout owns chrome.
 *@
+@{
+    var foundryItems = TechCatalog.InGroup(TechCatalog.GroupFoundry);
+    var jackItems = TechCatalog.InGroup(TechCatalog.GroupJack);
+}
 
 <!-- =========================
      Hero
@@ -19,7 +23,7 @@
             <h1 data-ns-animate data-delay="0.2">The software behind the platform</h1>
             <p data-ns-animate data-delay="0.3">
                 CoinGenerators isn't one program &mdash; it's a small family of them. The names below are
-                the engineering codenames for each piece; we don't mind them being public. Some are
+                the engineering codenames for each piece; we don't mind them being public. The foundry is
                 running today; the JACK suite is on its way.
             </p>
             <p data-ns-animate data-delay="0.35" class="text-tagline-2 text-secondary/60 dark:text-accent/60">
@@ -31,7 +35,7 @@
 </section>
 
 <!-- =========================
-     The foundry — CoinGenerators + Forge
+     The foundry — cards rendered from TechCatalog ("The foundry")
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
@@ -39,151 +43,89 @@
             <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">The foundry</h2>
             <p data-ns-animate data-delay="0.2" class="mx-auto max-w-[640px] text-secondary/80 dark:text-accent/80">
                 What turns a description into a complete, forkable coin: the site you're on, and the
-                library doing the work underneath it.
+                library doing the work underneath it. Both are live today at @SiteInfo.VersionLabel.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">
-
-            <!-- CoinGenerators (the website / Foundry.Core) -->
-            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-4 text-secondary dark:text-accent">CoinGenerators</h3>
-                    <span class="badge badge-green">Live</span>
-                    <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">Foundry.Core</span>
+            @{ var fDelay = 0.1; }
+            @foreach (var item in foundryItems)
+            {
+                <div data-ns-animate data-delay="@fDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="text-heading-4 text-secondary dark:text-accent">@item.Name</h3>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                        @if (!string.IsNullOrEmpty(item.Codename))
+                        {
+                            <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
+                        }
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    The website you're on right now &mdash; the front end of the coin foundry. You describe
-                    the coin you want, customise the economics and consensus, pay, and it orchestrates the
-                    build end to end: Windows, Linux and macOS wallets plus your own private repo.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    It does the unglamorous work too &mdash; validating your spec, turning your choices into a
-                    <code>coincreators-recipe/v1</code> document, queuing the build, confirming payment from public
-                    block-explorer data (it holds no wallets), and publishing the result back to your account.
-                    There's no human in the loop on a standard build, which is how delivery lands within a day.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">Self-serve</strong> &mdash; no tickets, no waiting on a human.</li>
-                    <li><strong class="text-secondary dark:text-accent">Deterministic</strong> &mdash; the same spec builds the same coin every time.</li>
-                    <li><strong class="text-secondary dark:text-accent">Live today</strong> &mdash; running at @SiteInfo.VersionLabel, with a free demo to try first.</li>
-                </ul>
-            </div>
-
-            <!-- Forge (the engine / Forge.Core) -->
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-4 text-secondary dark:text-accent">Forge</h3>
-                    <span class="badge badge-green">Live</span>
-                    <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">Forge.Core</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    The engine underneath CoinGenerators &mdash; the library that actually emits the coin.
-                    Given a recipe it forks a proven base, applies your customisations, mines a genuine
-                    proof-of-work genesis block, wires up the network parameters and emits complete, forkable
-                    daemon source across proof-of-work, proof-of-stake, masternode, token and contract
-                    families.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    It forks 22 build-proven bases today &mdash; sixteen proof-of-work (Bitcoin, Litecoin,
-                    Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold,
-                    Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin), two masternode (Dash,
-                    Syscoin), three proof-of-stake (PIVX, Particl, Peercoin) and a token base (Ravencoin)
-                    &mdash; across a range of algorithms including CPU-only ones. The genesis miner is the most
-                    correctness-critical part: the generated daemon asserts on startup if its constants are
-                    off by a single bit, so a broken chain can't quietly ship.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">From scratch</strong> &mdash; real, buildable C++ daemon source, not a template fill-in.</li>
-                    <li><strong class="text-secondary dark:text-accent">Multi-family</strong> &mdash; PoW, PoS, masternode, token and contract coins.</li>
-                    <li><strong class="text-secondary dark:text-accent">22 bases</strong> &mdash; build-proven across every family, multi-algorithm, including CPU-only.</li>
-                </ul>
-            </div>
+                fDelay += 0.1;
+            }
         </div>
     </div>
 </section>
 
 <!-- =========================
-     The JACK suite
+     The JACK suite — narrative + cards rendered from TechCatalog ("The JACK suite")
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
         <div class="space-y-4 mb-10 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-gray">Available soon</span>
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The stack</span>
             <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">The JACK suite</h2>
-            <p data-ns-animate data-delay="0.3" class="mx-auto max-w-[680px] text-secondary/80 dark:text-accent/80">
-                Everything around a coin once it exists. <strong class="text-secondary dark:text-accent">JACK.FrontEnd</strong>
-                is a universal front-end surface that sits over <strong class="text-secondary dark:text-accent">JACK.Core</strong>;
-                in combination they provide the five mode-locked applications below. The JACK suite is in
-                development &mdash; it's on the roadmap.
+            <p data-ns-animate data-delay="0.3" class="mx-auto max-w-[720px] text-secondary/80 dark:text-accent/80">
+                Just Another Crypto Kit &mdash; everything around a coin once it exists. At its heart is
+                <strong class="text-secondary dark:text-accent">JACK.Core</strong>, a secure
+                command-and-control engine: it executes and communicates the sensitive work and, by design,
+                never touches the database &mdash; everything flows through its pipeline. Each service builds
+                on that core with full auditing, KYC compliance, extensive logging and real-time Slack/Discord
+                integration.
+            </p>
+            <p data-ns-animate data-delay="0.35" class="mx-auto max-w-[720px] text-secondary/80 dark:text-accent/80">
+                The security model is the same throughout: wallets never run on the web server. Via
+                <strong class="text-secondary dark:text-accent">JACK.RPCOnly</strong> the public surface talks
+                to the Core over full HMAC while the keys, the coins and the database sit behind the lines &mdash;
+                so an attacker who takes the website gets only the website.
             </p>
         </div>
 
         <div class="grid grid-cols-12 gap-6 items-stretch">
-
-            <!-- JACK.FrontEnd + JACK.Core (foundation) -->
-            <div data-ns-animate data-delay="0.1" class="col-span-12 bg-background-3 dark:bg-background-7 rounded-[20px] p-8 lg:p-10 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-4 text-secondary dark:text-accent">JACK.FrontEnd &times; JACK.Core</h3>
-                    <span class="badge badge-gray">Soon</span>
+            @{ var jDelay = 0.1; }
+            @foreach (var item in jackItems)
+            {
+                <div data-ns-animate data-delay="@jDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="text-heading-5 text-secondary dark:text-accent">@item.Name</h3>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Codename))
+                    {
+                        <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
+                    }
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    JACK.Core is the headless authority &mdash; it owns the security and HMAC layer,
-                    hash-chained auditing, the ledger, the identity and auth stack, RPC and the wallet channel,
-                    with no UI of its own. JACK.FrontEnd is one universal surface that locks to a single mode
-                    at startup &mdash; wallet, exchange, masternode, stake or markets &mdash; and stays locked
-                    for the life of the process, so each surface only ever exposes its own mode.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    The split is deliberate: one audited backend does the sensitive work, one front end wears
-                    whichever face you need, and the two together become any one of the apps below &mdash;
-                    branded as your coin rather than a generic tool.
-                </p>
-            </div>
+                jDelay += 0.05;
+            }
+        </div>
 
-            <!-- JACK.WebWallet -->
-            <div data-ns-animate data-delay="0.15" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">JACK.WebWallet</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A browser-based wallet for your coin &mdash; create a wallet, check balances, send and
-                    receive, from any device with nothing to install.
-                </p>
-            </div>
-
-            <!-- JACK.MasternodeShares -->
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">JACK.MasternodeShares</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Managed, shared masternodes &mdash; nodes hosted and monitored for you, with rewards split
-                    fairly by contribution so holders earn without running hardware.
-                </p>
-            </div>
-
-            <!-- JACK.StakePool -->
-            <div data-ns-animate data-delay="0.25" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">JACK.StakePool</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Pooled staking &mdash; small holders stake together and share the rewards, earning by
-                    helping secure the network even if they can't stake meaningfully alone.
-                </p>
-            </div>
-
-            <!-- JACK.Exchange -->
-            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">JACK.Exchange</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A branded venue for your coin &mdash; an order book that matches buyers and sellers, with
-                    deposits and withdrawals, so your coin has somewhere to change hands.
-                </p>
-            </div>
-
-            <!-- JACK.PolyMarket -->
-            <div data-ns-animate data-delay="0.35" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">JACK.PolyMarket</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A prediction market for your coin &mdash; people stake on real-world outcomes and winners
-                    share the pot when a market resolves. A genuine reason to hold and use the coin.
-                </p>
-            </div>
+        <!-- One general open-source note -->
+        <div data-ns-animate data-delay="0.2" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8">
+            <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                Some components &mdash; the auditors and the RPC stack inside JACK.Core &mdash; could be
+                separated into standalone open-source libraries; that's under consideration.
+            </p>
         </div>
     </div>
 </section>
@@ -194,9 +136,10 @@
 <section class="lg:pb-[100px] pb-[50px]">
     <div class="main-container">
         <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
-            <span class="badge badge-gray">Available soon</span>
             <p class="text-secondary/80 dark:text-accent/80">
-                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the roadmap. Want a heads-up when one ships?
+                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the
+                <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                Want a heads-up when one ships?
                 <a asp-controller="Home" asp-action="Contact" class="underline text-secondary dark:text-accent">Drop us a line</a>.
             </p>
         </div>

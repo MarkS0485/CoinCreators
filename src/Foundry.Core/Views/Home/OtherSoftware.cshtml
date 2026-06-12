@@ -1,14 +1,20 @@
 @{
-    ViewData["Title"] = "Other software";
+    ViewData["Title"] = "Software pricing";
 }
 @*
-    OtherSoftware page (WS2) — plain-English explainers for the additional software:
-    Web Wallet, Stake Pool / Masternode platform, Exchange system, Polymarket-style
-    prediction market. All "available soon"; part of the custom full-suite or à-la-carte;
-    white-label 30% applies. Prices live in Models/Pricing.cs (AddonProducts) — the Pricing
-    page renders the numbers; this page explains what each one is.
-    Content view only; header/footer/scripts live in _Layout. Dark-mode-safe throughout.
+    OtherSoftware page — the "for sale" view for the sellable JACK services. Product identity
+    (name, codename, status, tagline) comes FROM TechCatalog; the numbers come from
+    Models/Pricing.cs (AddonProducts). The two are joined on Name, which is asserted to match
+    by AddonPricingCatalogTests, so this page and the catalog can never drift. Keeps the
+    "full suite / à la carte / white-label 30%" framing. Content view only; _Layout owns chrome.
 *@
+@{
+    // Join each sellable AddonProduct to its catalog item by Name (guaranteed to resolve by test).
+    var sellable = Pricing.AddonProducts
+        .Select(p => new { Product = p, Item = TechCatalog.All.FirstOrDefault(t => t.Name == p.Name) })
+        .Where(x => x.Item is not null)
+        .ToArray();
+}
 
 <!-- =========================
      Hero
@@ -16,132 +22,65 @@
 <section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
     <div class="main-container">
         <div class="mx-auto max-w-[760px] space-y-4 text-center">
-            <span data-ns-animate data-delay="0.1" class="badge badge-gray">Available soon</span>
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Software pricing</span>
             <h1 data-ns-animate data-delay="0.2">Everything around your coin</h1>
             <p data-ns-animate data-delay="0.3">
                 A coin is more useful with software around it &mdash; somewhere to hold it, somewhere to
-                earn with it, somewhere to trade it. These systems are built to drop straight onto a coin
-                from the foundry. They're <strong class="text-secondary dark:text-accent">available soon</strong>,
-                offered as part of a custom full suite or à la carte.
+                earn with it, somewhere to trade it. These JACK services are built to drop straight onto a
+                coin from the foundry, offered as part of a custom full suite or à la carte.
             </p>
             <p data-ns-animate data-delay="0.35" class="text-tagline-2 text-secondary/60 dark:text-accent/60">
                 Each has its own page in the
-                <a asp-controller="Technology" asp-action="Index" class="underline text-secondary dark:text-accent">Technology section</a>.
+                <a asp-controller="Technology" asp-action="Index" class="underline text-secondary dark:text-accent">Technology section</a>,
+                and you'll find the wider stack on the
+                <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">software overview</a>.
             </p>
         </div>
     </div>
 </section>
 
 <!-- =========================
-     The four systems
+     The sellable services — identity from the catalog, prices from Pricing
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-6 items-stretch">
-
-            <!-- Web Wallet -->
-            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h2 class="text-heading-4 text-secondary dark:text-accent">Web Wallet</h2>
-                    <span class="badge badge-gray">Soon</span>
+            @{ var sDelay = 0.1; }
+            @foreach (var x in sellable)
+            {
+                var item = x.Item!;
+                var price = x.Product;
+                <div data-ns-animate data-delay="@sDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-heading-5 text-secondary dark:text-accent">@item.Name</h2>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <div class="text-secondary dark:text-accent">
+                        @if (price.IsPerUnit)
+                        {
+                            <p class="text-tagline-1 font-medium">from @price.NoUpdatesDisplay @price.UnitNote</p>
+                        }
+                        else
+                        {
+                            <p class="text-tagline-1 font-medium">from @price.NoUpdatesDisplay</p>
+                            <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">with updates @price.WithUpdatesDisplay</p>
+                        }
+                    </div>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A browser-based wallet for your coin. Your holders create a wallet, check their
-                    balance, and send and receive &mdash; from any device, with nothing to install. It's
-                    the simplest way to give people a usable wallet on day one, branded as your coin.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Under the hood it talks to your coin's own nodes over RPC, builds and broadcasts
-                    transactions, shows confirmations as they arrive, and keeps a running transaction history
-                    per account. It's a hosted front door to the same chain the desktop wallets use &mdash;
-                    handy for the people who'll never download a daemon but still want to hold and spend.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">No install</strong> &mdash; works in the browser, on desktop and mobile.</li>
-                    <li><strong class="text-secondary dark:text-accent">Send &amp; receive</strong> &mdash; addresses, balances and transaction history.</li>
-                    <li><strong class="text-secondary dark:text-accent">Your branding</strong> &mdash; it's your coin's wallet, not a generic one.</li>
-                </ul>
-            </div>
-
-            <!-- Stake Pool / Masternode -->
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h2 class="text-heading-4 text-secondary dark:text-accent">Stake Pool &amp; Masternode Platform</h2>
-                    <span class="badge badge-gray">Soon</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Run staking or masternodes for your coin without hand-managing servers. The platform
-                    hosts the nodes, tracks who contributed what, and shares rewards out fairly &mdash; so
-                    holders can earn by helping secure the network, even if they can't run a node
-                    themselves.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A masternode usually needs a fixed collateral and an always-on server; pooled staking
-                    needs a wallet left online. This platform takes both off the holder's plate: it keeps the
-                    nodes up and monitored, records each participant's stake, and splits the block rewards by
-                    contribution on a transparent ledger. People earn a share without owning a whole node or
-                    babysitting an uptime.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">Pooled staking</strong> &mdash; small holders earn together.</li>
-                    <li><strong class="text-secondary dark:text-accent">Managed masternodes</strong> &mdash; nodes hosted and monitored for you.</li>
-                    <li><strong class="text-secondary dark:text-accent">Fair payouts</strong> &mdash; rewards split by contribution, on the books.</li>
-                </ul>
-            </div>
-
-            <!-- Exchange -->
-            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h2 class="text-heading-4 text-secondary dark:text-accent">Exchange System</h2>
-                    <span class="badge badge-gray">Soon</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A place to trade your coin. Buyers and sellers post orders, the order book matches
-                    them, and balances settle &mdash; the machinery a market needs, ready to brand as your
-                    own exchange so your coin has somewhere to change hands from the start.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    It runs a price-time-priority order book with market and limit orders, credits deposits
-                    when they confirm on-chain and processes withdrawals back out, and keeps per-account
-                    balances on an auditable ledger. A new coin's hardest problem is having anywhere to trade
-                    at all; this gives yours a venue on day one instead of waiting on a third party to list it.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">Order book</strong> &mdash; buy and sell orders, matched automatically.</li>
-                    <li><strong class="text-secondary dark:text-accent">Deposits &amp; withdrawals</strong> &mdash; move your coin in and out.</li>
-                    <li><strong class="text-secondary dark:text-accent">Your market</strong> &mdash; a branded venue for your coin.</li>
-                </ul>
-            </div>
-
-            <!-- Prediction market -->
-            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h2 class="text-heading-4 text-secondary dark:text-accent">Prediction Market</h2>
-                    <span class="badge badge-gray">Soon</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    A Polymarket-style prediction market for your coin. People stake on the outcome of
-                    real-world events &mdash; will X happen by Y? &mdash; and the winners share the pot when
-                    it resolves. A genuine use for your coin that brings people back to it.
-                </p>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Each market is a yes/no question with a close time and a resolution. Holders back the side
-                    they believe in with your coin; when the market resolves, the pool is paid out to the
-                    correct side. It gives your coin a reason to be spent and held that isn't just speculation
-                    on the coin itself &mdash; an activity people come back for.
-                </p>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">Markets on events</strong> &mdash; yes/no questions with real stakes.</li>
-                    <li><strong class="text-secondary dark:text-accent">Resolve &amp; pay out</strong> &mdash; winners share the pool.</li>
-                    <li><strong class="text-secondary dark:text-accent">Powered by your coin</strong> &mdash; a reason to hold and use it.</li>
-                </ul>
-            </div>
+                sDelay += 0.05;
+            }
         </div>
     </div>
 </section>
 
 <!-- =========================
-     How it's sold (ties to Pricing AddonProducts)
+     How it's sold (summary list ties to Pricing AddonProducts)
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
@@ -150,10 +89,11 @@
                 <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How it's sold</span>
                 <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Full suite, or à la carte</h2>
                 <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                    Each system comes as part of a Custom Full Suite, or you can add just the ones you
-                    want. Like the coins themselves, every system is offered at two price points &mdash;
-                    without feature updates, or on our regular patch-file plan &mdash; and
-                    <strong class="text-secondary dark:text-accent">white-label accounts get 30% off</strong>.
+                    Each service comes as part of a Custom Full Suite, or you can add just the ones you
+                    want. Most use a setup model &mdash; a one-off setup, or setup plus our regular
+                    patch-file updates plan &mdash; while masternode hosting is priced per node per month
+                    and masternode shares per share. <strong class="text-secondary dark:text-accent">White-label
+                    accounts get 30% off.</strong>
                 </p>
                 <a asp-controller="Home" asp-action="Pricing" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
                     <span>See pricing</span>
@@ -166,8 +106,15 @@
                         <li class="flex items-baseline justify-between gap-3">
                             <span class="text-secondary dark:text-accent font-medium">@product.Name</span>
                             <span class="text-tagline-2 whitespace-nowrap">
-                                from @product.NoUpdatesDisplay
-                                <span class="text-secondary/80 dark:text-accent/80">&mdash; with updates @product.WithUpdatesDisplay</span>
+                                @if (product.IsPerUnit)
+                                {
+                                    <text>from @product.NoUpdatesDisplay @product.UnitNote</text>
+                                }
+                                else
+                                {
+                                    <text>from @product.NoUpdatesDisplay</text>
+                                    <span class="text-secondary/80 dark:text-accent/80">&mdash; with updates @product.WithUpdatesDisplay</span>
+                                }
                             </span>
                         </li>
                     }
@@ -184,9 +131,8 @@
 <section class="lg:pb-[100px] pb-[50px]">
     <div class="main-container">
         <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
-            <span class="badge badge-gray">Available soon</span>
             <p class="text-secondary/80 dark:text-accent/80">
-                The foundry is live today at @SiteInfo.VersionLabel, powered by Forge. These additional systems are on the
+                The foundry is live today at @SiteInfo.VersionLabel, powered by Forge. These JACK services are on the
                 <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
                 Want a heads-up when one ships? <a asp-controller="Home" asp-action="Contact" class="underline text-secondary dark:text-accent">Drop us a line</a>.
             </p>

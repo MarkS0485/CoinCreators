@@ -1,0 +1,50 @@
+@page
+@model EmailModel
+@{
+    ViewData["Title"] = "Manage email";
+    ViewData["ActivePage"] = ManageNavPages.Email;
+}
+@*
+    Themed Manage/Email — content inside the themed manage layout card. The two named post
+    handlers (ChangeEmail / SendVerificationEmail), asp-for fields, and validation are exactly
+    what the Identity EmailModel expects.
+*@
+
+<h3 class="text-secondary dark:text-accent mb-6">Email</h3>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<form id="email-form" method="post" class="max-w-[480px]">
+    <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4" role="alert"></div>
+
+    <fieldset class="space-y-2 mb-4">
+        <label class="block text-tagline-2 font-medium text-secondary dark:text-accent select-none">Current email</label>
+        @if (Model.IsEmailConfirmed)
+        {
+            <div class="flex items-center gap-2">
+                <input asp-for="Email" class="auth-form-input" disabled />
+                <span class="badge badge-green whitespace-nowrap">Confirmed</span>
+            </div>
+        }
+        else
+        {
+            <input asp-for="Email" class="auth-form-input" disabled />
+            <button id="email-verification" type="submit" asp-page-handler="SendVerificationEmail"
+                    class="btn btn-secondary dark:btn-accent btn-sm mt-2">Send verification email</button>
+        }
+    </fieldset>
+
+    <fieldset class="space-y-2 mb-4">
+        <label asp-for="Input.NewEmail" class="block text-tagline-2 font-medium text-secondary dark:text-accent select-none">New email</label>
+        <input asp-for="Input.NewEmail" class="auth-form-input" autocomplete="email" placeholder="name@example.com" />
+        <span asp-validation-for="Input.NewEmail" class="text-red-500 text-tagline-3"></span>
+    </fieldset>
+
+    <div class="mt-6">
+        <button id="change-email-button" type="submit" asp-page-handler="ChangeEmail"
+                class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary">Change email</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

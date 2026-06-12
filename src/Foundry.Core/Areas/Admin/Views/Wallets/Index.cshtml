@@ -1,0 +1,76 @@
+@model WalletsViewModel
+@using Foundry.Core.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Wallets";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Wallets</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-6">Receive pools (config-managed, read-only)</p>
+
+@{ var poolIndex = 0; }
+@foreach (var p in Model.Pools)
+{
+    var tableId = $"wallets-table-{poolIndex}";
+    poolIndex++;
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden mb-6">
+        <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 flex flex-wrap justify-between items-center gap-2">
+            <span class="text-tagline-1 text-secondary dark:text-accent">
+                <strong>@p.CoinName</strong> <span class="text-secondary/60 dark:text-accent/60">(@p.Ticker)</span>
+                @if (p.Enabled)
+                {
+                    <span class="badge badge-green ml-2">Enabled</span>
+                }
+                else
+                {
+                    <span class="badge badge-gray ml-2">Disabled</span>
+                }
+            </span>
+            <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                Total <strong>@p.Total</strong> · In use <strong>@p.InUse</strong> · Free <strong>@p.Free</strong>
+            </span>
+        </div>
+        <div class="px-4 py-3">
+            @* dt-admin scopes the theme-fit CSS; w-full + overflow-x-auto is the belt-and-braces containment fallback. *@
+            <div class="dt-admin w-full overflow-x-auto">
+                <table id="@tableId" data-admin-table data-order-col="4" data-order-dir="desc"
+                       data-empty="No valid addresses loaded for this coin." data-page-length="10"
+                       class="wallets-table w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                    <thead class="text-secondary/60 dark:text-accent/60">
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                            <th class="px-3 py-2 font-medium">Address</th>
+                            <th class="px-3 py-2 font-medium">In use</th>
+                            <th class="px-3 py-2 font-medium">Lifetime received</th>
+                            <th class="px-3 py-2 font-medium">Intents</th>
+                            <th class="px-3 py-2 font-medium">Last used (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var w in p.Wallets)
+                    {
+                        <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                            <td class="px-3 py-2 text-tagline-3"><code class="break-all">@w.Address</code></td>
+                            <td class="px-3 py-2">
+                                @if (w.InUse)
+                                {
+                                    <a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@w.InUseOrderId">Order #@w.InUseOrderId</a>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary/60 dark:text-accent/60">free</span>
+                                }
+                            </td>
+                            <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(w.LifetimeReceivedSatoshis) @p.Ticker</td>
+                            <td class="px-3 py-2">@w.IntentCount</td>
+                            <td class="px-3 py-2 text-tagline-3">@(w.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 mb-0">Pool file: <code>@p.AddressesFile</code> (public receive addresses only — no keys).</p>
+        </div>
+    </div>
+}
+
+@* DataTables assets, theme-fit CSS and the generic initialiser are loaded globally by
+   _AdminLayout.cshtml (admin-ui.css + admin-tables.js). Tables opt in via [data-admin-table]. *@

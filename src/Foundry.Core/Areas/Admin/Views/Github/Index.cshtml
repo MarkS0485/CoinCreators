@@ -1,0 +1,220 @@
+@using Foundry.Core.Services.Github
+@model GithubViewModel
+@{
+    ViewData["Title"] = "GitHub";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+
+    // Map the validator's verdict to the shared colour rule: green=ok, yellow=warning
+    // (over/under-scoped, no token, unverifiable), red=invalid. Drives AdminUi.BadgeClass.
+    static UiIntent TokenIntent(GitHubTokenClassification c) => c switch
+    {
+        GitHubTokenClassification.Ok => UiIntent.Success,
+        GitHubTokenClassification.Invalid => UiIntent.Danger,
+        GitHubTokenClassification.NoToken => UiIntent.Neutral,
+        GitHubTokenClassification.Unverifiable => UiIntent.Neutral,
+        _ => UiIntent.Warning, // OverScoped / UnderScoped
+    };
+
+    static string TokenLabel(GitHubTokenClassification c) => c switch
+    {
+        GitHubTokenClassification.Ok => "Least-privilege (OK)",
+        GitHubTokenClassification.OverScoped => "Over-scoped",
+        GitHubTokenClassification.UnderScoped => "Under-scoped",
+        GitHubTokenClassification.Invalid => "Invalid",
+        GitHubTokenClassification.NoToken => "No token",
+        _ => "Unverifiable",
+    };
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">GitHub</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    Post-build repo provisioning: a successful paid build gets a private <code>{OrderNumber}-{CoinName}</code>
+    repo in the configured org, pushed on the <code>@GitHubProvisioner.OriginalBranch</code> and
+    <code>@GitHubProvisioner.ChangelogBranch</code> branches, with the customer granted access. The PAT is
+    read from the environment at call time and is never stored or displayed here.
+</p>
+
+@* ── Configuration & token health ───────────────────────────────────────── *@
+<div class="grid grid-cols-12 gap-4 mb-6">
+    <div class="col-span-12 lg:col-span-6">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-4">Configuration</h2>
+            <dl class="grid grid-cols-2 gap-y-3 text-tagline-2 text-secondary dark:text-accent">
+                <dt class="text-secondary/60 dark:text-accent/60">Enabled</dt>
+                <dd>
+                    @if (Model.Config.Enabled) { <span class="badge badge-green">on</span> }
+                    else { <span class="badge badge-gray">off</span> }
+                </dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Configured</dt>
+                <dd>
+                    @if (Model.Config.IsConfigured) { <span class="badge badge-green">yes</span> }
+                    else { <span class="badge badge-yellow">no (set GitHub:Org)</span> }
+                </dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Org</dt>
+                <dd><code class="break-all">@Model.Config.Org</code></dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Visibility</dt>
+                <dd>
+                    @if (Model.Config.Private) { <span class="badge badge-gray">private</span> }
+                    else { <span class="badge badge-yellow">public</span> }
+                </dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Collaborator permission</dt>
+                <dd><span class="badge badge-gray">@Model.Config.Visibility</span></dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Include demo builds</dt>
+                <dd>@(Model.Config.IncludeDemo ? "yes" : "no (paid only)")</dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Token env var</dt>
+                <dd>
+                    <code>@Model.Config.TokenEnvVar</code>
+                    @if (Model.Config.TokenPresent) { <span class="badge badge-green">set</span> }
+                    else { <span class="badge badge-yellow">empty</span> }
+                </dd>
+
+                <dt class="text-secondary/60 dark:text-accent/60">Command timeout</dt>
+                <dd>@Model.Config.CommandTimeoutSeconds s</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-span-12 lg:col-span-6">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent">Token health</h2>
+                <form asp-action="RevalidateToken" method="post" class="inline">
+                    <button class="@AdminUi.ButtonClass(UiIntent.Info)" type="submit"
+                            @(Model.Config.Enabled ? "" : "disabled")
+                            title="@(Model.Config.Enabled ? "Re-run the PAT scope check" : "Enable GitHub provisioning first")">
+                        <span>Re-validate token</span>
+                    </button>
+                </form>
+            </div>
+
+            @if (Model.Token is { } gh)
+            {
+                var intent = TokenIntent(gh.Classification);
+                <div class="mb-3">
+                    <span class="badge @AdminUi.BadgeClass(intent)">@TokenLabel(gh.Classification)</span>
+                </div>
+
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Granted scopes</div>
+                @if (gh.GrantedScopes.Length > 0)
+                {
+                    <div class="flex flex-wrap gap-1 mb-3">
+                        @foreach (var s in gh.GrantedScopes)
+                        {
+                            <span class="badge badge-gray">@s</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-tagline-3 text-secondary dark:text-accent mb-3">(none reported)</div>
+                }
+
+                @if (gh.OffendingScopes.Length > 0)
+                {
+                    <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Offending scopes (must be removed)</div>
+                    <div class="flex flex-wrap gap-1 mb-3">
+                        @foreach (var s in gh.OffendingScopes)
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Danger)">@s</span>
+                        }
+                    </div>
+                }
+
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Guidance</div>
+                <p class="text-tagline-3 text-secondary dark:text-accent mb-0">@gh.Guidance</p>
+            }
+            else
+            {
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-0">
+                    GitHub provisioning is disabled — the token is not validated. Enable
+                    <code>GitHub:Enabled</code> to run the least-privilege scope check.
+                </p>
+            }
+        </div>
+    </div>
+</div>
+
+@* ── Provisioned repositories ───────────────────────────────────────────── *@
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Provisioned repositories</h2>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">
+    Ready builds (and any with a recorded repo URL). Each repo carries the
+    <code>@GitHubProvisioner.OriginalBranch</code> and <code>@GitHubProvisioner.ChangelogBranch</code> branches.
+    A URL marked <span class="badge badge-yellow">expected</span> was reconstructed from the org + naming
+    scheme (no confirmed repo recorded on the build yet).
+</p>
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="6" data-order-dir="desc" data-empty="No provisioned repositories yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Build</th>
+                <th class="px-3 py-2 font-medium">Coin</th>
+                <th class="px-3 py-2 font-medium">Repo</th>
+                <th class="px-3 py-2 font-medium">Branches</th>
+                <th class="px-3 py-2 font-medium">Customer</th>
+                <th class="px-3 py-2 font-medium">Access</th>
+                <th class="px-3 py-2 font-medium">Finished</th>
+                <th class="px-3 py-2 font-medium dt-nosort"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Repos)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">
+                    <a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@r.CoinRequestId">@r.CoinRequestId</a>
+                    @if (!string.IsNullOrEmpty(r.OrderNumber))
+                    {
+                        <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@r.OrderNumber</span>
+                    }
+                </td>
+                <td class="px-3 py-2">@r.CoinName <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@r.Ticker)</span></td>
+                <td class="px-3 py-2">
+                    @if (!string.IsNullOrEmpty(r.RepoUrl))
+                    {
+                        <a class="footer-link-v2 text-primary-500 break-all" href="@r.RepoUrl" target="_blank" rel="noopener noreferrer">@r.RepoName</a>
+                    }
+                    else
+                    {
+                        <code class="break-all">@r.RepoName</code>
+                    }
+                    @if (r.IsExpected)
+                    {
+                        <span class="badge badge-yellow">expected</span>
+                    }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">
+                    <span class="badge badge-gray">@r.OriginalBranch</span>
+                    <span class="badge badge-gray">@r.ChangelogBranch</span>
+                </td>
+                <td class="px-3 py-2 text-tagline-3 break-all">@r.OwnerEmail</td>
+                <td class="px-3 py-2">
+                    @if (r.AccessGranted) { <span class="badge badge-green">granted</span> }
+                    else { <span class="badge badge-gray">pending</span> }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">@Fmt(r.BuildFinishedUtc)</td>
+                <td class="px-3 py-2">
+                    @* The provisioner's only public entrypoint (ProvisionAsync) needs the on-disk
+                       generated source tree, which is regenerated + deleted per build and is not
+                       available here. No safe re-provision entrypoint is exposed, so this action is
+                       disabled rather than shelling out to git/gh unsafely. *@
+                    <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="button" disabled
+                            title="engine method not exposed">
+                        <span>Re-provision</span>
+                    </button>
+                </td>
+            </tr>
+        }
+        @if (!Model.Repos.Any())
+        {
+            <tr><td colspan="8" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No provisioned repositories yet.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

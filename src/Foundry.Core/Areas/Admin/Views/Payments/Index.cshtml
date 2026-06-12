@@ -1,0 +1,199 @@
+@model PaymentsIndexViewModel
+@using Foundry.Core.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Payments";
+    var acc = Model.Accounting;
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Payments</h1>
+    <a asp-action="ExportCsv" class="btn btn-sm btn-white dark:btn-accent"><span>Export CSV</span></a>
+</div>
+
+@* Live-rate marquee: one chip per coin, looped from Model.RateChips so adding a coin needs no
+   relayout. The vendored vanilla-infinite-marquee (loaded globally) auto-inits .logos-marquee-container
+   via the theme's main.js; the rates-marquee-track wrapper provides a CSS fallback if the lib is absent. *@
+<div class="bg-background-1 dark:bg-background-6 rounded-2xl px-1 py-3 mb-4 overflow-hidden">
+    <div class="logos-marquee-container rates-marquee-track flex items-center">
+        @foreach (var chip in Model.RateChips)
+        {
+            <div class="inline-flex items-center gap-2 whitespace-nowrap px-4">
+                <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@chip.Ticker</span>
+                <span class="text-tagline-2 text-secondary dark:text-accent">@chip.GbpPerCoin.ToString("£#,##0.00") / @chip.Ticker</span>
+                <span class="badge @(chip.IsLive ? "badge-green" : "badge-yellow")">@(chip.IsLive ? "live" : "fallback")</span>
+                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(chip.UpdatedUtc.HasValue ? "updated " + chip.UpdatedUtc.Value.ToString("HH:mm") + " UTC" : "never fetched")</span>
+            </div>
+        }
+    </div>
+</div>
+
+@{
+    // By-status breakdown for the donut, coloured per the AdminCharts rule.
+    string StatusColour(PaymentStatus s) => s switch
+    {
+        PaymentStatus.Paid => "green",
+        PaymentStatus.Expired or PaymentStatus.Cancelled => "red",
+        _ => "yellow",
+    };
+    var statusPts = acc.ByStatus
+        .Select(st => new { name = st.Status.Humanize(), y = st.Count, color = StatusColour(st.Status) })
+        .ToArray();
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-5">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+        <div id="pay-revenue-gbp" class="admin-chart"></div>
+        <div id="pay-revenue-btc" class="admin-chart mt-2"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Intents by status</h2>
+        <div id="pay-status" class="admin-chart"></div>
+    </div>
+</div>
+
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Accounting</h2>
+<div class="grid grid-cols-12 gap-4 mb-5">
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">GBP orders (Paid)</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@acc.PaidOrdersTotalGbp.ToString("£#,##0.00")</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@acc.PaidOrdersCount order(s) · awaiting @acc.AwaitingOrdersTotalGbp.ToString("£#,##0.00")</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total revenue (Paid)</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.TotalRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TotalRevenueSatoshis) sats · @acc.PaidCount paid</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Today</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.TodayRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TodayRevenueSatoshis) sats</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">This month</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.MonthRevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.MonthRevenueSatoshis) sats</div>
+        </div>
+    </div>
+    <div class="col-span-12 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-2">By status (count / received)</div>
+            @foreach (var st in acc.ByStatus)
+            {
+                <div class="text-tagline-3 flex justify-between text-secondary dark:text-accent">
+                    <span>@st.Status</span>
+                    <span>@st.Count · @Sats.ToBtc(st.ReceivedSatoshis)</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Status</label>
+        <select name="status" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+            <option value="">All</option>
+            @foreach (var s in Enum.GetValues<PaymentStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s.Humanize()</option>
+            }
+        </select>
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Filter</span></button>
+        <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Reset</span></a>
+    </div>
+</form>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="7" data-order-dir="desc" data-empty="No payment intents." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Coin</th><th class="px-3 py-2 font-medium">Address</th><th class="px-3 py-2 font-medium">Expected</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th><th class="px-3 py-2 font-medium">Expires</th><th class="px-3 py-2 font-medium">Confirmed</th><th class="px-3 py-2 font-medium dt-nosort">Tx</th><th class="px-3 py-2 font-medium dt-nosort"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model.Payments)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = p.Id })">
+                <td class="px-3 py-2">@p.Id</td>
+                <td class="px-3 py-2">#@p.CoinRequestId <span class="text-secondary/60 dark:text-accent/60">@p.Ticker</span></td>
+                <td class="px-3 py-2"><span class="badge badge-primary">@Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</span></td>
+                <td class="px-3 py-2 text-tagline-3"><code class="break-all">@p.Address</code></td>
+                <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ExpectedSatoshis) @Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
+                <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ReceivedSatoshis) @Foundry.Core.Services.Payments.CoinMeta.Ticker(p.Coin)</td>
+                <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(p.Status)">@p.Status.Humanize()</span></td>
+                <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 text-tagline-3">@p.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 text-tagline-3">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? "—" : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "…")</td>
+                <td class="px-3 py-2"><a class="@AdminUi.ButtonClass(UiIntent.Info)" asp-action="Details" asp-route-id="@p.Id"><span>Details</span></a></td>
+            </tr>
+        }
+        @if (!Model.Payments.Any())
+        {
+            <tr><td colspan="12" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No payment intents.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <style>
+        /* CSS marquee fallback: if the vendored InfiniteMarquee lib doesn't transform the track,
+           a CSS keyframe scrolls a duplicated row for a seamless loop. The lib (when present)
+           replaces the track's children, so this animation simply never engages. */
+        .rates-marquee-track { gap: 0; }
+        .no-marquee-lib .rates-marquee-track {
+            width: max-content;
+            animation: rates-marquee 30s linear infinite;
+        }
+        .no-marquee-lib .rates-marquee-track:hover { animation-play-state: paused; }
+        @@keyframes rates-marquee {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+    </style>
+    <script>
+        (function () {
+            // If the vendored marquee library is unavailable, fall back to a CSS scroller by
+            // duplicating the chips (for a seamless -50% loop) and flagging the page.
+            if (typeof InfiniteMarquee === 'undefined') {
+                var track = document.querySelector('.rates-marquee-track');
+                if (track) {
+                    document.documentElement.classList.add('no-marquee-lib');
+                    track.innerHTML += track.innerHTML;
+                }
+            }
+
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueDays));
+            var statusPts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusPts));
+            var days = revenue.map(function (r) { return r.Date; });
+
+            AdminCharts.line('pay-revenue-gbp', {
+                categories: days,
+                series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
+            }, { yTitle: '£', area: true, height: 200 });
+
+            AdminCharts.line('pay-revenue-btc', {
+                categories: days,
+                series: [{ name: 'BTC (paid intents)', data: revenue.map(function (r) { return r.Satoshis / 1e8; }), color: C.cyan }]
+            }, { yTitle: 'BTC', area: true, height: 160 });
+
+            AdminCharts.donut('pay-status', statusPts
+                .filter(function (p) { return p.y > 0; })
+                .map(function (p) { return { name: p.name, y: p.y, color: C[p.color] }; }),
+                { name: 'Intents' });
+        })();
+    </script>
+}

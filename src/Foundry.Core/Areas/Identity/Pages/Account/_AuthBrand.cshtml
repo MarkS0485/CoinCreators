@@ -1,0 +1,17 @@
+@*
+    Shared auth-card branding header (presentation only).
+    Rendered at the top of every Identity/Account auth card so the set is a
+    consistent, on-brand group. No form fields, bindings, or logic here.
+    Uses only utility classes present in the prebuilt wwwroot/assets/main.css.
+*@
+<a asp-area="" asp-controller="Home" asp-action="Index"
+   class="inline-flex items-center justify-center gap-2 mb-6 group">
+    <span class="sr-only">CoinGenerators home</span>
+    <span class="flex size-9 items-center justify-center rounded-xl bg-background-3 dark:bg-background-7 border border-stroke-1 dark:border-stroke-7">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 1.667l2.575 5.217 5.758.837-4.166 4.061.983 5.735L10 14.82l-5.15 2.708.983-5.735L1.667 7.72l5.758-.836L10 1.667z"
+                  class="stroke-secondary dark:stroke-accent" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </span>
+    <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinGenerators</span>
+</a>

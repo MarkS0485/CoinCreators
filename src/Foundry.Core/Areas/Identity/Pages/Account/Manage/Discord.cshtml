@@ -1,0 +1,62 @@
+@page
+@model DiscordModel
+@{
+    ViewData["Title"] = "Connect Discord";
+    ViewData["ActivePage"] = ManageNavPages.Discord;
+}
+@*
+    Themed Manage/Discord — link a Discord account so each of the user's coins gets its own private
+    channel. The connect/disconnect actions post to the stable /discord/* routes (DiscordOAuthController),
+    not page handlers, so the OAuth redirect URI is stable.
+*@
+
+<h3 class="text-secondary dark:text-accent mb-6">Discord</h3>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<div class="max-w-[560px] space-y-4">
+    <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+        Connect your Discord account to get a private channel for every coin you create. All of that coin's
+        activity — build progress, payments, updates, failures — is posted to its own channel, visible only to you.
+    </p>
+
+    @if (!Model.OAuthEnabled)
+    {
+        <div class="rounded-xl bg-background-3 dark:bg-background-7 p-4 text-tagline-2 text-secondary/70 dark:text-accent/70">
+            Discord integration isn't enabled on this site yet.
+        </div>
+    }
+    else if (Model.IsConnected)
+    {
+        <div class="rounded-xl bg-background-3 dark:bg-background-7 p-4 space-y-2">
+            <div class="flex items-center gap-2">
+                <span class="badge badge-green whitespace-nowrap">Connected</span>
+                <span class="text-tagline-2 text-secondary dark:text-accent">
+                    @(string.IsNullOrEmpty(Model.DiscordUsername) ? $"ID {Model.DiscordUserId}" : Model.DiscordUsername)
+                </span>
+            </div>
+            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">
+                @Model.ChannelCount coin channel(s) linked to your account.
+            </p>
+            @if (!Model.GuildMember)
+            {
+                <p class="text-tagline-3 text-amber-600">
+                    You haven't joined our Discord server yet, so your channels won't be visible. Re-connect to join automatically.
+                </p>
+            }
+        </div>
+
+        <div class="flex gap-3">
+            <a href="/discord/connect" class="btn btn-md btn-secondary dark:btn-accent">Re-connect</a>
+            <form method="post" action="/discord/disconnect">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary">Disconnect</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <a href="/discord/connect" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary inline-block">
+            Connect Discord
+        </a>
+    }
+</div>

@@ -1,0 +1,153 @@
+@{
+    ViewData["Title"] = "Software";
+}
+@*
+    Software page — the stack behind the platform. The product identity (name, codename,
+    status, tagline) is rendered FROM TechCatalog so this page can never drift from the
+    Technology section: it loops TechCatalog.InGroup("The foundry") and ("The JACK suite").
+    The narrative around the cards (the foundry is live; the JACK Core-as-C2 architecture
+    and the RPCOnly security model) is page-specific copy. Content view only; _Layout owns chrome.
+*@
+@{
+    var foundryItems = TechCatalog.InGroup(TechCatalog.GroupFoundry);
+    var jackItems = TechCatalog.InGroup(TechCatalog.GroupJack);
+}
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The stack</span>
+            <h1 data-ns-animate data-delay="0.2">The software behind the platform</h1>
+            <p data-ns-animate data-delay="0.3">
+                CoinGenerators isn't one program &mdash; it's a small family of them. The names below are
+                the engineering codenames for each piece; we don't mind them being public. The foundry is
+                running today; the JACK suite is on its way.
+            </p>
+            <p data-ns-animate data-delay="0.35" class="text-tagline-2 text-secondary/60 dark:text-accent/60">
+                For a full page on each piece, see the
+                <a asp-controller="Technology" asp-action="Index" class="underline text-secondary dark:text-accent">Technology section</a>.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The foundry — cards rendered from TechCatalog ("The foundry")
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="space-y-4 mb-10 text-center">
+            <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">The foundry</h2>
+            <p data-ns-animate data-delay="0.2" class="mx-auto max-w-[640px] text-secondary/80 dark:text-accent/80">
+                What turns a description into a complete, forkable coin: the site you're on, and the
+                library doing the work underneath it. Both are live today at @SiteInfo.VersionLabel.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{ var fDelay = 0.1; }
+            @foreach (var item in foundryItems)
+            {
+                <div data-ns-animate data-delay="@fDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="text-heading-4 text-secondary dark:text-accent">@item.Name</h3>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                        @if (!string.IsNullOrEmpty(item.Codename))
+                        {
+                            <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
+                        }
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+                fDelay += 0.1;
+            }
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The JACK suite — narrative + cards rendered from TechCatalog ("The JACK suite")
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="space-y-4 mb-10 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The stack</span>
+            <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">The JACK suite</h2>
+            <p data-ns-animate data-delay="0.3" class="mx-auto max-w-[720px] text-secondary/80 dark:text-accent/80">
+                Just Another Crypto Kit &mdash; everything around a coin once it exists. At its heart is
+                <strong class="text-secondary dark:text-accent">JACK.Core</strong>, a secure
+                command-and-control engine: it executes and communicates the sensitive work and, by design,
+                never touches the database &mdash; everything flows through its pipeline. Each service builds
+                on that core with full auditing, KYC compliance, extensive logging and real-time Slack/Discord
+                integration.
+            </p>
+            <p data-ns-animate data-delay="0.35" class="mx-auto max-w-[720px] text-secondary/80 dark:text-accent/80">
+                The security model is the same throughout: wallets never run on the web server. Via
+                <strong class="text-secondary dark:text-accent">JACK.RPCOnly</strong> the public surface talks
+                to the Core over full HMAC while the keys, the coins and the database sit behind the lines &mdash;
+                so an attacker who takes the website gets only the website.
+            </p>
+            <p data-ns-animate data-delay="0.4" class="mx-auto max-w-[720px] text-secondary/80 dark:text-accent/80">
+                Each one is a platform you buy and run yourself &mdash; a launch kit for a coin from the foundry:
+                a coin to launch, and the wallet, hosting, shares, exchange or prediction market to operate it.
+                <strong class="text-secondary dark:text-accent">Buy a coin and save 25% on any JACK platform.</strong>
+                See the <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">software pricing</a>.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{ var jDelay = 0.1; }
+            @foreach (var item in jackItems)
+            {
+                <div data-ns-animate data-delay="@jDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="text-heading-5 text-secondary dark:text-accent">@item.Name</h3>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Codename))
+                    {
+                        <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
+                    }
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+                jDelay += 0.05;
+            }
+        </div>
+
+        <!-- One general open-source note -->
+        <div data-ns-animate data-delay="0.2" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8">
+            <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                Some components &mdash; the auditors and the RPC stack inside JACK.Core &mdash; could be
+                separated into standalone open-source libraries; that's under consideration.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     CTA
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
+            <p class="text-secondary/80 dark:text-accent/80">
+                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the
+                <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                Want a heads-up when one ships?
+                <a asp-controller="Home" asp-action="Contact" class="underline text-secondary dark:text-accent">Drop us a line</a>.
+            </p>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,123 @@
+@model Foundry.Core.Areas.Admin.Models.FarmTelemetryViewModel
+@using Foundry.Core.Models.Build
+@{
+    ViewData["Title"] = "Farm telemetry";
+
+    static (string Dot, string Label) Health(RemoteServerStatus status, bool enabled, DateTime? lastBeat)
+    {
+        if (!enabled) return ("bg-gray-400", "disabled");
+        return status switch
+        {
+            RemoteServerStatus.Online => ("bg-green-500", "online"),
+            RemoteServerStatus.Draining => ("bg-yellow-500", "draining"),
+            _ => ("bg-red-500", "offline"),
+        };
+    }
+
+    static string Rel(DateTime? utc)
+    {
+        if (utc is null) return "—";
+        var age = DateTime.UtcNow - utc.Value;
+        if (age < TimeSpan.Zero) age = TimeSpan.Zero;
+        if (age.TotalSeconds < 60) return $"{(int)age.TotalSeconds}s ago";
+        if (age.TotalMinutes < 60) return $"{(int)age.TotalMinutes}m ago";
+        if (age.TotalHours < 24) return $"{(int)age.TotalHours}h ago";
+        return $"{(int)age.TotalDays}d ago";
+    }
+
+    static string KindBadge(Foundry.Core.Areas.Admin.Models.BoxKind k) => k switch
+    {
+        Foundry.Core.Areas.Admin.Models.BoxKind.Internal => "badge badge-cyan",
+        Foundry.Core.Areas.Admin.Models.BoxKind.Forge => "badge badge-gray",
+        _ => "badge badge-green",
+    };
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Farm telemetry</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    Live view of every build box — the in-app library, static Forge boxes, and on-demand cloud boxes — with
+    heartbeat, load and cost. Manage boxes (create/edit/enable) on the
+    <a class="footer-link-v2 text-primary-500" asp-controller="RemoteServers" asp-action="Index">Build boxes</a>
+    page; this is the live cost-aware telemetry. Auto-refreshes every 15s.
+</p>
+
+@* Fleet rollups *@
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Boxes</div>
+        <div class="text-heading-5 font-semibold text-secondary dark:text-accent">@Model.Boxes.Count</div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Live cloud spend</div>
+        <div class="text-heading-5 font-semibold text-secondary dark:text-accent">$@Model.LiveHourlyRate.ToString("0.##")/hr</div>
+        <div class="text-tagline-3 text-secondary/50 dark:text-accent/50">@Model.OpenCloudBoxes open box(es)</div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Cloud spend (30 days)</div>
+        <div class="text-heading-5 font-semibold text-secondary dark:text-accent">$@Model.WindowSpend.ToString("0.00")</div>
+    </div>
+</div>
+
+<div class="w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Box</th>
+                <th class="px-3 py-2 font-medium">Kind</th>
+                <th class="px-3 py-2 font-medium">Heartbeat</th>
+                <th class="px-3 py-2 font-medium">Last seen</th>
+                <th class="px-3 py-2 font-medium">Cores</th>
+                <th class="px-3 py-2 font-medium">Load</th>
+                <th class="px-3 py-2 font-medium">Region</th>
+                <th class="px-3 py-2 font-medium">$/hr</th>
+                <th class="px-3 py-2 font-medium">Spend</th>
+                <th class="px-3 py-2 font-medium"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.Boxes)
+        {
+            var (dot, label) = Health(b.Status, b.Enabled, b.LastHeartbeatUtc);
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">
+                    <strong>@b.Name</strong>
+                    @if (!string.IsNullOrWhiteSpace(b.Endpoint))
+                    {
+                        <div class="text-tagline-3 text-secondary/50 dark:text-accent/50">@b.Endpoint</div>
+                    }
+                </td>
+                <td class="px-3 py-2"><span class="@KindBadge(b.Kind)">@b.Kind.ToString().ToLowerInvariant()</span></td>
+                <td class="px-3 py-2">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="inline-block size-2.5 rounded-full @dot"></span>
+                        <span class="text-tagline-3">@label</span>
+                    </span>
+                </td>
+                <td class="px-3 py-2 text-tagline-3" title="@(b.LastHeartbeatUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@Rel(b.LastHeartbeatUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@b.Cores @(b.RamGb > 0 ? $"/ {b.RamGb}GB" : "")</td>
+                <td class="px-3 py-2 text-tagline-3">@b.InFlight / @b.Capacity</td>
+                <td class="px-3 py-2 text-tagline-3">@(b.Region ?? (b.Tier is not null ? b.Tier : "—"))</td>
+                <td class="px-3 py-2 text-tagline-3">@(b.Kind == Foundry.Core.Areas.Admin.Models.BoxKind.Cloud ? $"${b.HourlyRate:0.##}" : "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(b.Kind == Foundry.Core.Areas.Admin.Models.BoxKind.Cloud ? $"${b.LifetimeSpend:0.##}" : "—")</td>
+                <td class="px-3 py-2">
+                    @if (b.Kind == Foundry.Core.Areas.Admin.Models.BoxKind.Cloud && !string.IsNullOrWhiteSpace(b.CloudBoxId))
+                    {
+                        <form asp-action="Terminate" method="post" class="inline" onsubmit="return confirm('Terminate cloud box @b.Name? This deletes the provider VM and closes its cost line.');">
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Terminate</span></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Boxes.Any())
+        {
+            <tr><td colspan="10" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No build boxes registered.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Styles {
+    <meta http-equiv="refresh" content="15" />
+}

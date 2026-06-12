@@ -1,0 +1,60 @@
+@model SetupEmailModel
+@{
+    ViewData["Title"] = "Email";
+    ViewData["Step"] = "Email";
+    var input = "w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-2 text-secondary dark:text-accent";
+    var label = "block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Email / SMTP</h1>
+<p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+    Used for account confirmation, password resets and Contact-form replies. You can skip this and keep
+    <em>log-only</em> mode for now — emails will be logged instead of sent until you configure a real SMTP token.
+</p>
+
+<form asp-action="Email" method="post" class="space-y-4">
+    @Html.AntiForgeryToken()
+
+    <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+            <label asp-for="Host" class="@label"></label>
+            <input asp-for="Host" class="@input" placeholder="smtp.protonmail.ch" />
+        </div>
+        <div>
+            <label asp-for="Port" class="@label"></label>
+            <input asp-for="Port" type="number" class="@input" />
+        </div>
+        <div>
+            <label asp-for="FromAddress" class="@label"></label>
+            <input asp-for="FromAddress" class="@input" />
+        </div>
+        <div>
+            <label asp-for="FromName" class="@label"></label>
+            <input asp-for="FromName" class="@input" />
+        </div>
+        <div>
+            <label asp-for="Username" class="@label"></label>
+            <input asp-for="Username" class="@input" />
+        </div>
+        <div>
+            <label asp-for="Password" class="@label"></label>
+            <input asp-for="Password" autocomplete="new-password" class="@input" placeholder="•••• (leave blank to keep)" />
+        </div>
+    </div>
+
+    <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+        <input asp-for="UseStartTls" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+        Use StartTLS (port 587)
+    </label>
+    <br />
+    <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+        <input asp-for="LogOnly" type="checkbox" class="rounded border-stroke-3 dark:border-stroke-7" />
+        Log only (do not actually send)
+    </label>
+
+    <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button type="submit" name="action" value="save" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Save &amp; continue</span></button>
+        <button type="submit" name="action" value="test" class="btn btn-md btn-white dark:btn-accent"><span>Send test email</span></button>
+        <button type="submit" name="action" value="skip" class="btn btn-md btn-white dark:btn-accent"><span>Skip — keep log-only</span></button>
+    </div>
+</form>

@@ -1,0 +1,174 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model SessionDetailVm
+@{
+    ViewData["Title"]      = "Session detail";
+    ViewData["ActivePage"] = "Analytics";
+    var s = Model.Session;
+    string card = "bg-background-1 dark:bg-background-6 rounded-[20px] p-6";
+    string h2 = "text-tagline-1 font-medium text-secondary dark:text-accent mb-3";
+    string dt = "text-tagline-3 text-secondary/60 dark:text-accent/60";
+    string dd = "text-tagline-1 text-secondary dark:text-accent font-medium";
+    string scroller = "max-h-96 overflow-auto";
+}
+
+<partial name="_AnalyticsNav" model='("Sessions", 7)' />
+
+<div class="@card mb-6">
+    <div class="flex items-start justify-between flex-wrap gap-3">
+        <div>
+            <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">@(s.UserName ?? "Anonymous")</h2>
+            <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-0.5">@s.SessionId</p>
+        </div>
+        <div class="flex gap-2">
+            <a asp-action="Replay" asp-route-id="@s.SessionId" class="btn btn-primary btn-sm"><span>Replay session</span></a>
+            <a asp-action="Sessions" class="btn btn-white dark:btn-accent btn-sm"><span>Back</span></a>
+        </div>
+    </div>
+    <dl class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+        <div><dt class="@dt">Started</dt><dd class="@dd">@s.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd></div>
+        <div><dt class="@dt">Last seen</dt><dd class="@dd">@s.LastSeenUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd></div>
+        <div><dt class="@dt">Duration</dt><dd class="@dd">@TimeSpan.FromMilliseconds(s.DurationMs).ToString(@"hh\:mm\:ss")</dd></div>
+        <div><dt class="@dt">IP</dt><dd class="@dd">@s.IpAddress</dd></div>
+        <div><dt class="@dt">Browser</dt><dd class="@dd">@s.BrowserName @s.BrowserVersion</dd></div>
+        <div><dt class="@dt">OS</dt><dd class="@dd">@s.OsName @s.OsVersion</dd></div>
+        <div><dt class="@dt">Device</dt><dd class="@dd">@s.DeviceType@(s.IsBot ? " (bot)" : "")</dd></div>
+        <div><dt class="@dt">Language</dt><dd class="@dd">@s.Language</dd></div>
+        <div class="lg:col-span-2"><dt class="@dt">Landing</dt><dd class="@dd break-all">@s.LandingPath</dd></div>
+        <div class="lg:col-span-2"><dt class="@dt">Referrer</dt><dd class="@dd break-all">@s.Referrer</dd></div>
+        <div class="lg:col-span-4"><dt class="@dt">User-Agent</dt><dd class="text-tagline-3 text-secondary/80 dark:text-accent/80 font-mono break-all">@s.UserAgent</dd></div>
+    </dl>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    @* ---- Requests ---- *@
+    <div class="@card">
+        <h2 class="@h2">HTTP requests (@Model.Requests.Count)</h2>
+        <div class="@scroller">
+            <table class="w-full text-left text-tagline-3 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr><th class="py-1 pr-2">Time</th><th class="py-1 pr-2">Method</th><th class="py-1 pr-2">Path</th><th class="py-1 pr-2">Status</th><th class="py-1">Dur</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Requests)
+                {
+                    var sCls = r.StatusCode >= 500 ? "text-ns-red" : r.StatusCode >= 400 ? "text-ns-yellow" : "text-ns-green";
+                    <tr class="border-t border-stroke-1/60 dark:border-stroke-8/60">
+                        <td class="py-1 pr-2 whitespace-nowrap">@r.StartedUtc.ToString("HH:mm:ss")</td>
+                        <td class="py-1 pr-2 font-mono">@r.Method</td>
+                        <td class="py-1 pr-2 truncate max-w-xs" title="@r.Path">@r.Path</td>
+                        <td class="py-1 pr-2 font-semibold @sCls">@r.StatusCode</td>
+                        <td class="py-1">@r.DurationMs ms</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---- Page views ---- *@
+    <div class="@card">
+        <h2 class="@h2">Page views (@Model.PageViews.Count)</h2>
+        <div class="@scroller">
+            <table class="w-full text-left text-tagline-3 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr><th class="py-1 pr-2">Time</th><th class="py-1 pr-2">Path</th><th class="py-1 pr-2">Dur</th><th class="py-1 pr-2">Scroll%</th><th class="py-1">Clicks</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.PageViews)
+                {
+                    <tr class="border-t border-stroke-1/60 dark:border-stroke-8/60">
+                        <td class="py-1 pr-2 whitespace-nowrap">@p.VisitedUtc.ToString("HH:mm:ss")</td>
+                        <td class="py-1 pr-2 truncate max-w-xs" title="@p.Path">@p.Path</td>
+                        <td class="py-1 pr-2">@(p.DurationMs / 1000)s</td>
+                        <td class="py-1 pr-2">@p.ScrollMaxPct%</td>
+                        <td class="py-1">@p.ClickCount</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---- Errors ---- *@
+    <div class="@card">
+        <h2 class="@h2">Errors (@Model.Errors.Count)</h2>
+        @if (!Model.Errors.Any()) { <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None in this session.</p> }
+        <div class="@scroller">
+            @foreach (var e in Model.Errors)
+            {
+                <div class="border-l-2 border-ns-red/70 pl-2 mb-2 text-tagline-3">
+                    <div class="text-secondary/60 dark:text-accent/60">@e.OccurredUtc.ToString("HH:mm:ss") · @e.Source · @e.Path</div>
+                    <div class="font-semibold text-ns-red">@e.Message</div>
+                    @if (!string.IsNullOrEmpty(e.Stack))
+                    {
+                        <pre class="mt-1 bg-background-3 dark:bg-background-7 p-2 rounded overflow-auto text-[10px] leading-tight">@e.Stack</pre>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @* ---- Performance ---- *@
+    <div class="@card">
+        <h2 class="@h2">Performance</h2>
+        <div class="@scroller">
+            <table class="w-full text-left text-tagline-3 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr><th class="py-1 pr-2">Time</th><th class="py-1 pr-2">Metric</th><th class="py-1 pr-2">Value</th><th class="py-1">Path</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Performance)
+                {
+                    <tr class="border-t border-stroke-1/60 dark:border-stroke-8/60">
+                        <td class="py-1 pr-2 whitespace-nowrap">@p.RecordedUtc.ToString("HH:mm:ss")</td>
+                        <td class="py-1 pr-2 font-semibold">@p.Metric</td>
+                        <td class="py-1 pr-2">@p.Value.ToString("F0")</td>
+                        <td class="py-1 truncate max-w-xs">@p.Path</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---- Login events ---- *@
+    <div class="@card lg:col-span-2">
+        <h2 class="@h2">Authentication events</h2>
+        @if (!Model.Logins.Any()) { <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None in this session.</p> }
+        else
+        {
+            <table class="w-full text-left text-tagline-3 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr><th class="py-1 pr-2">Time</th><th class="py-1 pr-2">Event</th><th class="py-1 pr-2">Email</th><th class="py-1">Reason</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Logins)
+                {
+                    var ok = l.Event == "LoginSuccess" || l.Event == "LoggedOut";
+                    <tr class="border-t border-stroke-1/60 dark:border-stroke-8/60">
+                        <td class="py-1 pr-2 whitespace-nowrap">@l.OccurredUtc.ToString("HH:mm:ss")</td>
+                        <td class="py-1 pr-2 font-semibold @(ok ? "text-ns-green" : "text-ns-red")">@l.Event</td>
+                        <td class="py-1 pr-2">@l.AttemptedEmail</td>
+                        <td class="py-1 text-secondary/60 dark:text-accent/60">@l.Reason</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    @* ---- Activity stream ---- *@
+    <div class="@card lg:col-span-2">
+        <h2 class="@h2">Activity stream (@Model.Events.Count)</h2>
+        <div class="max-h-[600px] overflow-auto">
+            <table class="w-full text-left text-tagline-3 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr><th class="py-1 pr-2">Time</th><th class="py-1 pr-2">Type</th><th class="py-1 pr-2">Target</th><th class="py-1">Path</th></tr></thead>
+                <tbody>
+                @foreach (var ev in Model.Events.Take(2000))
+                {
+                    <tr class="border-t border-stroke-1/60 dark:border-stroke-8/60">
+                        <td class="py-1 pr-2 whitespace-nowrap">@ev.OccurredUtc.ToString("HH:mm:ss.fff")</td>
+                        <td class="py-1 pr-2 font-semibold">@ev.Type</td>
+                        <td class="py-1 pr-2 truncate max-w-xs" title="@ev.TargetSelector">@(ev.TargetTag) @(ev.TargetText)</td>
+                        <td class="py-1 truncate max-w-xs">@ev.Path</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

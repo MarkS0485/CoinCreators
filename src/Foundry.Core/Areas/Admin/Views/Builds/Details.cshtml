@@ -1,0 +1,143 @@
+@model BuildDetailViewModel
+@{
+    ViewData["Title"] = $"Build #{Model.Id}";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Size(long? b) => b is null ? "—" : $"{b.Value:N0} bytes";
+}
+
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">
+            Build #@Model.Id — @Model.Name <span class="text-secondary/60 dark:text-accent/60">(@Model.Ticker)</span>
+        </h1>
+        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+            <span class="@AdminUi.StatusBadge(Model.Status)">@Model.Status.Humanize()</span>
+            &middot; @Model.Tier.Humanize()
+            &middot; created @Fmt(Model.CreatedUtc)
+            &middot; attempts @Model.Attempts
+        </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a class="@AdminUi.ButtonClass(UiIntent.Neutral)" asp-action="Index"><span>Back to builds</span></a>
+        @if (Model.Status is Foundry.Core.Models.CoinRequestStatus.Failed or Foundry.Core.Models.CoinRequestStatus.Building)
+        {
+            <form asp-action="Requeue" method="post" class="inline">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="submit">
+                    <span>@(Model.Status == Foundry.Core.Models.CoinRequestStatus.Building ? "Re-queue (stuck)" : "Retry")</span>
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@* ---- Summary card: timings + latest artifact ---- *@
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 mb-5">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-tagline-2 text-secondary dark:text-accent">
+        <div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Started</div>
+            <div>@Fmt(Model.StartedUtc)</div>
+        </div>
+        <div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Finished</div>
+            <div>@Fmt(Model.FinishedUtc)</div>
+        </div>
+        <div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Attempts</div>
+            <div>@Model.Attempts</div>
+        </div>
+        <div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Latest artifact</div>
+            @if (Model.ArtifactId is { } artId)
+            {
+                <a class="footer-link-v2 text-primary-500 break-all"
+                   asp-area="Admin" asp-controller="Orders" asp-action="Download" asp-route-id="@artId">
+                    @Model.ArtifactFileName
+                </a>
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Size(Model.ArtifactSizeBytes)</div>
+            }
+            else
+            {
+                <span class="text-secondary/60 dark:text-accent/60">—</span>
+            }
+        </div>
+    </div>
+</div>
+
+@* ---- Latest error (if any) ---- *@
+@if (!string.IsNullOrWhiteSpace(Model.LastBuildError))
+{
+    <div class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-tagline-2 text-secondary dark:text-accent mb-5">
+        <strong>Last build error:</strong> @Model.LastBuildError
+    </div>
+}
+
+@* ---- Latest log (prominent, scrollable monospace) ---- *@
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Latest build log</h2>
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 mb-6">
+    @if (!string.IsNullOrWhiteSpace(Model.LatestLog))
+    {
+        <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 480px;">@Model.LatestLog</pre>
+    }
+    else
+    {
+        <p class="text-secondary/60 dark:text-accent/60 text-tagline-2">No log captured yet.</p>
+    }
+</div>
+
+@* ---- Attempt history timeline (collapsible per attempt) ---- *@
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Attempt history (@Model.History.Count)</h2>
+@if (!Model.History.Any())
+{
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 text-secondary/60 dark:text-accent/60 text-tagline-2">
+        No finished attempts recorded yet. (History is captured on each terminal Ready/Failed outcome.)
+    </div>
+}
+else
+{
+    <div class="flex flex-col gap-3">
+    @foreach (var run in Model.History)
+    {
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4">
+            <button type="button" class="js-run-toggle w-full flex flex-wrap items-center gap-3 text-left"
+                    data-target="run-@run.RunId">
+                <span class="@AdminUi.StatusBadge(run.Outcome)">@run.Outcome.Humanize()</span>
+                <span class="text-tagline-2 font-medium text-secondary dark:text-accent">Attempt @run.Attempt</span>
+                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                    @Fmt(run.StartedUtc) → @Fmt(run.FinishedUtc)
+                </span>
+                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                    server: @(string.IsNullOrWhiteSpace(run.ServerName) ? "—" : run.ServerName)
+                </span>
+                <span class="footer-link-v2 text-primary-500 text-tagline-3 ml-auto">toggle log</span>
+            </button>
+            <div class="hidden mt-3" id="run-@run.RunId">
+                @if (!string.IsNullOrWhiteSpace(run.Error))
+                {
+                    <div class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-tagline-3 text-secondary dark:text-accent mb-2"><strong>Error:</strong> @run.Error</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(run.Log))
+                {
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;">@run.Log</pre>
+                }
+                else
+                {
+                    <p class="text-secondary/60 dark:text-accent/60 text-tagline-3 mb-0">No log captured for this attempt.</p>
+                }
+            </div>
+        </div>
+    }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.js-run-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var row = document.getElementById(btn.getAttribute('data-target'));
+                if (row) row.classList.toggle('hidden');
+            });
+        });
+    </script>
+}

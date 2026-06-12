@@ -1,0 +1,45 @@
+@model SetupBusinessModel
+@{
+    ViewData["Title"] = "Business identity";
+    ViewData["Step"] = "Business";
+    var input = "w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-2 text-secondary dark:text-accent";
+    var label = "block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Business identity</h1>
+<p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+    Shown on invoices, receipts and document footers; the contact email is where the Contact form delivers.
+</p>
+
+<form asp-action="Business" method="post" class="space-y-4">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-tagline-3 text-red-500"></div>
+
+    <div>
+        <label asp-for="Name" class="@label"></label>
+        <input asp-for="Name" class="@input" />
+        <span asp-validation-for="Name" class="text-tagline-3 text-red-500"></span>
+    </div>
+    <div>
+        <label asp-for="Email" class="@label"></label>
+        <input asp-for="Email" class="@input" />
+        <span asp-validation-for="Email" class="text-tagline-3 text-red-500"></span>
+    </div>
+    <div>
+        <label asp-for="Url" class="@label"></label>
+        <input asp-for="Url" class="@input" />
+        <span asp-validation-for="Url" class="text-tagline-3 text-red-500"></span>
+    </div>
+    <div>
+        <label asp-for="Tagline" class="@label"></label>
+        <input asp-for="Tagline" class="@input" />
+    </div>
+
+    <div class="pt-2">
+        <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent w-full sm:w-auto"><span>Save &amp; continue</span></button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

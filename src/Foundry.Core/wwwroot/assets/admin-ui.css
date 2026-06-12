@@ -1,0 +1,120 @@
+/*
+  admin-ui.css — Admin-area polish layer (loaded only by _AdminLayout.cshtml).
+  Non-invasive: adds the colour variants the theme is missing (red), promotes the
+  DataTables theme-fit CSS to a global scope (was inline in Wallets), and provides the
+  collapsible icon-rail used by the focus/wide toggle. The generated theme (main.css)
+  is never edited.
+*/
+
+/* ----- Missing colour variants (mirror .badge-green / .btn-green from the theme) ----- */
+.badge-red {
+    background-color: var(--color-ns-red);
+    color: #fff;
+}
+.btn-red {
+    border-color: var(--color-ns-red);
+    background-color: var(--color-ns-red);
+    color: #fff;
+}
+.btn-red:hover { filter: brightness(1.08); }
+.btn-yellow {
+    border-color: var(--color-ns-yellow);
+    background-color: var(--color-ns-yellow);
+    color: var(--color-secondary);
+}
+.btn-yellow:hover { filter: brightness(1.04); }
+
+/* ----- Clickable data-table rows ----- */
+tr[data-href] { cursor: pointer; }
+tr[data-href]:hover { background-color: rgba(128, 128, 128, .08); }
+
+/* =========================================================================
+   DataTables 2.x theme-fit — scoped under .dt-admin so it cannot leak.
+   (Promoted verbatim from Areas/Admin/Views/Wallets/Index.cshtml so every
+   admin table shares one styling source.)
+   ========================================================================= */
+.dt-admin .dt-container { color: inherit; }
+.dt-admin .dt-search,
+.dt-admin .dt-length,
+.dt-admin .dt-info,
+.dt-admin .dt-paging { color: inherit; }
+
+.dt-admin .dt-search input,
+.dt-admin .dt-length select {
+    background-color: transparent;
+    border: 1px solid rgba(128, 128, 128, .35);
+    border-radius: .5rem;
+    padding: .3rem .6rem;
+    color: inherit;
+}
+.dt-admin .dt-search input::placeholder { color: rgba(128, 128, 128, .8); }
+.dt-admin .dt-length select option { color: #111; }
+
+.dt-admin .dt-paging .dt-paging-button {
+    color: inherit !important;
+    border: 1px solid rgba(128, 128, 128, .25);
+    border-radius: .5rem;
+    margin: 0 .1rem;
+    padding: .25rem .65rem;
+}
+.dt-admin .dt-paging .dt-paging-button.current,
+.dt-admin .dt-paging .dt-paging-button.current:hover {
+    background: var(--color-primary-500, #6366f1) !important;
+    border-color: var(--color-primary-500, #6366f1);
+    color: #fff !important;
+}
+.dt-admin .dt-paging .dt-paging-button.disabled,
+.dt-admin .dt-paging .dt-paging-button.disabled:hover {
+    opacity: .4;
+    background: transparent !important;
+    color: inherit !important;
+}
+.dt-admin .dt-paging .dt-paging-button:hover:not(.current):not(.disabled) {
+    background: rgba(128, 128, 128, .15) !important;
+    border-color: rgba(128, 128, 128, .4);
+    color: inherit !important;
+}
+.dt-admin .dt-scroll-body { width: 100% !important; }
+.dt-admin table.dataTable th,
+.dt-admin table.dataTable td { white-space: nowrap; }
+.dt-admin table.dataTable td code { white-space: normal; }
+
+/* =========================================================================
+   Desktop sidebar — FORCE it visible/in-flow on lg+.
+   The theme's compiled Tailwind never generated `lg:translate-x-0` (it's
+   admin-only), so the off-canvas `-translate-x-full` (Tailwind v4 sets the
+   CSS `translate` property, not `transform`) was never reset at desktop and
+   the sidebar sat off-screen at translate:-100% — i.e. NO admin nav on wide
+   screens. We reset it here explicitly instead of relying on that utility.
+   ========================================================================= */
+@media (min-width: 1024px) {
+    .admin-sidebar {
+        position: static !important;
+        translate: none !important;
+        transform: none !important;
+    }
+    .admin-nav-backdrop { display: none !important; }
+}
+
+/* =========================================================================
+   Focus / wide mode — collapses the sidebar to an icon rail on lg+ instead of
+   removing it. Toggled by #admin-focus-toggle; state persisted in localStorage.
+   ========================================================================= */
+.admin-nav-label { transition: opacity .15s ease; }
+
+@media (min-width: 1024px) {
+    body.admin-focus .admin-sidebar { width: 4.5rem; }
+    body.admin-focus .admin-sidebar .admin-nav-label,
+    body.admin-focus .admin-sidebar .admin-brand-text,
+    body.admin-focus .admin-sidebar .admin-backlink-text { display: none; }
+    body.admin-focus .admin-sidebar nav a,
+    body.admin-focus .admin-sidebar .admin-backlink { justify-content: center; }
+    body.admin-focus .admin-sidebar .admin-nav-icon { margin: 0; }
+}
+
+/* Icon rail items keep an accessible tooltip via title attr; icons sized consistently */
+.admin-nav-icon { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; }
+
+/* Highcharts containers inherit the page font and never overflow their card */
+.admin-chart { width: 100%; min-height: 240px; }
+.highcharts-credits { display: none !important; }

@@ -1,0 +1,68 @@
+@using Foundry.Core.Models.Recipe
+@model Foundry.Core.Models.Recipe.CheckpointingSection
+
+@* HtmlFieldPrefix is already "Checkpointing" (set by Submit.cshtml), so asp-for is BARE:
+   Static[i].Height / Static[i].Hash / MaxReorgDepth. We render any existing checkpoints, then a few
+   empty rows so users can add more without JavaScript. Everything here is optional. *@
+
+@{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "block text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+
+    // Existing rows first, then a handful of spare rows for new entries. asp-for evaluates the
+    // current value, so every index it renders MUST exist on the list — pad it with empty rows
+    // (empty-hash rows are dropped by the recipe mapper on submit).
+    const int spareRows = 3;
+    int total = Model.Static.Count + spareRows;
+    while (Model.Static.Count < total)
+    {
+        Model.Static.Add(new Foundry.Core.Models.Recipe.CheckpointForm());
+    }
+}
+
+<div class="space-y-2 mb-6">
+    <h2 class="text-secondary dark:text-accent">Checkpointing</h2>
+    <p class="text-secondary/70 dark:text-accent/70">
+        All optional. A static checkpoint pins a block <em>height</em> to a known block <em>hash</em>, so a
+        node will reject any chain that disagrees at that height. The max reorganisation depth treats blocks
+        buried deeper than the given number as final (Dash / PIVX <code>nMaxReorganizationDepth</code>).
+        Leave a row's hash blank to ignore it.
+    </p>
+</div>
+
+<div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 mb-6" data-policy-key="@PolicyCatalog.Keys.CheckpointingStatic">
+    <div class="grid grid-cols-12 gap-4 pb-2 mb-2 border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary dark:text-accent">
+        <div class="col-span-4 sm:col-span-3 @LblRow">
+            <span>Height</span>
+            <partial name="Sections/_FieldTip" model="@("The block height being pinned (0 = genesis). The node will reject any chain whose block at this height does not match the hash to the right.")" />
+        </div>
+        <div class="col-span-8 sm:col-span-9 @LblRow">
+            <span>Block hash (hex)</span>
+            <partial name="Sections/_FieldTip" model="@("The known-good block hash at that height, 64 hex characters. Leave a row's hash blank to ignore that row — empty rows are dropped on submit.")" />
+        </div>
+    </div>
+    @for (int i = 0; i < Model.Static.Count; i++)
+    {
+        <div class="grid grid-cols-12 gap-4 mb-3 items-center">
+            <div class="col-span-4 sm:col-span-3">
+                <input asp-for="Static[i].Height" class="auth-form-input" type="number" min="0" data-policy-input />
+            </div>
+            <div class="col-span-8 sm:col-span-9">
+                <input asp-for="Static[i].Hash" class="auth-form-input font-mono" autocomplete="off"
+                       placeholder="0000... block hash" maxlength="64" data-policy-input />
+            </div>
+        </div>
+    }
+</div>
+
+<fieldset class="space-y-2 max-w-[18rem]" data-policy-key="@PolicyCatalog.Keys.MaxReorgDepth">
+    <div class="@LblRow">
+        <label asp-for="MaxReorgDepth" class="@LblCls"></label>
+        <partial name="Sections/_FieldTip" model="@("Blocks buried deeper than this many are treated as final and can never be reorganised away (Dash / PIVX nMaxReorganizationDepth). Blank disables it.")" />
+    </div>
+    <input asp-for="MaxReorgDepth" class="auth-form-input" type="number" min="0" placeholder="e.g. 100" data-policy-input />
+    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>
+    <p class="text-tagline-3 text-amber-600 dark:text-amber-400 hidden" data-policy-unsafe-note></p>
+    <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-planned-note></p>
+</fieldset>

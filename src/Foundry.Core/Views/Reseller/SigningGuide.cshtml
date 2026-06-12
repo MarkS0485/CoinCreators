@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "HMAC signing guide";
+}
+<section class="px-4 pt-32 pb-20">
+    <div class="container mx-auto max-w-3xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h1 class="text-heading-3 font-semibold text-secondary dark:text-accent">HMAC signing guide</h1>
+            <a asp-action="ApiKey" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; API key</span></a>
+        </div>
+
+        <p class="text-tagline-1 text-secondary/70 dark:text-accent/70 mb-8">
+            Every <code>/api/v1/**</code> request must be signed with HMAC-SHA256 over a canonical
+            string, and sent over HTTPS. All four <code>X-CC-*</code> headers are required.
+        </p>
+
+        <div class="space-y-8 text-secondary dark:text-accent">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-heading-6 font-semibold mb-3">1. Headers</h2>
+                <ul class="text-tagline-2 space-y-1 list-disc list-inside text-secondary/80 dark:text-accent/80">
+                    <li><code>X-CC-Key</code> — your public API key id</li>
+                    <li><code>X-CC-Timestamp</code> — current unix time in <strong>seconds</strong> (±90s of server time)</li>
+                    <li><code>X-CC-Nonce</code> — a unique random value per request (replay-protected for 180s)</li>
+                    <li><code>X-CC-Signature</code> — base64 of the HMAC-SHA256 below</li>
+                </ul>
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-3">
+                    For <code>POST /api/v1/builds</code> you may also send <code>Idempotency-Key</code> so a retry never double-spends a token.
+                </p>
+            </div>
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-heading-6 font-semibold mb-3">2. Canonical string</h2>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80 mb-3">Join these seven fields with the pipe character <code>|</code>:</p>
+                <pre class="bg-background-4 dark:bg-background-9 rounded-xl p-4 overflow-x-auto text-tagline-3"><code>METHOD|path|canonicalQuery|SHA256hex(body)|unixSeconds|nonce|keyId</code></pre>
+                <ul class="text-tagline-3 text-secondary/70 dark:text-accent/70 mt-3 space-y-1 list-disc list-inside">
+                    <li><code>METHOD</code> upper-cased (e.g. <code>POST</code>)</li>
+                    <li><code>path</code> the request path verbatim (e.g. <code>/api/v1/builds</code>)</li>
+                    <li><code>canonicalQuery</code> keys sorted ordinal, values url-decoded then re-encoded (empty string if none)</li>
+                    <li><code>SHA256hex(body)</code> lower-case hex SHA-256 of the raw request body (hash of empty bytes for no body)</li>
+                </ul>
+            </div>
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-heading-6 font-semibold mb-3">3. Worked example (empty-body GET)</h2>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80 mb-2">Request: <code>GET /api/v1/account</code>, no query, no body.</p>
+                <pre class="bg-background-4 dark:bg-background-9 rounded-xl p-4 overflow-x-auto text-tagline-3"><code>canonical =
+  GET|/api/v1/account||e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|1717939200|3f1c9a7e|ck_yourKeyId
+
+signature = base64( HMAC_SHA256( yourSecretBytes, utf8(canonical) ) )</code></pre>
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2">
+                    (<code>e3b0c4…</code> is SHA-256 of the empty byte array — the body hash for any empty-body request.)
+                </p>
+            </div>
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-heading-6 font-semibold mb-3">4. curl skeleton</h2>
+                <pre class="bg-background-4 dark:bg-background-9 rounded-xl p-4 overflow-x-auto text-tagline-3"><code>curl https://coingen.example/api/v1/account \
+  -H "X-CC-Key: ck_yourKeyId" \
+  -H "X-CC-Timestamp: 1717939200" \
+  -H "X-CC-Nonce: 3f1c9a7e" \
+  -H "X-CC-Signature: BASE64_SIGNATURE"</code></pre>
+            </div>
+
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-heading-6 font-semibold mb-3">Endpoints</h2>
+                <ul class="text-tagline-2 space-y-1 text-secondary/80 dark:text-accent/80">
+                    <li><code>POST /api/v1/builds</code> — submit a recipe; spends 1 token</li>
+                    <li><code>GET /api/v1/builds</code>, <code>GET /api/v1/builds/{id}</code>, <code>GET /api/v1/builds/{id}/download</code></li>
+                    <li><code>GET /api/v1/account</code>, <code>PATCH /api/v1/account</code>, <code>POST /api/v1/account/rotate-key</code></li>
+                    <li><code>GET /api/v1/credits</code>, <code>POST /api/v1/credits/orders</code></li>
+                    <li><code>GET /api/v1/variants</code>, <code>GET /api/v1/pricing</code></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>

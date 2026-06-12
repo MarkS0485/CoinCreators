@@ -1,0 +1,100 @@
+@model ProvisionCloudViewModel
+@{
+    ViewData["Title"] = "Order a cloud build server";
+
+    static string AvailabilityBadge(string a) => a switch
+    {
+        "In stock" => "badge-green",
+        "Out of stock" => "badge-red",
+        _ => "badge-gray",
+    };
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Back to build boxes</span></a>
+</div>
+
+@if (!Model.Configured)
+{
+    <div class="rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-5 py-4 text-tagline-2 text-secondary dark:text-accent max-w-2xl">
+        <p class="font-semibold mb-2">Cloud provisioning is not available.</p>
+        <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 mb-3">
+            The on-demand Hyperstack build farm is inert until the items below are configured. Until then no cloud
+            boxes can be ordered (the provisioner makes no calls), and the in-app library plus any statically-added
+            remote agents continue to serve builds.
+        </p>
+        <ul class="list-disc pl-5 space-y-1 text-tagline-3">
+            @foreach (var item in Model.MissingItems)
+            {
+                <li>@item</li>
+            }
+        </ul>
+    </div>
+}
+else
+{
+    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
+        Order an on-demand cloud build box for a tier. The box is provisioned as a <strong>paid-class</strong> box
+        (so it never lands on a reclaimable spot flavour) and registered as a usable Forge build box — it appears
+        below as <em>Offline</em> until it dials in. Availability and cost are best-effort estimates for the primary
+        candidate; the allocator walks the full fallback chain at order time.
+    </p>
+
+    <form asp-action="ProvisionCloud" method="post">
+        @Html.AntiForgeryToken()
+        <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+            <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60">
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <th class="px-3 py-2 font-medium">Tier</th>
+                        <th class="px-3 py-2 font-medium">Capacity</th>
+                        <th class="px-3 py-2 font-medium">Primary flavour</th>
+                        <th class="px-3 py-2 font-medium">Region</th>
+                        <th class="px-3 py-2 font-medium">Availability</th>
+                        <th class="px-3 py-2 font-medium">Est. $/hr</th>
+                        <th class="px-3 py-2 font-medium dt-nosort"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var t in Model.Tiers)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                        <td class="px-3 py-2"><strong>@t.Name</strong></td>
+                        <td class="px-3 py-2">@t.Capacity</td>
+                        <td class="px-3 py-2">
+                            <code>@t.FlavorName</code>
+                            @if (!string.IsNullOrWhiteSpace(t.Gpu))
+                            {
+                                <span class="badge badge-cyan ml-1">@t.Gpu</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-gray ml-1">CPU-only</span>
+                            }
+                            @if (t.CandidateCount > 1)
+                            {
+                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">+@(t.CandidateCount - 1) fallback candidate(s)</div>
+                            }
+                        </td>
+                        <td class="px-3 py-2">@t.Region</td>
+                        <td class="px-3 py-2"><span class="badge @AvailabilityBadge(t.Availability)">@t.Availability</span></td>
+                        <td class="px-3 py-2">$@t.HourlyCost.ToString("0.###")</td>
+                        <td class="px-3 py-2">
+                            <button type="submit" name="Tier" value="@t.Name"
+                                    class="@AdminUi.ButtonClass(UiIntent.Info)"
+                                    onclick="return confirm('Order a @t.Name cloud build box (est. $@t.HourlyCost.ToString("0.###")/hr)?');">
+                                <span>Order</span>
+                            </button>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Tiers.Any())
+                {
+                    <tr><td colspan="7" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No tiers are configured.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </form>
+}

@@ -1,0 +1,82 @@
+@model IReadOnlyList<TechItem>
+@{
+    ViewData["Title"] = "Technology";
+}
+@*
+    Technology hub — data-driven over TechCatalog.All. A short hero, then every package
+    grouped by Group as cards (name + mono codename + status badge + tagline + Learn more →
+    to /Technology/Detail/{id}). Content lives in Models/Tech/TechCatalog.cs; this view is
+    pure presentation. Card/badge/section patterns match Views/Home/Software.cshtml and
+    THEME-CONVENTIONS.md. Dark-mode paired throughout.
+*@
+
+<!-- =========================
+     Hero
+========================== -->
+@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinGenerators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge; the JACK suite — everything around a coin once it exists — is on its way. Pick any piece below to read more." }; }
+<partial name="_PageHero" model="hero" />
+
+<!-- =========================
+     Groups of packages
+========================== -->
+@{
+    var groupIndex = 0;
+}
+@foreach (var group in TechCatalog.Groups)
+{
+    var items = TechCatalog.InGroup(group);
+    var altBg = groupIndex % 2 == 0 ? "bg-background-3 dark:bg-background-7" : "";
+    groupIndex++;
+
+    <section class="lg:py-[100px] py-[50px] @altBg">
+        <div class="main-container">
+            <div class="space-y-4 mb-10 text-center">
+                <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">@group</h2>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                @{
+                    var cardDelay = 0.1;
+                }
+                @foreach (var item in items)
+                {
+                    <div data-ns-animate data-delay="@cardDelay.ToString("0.00")"
+                         class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4 flex flex-col">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-5 text-secondary dark:text-accent">@item.Name</h3>
+                            <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.Codename))
+                        {
+                            <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
+                        }
+                        <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                        <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                           class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                            <span>Learn more</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                    cardDelay += 0.05;
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- =========================
+     Cross-links + CTA
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
+            <p class="text-secondary/80 dark:text-accent/80">
+                Looking for the plain-English tour instead? See
+                <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">the stack behind the platform</a>
+                and <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">everything around your coin</a>.
+                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the
+                <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+            </p>
+        </div>
+    </div>
+</section>

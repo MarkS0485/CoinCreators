@@ -1,0 +1,38 @@
+@page
+@model LogoutModel
+@{
+    ViewData["Title"] = "Log out";
+}
+@*
+    Themed Logout — CoinGen auth-card pattern. When reached via GET (already signed out, or
+    navigated directly) it offers a themed sign-out button posting to the page handler, exactly
+    as the default Identity Logout page does.
+*@
+
+<section class="relative lg:pt-[180px] pt-[120px] lg:pb-[100px] pb-[70px] overflow-hidden">
+    <partial name="_AuthDecor" />
+    <div class="main-container relative z-10">
+        <div class="max-w-[440px] mx-auto w-full">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] py-12 px-8 text-center space-y-4 shadow-2 border border-stroke-1 dark:border-stroke-7">
+                <partial name="_AuthBrand" />
+                <h2 class="text-secondary dark:text-accent">Sign out</h2>
+                @{
+                    if (User.Identity?.IsAuthenticated ?? false)
+                    {
+                        <p class="text-secondary/70 dark:text-accent/70">Click the button below to sign out of your account.</p>
+                        <form method="post">
+                            <button type="submit" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary">Sign out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="text-secondary/70 dark:text-accent/70">You have successfully signed out.</p>
+                        <div class="pt-2">
+                            <a href="~/" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary"><span>Back to home</span></a>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>

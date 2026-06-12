@@ -1,0 +1,71 @@
+@using Foundry.Core.Controllers
+@using Foundry.Core.Models.Support
+@model TicketThreadViewModel
+@{
+    ViewData["Title"] = $"Ticket #{Model.Ticket.Id}";
+    var t = Model.Ticket;
+}
+
+@functions {
+    static string BadgeClass(TicketStatus s) => s switch
+    {
+        TicketStatus.Open => "badge-primary",
+        TicketStatus.AwaitingCustomer => "badge-yellow",
+        TicketStatus.Resolved => "badge-green",
+        TicketStatus.Closed => "badge-gray",
+        _ => "badge-gray",
+    };
+}
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container max-w-4xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6" data-ns-animate data-delay="0.1">
+            <div>
+                <h1 class="text-secondary dark:text-accent mb-2">@t.Subject</h1>
+                <div class="flex flex-wrap items-center gap-3 text-tagline-2 text-secondary/60 dark:text-accent/60">
+                    <span>Ticket #@t.Id</span>
+                    <span>·</span>
+                    <span>@t.Type</span>
+                    <span>·</span>
+                    <span class="badge @BadgeClass(t.Status)">@t.Status</span>
+                </div>
+            </div>
+            <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-action="Index"><span>&larr; My tickets</span></a>
+        </div>
+
+        <div class="space-y-4 mb-8">
+            @foreach (var m in Model.Messages)
+            {
+                var staff = m.AuthorIsStaff;
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 @(staff ? "border-l-4 border-primary-500" : "")">
+                    <div class="flex items-center justify-between mb-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                        <span class="font-medium @(staff ? "text-primary-500" : "text-secondary dark:text-accent")">
+                            @(staff ? "Support team" : "You")
+                        </span>
+                        <span>@m.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                    </div>
+                    <p class="text-secondary dark:text-accent whitespace-pre-line mb-0">@m.Body</p>
+                </div>
+            }
+        </div>
+
+        @if (t.Status == TicketStatus.Closed)
+        {
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 text-center text-secondary/70 dark:text-accent/70">
+                This ticket is closed. Need more help?
+                <a asp-action="New" class="footer-link-v2 font-medium text-secondary dark:text-accent">Raise a new ticket.</a>
+            </div>
+        }
+        else
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                <h3 class="text-secondary dark:text-accent mb-4">Reply</h3>
+                <form asp-action="Reply" asp-route-id="@t.Id" method="post" class="space-y-4">
+                    @Html.AntiForgeryToken()
+                    <textarea name="body" rows="5" class="auth-form-input" placeholder="Type your reply…" required></textarea>
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Send reply</span></button>
+                </form>
+            </div>
+        }
+    </div>
+</section>

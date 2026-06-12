@@ -1,0 +1,29 @@
+@page
+@model PersonalDataModel
+@{
+    ViewData["Title"] = "Personal data";
+    ViewData["ActivePage"] = ManageNavPages.PersonalData;
+}
+@*
+    Themed Manage/PersonalData — content inside the themed manage layout card. The download
+    (post to DownloadPersonalData) and delete link are exactly what the default page provides.
+*@
+
+<h3 class="text-secondary dark:text-accent mb-6">Personal data</h3>
+
+<div class="max-w-[560px] space-y-4">
+    <p class="text-secondary/70 dark:text-accent/70">
+        Your account contains personal data that you have given us. This page lets you download or delete that data.
+    </p>
+    <p class="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 px-5 py-4 text-secondary dark:text-accent">
+        Deleting this data will permanently remove your account, and this cannot be recovered.
+    </p>
+
+    <form id="download-data" asp-page="DownloadPersonalData" method="post">
+        <button type="submit" class="btn btn-secondary dark:btn-accent btn-md">Download</button>
+    </form>
+
+    <div class="pt-2">
+        <a id="delete" asp-page="DeletePersonalData" class="btn btn-md hover:btn-secondary dark:hover:btn-accent btn-primary"><span>Delete</span></a>
+    </div>
+</div>

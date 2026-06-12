@@ -1,0 +1,289 @@
+@model DashboardViewModel
+@using Foundry.Core.Areas.Admin.Models
+@using Foundry.Core.Services.Github
+@{
+    ViewData["Title"] = "Dashboard";
+
+    // Map the GitHub token classification to a badge style + short label (no red badge in theme, so
+    // problem states use the amber/yellow badge). The token value is never available to this view.
+    (string badge, string label) GitHubBadge(GitHubTokenClassification c) => c switch
+    {
+        GitHubTokenClassification.Ok => ("badge-green", "Least-privilege (OK)"),
+        GitHubTokenClassification.OverScoped => ("badge-yellow", "Over-scoped"),
+        GitHubTokenClassification.UnderScoped => ("badge-yellow", "Under-scoped"),
+        GitHubTokenClassification.Invalid => ("badge-yellow", "Invalid"),
+        GitHubTokenClassification.NoToken => ("badge-gray", "No token"),
+        _ => ("badge-gray", "Unverifiable"),
+    };
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Dashboard</h1>
+
+<div class="grid grid-cols-12 gap-4 mb-6">
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total orders</div>
+            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalOrders</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Payment intents</div>
+            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalIntents</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Revenue (Paid)</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(Model.RevenueSatoshis) BTC</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(Model.RevenueSatoshis) sats</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Wallet slots</div>
+            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.WalletSlotsFree <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">free</span></div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Model.WalletSlotsInUse in use / @Model.WalletSlotsTotal total</div>
+        </div>
+    </div>
+</div>
+
+@{
+    // Status counts in a fixed display order, coloured per the AdminCharts rule (green=good, red=bad, yellow=pending).
+    var statusDonut = new[]
+    {
+        new { name = "Submitted", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Submitted, 0), color = "yellow" },
+        new { name = "Awaiting payment", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.AwaitingPayment, 0), color = "yellow" },
+        new { name = "Queued", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Queued, 0), color = "yellow" },
+        new { name = "Building", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Building, 0), color = "yellow" },
+        new { name = "Ready", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Ready, 0), color = "green" },
+        new { name = "Failed", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Failed, 0), color = "red" },
+        new { name = "Expired", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Expired, 0), color = "red" },
+    };
+    var tierLabels = Enum.GetValues<CoinTier>().Select(t => t.Humanize()).ToArray();
+    var tierData = Enum.GetValues<CoinTier>().Select(t => Model.OrdersByTier.GetValueOrDefault(t, 0)).ToArray();
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+        <div id="dash-revenue-gbp" class="admin-chart"></div>
+        <div id="dash-revenue-btc" class="admin-chart mt-2"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h2>
+        <div id="dash-status" class="admin-chart"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h2>
+        <div id="dash-tier" class="admin-chart"></div>
+    </div>
+    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed — last 30 days</h2>
+        <div id="dash-builds" class="admin-chart"></div>
+    </div>
+</div>
+
+@if (Model.GitHubToken is { } gh)
+{
+    var (ghBadge, ghLabel) = GitHubBadge(gh.Classification);
+    <div class="grid grid-cols-12 gap-4 mb-6">
+        <div class="col-span-12">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent">GitHub repo token (operator PAT)</h2>
+                    <span class="badge @ghBadge">@ghLabel</span>
+                </div>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80 mb-4">@gh.Guidance</p>
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12 md:col-span-6">
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Granted scopes</div>
+                        @if (gh.GrantedScopes.Length > 0)
+                        {
+                            <div class="flex flex-wrap gap-1">
+                                @foreach (var s in gh.GrantedScopes)
+                                {
+                                    <span class="badge badge-gray">@s</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-tagline-2 text-secondary/60 dark:text-accent/60">None reported (fine-grained PAT or no token).</div>
+                        }
+                    </div>
+                    <div class="col-span-12 md:col-span-6">
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Offending scopes (must be removed)</div>
+                        @if (gh.OffendingScopes.Length > 0)
+                        {
+                            <div class="flex flex-wrap gap-1">
+                                @foreach (var s in gh.OffendingScopes)
+                                {
+                                    <span class="badge badge-yellow">@s</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-tagline-2 text-secondary/60 dark:text-accent/60">None.</div>
+                        }
+                    </div>
+                </div>
+                <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-4">Required: a classic PAT with the <code>repo</code> scope only — do NOT add <code>delete_repo</code>, <code>admin:*</code>, or <code>workflow</code>. The token is read from the environment and is never stored, logged, or displayed.</p>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="grid grid-cols-12 gap-4 mb-6">
+    <div class="col-span-12 md:col-span-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h2>
+            <ul class="space-y-2">
+                @foreach (var s in Enum.GetValues<CoinRequestStatus>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@s.Humanize()</span>
+                        <span class="badge badge-gray">@(Model.OrdersByStatus.GetValueOrDefault(s, 0))</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-span-12 md:col-span-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h2>
+            <ul class="space-y-2">
+                @foreach (var t in Enum.GetValues<CoinTier>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@t.Humanize()</span>
+                        <span class="badge badge-gray">@(Model.OrdersByTier.GetValueOrDefault(t, 0))</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-span-12 md:col-span-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Payment intents by status</h2>
+            <ul class="space-y-2">
+                @foreach (var s in Enum.GetValues<PaymentStatus>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@s.Humanize()</span>
+                        <span class="badge badge-gray">@(Model.IntentsByStatus.GetValueOrDefault(s, 0))</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 lg:col-span-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent orders</h2>
+        <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+            <table data-admin-table data-order-col="5" data-order-dir="desc" data-empty="No orders yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60">
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Owner</th><th class="px-3 py-2 font-medium">Tier</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", "Orders", new { id = o.Id })">
+                        <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Id</a></td>
+                        <td class="px-3 py-2">@o.Name <span class="text-secondary/60 dark:text-accent/60">(@o.Ticker)</span></td>
+                        <td class="px-3 py-2 text-tagline-3">@o.OwnerEmail</td>
+                        <td class="px-3 py-2">@o.Tier.Humanize()</td>
+                        <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span></td>
+                        <td class="px-3 py-2 text-tagline-3">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                @if (!Model.RecentOrders.Any())
+                {
+                    <tr><td colspan="6" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No orders yet.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-span-12 lg:col-span-6">
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent payments</h2>
+        <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+            <table data-admin-table data-order-col="4" data-order-dir="desc" data-empty="No payments yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60">
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Received</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model.RecentPayments)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", "Payments", new { id = p.Id })">
+                        <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Payments" asp-action="Details" asp-route-id="@p.Id">@p.Id</a></td>
+                        <td class="px-3 py-2">#@p.CoinRequestId <span class="text-secondary/60 dark:text-accent/60">@p.Ticker</span></td>
+                        <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(p.ReceivedSatoshis) / @Sats.ToBtc(p.ExpectedSatoshis)</td>
+                        <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(p.Status)">@p.Status.Humanize()</span></td>
+                        <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                @if (!Model.RecentPayments.Any())
+                {
+                    <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No payments yet.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueDays));
+            var builds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BuildDays));
+            var statusPts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusDonut));
+            var tierLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tierLabels));
+            var tierData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tierData));
+
+            var days = revenue.map(function (r) { return r.Date; });
+
+            // Revenue: GBP line (primary axis) + a second BTC area chart (sats → BTC) below it,
+            // since GBP and BTC live on very different scales.
+            AdminCharts.line('dash-revenue-gbp', {
+                categories: days,
+                series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
+            }, { yTitle: '£', area: true, height: 200 });
+
+            AdminCharts.line('dash-revenue-btc', {
+                categories: days,
+                series: [{ name: 'BTC (paid intents)', data: revenue.map(function (r) { return r.Satoshis / 1e8; }), color: C.cyan }]
+            }, { yTitle: 'BTC', area: true, height: 160 });
+
+            // Orders by status donut, coloured by the named bucket.
+            AdminCharts.donut('dash-status', statusPts
+                .filter(function (p) { return p.y > 0; })
+                .map(function (p) { return { name: p.name, y: p.y, color: C[p.color] }; }),
+                { name: 'Orders' });
+
+            AdminCharts.column('dash-tier', {
+                categories: tierLabels,
+                series: [{ name: 'Orders', data: tierData, color: C.primary }]
+            }, { yTitle: 'Orders' });
+
+            // Builds Ready vs Failed per day, grouped columns (green good / red bad).
+            AdminCharts.column('dash-builds', {
+                categories: builds.map(function (b) { return b.Date; }),
+                series: [
+                    { name: 'Ready', data: builds.map(function (b) { return b.Ready; }), color: C.green },
+                    { name: 'Failed', data: builds.map(function (b) { return b.Failed; }), color: C.red }
+                ]
+            }, { yTitle: 'Builds' });
+        })();
+    </script>
+}

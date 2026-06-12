@@ -1,0 +1,65 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model ErrorsVm
+@{
+    ViewData["Title"]      = "Errors";
+    ViewData["ActivePage"] = "Analytics";
+    string card = "bg-background-1 dark:bg-background-6 rounded-[20px] p-6";
+    string h2 = "text-tagline-1 font-medium text-secondary dark:text-accent mb-3";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Errors</h1>
+
+<partial name="_AnalyticsNav" model='("Errors", Model.Days)' />
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <div class="@card">
+        <h2 class="@h2">Server errors (@Model.Server.Count)</h2>
+        @if (!Model.Server.Any()) { <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None in this window.</p> }
+        <div class="max-h-[700px] overflow-auto">
+            @foreach (var r in Model.Server)
+            {
+                <div class="border-l-2 border-ns-red pl-3 mb-3 text-tagline-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="badge badge-red">@r.StatusCode</span>
+                        <span class="text-secondary/60 dark:text-accent/60">@r.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                        <span class="font-mono text-secondary dark:text-accent">@r.Method @r.Path</span>
+                        <a class="ml-auto footer-link-v2 text-primary-500 font-medium" asp-action="Session" asp-route-id="@r.SessionId">session</a>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.ExceptionType))
+                    {
+                        <div class="mt-1 text-ns-red font-semibold">@r.ExceptionType — @r.ExceptionMessage</div>
+                        <pre class="mt-1 bg-background-3 dark:bg-background-7 p-2 rounded overflow-auto text-[10px] leading-tight max-h-32">@r.ExceptionStack</pre>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="@card">
+        <h2 class="@h2">Client errors (@Model.Client.Count)</h2>
+        @if (!Model.Client.Any()) { <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None in this window.</p> }
+        <div class="max-h-[700px] overflow-auto">
+            @foreach (var e in Model.Client)
+            {
+                <div class="border-l-2 border-ns-yellow pl-3 mb-3 text-tagline-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="badge badge-yellow">@e.Source</span>
+                        <span class="text-secondary/60 dark:text-accent/60">@e.OccurredUtc.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                        <span class="truncate max-w-xs text-secondary dark:text-accent">@e.Path</span>
+                        <a class="ml-auto footer-link-v2 text-primary-500 font-medium" asp-action="Session" asp-route-id="@e.SessionId">session</a>
+                    </div>
+                    <div class="mt-1 text-ns-red font-semibold">@e.Message</div>
+                    @if (!string.IsNullOrEmpty(e.Stack))
+                    {
+                        <pre class="mt-1 bg-background-3 dark:bg-background-7 p-2 rounded overflow-auto text-[10px] leading-tight max-h-32">@e.Stack</pre>
+                    }
+                    @if (!string.IsNullOrEmpty(e.FileName))
+                    {
+                        <div class="text-secondary/60 dark:text-accent/60 mt-0.5">@e.FileName : @e.Line : @e.Column</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

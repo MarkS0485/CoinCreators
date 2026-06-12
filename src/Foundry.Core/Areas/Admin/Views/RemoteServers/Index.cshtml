@@ -1,0 +1,160 @@
+@using Foundry.Core.Models.Build
+@model RemoteServersIndexViewModel
+@{
+    ViewData["Title"] = "Build boxes";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+
+    // Relative "x ago" for a heartbeat (the value is UTC). "never" when the agent has never reported in.
+    static string HeartbeatAgo(DateTime? d)
+    {
+        if (d is null)
+        {
+            return "never";
+        }
+        var delta = DateTime.UtcNow - DateTime.SpecifyKind(d.Value, DateTimeKind.Utc);
+        if (delta < TimeSpan.Zero) { delta = TimeSpan.Zero; }
+        return delta switch
+        {
+            { TotalSeconds: < 60 } => "just now",
+            { TotalMinutes: < 60 } => $"{(int)delta.TotalMinutes} min ago",
+            { TotalHours: < 24 } => $"{(int)delta.TotalHours} h ago",
+            _ => $"{(int)delta.TotalDays} d ago",
+        };
+    }
+
+    static string StatusBadge(RemoteServerStatus s) => s switch
+    {
+        RemoteServerStatus.Online => "badge-green",
+        RemoteServerStatus.Draining => "badge-yellow",
+        _ => "badge-gray",
+    };
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-1">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Build boxes</h1>
+    <div class="flex flex-wrap items-center gap-2">
+        @if (Model.CloudAvailable)
+        {
+            <a asp-action="ProvisionCloud" class="btn btn-sm btn-green"><span>Provision cloud server</span></a>
+        }
+        <a asp-action="Create" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Add remote server</span></a>
+    </div>
+</div>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
+    The website orchestrates coin builds across the <strong>in-app library</strong> (capacity fixed at 1)
+    and any <strong>remote Forge agents</strong> (capacity sized by hardware — one build thread per core
+    with 2&nbsp;GB RAM each, so capacity = min(cores, RAM&nbsp;/&nbsp;2)). The scheduler assigns the oldest
+    queued builds to free slots; the in-app library is non-deletable and always present.
+</p>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="asc" data-empty="No build boxes." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Name</th>
+                <th class="px-3 py-2 font-medium">Kind</th>
+                <th class="px-3 py-2 font-medium">Cloud</th>
+                <th class="px-3 py-2 font-medium">Cores</th>
+                <th class="px-3 py-2 font-medium">RAM (GB)</th>
+                <th class="px-3 py-2 font-medium">Capacity</th>
+                <th class="px-3 py-2 font-medium">Free slots</th>
+                <th class="px-3 py-2 font-medium">Status</th>
+                <th class="px-3 py-2 font-medium">Last heartbeat</th>
+                <th class="px-3 py-2 font-medium">Enabled</th>
+                <th class="px-3 py-2 font-medium dt-nosort"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var s in Model.Servers)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2">
+                    <strong>@s.Name</strong>
+                    @if (s.IsInternal) { <span class="badge badge-cyan ml-1">in-app</span> }
+                    @if (!string.IsNullOrWhiteSpace(s.AgentId))
+                    {
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">agent: @s.AgentId</div>
+                    }
+                </td>
+                <td class="px-3 py-2"><span class="badge badge-gray">@s.Kind.Humanize()</span></td>
+                <td class="px-3 py-2">
+                    @if (s.IsCloud)
+                    {
+                        <span class="badge badge-cyan">@(string.IsNullOrWhiteSpace(s.Tier) ? "cloud" : s.Tier)</span>
+                        @if (!string.IsNullOrWhiteSpace(s.Region))
+                        {
+                            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@s.Region</div>
+                        }
+                        @if (s.CloudProvisionedUtc is not null)
+                        {
+                            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60" title="provisioned @Fmt(s.CloudProvisionedUtc)">prov. @Fmt(s.CloudProvisionedUtc)</div>
+                        }
+                    }
+                    else
+                    {
+                        <text>—</text>
+                    }
+                </td>
+                <td class="px-3 py-2">@(s.IsInternal ? "—" : s.Cores.ToString())</td>
+                <td class="px-3 py-2">@(s.IsInternal ? "—" : s.RamGb.ToString())</td>
+                <td class="px-3 py-2"><strong>@s.Capacity</strong></td>
+                <td class="px-3 py-2">@s.FreeSlots <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@s.InFlight in flight)</span></td>
+                <td class="px-3 py-2"><span class="badge @StatusBadge(s.Status)">@s.Status.Humanize()</span></td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @if (s.IsInternal)
+                    {
+                        <text>—</text>
+                    }
+                    else if (s.LastHeartbeatUtc is null)
+                    {
+                        <span class="text-secondary/60 dark:text-accent/60">never</span>
+                    }
+                    else
+                    {
+                        <span title="@Fmt(s.LastHeartbeatUtc)">@HeartbeatAgo(s.LastHeartbeatUtc)</span>
+                        <div class="text-secondary/60 dark:text-accent/60">@Fmt(s.LastHeartbeatUtc)</div>
+                    }
+                </td>
+                <td class="px-3 py-2">
+                    @if (s.Enabled) { <span class="badge badge-green">enabled</span> }
+                    else { <span class="badge badge-gray">disabled</span> }
+                </td>
+                <td class="px-3 py-2">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-white dark:btn-accent"><span>Edit</span></a>
+                        <form asp-action="SetEnabled" method="post" class="inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <input type="hidden" name="enabled" value="@((!s.Enabled).ToString().ToLowerInvariant())" />
+                            <button class="@AdminUi.ButtonClass(s.Enabled ? UiIntent.Warning : UiIntent.Success)" type="submit">
+                                <span>@(s.Enabled ? "Disable" : "Enable")</span>
+                            </button>
+                        </form>
+                        @if (s.IsCloud)
+                        {
+                            <form asp-action="CancelCloud" method="post" class="inline" onsubmit="return confirm('Cancel (terminate) the cloud box for @s.Name? This deletes the provider VM.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Cancel cloud</span></button>
+                            </form>
+                        }
+                        else if (!s.IsInternal)
+                        {
+                            <form asp-action="Delete" method="post" class="inline" onsubmit="return confirm('Delete build box @s.Name?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Delete</span></button>
+                            </form>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (!Model.Servers.Any())
+        {
+            <tr><td colspan="11" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No build boxes.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

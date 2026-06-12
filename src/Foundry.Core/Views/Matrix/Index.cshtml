@@ -1,0 +1,380 @@
+@using Foundry.Core.Models.Matrix
+@using Foundry.Core.Models.Recipe
+@model PolicyMatrixViewModel
+@{
+    ViewData["Title"] = "What's editable per coin";
+}
+@*
+    Public capability matrix — pure presentation over PolicyMatrixViewModel (built by MatrixController
+    from PolicyCatalog + BaseCatalog). Rows = bases grouped by family; columns = the editable knobs +
+    the block-lottery feature + the masternode reward split, grouped under section headers. Each cell
+    renders one of four states (editable / locked / coming-soon / forbidden). No policy logic here.
+    Card / badge / section patterns + dark-mode pairing match Views/Technology/Index.cshtml and
+    THEME-CONVENTIONS.md. The wide table scrolls horizontally on small screens.
+*@
+@{
+    // The table now renders icons ONLY — one glyph per cell (editable / locked / coming-soon / forbidden),
+    // with the safe range / reason on a hover title. The numeric safe ranges live in the per-family key
+    // cards at the foot of the page (see RangeColumnsFor below). Colours track the legend.
+    string GroupColspan(string group) => Model.Columns.Count(c => c.Group == group).ToString();
+
+    // Per-family safe-range key. Within a family every base shares the same knob policy and the same
+    // numeric safe ranges (capability is assigned by family in PolicyCatalog, and the safe bounds are
+    // identical wherever a knob is capable), so the first row of each family group is a faithful
+    // representative for the whole family. We surface the editable numeric knobs (those carrying a
+    // Detail safe range) plus the planned/coming-soon ones, grouped by their section header — this is
+    // exactly the numeric detail removed from the table cells, now collected per consensus family.
+    IEnumerable<MatrixColumn> RangeColumnsFor(MatrixFamilyGroup fam, string group)
+    {
+        var rep = fam.Rows.FirstOrDefault();
+        if (rep is null)
+        {
+            yield break;
+        }
+
+        foreach (var col in Model.Columns.Where(c => c.Group == group))
+        {
+            if (!rep.Cells.TryGetValue(col.Key, out var cell))
+            {
+                continue;
+            }
+
+            // Only knobs with a concrete numeric range to state (editable-with-detail or coming-soon-with-detail).
+            var hasRange = (cell.State == MatrixCellState.Editable || cell.State == MatrixCellState.ComingSoon)
+                           && !string.IsNullOrEmpty(cell.Detail);
+            if (hasRange)
+            {
+                yield return col;
+            }
+        }
+    }
+}
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[60px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Coin options</span>
+            <h1 data-ns-animate data-delay="0.2">What's editable on every coin base</h1>
+            <p data-ns-animate data-delay="0.3">
+                We don't hand you a thousand switches and hope for the best. For each base chain you can
+                fork, the foundry only lets you change the things that chain's consensus can actually
+                support &mdash; you drill down to the editable knobs, and everything else stays safely
+                fixed. Here's the full picture, base by base, before you build.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Legend + £10 unsafe-value callout
+========================== -->
+<section class="pb-8">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1" class="grid grid-cols-12 gap-6 items-stretch">
+            <!-- The four cell states -->
+            <div class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                <h2 class="text-heading-6 text-secondary dark:text-accent mb-4">How to read this table</h2>
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <li class="flex items-start gap-3">
+                        <span class="text-green-500 text-lg leading-none mt-0.5">&#10003;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Editable</strong> &mdash; you can set this.
+                            Safe ranges for the numeric knobs are listed in the key cards below; values outside them
+                            are still allowed (see right).
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-secondary/40 dark:text-accent/40 text-lg leading-none mt-0.5">&#128274;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Locked</strong> &mdash; this chain's
+                            consensus doesn't apply it, so the foundry doesn't expose it. Nothing to change here.
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-amber-500 text-lg leading-none mt-0.5">&#9203;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Coming soon</strong> &mdash; captured and
+                            priced, but the engine doesn't patch it onto the daemon just yet.
+                        </span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-red-500 text-lg leading-none mt-0.5">&#10007;</span>
+                        <span class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                            <strong class="text-secondary dark:text-accent">Forbidden</strong> &mdash; this option would
+                            break the chain's consensus, so it can't be selected. Hover the mark for why.
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <!-- £10 unsafe-value path -->
+            <div class="col-span-12 lg:col-span-5 rounded-[20px] border border-amber-500/30 bg-amber-500/10 p-6 sm:p-8 flex flex-col justify-center">
+                <h2 class="text-heading-6 text-secondary dark:text-accent mb-3">Going outside the safe range</h2>
+                <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
+                    The safe ranges are our conservative, build-tested recommendations &mdash; not hard limits.
+                    You <strong>can</strong> set an editable value outside its safe range, but each out-of-range
+                    value costs <strong>&pound;10</strong> and carries <strong>no guarantee of future
+                    compatibility</strong> as bases are updated. <em>Locked</em> and <em>forbidden</em> items are
+                    different: they reflect what each chain's consensus actually supports, and no surcharge unlocks
+                    them.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The matrix — one lightweight DataTable per consensus family
+========================== -->
+<section class="lg:pb-[100px] pb-[60px]">
+    <div class="main-container space-y-10">
+        @{
+            // Cell visuals keyed off state. Kept inline (local funcs) so the markup reads top-to-bottom.
+            // First column is the coin BASE NAME (text), so the per-table DataTable default sort
+            // (order: [[0,'asc']], set up in the page's Scripts section) is meaningful.
+            var thBase = "text-left text-tagline-2 font-semibold text-secondary dark:text-accent px-4 py-3 border-b border-stroke-1 dark:border-stroke-8";
+            var thCol = "text-tagline-3 font-medium text-secondary/80 dark:text-accent/80 px-3 py-3 align-bottom border-b border-stroke-1 dark:border-stroke-8 min-w-[7.5rem]";
+            var tdBase = "px-4 py-3 border-b border-stroke-1 dark:border-stroke-8 align-top";
+            var tdCell = "px-3 py-3 text-center border-b border-stroke-1 dark:border-stroke-8 align-middle";
+        }
+
+        @foreach (var fam in Model.Families)
+        {
+            <!-- Family block: heading + its own sortable table -->
+            <div data-ns-animate data-delay="0.1">
+                <!-- Family heading -->
+                <div class="mb-4">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">@fam.Heading</h2>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">@fam.Blurb</p>
+                </div>
+
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 overflow-x-auto">
+                    @* Lightweight client-side DataTable — sort only (no paging/search/info),
+                       default-sorted ascending by the first column (the coin base name). *@
+                    <table class="matrix-table w-full border-collapse text-secondary dark:text-accent">
+                        <thead>
+                            <!-- Group header row -->
+                            <tr class="bg-background-3 dark:bg-background-7">
+                                <th class="@thBase">&nbsp;</th>
+                                @foreach (var group in Model.ColumnGroups)
+                                {
+                                    <th colspan="@GroupColspan(group)"
+                                        class="text-tagline-2 font-semibold text-secondary dark:text-accent px-3 pt-4 pb-1 text-center border-b border-stroke-1 dark:border-stroke-8 border-l border-stroke-1/60 dark:border-stroke-8/60">
+                                        @group
+                                    </th>
+                                }
+                            </tr>
+                            <!-- Column label row (DataTables binds its sort handlers to THIS row) -->
+                            <tr class="bg-background-3 dark:bg-background-7">
+                                <th class="@thBase">Coin base</th>
+                                @foreach (var col in Model.Columns)
+                                {
+                                    <th class="@thCol text-center">@col.Label</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in fam.Rows)
+                            {
+                                <tr class="hover:bg-background-3/60 dark:hover:bg-background-7/60 transition-colors">
+                                    <td class="@tdBase">
+                                        <div class="text-tagline-2 font-semibold text-secondary dark:text-accent">@row.BaseName</div>
+                                        <div class="text-tagline-3 text-secondary/50 dark:text-accent/50 font-mono">@row.Algorithm</div>
+                                    </td>
+                                    @foreach (var col in Model.Columns)
+                                    {
+                                        var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
+                                        <td class="@tdCell">
+                                            @{
+                                                // Icons only — at-a-glance grid. The numeric safe ranges live in the
+                                                // per-family key cards at the foot of the page; a hover title still
+                                                // surfaces the detail/reason on the icon itself.
+                                                var editableTitle = !string.IsNullOrEmpty(cell.Detail)
+                                                    ? $"Editable — safe range {cell.Detail}"
+                                                    : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
+                                            }
+                                            @switch (cell.State)
+                                            {
+                                                case MatrixCellState.Editable:
+                                                    <span class="text-green-500 text-base leading-none cursor-help" title="@editableTitle">&#10003;</span>
+                                                    break;
+                                                case MatrixCellState.Locked:
+                                                    <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
+                                                    break;
+                                                case MatrixCellState.ComingSoon:
+                                                    <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
+                                                    break;
+                                                case MatrixCellState.Forbidden:
+                                                    <span class="text-red-500 text-base leading-none cursor-help"
+                                                          title="@(cell.Reason ?? "Not supported by this chain's consensus")">&#10007;</span>
+                                                    break;
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- Column-specific footnotes -->
+        <div class="mt-6 space-y-2">
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                <strong class="text-secondary/80 dark:text-accent/80">Reward split (Masternode):</strong>
+                live on <strong>Dash</strong> today; other masternode bases are coming soon. The miner / governance /
+                masternode shares must add up to 100%.
+            </p>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                <strong class="text-secondary/80 dark:text-accent/80">Block lottery:</strong>
+                an experimental reward twist where allowed (Proof-of-Work and Token bases). It's forbidden on
+                Masternode and Proof-of-Stake bases because it collides with their reward-split accounting.
+            </p>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                Safe ranges shown are conservative, build-tested recommendations &mdash; they are website policy,
+                not a hard engine guarantee.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Safe-range key — one card per consensus family
+========================== -->
+<section class="lg:pb-[100px] pb-[60px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-3 text-center mb-10">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Safe ranges</span>
+            <h2 data-ns-animate data-delay="0.2">The numbers behind each tick</h2>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                The table above is the at-a-glance view. Here are the conservative, build-tested safe ranges
+                for every editable number, grouped by consensus family &mdash; within a family, every base
+                shares the same ranges. Values outside these are still allowed (&pound;10 each, no future-compat
+                guarantee).
+            </p>
+        </div>
+
+        <div data-ns-animate data-delay="0.1" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            @foreach (var fam in Model.Families)
+            {
+                <div class="flex flex-col h-full bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 p-6 sm:p-7">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent mb-1">@fam.Heading</h3>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">@fam.Blurb</p>
+
+                    <div class="flex-1 space-y-5">
+                        @foreach (var group in Model.ColumnGroups)
+                        {
+                            var rangeCols = RangeColumnsFor(fam, group).ToList();
+                            if (rangeCols.Count == 0)
+                            {
+                                continue;
+                            }
+                            var rep = fam.Rows.First();
+                            <div>
+                                <div class="text-tagline-3 font-semibold uppercase tracking-wide text-secondary/50 dark:text-accent/50 mb-2">@group</div>
+                                <dl class="space-y-2">
+                                    @foreach (var col in rangeCols)
+                                    {
+                                        var cell = rep.Cells[col.Key];
+                                        <div class="flex items-baseline justify-between gap-3">
+                                            <dt class="text-tagline-2 text-secondary/80 dark:text-accent/80">@col.Label</dt>
+                                            <dd class="text-tagline-2 font-mono font-medium text-secondary dark:text-accent text-right whitespace-nowrap">
+                                                @cell.Detail
+                                                @if (cell.State == MatrixCellState.ComingSoon)
+                                                {
+                                                    <span class="text-amber-500" title="Coming soon — captured but not yet patched">&#9203;</span>
+                                                }
+                                            </dd>
+                                        </div>
+                                    }
+                                </dl>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-6 text-center">
+            Boolean and list knobs (such as min-difficulty blocks, disable-retargeting and static checkpoints)
+            have no numeric range &mdash; they're simply on or off. Masternode reward-split ranges are shown via
+            Dash, where the engine patches them today.
+        </p>
+    </div>
+</section>
+
+<!-- =========================
+     CTA
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1"
+             class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-3">
+            <p class="text-secondary/80 dark:text-accent/80">
+                Ready to drill down to just the editable knobs for your chosen base?
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
+                    <span>Build a coin</span>
+                </a>
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
+                    <span>See pricing</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@*
+    DataTables on the PUBLIC page.
+    The public _Layout (Views/Shared/_Layout.cshtml) does NOT load jQuery or DataTables
+    (only the admin _AdminLayout does). So we pull the SAME locally-vendored files the
+    admin area uses, scoped to this page via the layout's optional Styles/Scripts sections.
+    Versions/paths mirror Areas/Admin/Views/Shared/_AdminLayout.cshtml exactly — no new CDN.
+    Each per-family table is initialised lightweight: sort only (no paging / search / info),
+    default-sorted ascending by column 0 (the coin base name).
+*@
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.dataTables.min.css" />
+    <link rel="stylesheet" href="~/lib/datatables/css/responsive.dataTables.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.responsive.min.js"></script>
+    <script>
+        (function () {
+            function initMatrixTables() {
+                if (typeof jQuery === 'undefined' || !jQuery.fn || !jQuery.fn.DataTable) { return; }
+                jQuery('table.matrix-table').each(function () {
+                    if (jQuery.fn.dataTable.isDataTable(this)) { return; }
+                    jQuery(this).DataTable({
+                        // Lightweight per-family tables: clickable sortable headers only.
+                        responsive: true,
+                        paging: false,
+                        info: false,
+                        searching: false,
+                        ordering: true,
+                        autoWidth: false,
+                        // Two-row <thead>: the group row uses colspans, so bind sorting to the
+                        // bottom (per-column label) row, which maps 1:1 to the body columns.
+                        orderCellsTop: false,
+                        // Default sort: coin base name (column 0), ascending. Text sort.
+                        order: [[0, 'asc']],
+                        columnDefs: [{ targets: 0, type: 'string' }]
+                    });
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMatrixTables);
+            } else {
+                initMatrixTables();
+            }
+        })();
+    </script>
+}

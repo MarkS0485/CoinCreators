@@ -1,0 +1,208 @@
+/* ============================================================================
+   CoinGenerators skin for Swagger UI (injected via Swashbuckle InjectStylesheet).
+   Restyles the stock UI to the site palette: dark header + surfaces, the brand
+   blue/cyan accents, an Inter-ish font, and a "CoinGenerators API" topbar with
+   the default Swagger logo + the explorer URL bar hidden. Not pixel-perfect — just
+   on-brand and clearly not stock-green. Mirrors the theme tokens in main.css.
+   ========================================================================== */
+
+:root {
+    --cg-bg:        #070b10; /* background-8 */
+    --cg-surface:   #0f1217; /* background-6 */
+    --cg-surface-2: #181d26; /* background-7 */
+    --cg-stroke:    #2a333e; /* stroke-7 */
+    --cg-text:      #fcfcfc; /* accent */
+    --cg-muted:     rgba(252, 252, 252, 0.6);
+    --cg-primary:   #1366ff; /* primary-500 */
+    --cg-primary-2: #4d85ff; /* primary-400 */
+    --cg-cyan:      #83e7ee; /* ns-cyan */
+    --cg-green:     #c6f56f; /* ns-green */
+}
+
+/* Page + base font ------------------------------------------------------- */
+body,
+.swagger-ui {
+    font-family: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--cg-bg);
+    color: var(--cg-text);
+}
+
+.swagger-ui .wrapper {
+    max-width: 1180px;
+}
+
+/* Topbar — dark, branded, logo + explorer URL bar removed -------------- */
+.swagger-ui .topbar {
+    background: var(--cg-surface);
+    border-bottom: 1px solid var(--cg-stroke);
+    padding: 14px 0;
+}
+
+/* Hide the stock Swagger logo + the "explore" URL input row entirely. */
+.swagger-ui .topbar .topbar-wrapper img,
+.swagger-ui .topbar .topbar-wrapper svg,
+.swagger-ui .topbar .download-url-wrapper {
+    display: none !important;
+}
+
+/* Inject the brand wordmark into the topbar. */
+.swagger-ui .topbar .topbar-wrapper .link::after {
+    content: "CoinGenerators API";
+    color: var(--cg-text);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.swagger-ui .topbar .topbar-wrapper a {
+    align-items: center;
+}
+
+/* Headings + general text ----------------------------------------------- */
+.swagger-ui .info .title,
+.swagger-ui .info h1,
+.swagger-ui .info h2,
+.swagger-ui .opblock-tag,
+.swagger-ui h1, .swagger-ui h2, .swagger-ui h3, .swagger-ui h4, .swagger-ui h5,
+.swagger-ui .info li, .swagger-ui .info p, .swagger-ui .info table,
+.swagger-ui .markdown p, .swagger-ui .markdown li,
+.swagger-ui label, .swagger-ui .parameter__name, .swagger-ui table thead tr th,
+.swagger-ui .response-col_status, .swagger-ui .opblock .opblock-section-header h4 {
+    color: var(--cg-text);
+}
+
+.swagger-ui .info .title small.version-stamp,
+.swagger-ui .opblock-tag small,
+.swagger-ui .parameter__type,
+.swagger-ui .parameter__in,
+.swagger-ui .response-col_links {
+    color: var(--cg-muted);
+}
+
+.swagger-ui .info .title small {
+    background: var(--cg-primary);
+}
+
+/* Accent the brand colour on links + the version pill. */
+.swagger-ui a,
+.swagger-ui .info a {
+    color: var(--cg-cyan);
+}
+
+/* Operation blocks ------------------------------------------------------- */
+.swagger-ui .opblock {
+    background: var(--cg-surface);
+    border: 1px solid var(--cg-stroke);
+    border-radius: 14px;
+    box-shadow: none;
+    margin-bottom: 14px;
+}
+
+.swagger-ui .opblock .opblock-summary {
+    border-color: var(--cg-stroke);
+}
+
+.swagger-ui .opblock .opblock-summary-path,
+.swagger-ui .opblock .opblock-summary-path__deprecated,
+.swagger-ui .opblock .opblock-summary-description {
+    color: var(--cg-text);
+}
+
+/* HTTP-method pills tinted to the palette (no stock green). */
+.swagger-ui .opblock.opblock-get { border-color: var(--cg-stroke); }
+.swagger-ui .opblock.opblock-get .opblock-summary-method { background: var(--cg-primary); }
+.swagger-ui .opblock.opblock-post .opblock-summary-method { background: var(--cg-primary-2); }
+.swagger-ui .opblock.opblock-patch .opblock-summary-method { background: #6b8cff; }
+.swagger-ui .opblock.opblock-delete .opblock-summary-method { background: #e2603f; }
+.swagger-ui .opblock .opblock-summary-method { border-radius: 8px; }
+
+.swagger-ui .opblock-section-header {
+    background: var(--cg-surface-2);
+    box-shadow: none;
+}
+
+/* Tables, models, code --------------------------------------------------- */
+.swagger-ui .table-container,
+.swagger-ui .model-box,
+.swagger-ui section.models,
+.swagger-ui .responses-inner {
+    background: var(--cg-surface);
+    border-color: var(--cg-stroke);
+}
+
+.swagger-ui section.models { border-radius: 14px; }
+.swagger-ui section.models .model-container { background: var(--cg-surface-2); }
+
+.swagger-ui .model,
+.swagger-ui .model-title,
+.swagger-ui .prop-type {
+    color: var(--cg-text);
+}
+
+.swagger-ui .microlight,
+.swagger-ui .highlight-code,
+.swagger-ui textarea,
+.swagger-ui .body-param__text {
+    background: #02060a !important;
+    color: var(--cg-green) !important;
+    border-radius: 10px;
+}
+
+.swagger-ui input[type=text],
+.swagger-ui input[type=email],
+.swagger-ui input[type=password],
+.swagger-ui select {
+    background: var(--cg-surface-2);
+    color: var(--cg-text);
+    border: 1px solid var(--cg-stroke);
+    border-radius: 8px;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+.swagger-ui .btn {
+    border-radius: 999px;
+    border: 1px solid var(--cg-stroke);
+    color: var(--cg-text);
+    box-shadow: none;
+}
+
+.swagger-ui .btn.authorize,
+.swagger-ui .btn.execute {
+    background: var(--cg-primary);
+    border-color: var(--cg-primary);
+    color: #fff;
+}
+
+.swagger-ui .btn.authorize svg { fill: #fff; }
+
+.swagger-ui .btn.authorize:hover,
+.swagger-ui .btn.execute:hover {
+    background: var(--cg-primary-2);
+    border-color: var(--cg-primary-2);
+}
+
+/* Auth + schemes dialog -------------------------------------------------- */
+.swagger-ui .dialog-ux .modal-ux {
+    background: var(--cg-surface);
+    border: 1px solid var(--cg-stroke);
+    border-radius: 16px;
+}
+
+.swagger-ui .dialog-ux .modal-ux-header,
+.swagger-ui .dialog-ux .modal-ux-content,
+.swagger-ui .dialog-ux .modal-ux-header h3,
+.swagger-ui .auth-container .scopes h2,
+.swagger-ui .scheme-container {
+    background: transparent;
+    color: var(--cg-text);
+}
+
+.swagger-ui .scheme-container {
+    background: var(--cg-surface);
+    border-bottom: 1px solid var(--cg-stroke);
+    box-shadow: none;
+}
+
+/* Scrollbar polish on dark surfaces. */
+.swagger-ui ::-webkit-scrollbar { height: 10px; width: 10px; }
+.swagger-ui ::-webkit-scrollbar-thumb { background: var(--cg-stroke); border-radius: 999px; }

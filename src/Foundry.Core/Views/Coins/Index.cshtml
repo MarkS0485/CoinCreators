@@ -1,0 +1,205 @@
+@model IEnumerable<CoinRequest>
+@{
+    ViewData["Title"] = "My Coins";
+}
+
+@functions {
+    // Maps a request status to a theme badge variant (badge-* classes from main.css).
+    static string BadgeClass(CoinRequestStatus s) => s switch
+    {
+        CoinRequestStatus.Ready => "badge-green",
+        CoinRequestStatus.Failed => "badge-secondary",
+        CoinRequestStatus.Expired => "badge-gray",
+        CoinRequestStatus.Building => "badge-cyan",
+        CoinRequestStatus.Queued => "badge-primary",
+        CoinRequestStatus.AwaitingPayment => "badge-yellow",
+        _ => "badge-gray",
+    };
+
+    // The source zip is named "<binary>-src.zip"; compiled wallets are "<binary>-<platform>-x64.<ext>".
+    static bool IsSourceZip(string fileName) => fileName.EndsWith("-src.zip", StringComparison.OrdinalIgnoreCase);
+
+    // Friendly label for an artifact, derived from its platform/arch tag (source zip handled separately).
+    static string ArtifactLabel(string fileName)
+    {
+        if (IsSourceZip(fileName)) return "Source (zip)";
+        var f = fileName.ToLowerInvariant();
+        var arch = f.Contains("-arm64") ? " (arm64)" : f.Contains("-x64") ? " (x64)" : string.Empty;
+        if (f.Contains("-windows-")) return $"Windows wallet{arch}";
+        if (f.Contains("-macos-")) return $"macOS wallet{arch}";
+        if (f.Contains("-linux-")) return $"Linux wallet{arch}";
+        return fileName;
+    }
+
+    // Human-readable file size for the dropdown rows.
+    static string FmtSize(long bytes)
+    {
+        if (bytes <= 0) return string.Empty;
+        string[] units = { "B", "KB", "MB", "GB" };
+        double size = bytes;
+        var i = 0;
+        while (size >= 1024 && i < units.Length - 1) { size /= 1024; i++; }
+        return i == 0 ? $"{size:0} {units[i]}" : $"{size:0.#} {units[i]}";
+    }
+}
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
+            <h1 class="text-secondary dark:text-accent">My Coins</h1>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full"
+                   asp-controller="Orders" asp-action="Index"><span>My Orders</span></a>
+                <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md sm:w-auto w-full"
+                   asp-controller="Coins" asp-action="Submit"><span>Submit a coin spec</span></a>
+            </div>
+        </div>
+
+        @if (!Model.Any())
+        {
+            var coinsEmpty = new EmptyState { Message = "You haven't submitted any coins yet.", CtaText = "Submit your first one.", CtaHref = Url.Action("Submit", "Coins")! };
+            <partial name="_EmptyState" model="coinsEmpty" />
+        }
+        else
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 sm:p-6 overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">
+                            <th class="py-3 px-3">Name</th>
+                            <th class="py-3 px-3">Ticker</th>
+                            <th class="py-3 px-3">Tier</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Submitted</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3">Download</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr class="border-b border-stroke-1 dark:border-stroke-8 last:border-0 align-middle">
+                            <td class="py-4 px-3 text-secondary dark:text-accent font-medium">@r.Name</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@r.Ticker</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70">@r.Tier</td>
+                            <td class="py-4 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                            <td class="py-4 px-3">
+                                <span class="badge @BadgeClass(r.Status)">@r.Status</span>
+                                <div class="mt-1">
+                                    <a class="footer-link-v2 text-tagline-3 text-secondary/70 dark:text-accent/70"
+                                       asp-action="Details" asp-route-id="@r.Id">View build / log</a>
+                                </div>
+                            </td>
+                            <td class="py-4 px-3">
+                                @if (r.Status == CoinRequestStatus.Submitted)
+                                {
+                                    <a class="btn btn-secondary dark:btn-accent btn-sm" asp-controller="Orders" asp-action="Checkout" asp-route-coinRequestId="@r.Id"><span>Checkout</span></a>
+                                }
+                                else if (r.Status == CoinRequestStatus.AwaitingPayment && r.Tier == CoinTier.Paid)
+                                {
+                                    <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="Pay" asp-route-id="@r.Id"><span>Pay with Bitcoin</span></a>
+                                }
+                                else if (r.Status == CoinRequestStatus.Ready && (r.Artifacts.Any() || !string.IsNullOrEmpty(r.RepoUrl)))
+                                {
+                                    var live = r.Artifacts.Where(a => !(a.ExpiresUtc is { } e && e < DateTime.UtcNow)).ToList();
+                                    var anyExpired = r.Artifacts.Any(a => a.ExpiresUtc is { } e && e < DateTime.UtcNow);
+                                    @* Order: wallets first (sorted), then the source zip last. *@
+                                    var downloads = live
+                                        .OrderBy(a => IsSourceZip(a.FileName))
+                                        .ThenBy(a => a.FileName, StringComparer.OrdinalIgnoreCase)
+                                        .ToList();
+
+                                    <div class="flex flex-col gap-3">
+                                        @* Single disclosure dropdown listing every available artifact + a "Download all" zip.
+                                           Native <details>/<summary> — self-contained, no JS, works with precompiled Tailwind. *@
+                                        @if (downloads.Any())
+                                        {
+                                            <details class="group relative">
+                                                @* inline-flex + justify-center + a stable min-width keep the label and the
+                                                   animated chevron centred so the button never skews when the dropdown opens.
+                                                   The chevron is a fixed size (size-4, flex-none) and only rotates — no reflow. *@
+                                                <summary class="dl-summary btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm inline-flex items-center justify-center gap-2 min-w-36 cursor-pointer list-none select-none">
+                                                    <span>Download (@downloads.Count)</span>
+                                                    <svg class="size-4 flex-none transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                                                </summary>
+                                                <div class="dark:bg-background-6 border-stroke-1 absolute right-0 z-50 mt-2 w-[280px] rounded-[20px] border bg-white p-2 shadow-1 dark:border-white/10">
+                                                    <ul class="space-y-1">
+                                                        @if (downloads.Count > 1)
+                                                        {
+                                                            <li>
+                                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                                   asp-action="DownloadAll" asp-route-id="@r.Id">
+                                                                    <span class="text-tagline-2 font-medium text-secondary dark:text-accent">Download all (zip)</span>
+                                                                </a>
+                                                                <div class="my-1 border-t border-stroke-1 dark:border-stroke-8"></div>
+                                                            </li>
+                                                        }
+                                                        @foreach (var a in downloads)
+                                                        {
+                                                            <li>
+                                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                                   asp-action="Download" asp-route-id="@a.Id">
+                                                                    <span class="text-tagline-2 text-secondary dark:text-accent">@ArtifactLabel(a.FileName)</span>
+                                                                    @{ var sz = FmtSize(a.SizeBytes); }
+                                                                    @if (!string.IsNullOrEmpty(sz))
+                                                                    {
+                                                                        <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 whitespace-nowrap">@sz</span>
+                                                                    }
+                                                                </a>
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                </div>
+                                            </details>
+                                        }
+
+                                        @if (anyExpired && !live.Any())
+                                        {
+                                            <span class="text-secondary/50 dark:text-accent/70 text-tagline-2">Downloads expired (90-day demo window)</span>
+                                        }
+
+                                        @* GitHub private-repo access (recorded by the post-build provisioning step). *@
+                                        @if (!string.IsNullOrEmpty(r.RepoUrl))
+                                        {
+                                            <div class="border-t border-stroke-1 dark:border-stroke-8 pt-2">
+                                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Private GitHub repo</div>
+                                                <a class="footer-link-v2 font-medium text-secondary dark:text-accent break-all"
+                                                   href="@r.RepoUrl" target="_blank" rel="noopener noreferrer">@r.RepoUrl</a>
+                                                @if (r.RepoAccessGranted)
+                                                {
+                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access — clone or pull the original-coinbase and changelog branches.</p>
+                                                }
+                                                else
+                                                {
+                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Send us your GitHub username and we'll grant you access.</p>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else if (r.Status == CoinRequestStatus.Failed)
+                                {
+                                    <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+                                        @* Free re-queue with the same spec (no new charge — token already refunded / retail not re-charged). *@
+                                        <form asp-action="Retry" asp-route-id="@r.Id" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Try again (free)</span></button>
+                                        </form>
+                                        @* Submit a fresh spec with different settings. *@
+                                        <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Submit"><span>Try again (different settings)</span></a>
+                                        @* The Support controller is built by another agent; this is the contract URL. *@
+                                        <a class="footer-link-v2 font-medium text-secondary dark:text-accent self-center" href="/Support/New?coinRequestId=@r.Id">Raise a ticket</a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary/50 dark:text-accent/70">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

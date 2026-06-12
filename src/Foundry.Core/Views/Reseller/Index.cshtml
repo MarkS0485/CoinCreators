@@ -1,0 +1,84 @@
+@model ResellerDashboardViewModel
+@{
+    ViewData["Title"] = "Reseller dashboard";
+}
+<section class="px-4 pt-32 pb-20">
+    <div class="container mx-auto max-w-5xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+            <h1 class="text-heading-3 font-semibold text-secondary dark:text-accent">@Model.Reseller.BusinessName</h1>
+            <div class="flex items-center gap-2">
+                <a asp-action="BuyCredits" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Buy credits</span></a>
+                <a asp-action="ApiKey" class="btn btn-md btn-white dark:btn-accent"><span>API key</span></a>
+            </div>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-3 mb-10">
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">Build tokens</p>
+                <p class="text-heading-3 font-semibold text-secondary dark:text-accent">@Model.Reseller.TokenBalance</p>
+            </div>
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">Checkout discount</p>
+                <p class="text-heading-3 font-semibold text-secondary dark:text-accent">@Model.Reseller.DiscountPercent%</p>
+            </div>
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">API key id</p>
+                <p class="text-tagline-1 font-medium text-secondary dark:text-accent break-all"><code>@Model.Reseller.ApiKeyId</code></p>
+            </div>
+        </div>
+
+        <h2 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-3">Recent builds</h2>
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto mb-10">
+            <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60">
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var b in Model.RecentBuilds)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                        <td class="px-3 py-2">@b.Id</td>
+                        <td class="px-3 py-2">@b.Name</td>
+                        <td class="px-3 py-2"><span class="badge badge-primary">@b.Ticker</span></td>
+                        <td class="px-3 py-2"><span class="badge badge-gray">@b.Status</span></td>
+                        <td class="px-3 py-2 text-tagline-3">@b.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                @if (!Model.RecentBuilds.Any())
+                {
+                    <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No builds yet — submit one via the API.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-3">Recent credit ledger</h2>
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-2 overflow-x-auto">
+            <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60">
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <th class="px-3 py-2 font-medium">When</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Delta</th><th class="px-3 py-2 font-medium">Balance</th><th class="px-3 py-2 font-medium">Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var l in Model.RecentLedger)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                        <td class="px-3 py-2 text-tagline-3">@l.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="px-3 py-2"><span class="badge badge-gray">@l.Kind</span></td>
+                        <td class="px-3 py-2 @(l.Delta < 0 ? "text-red-500" : "text-green-500")">@l.Delta.ToString("+#;-#;0")</td>
+                        <td class="px-3 py-2">@l.BalanceAfter</td>
+                        <td class="px-3 py-2 text-tagline-3">@l.Notes</td>
+                    </tr>
+                }
+                @if (!Model.RecentLedger.Any())
+                {
+                    <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No ledger entries yet.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

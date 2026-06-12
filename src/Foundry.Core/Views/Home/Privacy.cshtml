@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Privacy Policy";
+}
+@*
+    Privacy page — reskinned from CoinGenTheme/pos-system-privacy-policy.html.
+    Header/footer/scripts live in _Layout. Our existing privacy text is preserved
+    verbatim ("We do not share or sell your information.").
+*@
+
+<section class="pt-32 pb-[100px] sm:pt-36 md:pt-42 xl:pt-[180px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[820px] space-y-6">
+            <div class="space-y-4 text-center">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Legal</span>
+                <h1 data-ns-animate data-delay="0.2">@ViewData["Title"]</h1>
+                <p data-ns-animate data-delay="0.3" class="text-heading-6 text-secondary dark:text-accent font-medium">
+                    We do not share or sell your information.
+                </p>
+            </div>
+
+            <div data-ns-animate data-delay="0.4" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-6 text-secondary/80 dark:text-accent/80">
+                <p>
+                    Short version: we keep almost nothing. This is a deliberately bare-minimum policy &mdash;
+                    we collect only what we genuinely need to let you use the site and to deliver what you've
+                    paid for, and not a scrap more. No profiling, no ad networks, no data brokering.
+                </p>
+
+                <div class="space-y-2">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">What we actually hold</h2>
+                    <p>
+                        Essentially two things: <strong class="text-secondary dark:text-accent">your email
+                        address</strong> (so you can sign in and we can reach you about your order) and
+                        <strong class="text-secondary dark:text-accent">your invoices and orders</strong>
+                        (the coin specs you submitted and what you were charged). That's the lot. We don't
+                        ask for your real name, your address, or a phone number, because we don't need them.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">Why we hold it (lawful basis)</h2>
+                    <p>
+                        Under the UK GDPR our lawful basis is <strong class="text-secondary dark:text-accent">contract</strong>
+                        &mdash; we can't build and deliver your coin, or keep your account working, without it
+                        &mdash; together with <strong class="text-secondary dark:text-accent">legitimate
+                        interest</strong> for keeping proper records of orders and payments and for basic
+                        security. We also have to keep invoices for the period the taxman expects; that one
+                        isn't optional for either of us.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">We don't sell or share it</h2>
+                    <p>
+                        We do not sell your data, and we don't share it to be marketed at. We use it only to
+                        run the service. The narrow exceptions are the obvious ones: the supplier that helps
+                        us send email, and the law when we're genuinely obliged &mdash; nothing else.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">Your rights</h2>
+                    <p>
+                        You can ask to see what we hold on you, ask us to correct it, or ask us to erase it,
+                        and we'll honour that &mdash; subtract the invoices we're legally required to keep,
+                        and there isn't much left to argue about. Just contact us and we'll sort it.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent">The honest bit</h2>
+                    <p>
+                        We'll be straight with you: if we were ever served with a warrant for your data,
+                        they'd essentially get an email address and a stack of invoices &mdash; with
+                        particular emphasis on the unpaid ones. There's nothing juicier here, because we
+                        never collected it.
+                    </p>
+                </div>
+
+                <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">
+                    Questions about your data, or want to exercise any of the rights above? Contact us and
+                    we'll help.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>

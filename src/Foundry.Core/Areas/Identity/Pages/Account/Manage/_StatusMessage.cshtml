@@ -1,0 +1,13 @@
+@model string
+
+@if (!String.IsNullOrEmpty(Model))
+{
+    var isError = Model.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
+    var toneClass = isError
+        ? "border-red-500/30 bg-red-500/10"
+        : "border-green-500/30 bg-green-500/10";
+
+    <div class="rounded-2xl border @toneClass px-5 py-4 text-secondary dark:text-accent mb-6" role="alert">
+        @Model
+    </div>
+}

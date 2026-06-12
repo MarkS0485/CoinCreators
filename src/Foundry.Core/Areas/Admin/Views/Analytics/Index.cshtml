@@ -1,0 +1,153 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model AnalyticsDashboardVm
+@{
+    ViewData["Title"]      = "Analytics";
+    ViewData["ActivePage"] = "Analytics";
+
+    string tile = "bg-background-1 dark:bg-background-6 rounded-[20px] p-5 h-full";
+    string card = "bg-background-1 dark:bg-background-6 rounded-[20px] p-6";
+    string label = "text-tagline-3 text-secondary/60 dark:text-accent/60";
+    string value = "text-heading-5 font-semibold text-secondary dark:text-accent mt-1";
+    string h2 = "text-tagline-1 font-medium text-secondary dark:text-accent mb-3";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Analytics</h1>
+
+<partial name="_AnalyticsNav" model='("Dashboard", Model.Days)' />
+
+@* ---- KPI tiles ---- *@
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="@tile"><div class="@label">Sessions</div><div class="@value">@Model.TotalSessions.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">@Model.Days-day window</div></div>
+    <div class="@tile"><div class="@label">Unique users</div><div class="@value">@Model.UniqueUsers.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">signed-in · @Model.AnonymousVisits.ToString("N0") anon</div></div>
+    <div class="@tile"><div class="@label">HTTP requests</div><div class="@value">@Model.TotalRequests.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">avg @Model.AvgRequestMs.ToString("F0")ms · p95 @Model.P95RequestMs.ToString("F0")ms</div></div>
+    <div class="@tile"><div class="@label">Server errors</div><div class="@value">@Model.ServerErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">5xx + exceptions</div></div>
+    <div class="@tile"><div class="@label">Client errors</div><div class="@value">@Model.ClientErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">JavaScript</div></div>
+    <div class="@tile"><div class="@label">Logins OK</div><div class="@value">@Model.LoginSuccess.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">successful</div></div>
+    <div class="@tile"><div class="@label">Logins failed</div><div class="@value">@Model.LoginFailed.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">rejected</div></div>
+    <div class="@tile"><div class="@label">Bots</div><div class="@value">@Model.BotSessions.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">sessions</div></div>
+</div>
+
+@* ---- Traffic chart ---- *@
+<div class="@card mb-6">
+    <h2 class="@h2">Traffic per day</h2>
+    <div id="an-traffic" class="admin-chart"></div>
+</div>
+
+@* ---- Breakdown grids ---- *@
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="@card"><h2 class="@h2">Browsers</h2><div id="an-browser" class="admin-chart"></div></div>
+    <div class="@card"><h2 class="@h2">Operating systems</h2><div id="an-os" class="admin-chart"></div></div>
+    <div class="@card"><h2 class="@h2">Devices</h2><div id="an-device" class="admin-chart"></div></div>
+    <div class="@card"><h2 class="@h2">Status codes</h2><div id="an-status" class="admin-chart"></div></div>
+</div>
+
+@* ---- Top countries ---- *@
+<div class="@card mb-6">
+    <h2 class="@h2">Top countries</h2>
+    @if (!Model.CountryBreakdown.Any())
+    {
+        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">No geo data yet — country lookups happen on first request from each new IP.</p>
+    }
+    else
+    {
+        var totalGeo = Model.CountryBreakdown.Sum(c => c.Value);
+        <div class="dt-admin w-full overflow-x-auto">
+            <table data-admin-table data-empty="No geo data yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr class="border-b border-stroke-1 dark:border-stroke-8"><th class="px-3 py-2 font-medium">Country</th><th class="px-3 py-2 font-medium">Sessions</th><th class="px-3 py-2 font-medium">Share</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.CountryBreakdown)
+                {
+                    var pct = totalGeo == 0 ? 0 : (c.Value * 100.0 / totalGeo);
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0"><td class="px-3 py-2 font-medium">@c.Label</td><td class="px-3 py-2">@c.Value.ToString("N0")</td><td class="px-3 py-2 text-secondary/60 dark:text-accent/60">@pct.ToString("F1")%</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@* ---- Top paths + Slowest ---- *@
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="@card">
+        <h2 class="@h2">Top paths</h2>
+        <div class="dt-admin w-full overflow-x-auto">
+            <table data-admin-table data-empty="No requests yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr class="border-b border-stroke-1 dark:border-stroke-8"><th class="px-3 py-2 font-medium">Path</th><th class="px-3 py-2 font-medium">Hits</th><th class="px-3 py-2 font-medium">Avg ms</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.TopPaths)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0"><td class="px-3 py-2 truncate max-w-xs" title="@p.Path">@p.Path</td><td class="px-3 py-2">@p.Count.ToString("N0")</td><td class="px-3 py-2">@p.AvgMs.ToString("F0")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="@card">
+        <h2 class="@h2">Slowest paths</h2>
+        <div class="dt-admin w-full overflow-x-auto">
+            <table data-admin-table data-empty="Not enough data." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr class="border-b border-stroke-1 dark:border-stroke-8"><th class="px-3 py-2 font-medium">Path</th><th class="px-3 py-2 font-medium">Hits</th><th class="px-3 py-2 font-medium">Avg ms</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.SlowestPaths)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0"><td class="px-3 py-2 truncate max-w-xs" title="@p.Path">@p.Path</td><td class="px-3 py-2">@p.Count.ToString("N0")</td><td class="px-3 py-2">@p.AvgMs.ToString("F0")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* ---- Recent server errors ---- *@
+<div class="@card">
+    <h2 class="@h2">Recent server errors</h2>
+    @if (!Model.RecentErrors.Any())
+    {
+        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None — clean window.</p>
+    }
+    else
+    {
+        <div class="dt-admin w-full overflow-x-auto">
+            <table data-admin-table data-empty="No errors." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+                <thead class="text-secondary/60 dark:text-accent/60"><tr class="border-b border-stroke-1 dark:border-stroke-8"><th class="px-3 py-2 font-medium">When (UTC)</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Path</th><th class="px-3 py-2 font-medium">Exception</th><th class="px-3 py-2 font-medium">Session</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.RecentErrors)
+                {
+                    <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                        <td class="px-3 py-2 whitespace-nowrap text-tagline-3">@r.StartedUtc.ToString("MM-dd HH:mm:ss")</td>
+                        <td class="px-3 py-2"><span class="badge badge-red">@r.StatusCode</span></td>
+                        <td class="px-3 py-2 truncate max-w-md" title="@r.Path">@r.Method @r.Path</td>
+                        <td class="px-3 py-2 truncate max-w-md" title="@r.ExceptionMessage">@(r.ExceptionType ?? "—")</td>
+                        <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-action="Session" asp-route-id="@r.SessionId">view</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var traffic = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrafficByDay));
+            var browser = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BrowserBreakdown));
+            var os      = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OsBreakdown));
+            var device  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DeviceBreakdown));
+            var status  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusBreakdown));
+
+            AdminCharts.line('an-traffic', {
+                categories: traffic.map(function (p) { return p.Label; }),
+                series: [{ name: 'Requests', data: traffic.map(function (p) { return p.Value; }), color: C.primary }]
+            }, { yTitle: 'Requests', area: true, height: 240 });
+
+            function pts(arr) { return arr.map(function (p) { return { name: p.Label, y: p.Value }; }); }
+            AdminCharts.donut('an-browser', pts(browser), { name: 'Sessions' });
+            AdminCharts.donut('an-os',      pts(os),      { name: 'Sessions' });
+            AdminCharts.donut('an-device',  pts(device),  { name: 'Sessions' });
+            AdminCharts.donut('an-status',  pts(status),  { name: 'Requests' });
+        })();
+    </script>
+}

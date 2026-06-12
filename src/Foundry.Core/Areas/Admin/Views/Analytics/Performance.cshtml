@@ -1,0 +1,61 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model PerformanceVm
+@{
+    ViewData["Title"]      = "Performance";
+    ViewData["ActivePage"] = "Analytics";
+    string card = "bg-background-1 dark:bg-background-6 rounded-[20px] p-6";
+    string h2 = "text-tagline-1 font-medium text-secondary dark:text-accent mb-3";
+    var maxP95 = Model.PerfByMetric.Any() ? Model.PerfByMetric.Max(m => m.P95) : 1;
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Performance</h1>
+
+<partial name="_AnalyticsNav" model='("Performance", Model.Days)' />
+
+<div class="@card mb-6">
+    <h2 class="@h2">Server response time per day (avg ms)</h2>
+    <div id="an-server" class="admin-chart"></div>
+</div>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-paging="false" data-empty="No client performance metrics yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Metric</th>
+                <th class="px-3 py-2 font-medium">Samples</th>
+                <th class="px-3 py-2 font-medium">Mean</th>
+                <th class="px-3 py-2 font-medium">P50</th>
+                <th class="px-3 py-2 font-medium">P95</th>
+                <th class="px-3 py-2 font-medium">Bar</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in Model.PerfByMetric)
+            {
+                var pct = maxP95 > 0 ? Math.Min(100, (m.P95 / maxP95) * 100) : 0;
+                <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                    <td class="px-3 py-2 font-semibold text-secondary dark:text-accent">@m.Metric</td>
+                    <td class="px-3 py-2">@m.Count.ToString("N0")</td>
+                    <td class="px-3 py-2">@m.Mean.ToString("F1")</td>
+                    <td class="px-3 py-2">@m.P50.ToString("F1")</td>
+                    <td class="px-3 py-2">@m.P95.ToString("F1")</td>
+                    <td class="px-3 py-2"><div class="bg-background-3 dark:bg-background-7 rounded-full h-1.5 w-32"><div style="width:@(pct.ToString("F0"))%;" class="bg-primary-500 h-1.5 rounded-full"></div></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (!(window.AdminCharts && !AdminCharts.unavailable)) { return; }
+            var C = AdminCharts.colors;
+            var server = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ServerByDay));
+            AdminCharts.column('an-server', {
+                categories: server.map(function (p) { return p.Label; }),
+                series: [{ name: 'avg ms', data: server.map(function (p) { return p.Value; }), color: C.primary }]
+            }, { yTitle: 'ms', height: 240 });
+        })();
+    </script>
+}

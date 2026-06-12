@@ -1,0 +1,31 @@
+@model string
+@*
+   Reusable, dependency-free field tooltip. Drop next to a label:
+
+       <label asp-for="..." class="...">Foo</label>
+       <partial name="Sections/_FieldTip" model="@("Help text for Foo.")" />
+
+   Renders a small info (ⓘ) trigger that reveals an accessible bubble on hover AND
+   keyboard focus (it is a real <button> in the tab order). The bubble is themed for
+   light/dark, sits above siblings (z-index) and is allowed to overflow its card
+   (the .field-tip CSS lives in Submit.cshtml's @section Styles). role="tooltip" +
+   aria-label wire it up for assistive tech.
+
+   Purely presentational — no asp-for, no binding, nothing posts back.
+*@
+@{
+    var tip = (Model ?? string.Empty).Trim();
+}
+@if (!string.IsNullOrEmpty(tip))
+{
+    <span class="field-tip" tabindex="-1">
+        <button type="button" class="field-tip-btn" aria-label="More info: @tip">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" focusable="false">
+                <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.4" />
+                <circle cx="8" cy="4.6" r="0.95" fill="currentColor" />
+                <path d="M8 7v4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+        </button>
+        <span class="field-tip-bubble" role="tooltip">@tip</span>
+    </span>
+}

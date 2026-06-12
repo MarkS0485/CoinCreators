@@ -1,0 +1,430 @@
+@using Foundry.Core.Areas.Admin.Models
+@model BroadcastViewModel
+@{
+    ViewData["Title"] = "Broadcast";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Broadcast transaction</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
+    Spend BTC/LTC from a private key <strong>you</strong> hold. The transaction is built and signed
+    entirely in your browser — your private key is <strong>never sent to the server</strong>. The
+    server only relays the finished, already-signed transaction to a public block-explorer.
+    This is an <strong>irreversible</strong> action: review every field before broadcasting.
+</p>
+
+@if (Model.IsRefundContext)
+{
+    <div class="mb-5 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-5 py-4 text-secondary dark:text-accent">
+        Settling the <span class="badge @AdminUi.BadgeClass(UiIntent.Success)">@Model.RefundStatusText</span>
+        refund on order <strong>@Model.OrderNumber</strong>. The coin and amount below are pre-filled from
+        the order's recorded refund. Paste the customer's payout address from the ticket as the destination.
+    </div>
+}
+
+@* Anti-forgery token — read by the page JS and sent as the RequestVerificationToken header. *@
+@Html.AntiForgeryToken()
+
+<div class="grid grid-cols-12 gap-4">
+    @* ── Left: build & sign (all client-side) ─────────────────────────────── *@
+    <div class="col-span-12 lg:col-span-7">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+            @* Network banner — loud, switches colour with the toggle. *@
+            <div id="net-banner" class="mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide"></div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Coin</label>
+                    <select id="coin" class="form-input w-full">
+                        @foreach (var c in Model.Coins)
+                        {
+                            <option value="@c.Ticker.ToLowerInvariant()"
+                                    data-name="@c.Name" data-unit="@c.SmallestUnitName"
+                                    selected="@(c.Coin == Model.SelectedCoin)">@c.Name (@c.Ticker)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Network</label>
+                    <label class="inline-flex items-center gap-2 mt-2 cursor-pointer">
+                        <input type="checkbox" id="testnet" class="form-checkbox">
+                        <span class="text-tagline-2 text-secondary dark:text-accent">Use TESTNET</span>
+                    </label>
+                    <p id="ltc-testnet-note" class="text-tagline-3 text-red-500 mt-1 hidden">
+                        Litecoin testnet is not supported — mainnet only.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">
+                    Private key (WIF)
+                </label>
+                <input type="password" id="wif" autocomplete="off" spellcheck="false"
+                       class="form-input w-full font-mono" placeholder="Paste your WIF private key">
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">
+                    Your private key is used only in your browser to sign; it is never sent to the server.
+                </p>
+            </div>
+
+            <div class="mb-4">
+                <button id="derive" type="button" class="@AdminUi.ButtonClass(UiIntent.Info, "btn-md")">
+                    <span>Derive address &amp; load balance</span>
+                </button>
+            </div>
+
+            <div id="from-box" class="mb-4 hidden rounded-xl bg-background-2 dark:bg-background-7 p-4">
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Funding address (derived)</div>
+                <div id="from-addr" class="font-mono break-all text-secondary dark:text-accent"></div>
+                <div class="mt-2 text-tagline-3 text-secondary/60 dark:text-accent/60">Confirmed balance</div>
+                <div id="from-balance" class="text-secondary dark:text-accent"></div>
+                <div id="from-utxos" class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="col-span-2">
+                    <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Destination address</label>
+                    <input type="text" id="dest" spellcheck="false" class="form-input w-full font-mono"
+                           value="@(Model.PrefillAddress ?? "")" placeholder="Recipient address">
+                </div>
+                <div>
+                    <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Amount (whole coin)</label>
+                    <input type="text" id="amount" inputmode="decimal" class="form-input w-full"
+                           value="@(Model.PrefillAmountCoin ?? "")" placeholder="0.00000000">
+                </div>
+                <div>
+                    <label class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Fee rate (sat/vByte)</label>
+                    <input type="text" id="feerate" inputmode="decimal" class="form-input w-full" value="10">
+                </div>
+            </div>
+
+            <button id="build" type="button" class="@AdminUi.ButtonClass(UiIntent.Warning, "btn-md")">
+                <span>Build &amp; sign transaction</span>
+            </button>
+
+            <p id="error" class="text-tagline-2 text-red-500 mt-3 hidden"></p>
+        </div>
+    </div>
+
+    @* ── Right: review & broadcast ────────────────────────────────────────── *@
+    <div class="col-span-12 lg:col-span-5">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-4">Review &amp; broadcast</h2>
+
+            <div id="review" class="hidden">
+                <dl class="grid grid-cols-2 gap-y-2 text-tagline-2 text-secondary dark:text-accent mb-4">
+                    <dt class="text-secondary/60 dark:text-accent/60">Network</dt><dd id="r-net"></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Inputs total</dt><dd id="r-in"></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">To destination</dt><dd id="r-out"></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Change back</dt><dd id="r-change"></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Network fee</dt><dd id="r-fee"></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Destination</dt>
+                    <dd id="r-dest" class="font-mono break-all"></dd>
+                </dl>
+
+                <p id="fee-warn" class="text-tagline-3 text-yellow-500 mb-3 hidden"></p>
+
+                <label class="flex items-start gap-2 mb-4 cursor-pointer">
+                    <input type="checkbox" id="confirm" class="form-checkbox mt-1">
+                    <span class="text-tagline-3 text-secondary dark:text-accent">
+                        I have checked the destination, amount, fee and network and want to broadcast
+                        this irreversible transaction.
+                    </span>
+                </label>
+
+                <button id="broadcast" type="button" disabled
+                        class="@AdminUi.ButtonClass(UiIntent.Danger, "btn-md") w-full disabled:opacity-50">
+                    <span>Broadcast transaction</span>
+                </button>
+            </div>
+
+            <p id="review-empty" class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                Build and sign a transaction to review it here before broadcasting.
+            </p>
+
+            <div id="result" class="hidden mt-4 rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3">
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Broadcast txid</div>
+                <div id="result-txid" class="font-mono break-all text-secondary dark:text-accent"></div>
+                @if (Model.IsRefundContext)
+                {
+                    <button id="record-refund" type="button" data-order="@Model.OrderId"
+                            class="@AdminUi.ButtonClass(UiIntent.Success, "btn-sm") mt-3">
+                        <span>Mark refund on @Model.OrderNumber as paid (record this txid)</span>
+                    </button>
+                    <p id="record-msg" class="text-tagline-3 text-secondary dark:text-accent mt-2 hidden"></p>
+                }
+                else
+                {
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2">
+                        If this settles a refund, record the txid from the ticket's "Mark refund paid" action.
+                    </p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @* bitcore-lib is loaded ONLY on this page (never globally). It exposes a browserify `require`. *@
+    <script src="~/lib/bitcore/bitcore-lib.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        // bitcore-lib UMD bundle exposes a global `require`.
+        var bitcore = require('bitcore-lib');
+
+        // Register Litecoin as a custom bitcore network (do NOT add a second library).
+        if (!bitcore.Networks.get('litecoin')) {
+            bitcore.Networks.add({
+                name: 'litecoin', alias: 'ltc',
+                pubkeyhash: 0x30, privatekey: 0xb0, scripthash: 0x32,
+                xpubkey: 0x019da462, xprivkey: 0x019d9cfe,
+                networkMagic: 0xfbc0b6db, port: 9333
+            });
+        }
+        var LTC = bitcore.Networks.get('litecoin');
+
+        var $ = function (id) { return document.getElementById(id); };
+        var UNITS = 100000000; // 1e8 smallest-units per whole coin (both BTC & LTC).
+
+        // Anti-forgery token rendered by @@Html.AntiForgeryToken().
+        var afInput = document.querySelector('input[name="__RequestVerificationToken"]');
+        var afToken = afInput ? afInput.value : '';
+
+        // Signed-tx state, captured at build time.
+        var built = null; // { hex, coin, network, inputs, output, change, fee, dest }
+
+        function coin() { return $('coin').value; } // 'btc' | 'ltc'
+        function isTestnet() { return $('testnet').checked; }
+
+        // Resolve the bitcore network for the current coin + testnet toggle.
+        function network() {
+            if (coin() === 'ltc') return LTC; // LTC testnet unsupported (toggle disabled below).
+            return isTestnet() ? bitcore.Networks.testnet : bitcore.Networks.livenet;
+        }
+
+        // Esplora API base used DIRECTLY from the browser to fetch UTXOs.
+        function explorerBase() {
+            if (coin() === 'ltc') return 'https://litecoinspace.org/api';
+            return isTestnet() ? 'https://blockstream.info/testnet/api' : 'https://blockstream.info/api';
+        }
+
+        function fmtCoin(sats) { return (sats / UNITS).toFixed(8); }
+        function ticker() { return coin().toUpperCase(); }
+
+        function showError(msg) { var e = $('error'); e.textContent = msg; e.classList.remove('hidden'); }
+        function clearError() { $('error').classList.add('hidden'); }
+
+        // ── Loud network banner + LTC-testnet handling ──────────────────────
+        function refreshNetwork() {
+            // LTC has no public testnet here — force mainnet and tell the operator.
+            if (coin() === 'ltc') {
+                $('testnet').checked = false;
+                $('testnet').disabled = true;
+                $('ltc-testnet-note').classList.remove('hidden');
+            } else {
+                $('testnet').disabled = false;
+                $('ltc-testnet-note').classList.add('hidden');
+            }
+            var b = $('net-banner');
+            if (isTestnet()) {
+                b.textContent = '⚠ TESTNET — ' + ticker() + ' test coins (no real value)';
+                b.className = 'mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border border-yellow-500/40';
+            } else {
+                b.textContent = '● MAINNET — ' + ticker() + ' · REAL FUNDS · irreversible';
+                b.className = 'mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/40';
+            }
+            // Changing coin/network invalidates any derived address / built tx.
+            resetDerived();
+        }
+
+        function resetDerived() {
+            $('from-box').classList.add('hidden');
+            resetBuilt();
+        }
+        function resetBuilt() {
+            built = null;
+            $('review').classList.add('hidden');
+            $('review-empty').classList.remove('hidden');
+            $('broadcast').disabled = true;
+            $('confirm').checked = false;
+        }
+
+        $('coin').addEventListener('change', refreshNetwork);
+        $('testnet').addEventListener('change', refreshNetwork);
+
+        // ── Derive address (client-side) + load UTXOs from the explorer ─────
+        var utxos = []; // [{ txId, outputIndex, satoshis, script }]
+
+        $('derive').addEventListener('click', function () {
+            clearError();
+            resetBuilt();
+            var wif = $('wif').value.trim();
+            if (!wif) { showError('Paste a WIF private key first.'); return; }
+
+            var pk, addr;
+            try {
+                pk = new bitcore.PrivateKey(wif, network());
+                // bitcore-lib 1.4.x derives legacy (P2PKH) addresses (1.../L...).
+                addr = pk.toAddress(network()).toString();
+            } catch (e) {
+                showError('Could not read that WIF for the selected network: ' + e.message);
+                return;
+            }
+
+            $('from-addr').textContent = addr;
+            $('from-balance').textContent = 'loading…';
+            $('from-utxos').textContent = '';
+            $('from-box').classList.remove('hidden');
+
+            // Fetch UTXOs DIRECTLY from the public explorer (browser → explorer; no server, no key).
+            fetch(explorerBase() + '/address/' + encodeURIComponent(addr) + '/utxo')
+                .then(function (r) { if (!r.ok) throw new Error('explorer ' + r.status); return r.json(); })
+                .then(function (list) {
+                    utxos = [];
+                    var total = 0, confirmedCount = 0;
+                    var script = bitcore.Script.fromAddress(addr).toHex();
+                    list.forEach(function (u) {
+                        // Esplora marks confirmation in u.status.confirmed.
+                        if (u.status && u.status.confirmed === false) return; // spend confirmed coins only
+                        confirmedCount++;
+                        total += u.value;
+                        utxos.push({ txId: u.txid, outputIndex: u.vout, satoshis: u.value, script: script });
+                    });
+                    $('from-balance').textContent = fmtCoin(total) + ' ' + ticker() + ' (' + total + ' sats)';
+                    $('from-utxos').textContent = confirmedCount + ' confirmed UTXO(s) available to spend.';
+                })
+                .catch(function (e) {
+                    $('from-balance').textContent = '';
+                    showError('Could not load UTXOs from the explorer: ' + e.message);
+                });
+        });
+
+        // ── Build & sign (client-side) ──────────────────────────────────────
+        $('build').addEventListener('click', function () {
+            clearError();
+            resetBuilt();
+
+            var wif = $('wif').value.trim();
+            var dest = $('dest').value.trim();
+            var amountStr = $('amount').value.trim();
+            var feeRate = parseFloat($('feerate').value.trim());
+
+            if (!wif) { showError('Paste a WIF private key first.'); return; }
+            if ($('from-box').classList.contains('hidden')) { showError('Derive the address and load UTXOs first.'); return; }
+            if (!utxos.length) { showError('No confirmed UTXOs to spend on that address.'); return; }
+            if (!dest) { showError('Enter a destination address.'); return; }
+            if (!(parseFloat(amountStr) > 0)) { showError('Enter a positive amount.'); return; }
+            if (!(feeRate > 0)) { showError('Enter a positive fee rate (sat/vByte).'); return; }
+
+            var sats = Math.round(parseFloat(amountStr) * UNITS);
+            var net = network();
+
+            var pk, fromAddr, tx;
+            try {
+                pk = new bitcore.PrivateKey(wif, net);
+                fromAddr = pk.toAddress(net).toString();
+
+                // Validate destination parses for this network before building.
+                new bitcore.Address(dest, net);
+
+                tx = new bitcore.Transaction()
+                    .from(utxos)
+                    .to(dest, sats)
+                    .change(fromAddr)
+                    .feePerKb(Math.round(feeRate * 1000)) // sat/vByte → sat/kB
+                    .sign(pk);
+
+                // serialize() runs bitcore's dust/fee guards; surface any error rather than forcing it.
+                var hex = tx.serialize();
+
+                var inTotal = utxos.reduce(function (a, u) { return a + u.satoshis; }, 0);
+                var fee = tx.getFee();
+                var change = inTotal - sats - fee;
+
+                built = { hex: hex, coin: coin(), network: isTestnet() ? 'testnet' : 'mainnet',
+                          inputs: inTotal, output: sats, change: change, fee: fee, dest: dest };
+            } catch (e) {
+                showError('Could not build/sign the transaction: ' + e.message);
+                return;
+            }
+
+            // Populate the review panel.
+            $('r-net').textContent = ticker() + ' ' + (isTestnet() ? 'TESTNET' : 'MAINNET');
+            $('r-in').textContent = fmtCoin(built.inputs) + ' ' + ticker();
+            $('r-out').textContent = fmtCoin(built.output) + ' ' + ticker();
+            $('r-change').textContent = fmtCoin(built.change) + ' ' + ticker();
+            $('r-fee').textContent = built.fee + ' sats (' + fmtCoin(built.fee) + ' ' + ticker() + ')';
+            $('r-dest').textContent = built.dest;
+
+            // Sanity: warn on an unusually high fee (> 25% of the amount sent).
+            var fw = $('fee-warn');
+            if (built.fee > built.output * 0.25) {
+                fw.textContent = '⚠ The fee is more than 25% of the amount sent — double-check the fee rate.';
+                fw.classList.remove('hidden');
+            } else {
+                fw.classList.add('hidden');
+            }
+
+            $('review-empty').classList.add('hidden');
+            $('review').classList.remove('hidden');
+        });
+
+        // Confirm gate for the single Broadcast button.
+        $('confirm').addEventListener('change', function () {
+            $('broadcast').disabled = !(this.checked && built);
+        });
+
+        // ── Broadcast: POST the SIGNED HEX (never the key) to the server relay ──
+        $('broadcast').addEventListener('click', function () {
+            if (!built) return;
+            clearError();
+            $('broadcast').disabled = true;
+
+            var body = new URLSearchParams();
+            body.set('coin', built.coin);
+            body.set('network', built.network);
+            body.set('rawTxHex', built.hex);
+
+            fetch('@Url.Action("Relay", "Broadcast", new { area = "Admin" })', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': afToken },
+                body: body.toString()
+            }).then(function (r) {
+                return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+            }).then(function (res) {
+                if (!res.ok) { showError('Broadcast failed: ' + res.text); $('broadcast').disabled = false; return; }
+                $('result-txid').textContent = res.text;
+                $('result').classList.remove('hidden');
+            }).catch(function (e) {
+                showError('Broadcast request failed: ' + e.message);
+                $('broadcast').disabled = false;
+            });
+        });
+
+        // ── Optional: record the broadcast txid against a pre-filled refund ─
+        var recordBtn = $('record-refund');
+        if (recordBtn) {
+            recordBtn.addEventListener('click', function () {
+                var txId = $('result-txid').textContent.trim();
+                var body = new URLSearchParams();
+                body.set('orderId', recordBtn.getAttribute('data-order'));
+                body.set('txId', txId);
+                fetch('@Url.Action("RecordRefundTx", "Broadcast", new { area = "Admin" })', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': afToken },
+                    body: body.toString()
+                }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, text: t }; }); })
+                  .then(function (res) {
+                      var m = $('record-msg');
+                      m.textContent = res.text; m.classList.remove('hidden');
+                      if (res.ok) recordBtn.disabled = true;
+                  });
+            });
+        }
+
+        // Initial paint.
+        refreshNetwork();
+    })();
+    </script>
+}

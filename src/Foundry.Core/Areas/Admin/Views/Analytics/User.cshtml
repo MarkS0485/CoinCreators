@@ -1,0 +1,112 @@
+@using Foundry.Core.Areas.Admin.Controllers
+@model UserAnalyticsVm
+@{
+    ViewData["Title"]      = "User analytics — " + Model.Email;
+    ViewData["ActivePage"] = "Analytics";
+    string tile = "bg-background-1 dark:bg-background-6 rounded-[20px] p-5 h-full";
+    string label = "text-tagline-3 text-secondary/60 dark:text-accent/60";
+    string value = "text-heading-5 font-semibold text-secondary dark:text-accent mt-1";
+    string card = "bg-background-1 dark:bg-background-6 rounded-[20px] p-6";
+    string h2 = "text-tagline-1 font-medium text-secondary dark:text-accent mb-2";
+}
+
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 mb-6 flex flex-wrap items-center gap-3">
+    <div class="text-tagline-2 text-secondary dark:text-accent">
+        <span class="text-secondary/60 dark:text-accent/60">User analytics</span>
+        <span class="text-secondary/40 dark:text-accent/40 mx-2">/</span>
+        <span class="font-semibold">@Model.Email</span>
+    </div>
+    <div class="ml-auto flex items-center gap-1.5">
+        <a asp-controller="Users" asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-white dark:btn-accent btn-sm"><span>Edit user</span></a>
+        <a asp-action="Sessions" asp-route-userId="@Model.UserId" class="btn btn-white dark:btn-accent btn-sm"><span>Sessions list</span></a>
+    </div>
+</div>
+
+@* ---- User card ---- *@
+<div class="@card mb-6">
+    <div class="flex flex-wrap items-start gap-6">
+        <div>
+            <div class="@label">Email</div>
+            <div class="text-heading-6 font-bold text-secondary dark:text-accent">@Model.Email</div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.UserName) && Model.UserName != Model.Email)
+        {
+            <div><div class="@label">Username</div><div class="text-tagline-1 text-secondary dark:text-accent">@Model.UserName</div></div>
+        }
+        <div>
+            <div class="@label">Roles</div>
+            <div class="text-tagline-1">
+                @if (Model.Roles.Count == 0) { <span class="text-secondary/40 dark:text-accent/40">none</span> }
+                else { foreach (var r in Model.Roles) { <span class="badge badge-cyan mr-1">@r</span> } }
+            </div>
+        </div>
+        <div><div class="@label">Email confirmed</div><div class="text-tagline-1 text-secondary dark:text-accent">@(Model.EmailConfirmed ? "Yes" : "No")</div></div>
+        @if (Model.LockoutEnd.HasValue && Model.LockoutEnd.Value > DateTimeOffset.UtcNow)
+        {
+            <div><div class="text-tagline-3 text-ns-red">Locked until</div><div class="text-tagline-1 text-ns-red font-semibold">@Model.LockoutEnd.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</div></div>
+        }
+        <div class="ml-auto text-right"><div class="@label">User ID</div><div class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@Model.UserId</div></div>
+    </div>
+</div>
+
+@* ---- KPI tiles ---- *@
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="@tile"><div class="@label">Sessions</div><div class="@value">@Model.TotalSessions.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">incl. backfilled</div></div>
+    <div class="@tile"><div class="@label">Page views</div><div class="@value">@Model.TotalPageViews.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">across all sessions</div></div>
+    <div class="@tile"><div class="@label">HTTP requests</div><div class="@value">@Model.TotalRequests.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">server hits</div></div>
+    <div class="@tile"><div class="@label">Logins</div><div class="@value">@Model.LoginSuccesses.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">successful</div></div>
+    <div class="@tile"><div class="@label">First seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.FirstSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
+    <div class="@tile"><div class="@label">Last seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
+    <div class="@tile"><div class="@label">Errors</div><div class="@value">@Model.TotalErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">across sessions</div></div>
+    <div class="@tile"><div class="@label">Events</div><div class="@value">@Model.TotalEvents.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">clicks/scroll/etc</div></div>
+</div>
+
+@* ---- Distinct devices/countries ---- *@
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+    <div class="@card"><h2 class="@h2">Browsers</h2>@if (Model.DistinctBrowsers.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var b in Model.DistinctBrowsers) { <span class="badge badge-gray m-0.5">@b</span> } }</div>
+    <div class="@card"><h2 class="@h2">OS</h2>@if (Model.DistinctOs.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var o in Model.DistinctOs) { <span class="badge badge-gray m-0.5">@o</span> } }</div>
+    <div class="@card"><h2 class="@h2">Devices</h2>@if (Model.DistinctDevices.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var d in Model.DistinctDevices) { <span class="badge badge-gray m-0.5">@d</span> } }</div>
+    <div class="@card"><h2 class="@h2">Countries</h2>@if (Model.DistinctCountries.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var c in Model.DistinctCountries) { <span class="badge badge-gray m-0.5">@c</span> } }</div>
+</div>
+
+@* ---- Sessions table ---- *@
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="desc" data-empty="No sessions recorded for this user yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Started</th>
+                <th class="px-3 py-2 font-medium">IP</th>
+                <th class="px-3 py-2 font-medium">Country</th>
+                <th class="px-3 py-2 font-medium">Browser</th>
+                <th class="px-3 py-2 font-medium">OS</th>
+                <th class="px-3 py-2 font-medium">Device</th>
+                <th class="px-3 py-2 font-medium">Reqs</th>
+                <th class="px-3 py-2 font-medium">PVs</th>
+                <th class="px-3 py-2 font-medium">Errs</th>
+                <th class="px-3 py-2 font-medium">Dur</th>
+                <th class="px-3 py-2 font-medium">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var s in Model.Sessions)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2 whitespace-nowrap" data-order="@s.StartedUtc.Ticks">@s.StartedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 text-secondary/70 dark:text-accent/70">@s.IpAddress</td>
+                <td class="px-3 py-2">@(s.Country ?? "—")</td>
+                <td class="px-3 py-2">@s.BrowserName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.BrowserVersion</span></td>
+                <td class="px-3 py-2">@s.OsName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.OsVersion</span></td>
+                <td class="px-3 py-2">@s.DeviceType</td>
+                <td class="px-3 py-2">@s.TotalRequests</td>
+                <td class="px-3 py-2">@s.TotalPageViews</td>
+                <td class="px-3 py-2 @(s.TotalErrors > 0 ? "text-ns-red font-semibold" : "")">@s.TotalErrors</td>
+                <td class="px-3 py-2" data-order="@s.DurationMs">@TimeSpan.FromMilliseconds(s.DurationMs).ToString(@"hh\:mm\:ss")</td>
+                <td class="px-3 py-2 whitespace-nowrap">
+                    <a asp-action="Session" asp-route-id="@s.SessionId" class="footer-link-v2 text-primary-500 font-medium mr-2">detail</a>
+                    <a asp-action="Replay"  asp-route-id="@s.SessionId" class="footer-link-v2 text-secondary dark:text-accent font-medium">replay</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

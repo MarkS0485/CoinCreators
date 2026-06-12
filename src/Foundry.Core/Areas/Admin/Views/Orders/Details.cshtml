@@ -1,0 +1,227 @@
+@model OrderDetailsViewModel
+@using Foundry.Core.Areas.Admin.Models
+@using Foundry.Core.Services.Payments
+@{
+    ViewData["Title"] = $"Order #{Model.Request.Id}";
+    var r = Model.Request;
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Order #@r.Id — @r.Name <span class="text-secondary/60 dark:text-accent/60">(@r.Ticker)</span></h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All orders</span></a>
+</div>
+
+<div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 lg:col-span-6 space-y-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Order</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Tier</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.Tier.Humanize()</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(r.Status)">@r.Status.Humanize()</span></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Algorithm</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.Algorithm ?? "—")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Commercial order</div>
+            <div class="px-6 py-4">
+                @if (Model.Order is { } ord)
+                {
+                    <dl class="grid grid-cols-3 gap-y-2 text-tagline-2 mb-3">
+                        <dt class="text-secondary/60 dark:text-accent/60">Order #</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.OrderNumber</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Invoice #</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.InvoiceNumber</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Receipt #</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.ReceiptNumber ?? "—")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Product</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.ProductCode @(ord.ProductCode == ProductCode.Custom ? $"({ord.ModificationCount} mods)" : "")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Maintenance</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.MaintenancePlan.Humanize()</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Total</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("£#,##0.00") @ord.Currency</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(ord.Status)">@ord.Status.Humanize()</span></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Rate used</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.BtcGbpRateUsed > 0 ? ord.BtcGbpRateUsed.ToString("£#,##0.00") + " / BTC" : "—")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.ExpectedSatoshis > 0 ? @Sats.Format(ord.ExpectedSatoshis) + " sat" : "—")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Paid</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.PaidUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@(ord.TxId ?? "—")</code></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Refund</dt>
+                        <dd class="col-span-2">
+                            <span class="@AdminUi.StatusBadge(ord.RefundStatus)">@ord.RefundStatus.Humanize()</span>
+                            @if (ord.RefundStatus is RefundStatus.Approved or RefundStatus.Paid)
+                            {
+                                <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@ord.RefundAmountSatoshis.ToString("N0") @CoinMeta.SmallestUnitName(ord.RefundCoin)</span>
+                            }
+                        </dd>
+                    </dl>
+                    <div class="mb-3">
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Flags (machine-readable, for other systems)</div>
+                        <code class="block text-tagline-3 break-all text-secondary dark:text-accent bg-background-3 dark:bg-background-7 rounded-lg px-3 py-2">@(string.IsNullOrEmpty(ord.Flags) ? ord.BuildFlags() : ord.Flags)</code>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-white dark:btn-accent" asp-area="Admin" asp-controller="Orders" asp-action="Invoice" asp-route-id="@ord.Id" target="_blank"><span>Invoice</span></a>
+                        @if (ord.Status == OrderStatus.Paid)
+                        {
+                            <a class="btn btn-sm btn-green" asp-area="Admin" asp-controller="Orders" asp-action="Receipt" asp-route-id="@ord.Id" target="_blank"><span>Receipt</span></a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <span class="text-secondary/60 dark:text-accent/60">No commercial order for this spec yet.</span>
+                }
+            </div>
+        </div>
+
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Actions</div>
+            <div class="px-6 py-4 flex flex-wrap gap-2">
+                <form asp-action="Requeue" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Requeue this order (set to Queued)?');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(UiIntent.Warning)" type="submit"><span>Requeue</span></button>
+                </form>
+                <form asp-action="MarkReady" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Ready?');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(UiIntent.Success)" type="submit"><span>Mark Ready</span></button>
+                </form>
+                <form asp-action="MarkFailed" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Mark this order Failed?');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Mark Failed</span></button>
+                </form>
+                <form asp-action="Cancel" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Cancel this order (set to Expired)?');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Cancel</span></button>
+                </form>
+            </div>
+        </div>
+
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Latest payment intent</div>
+            <div class="px-6 py-4">
+                @if (Model.LatestIntent is { } i)
+                {
+                    <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                        <dt class="text-secondary/60 dark:text-accent/60">Intent</dt>
+                        <dd class="col-span-2"><a class="footer-link-v2 text-primary-500" asp-controller="Payments" asp-action="Details" asp-route-id="@i.Id">#@i.Id</a></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(i.Status)">@i.Status.Humanize()</span></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Address</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@i.Address</code></dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Expected</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ExpectedSatoshis) BTC (@Sats.Format(i.ExpectedSatoshis) sats)</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) BTC (@Sats.Format(i.ReceivedSatoshis) sats)</dd>
+                        @if (i.ConfirmedTxId is { } tx)
+                        {
+                            <dt class="text-secondary/60 dark:text-accent/60">Tx</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@tx</code></dd>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <span class="text-secondary/60 dark:text-accent/60">No payment intent for this order.</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-span-12 lg:col-span-6 space-y-4">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Artifacts</div>
+            <ul class="divide-y divide-stroke-1 dark:divide-stroke-8">
+                @foreach (var a in Model.Artifacts)
+                {
+                    var expired = a.ExpiresUtc is { } e && e < DateTime.UtcNow;
+                    <li class="px-6 py-3 flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@a.FileName <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@a.SizeBytes bytes)</span></span>
+                        @if (expired)
+                        {
+                            <span class="text-secondary/60 dark:text-accent/60">Expired</span>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-green"
+                               asp-area="Admin" asp-controller="Orders" asp-action="Download" asp-route-id="@a.Id"><span>Download</span></a>
+                        }
+                    </li>
+                }
+                @if (!Model.Artifacts.Any())
+                {
+                    <li class="px-6 py-3 text-secondary/60 dark:text-accent/60">No artifacts yet.</li>
+                }
+            </ul>
+        </div>
+
+        @* ---- Coin spec: structured summary + raw recipe ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Coin specification</div>
+            <div class="px-6 py-4 space-y-4">
+                @if (Model.SpecSummary.Count > 0)
+                {
+                    <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                        @foreach (var f in Model.SpecSummary)
+                        {
+                            <dt class="text-secondary/60 dark:text-accent/60">@f.Label</dt>
+                            <dd class="col-span-2 text-secondary dark:text-accent break-words whitespace-pre-line">@f.Value</dd>
+                        }
+                    </dl>
+                }
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">Full recipe (JSON)</span>
+                        <button type="button" class="btn btn-sm btn-white dark:btn-accent" data-copy-target="#recipe-json"><span>Copy</span></button>
+                    </div>
+                    <pre id="recipe-json" class="bg-background-3 dark:bg-background-7 rounded-lg p-3 text-tagline-3 text-secondary dark:text-accent mb-0 overflow-auto font-mono" style="max-height: 480px;">@Model.PrettyRecipeJson</pre>
+                </div>
+            </div>
+        </div>
+
+        @* ---- Build status (read-only telemetry from the build worker) ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Build status</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">State</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(r.Status)">@r.Status.Humanize()</span></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Attempts</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.BuildAttempts</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Priority</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.IsPriority ? "Yes (reseller / API)" : "No (retail)")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Free retry</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.RetryAllowedFree ? "Allowed" : "—")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Started</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.BuildStartedUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Finished</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.BuildFinishedUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
+                    @if (!string.IsNullOrWhiteSpace(r.RepoUrl))
+                    {
+                        <dt class="text-secondary/60 dark:text-accent/60">Repo</dt>
+                        <dd class="col-span-2"><a class="footer-link-v2 text-primary-500 break-all" href="@r.RepoUrl" target="_blank" rel="noopener">@r.RepoUrl</a> @(r.RepoAccessGranted ? "(access granted)" : "")</dd>
+                    }
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(r.LastBuildError))
+                {
+                    <div class="mt-3">
+                        <div class="text-tagline-3 text-red-500 mb-1">Last build error</div>
+                        <pre class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-tagline-3 text-secondary dark:text-accent mb-0 overflow-auto font-mono" style="max-height: 200px;">@r.LastBuildError</pre>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var el = document.querySelector(btn.getAttribute('data-copy-target'));
+                if (!el) return;
+                var text = el.innerText;
+                var done = function () {
+                    var span = btn.querySelector('span') || btn;
+                    var prev = span.textContent;
+                    span.textContent = 'Copied';
+                    setTimeout(function () { span.textContent = prev; }, 1500);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done, function () {});
+                } else {
+                    var ta = document.createElement('textarea');
+                    ta.value = text; document.body.appendChild(ta); ta.select();
+                    try { document.execCommand('copy'); done(); } catch (e) {}
+                    document.body.removeChild(ta);
+                }
+            });
+        });
+    </script>
+}

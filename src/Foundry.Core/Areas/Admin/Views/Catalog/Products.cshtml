@@ -1,0 +1,78 @@
+@model CatalogProductsViewModel
+@using Foundry.Core.Models
+@using Foundry.Core.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Catalog — Products";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Catalog — Products</h1>
+    <div class="flex items-center gap-2">
+        <a asp-action="Products" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Products</span></a>
+        <a asp-action="Variants" class="btn btn-sm btn-white dark:btn-accent"><span>Coin variants</span></a>
+    </div>
+</div>
+
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-4">@Model.TotalCount price-book product(s), seeded from the canonical pricing model.</p>
+
+@foreach (var group in Model.Groups)
+{
+    <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">@group.Category <span class="badge badge-gray">@group.Products.Count</span></h2>
+    <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+        <table data-admin-table data-order-col="6" data-order-dir="asc" data-empty="No products in this category." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+            <thead class="text-secondary/60 dark:text-accent/60">
+                <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                    <th class="px-3 py-2 font-medium">Code</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Description</th><th class="px-3 py-2 font-medium text-right">Price</th><th class="px-3 py-2 font-medium">Recurring</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Sort</th><th class="px-3 py-2 font-medium dt-nosort">Metadata</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in group.Products)
+            {
+                <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                    <td class="px-3 py-2"><code>@p.Code</code></td>
+                    <td class="px-3 py-2">
+                        @p.Name
+                        @if (p.Code == Pricing.WalletMirrorCode)
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Info)" title="Added to every coin build at £25 — never free, never waived.">mandatory on every build</span>
+                        }
+                    </td>
+                    <td class="px-3 py-2 text-tagline-3 text-secondary/60 dark:text-accent/60">@p.Description</td>
+                    <td class="px-3 py-2 text-right">@Pricing.Gbp(p.PriceGbp)</td>
+                    <td class="px-3 py-2 text-tagline-3">
+                        @if (p.Recurring)
+                        {
+                            <span class="badge badge-cyan">@(p.BillingPeriod == BillingPeriod.Year ? "/ year" : p.BillingPeriod.ToString())</span>
+                        }
+                        else
+                        {
+                            <span class="text-secondary/60 dark:text-accent/60">one-off</span>
+                        }
+                    </td>
+                    <td class="px-3 py-2">
+                        @if (p.ComingSoon)
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Warning)">coming soon</span>
+                        }
+                        @if (p.Active)
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Success)">active</span>
+                        }
+                        else
+                        {
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Neutral)">inactive</span>
+                        }
+                    </td>
+                    <td class="px-3 py-2 text-tagline-3">@p.SortOrder</td>
+                    <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(p.MetadataJson ?? "—")</code></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (!Model.Groups.Any())
+{
+    <div class="rounded-2xl border border-yellow-500/30 bg-ns-yellow-light/40 px-5 py-4 text-secondary dark:text-accent dark:bg-background-7">No products seeded yet.</div>
+}

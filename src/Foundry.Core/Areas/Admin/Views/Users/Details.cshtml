@@ -1,0 +1,182 @@
+@model UserDetailsViewModel
+@using Foundry.Core.Areas.Admin.Models
+@{
+    ViewData["Title"] = $"User — {Model.Email}";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">@Model.Email @if (Model.IsSelf) { <span class="badge badge-cyan">you</span> }</h1>
+    <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All users</span></a>
+</div>
+
+<div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 lg:col-span-6 space-y-4">
+
+        @* ---- Identity & state ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Account</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Email</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.Email</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">User id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@Model.Id</code></dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Confirmed</dt>
+                    <dd class="col-span-2">
+                        @if (Model.EmailConfirmed)
+                        {
+                            <span class="badge badge-green">Yes</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-gray">No</span>
+                        }
+                    </dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Admin</dt>
+                    <dd class="col-span-2">
+                        @if (Model.IsAdmin)
+                        {
+                            <span class="badge badge-primary">Admin</span>
+                        }
+                        else
+                        {
+                            <span class="text-secondary/60 dark:text-accent/60">—</span>
+                        }
+                    </dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Status</dt>
+                    <dd class="col-span-2">
+                        @if (Model.IsBanned)
+                        {
+                            <span class="badge badge-red">Banned</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-green">Active</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        @* ---- Lockout detail ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Lockout</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Lockout enabled</dt><dd class="col-span-2 text-secondary dark:text-accent">@(Model.LockoutEnabled ? "Yes" : "No")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Lockout ends</dt>
+                    <dd class="col-span-2 text-secondary dark:text-accent">
+                        @if (Model.LockoutEnd is { } end)
+                        {
+                            @(end >= DateTimeOffset.MaxValue.AddDays(-1) ? "Permanent (banned)" : end.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") + " UTC")
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Failed attempts</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.AccessFailedCount</dd>
+                </dl>
+            </div>
+        </div>
+
+        @* ---- Moderation actions ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Moderation</div>
+            <div class="px-6 py-4 flex flex-wrap gap-2">
+                @* Password reset — emails a reset link (destructive enough to confirm). *@
+                <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Email a password-reset link to @Model.Email?');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Reset password</span></button>
+                </form>
+
+                @* Ban / unban — Identity lockout. Cannot ban your own account. *@
+                @if (Model.IsBanned)
+                {
+                    <form asp-action="Unban" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Unban @Model.Email?');">
+                        @Html.AntiForgeryToken()
+                        <button class="@AdminUi.ButtonClass(UiIntent.Success)" type="submit"><span>Unban</span></button>
+                    </form>
+                }
+                else if (Model.IsSelf)
+                {
+                    <button class="@AdminUi.ButtonClass(UiIntent.Danger) opacity-50 cursor-not-allowed" disabled title="You cannot ban your own account"><span>Ban</span></button>
+                }
+                else
+                {
+                    <form asp-action="Ban" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Ban @Model.Email? They will be unable to sign in.');">
+                        @Html.AntiForgeryToken()
+                        <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Ban</span></button>
+                    </form>
+                }
+
+                @* Toggle Admin — cannot remove your own role. *@
+                @if (Model.IsSelf && Model.IsAdmin)
+                {
+                    <button class="@AdminUi.ButtonClass(UiIntent.Neutral) opacity-50 cursor-not-allowed" disabled title="You cannot remove your own Admin role"><span>Toggle Admin</span></button>
+                }
+                else
+                {
+                    var adminMsg = Model.IsAdmin ? $"Remove Admin from {Model.Email}?" : $"Grant Admin to {Model.Email}?";
+                    <form asp-action="ToggleAdmin" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('@adminMsg');">
+                        @Html.AntiForgeryToken()
+                        <button class="@AdminUi.ButtonClass(Model.IsAdmin ? UiIntent.Danger : UiIntent.Info)" type="submit"><span>@(Model.IsAdmin ? "Remove Admin" : "Make Admin")</span></button>
+                    </form>
+                }
+
+                @* Toggle email-confirmed. *@
+                <form asp-action="ToggleEmailConfirmed" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('@(Model.EmailConfirmed ? "Mark this email as unconfirmed?" : "Mark this email as confirmed?")');">
+                    @Html.AntiForgeryToken()
+                    <button class="@AdminUi.ButtonClass(Model.EmailConfirmed ? UiIntent.Neutral : UiIntent.Success)" type="submit"><span>@(Model.EmailConfirmed ? "Mark unconfirmed" : "Mark confirmed")</span></button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-span-12 lg:col-span-6 space-y-4">
+
+        @* ---- Spend rollup ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Activity summary</div>
+            <div class="px-6 py-4">
+                <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Orders</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OrderCount</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Paid orders</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.PaidOrderCount</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Total spent</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(Model.TotalSpentSatoshis) BTC</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Support tickets</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.TicketCount</dd>
+                </dl>
+            </div>
+        </div>
+
+        @* ---- Orders ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Orders (@Model.OrderCount)</div>
+            <ul class="divide-y divide-stroke-1 dark:divide-stroke-8">
+                @foreach (var o in Model.Orders)
+                {
+                    <li class="px-6 py-3 flex items-center justify-between gap-3 text-tagline-2 text-secondary dark:text-accent">
+                        <span>
+                            <span class="font-medium">@o.Name</span>
+                            <span class="text-secondary/60 dark:text-accent/60">(@o.Ticker)</span>
+                            <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 ml-1">@o.CreatedUtc.ToString("yyyy-MM-dd")</span>
+                        </span>
+                        <span class="flex items-center gap-2 whitespace-nowrap">
+                            <span class="badge badge-gray">@AdminUi.HumanizeName(o.Status)</span>
+                            <a class="@AdminUi.ButtonClass(UiIntent.Info)" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id"><span>View</span></a>
+                        </span>
+                    </li>
+                }
+                @if (Model.Orders.Count == 0)
+                {
+                    <li class="px-6 py-3 text-secondary/60 dark:text-accent/60">No orders.</li>
+                }
+            </ul>
+        </div>
+
+        @* ---- Future analytics slot (ported in a later stage) ---- *@
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden" id="activity-panel">
+            <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Activity</div>
+            <div class="px-6 py-8 text-center text-secondary/60 dark:text-accent/60 text-tagline-2">
+                Visitor activity timeline — coming with analytics.
+            </div>
+        </div>
+    </div>
+</div>

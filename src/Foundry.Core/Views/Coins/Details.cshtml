@@ -1,0 +1,336 @@
+@model BuildStatusViewModel
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
+@{
+    ViewData["Title"] = $"Build status — {Model.Name}";
+
+    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm") + " UTC";
+
+    string BadgeClass(CoinRequestStatus s) => s switch
+    {
+        CoinRequestStatus.Ready => "badge-green",
+        CoinRequestStatus.Failed => "badge-secondary",
+        CoinRequestStatus.Expired => "badge-gray",
+        CoinRequestStatus.Building => "badge-cyan",
+        CoinRequestStatus.Queued => "badge-primary",
+        CoinRequestStatus.AwaitingPayment => "badge-yellow",
+        _ => "badge-gray",
+    };
+
+    string StatusBlurb(CoinRequestStatus s) => s switch
+    {
+        CoinRequestStatus.Submitted => "Your spec is saved. Complete checkout to start your build.",
+        CoinRequestStatus.AwaitingPayment => "We're waiting for your payment to clear before building.",
+        CoinRequestStatus.Queued => "Your coin is in the build queue and will start shortly.",
+        CoinRequestStatus.Building => "Your coin is being built right now. This page updates as it progresses.",
+        CoinRequestStatus.Ready => "Your build finished successfully — your downloads are ready below.",
+        CoinRequestStatus.Failed => "This build didn't finish. You can try again for free with the same spec.",
+        CoinRequestStatus.Expired => "This demo download has passed its 90-day window.",
+        _ => string.Empty,
+    };
+
+    // ---- Live (non-expired) downloads, wallets first / source last (matches My Coins ordering). ----
+    var live = Model.Artifacts
+        .Where(a => !(a.ExpiresUtc is { } e && e < DateTime.UtcNow))
+        .OrderBy(a => IsSourceZip(a.FileName))
+        .ThenBy(a => a.FileName, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    var anyExpired = Model.Artifacts.Any(a => a.ExpiresUtc is { } e && e < DateTime.UtcNow);
+
+    // ---- Build-phase derivation (from status + which artifacts exist). ----
+    var allFiles = Model.Artifacts.Select(a => a.FileName.ToLowerInvariant()).ToList();
+    var hasSource = allFiles.Any(f => f.Contains("src.zip"));
+    var hasLinux = allFiles.Any(f => f.Contains("linux-x64"));
+    var hasWindows = allFiles.Any(f => f.Contains("windows-x64"));
+    var isReady = Model.Status == CoinRequestStatus.Ready;
+    var isFailed = Model.Status == CoinRequestStatus.Failed;
+    // "Started" means the engine has picked it up (Building/Ready/Failed) or any artifact already exists.
+    var started = Model.Status is CoinRequestStatus.Building or CoinRequestStatus.Ready or CoinRequestStatus.Failed
+                  || Model.Artifacts.Any();
+
+    // Each phase: label + whether it is complete. A later phase being reached implies earlier ones are done.
+    var phases = new (string Label, bool Done)[]
+    {
+        ("Queued",                    true),
+        ("Generating + genesis",      started || hasSource || hasLinux || hasWindows || isReady),
+        ("Source packaged",           hasSource || hasLinux || hasWindows || isReady),
+        ("Linux wallet compiled",     hasLinux || isReady),
+        ("Windows wallet compiled",   hasWindows || isReady),
+        ("Ready",                     isReady),
+    };
+    // The first not-done phase is the one in progress (only highlighted while actively building).
+    var currentIdx = Array.FindIndex(phases, p => !p.Done);
+    var showPhases = Model.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building or CoinRequestStatus.Ready or CoinRequestStatus.Failed;
+}
+
+@functions {
+    // The source zip is named "<binary>-src.zip"; compiled wallets are "<binary>-<platform>-x64.<ext>".
+    static bool IsSourceZip(string fileName) => fileName.EndsWith("-src.zip", StringComparison.OrdinalIgnoreCase);
+
+    // Friendly label for an artifact, derived from its platform/arch tag (source zip handled separately).
+    static string ArtifactLabel(string fileName)
+    {
+        if (IsSourceZip(fileName)) return "Source (zip)";
+        var f = fileName.ToLowerInvariant();
+        var arch = f.Contains("-arm64") ? " (arm64)" : f.Contains("-x64") ? " (x64)" : string.Empty;
+        if (f.Contains("-windows-")) return $"Windows wallet{arch}";
+        if (f.Contains("-macos-")) return $"macOS wallet{arch}";
+        if (f.Contains("-linux-")) return $"Linux wallet{arch}";
+        return fileName;
+    }
+
+    // Human-readable file size for the dropdown rows.
+    static string FmtSize(long bytes)
+    {
+        if (bytes <= 0) return string.Empty;
+        string[] units = { "B", "KB", "MB", "GB" };
+        double size = bytes;
+        var i = 0;
+        while (size >= 1024 && i < units.Length - 1) { size /= 1024; i++; }
+        return i == 0 ? $"{size:0} {units[i]}" : $"{size:0.#} {units[i]}";
+    }
+}
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="max-w-[760px] mx-auto w-full">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
+                <div>
+                    <h1 class="text-secondary dark:text-accent">@Model.Name <span class="text-secondary/60 dark:text-accent/60">(@Model.Ticker)</span></h1>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-2">
+                        <span class="badge @BadgeClass(Model.Status)">@Model.Status</span>
+                        <span class="ml-2">@StatusBlurb(Model.Status)</span>
+                    </p>
+                </div>
+                <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-action="Index"><span>Back to My Coins</span></a>
+            </div>
+
+            @if (TempData["Error"] is string err)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-red-500/40 rounded-[16px] p-4 mb-6 text-red-500 text-tagline-2">@err</div>
+            }
+            @if (TempData["Message"] is string msg)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 text-secondary dark:text-accent text-tagline-2">@msg</div>
+            }
+
+            @if (DiscordInvite.HasInvite)
+            {
+                <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="text-secondary/70 dark:text-accent/70 text-tagline-2">
+                        Get this coin's progress in real time in its own private Discord channel — connect Discord in your account, then join our server.
+                    </p>
+                    <a class="btn btn-secondary dark:btn-accent btn-sm whitespace-nowrap" href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer"><span>Join our Discord</span></a>
+                </div>
+            }
+
+            @* ---- At-a-glance ---- *@
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-tagline-2 text-secondary dark:text-accent">
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Submitted</div>
+                        <div>@Fmt(Model.CreatedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Started</div>
+                        <div>@Fmt(Model.StartedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Finished</div>
+                        <div>@Fmt(Model.FinishedUtc)</div>
+                    </div>
+                    <div>
+                        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Attempts</div>
+                        <div>@Model.Attempts</div>
+                    </div>
+                </div>
+            </div>
+
+            @* ---- Build progress (phase stepper) ---- *@
+            @if (showPhases)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                    <h2 class="text-secondary dark:text-accent mb-4">Build progress</h2>
+                    <ol class="flex flex-col gap-3">
+                        @for (var i = 0; i < phases.Length; i++)
+                        {
+                            var p = phases[i];
+                            var isCurrent = !p.Done && i == currentIdx;
+                            // While building, the first not-done phase is the active one. If the build failed,
+                            // the first not-done phase is where it stopped — flag it instead of "in progress".
+                            var failedHere = isFailed && !p.Done && i == currentIdx;
+
+                            // marker: done = filled check, current = highlighted ring, failed = red, pending = muted
+                            var markerClass = p.Done
+                                ? "bg-green-500 text-white"
+                                : failedHere
+                                    ? "bg-red-500/10 border border-red-500/40 text-red-500"
+                                    : isCurrent
+                                        ? "bg-primary-500 text-white"
+                                        : "bg-background-3 dark:bg-background-7 text-secondary/60 dark:text-accent/60";
+
+                            var labelClass = p.Done || isCurrent
+                                ? "text-secondary dark:text-accent font-medium"
+                                : "text-secondary/60 dark:text-accent/60";
+
+                            <li class="flex items-center gap-3">
+                                <span class="inline-flex items-center justify-center size-6 rounded-full text-tagline-3 font-medium flex-none @markerClass">
+                                    @if (p.Done)
+                                    {
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+                                    }
+                                    else
+                                    {
+                                        <span>@(i + 1)</span>
+                                    }
+                                </span>
+                                <span class="text-tagline-2 @labelClass">@p.Label</span>
+                                @if (isCurrent && !failedHere && Model.Status == CoinRequestStatus.Building)
+                                {
+                                    <span class="badge badge-cyan ml-auto">In progress</span>
+                                }
+                                else if (failedHere)
+                                {
+                                    <span class="badge badge-secondary ml-auto">Stopped here</span>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            }
+
+            @* ---- Downloads (when Ready) — same dropdown as My Coins ---- *@
+            @if (Model.Status == CoinRequestStatus.Ready && (live.Any() || !string.IsNullOrEmpty(Model.RepoUrl)))
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                    <h2 class="text-secondary dark:text-accent mb-3">Download</h2>
+                    <div class="flex flex-col gap-3">
+                        @* Single disclosure dropdown listing every available artifact + a "Download all" zip.
+                           Native <details>/<summary> — self-contained, no JS, works with precompiled Tailwind. *@
+                        @if (live.Any())
+                        {
+                            <details class="group relative">
+                                <summary class="dl-summary btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm inline-flex items-center justify-center gap-2 min-w-36 cursor-pointer list-none select-none">
+                                    <span>Download (@live.Count)</span>
+                                    <svg class="size-4 flex-none transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                                </summary>
+                                <div class="dark:bg-background-6 border-stroke-1 absolute left-0 z-50 mt-2 w-[280px] rounded-[20px] border bg-white p-2 shadow-1 dark:border-white/10">
+                                    <ul class="space-y-1">
+                                        @if (live.Count > 1)
+                                        {
+                                            <li>
+                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                   asp-action="DownloadAll" asp-route-id="@Model.Id">
+                                                    <span class="text-tagline-2 font-medium text-secondary dark:text-accent">Download all (zip)</span>
+                                                </a>
+                                                <div class="my-1 border-t border-stroke-1 dark:border-stroke-8"></div>
+                                            </li>
+                                        }
+                                        @foreach (var a in live)
+                                        {
+                                            <li>
+                                                <a class="flex items-center justify-between gap-3 rounded-[10px] p-3 transition-all duration-200 hover:bg-background-2 dark:hover:bg-accent/10"
+                                                   asp-action="Download" asp-route-id="@a.Id">
+                                                    <span class="text-tagline-2 text-secondary dark:text-accent">@ArtifactLabel(a.FileName)</span>
+                                                    @{ var sz = FmtSize(a.SizeBytes); }
+                                                    @if (!string.IsNullOrEmpty(sz))
+                                                    {
+                                                        <span class="text-tagline-3 text-secondary/60 dark:text-accent/60 whitespace-nowrap">@sz</span>
+                                                    }
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </details>
+                            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">Available for 90 days from your build (demo window).</p>
+                        }
+
+                        @if (anyExpired && !live.Any())
+                        {
+                            <span class="text-secondary/50 dark:text-accent/70 text-tagline-2">Downloads expired (90-day demo window)</span>
+                        }
+
+                        @* GitHub private-repo access (recorded by the post-build provisioning step). *@
+                        @if (!string.IsNullOrEmpty(Model.RepoUrl))
+                        {
+                            <div class="border-t border-stroke-1 dark:border-stroke-8 pt-2">
+                                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Private GitHub repo</div>
+                                <a class="footer-link-v2 font-medium text-secondary dark:text-accent break-all"
+                                   href="@Model.RepoUrl" target="_blank" rel="noopener noreferrer">@Model.RepoUrl</a>
+                                @if (Model.RepoAccessGranted)
+                                {
+                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access — clone or pull the original-coinbase and changelog branches.</p>
+                                }
+                                else
+                                {
+                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Send us your GitHub username and we'll grant you access.</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else if (anyExpired)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
+                    <h2 class="text-secondary dark:text-accent mb-3">Download</h2>
+                    <span class="text-secondary/50 dark:text-accent/70 text-tagline-2">Downloads expired (90-day demo window)</span>
+                </div>
+            }
+
+            @* ---- Free retry (when Failed) ---- *@
+            @if (Model.Status == CoinRequestStatus.Failed && Model.RetryAllowedFree)
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <p class="text-secondary/70 dark:text-accent/70 flex-1">We won't charge you again for this attempt.</p>
+                    <form asp-action="Retry" asp-route-id="@Model.Id" method="post" class="inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Try again (free)</span></button>
+                    </form>
+                    <a class="footer-link-v2 font-medium text-secondary dark:text-accent self-center" href="/Support/New?coinRequestId=@Model.Id">Raise a ticket</a>
+                </div>
+            }
+
+            @* ---- Attempt history ---- *@
+            @if (Model.History.Any())
+            {
+                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6 overflow-x-auto">
+                    <h2 class="text-secondary dark:text-accent mb-3">Build history</h2>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-2 font-medium text-secondary/60 dark:text-accent/60">
+                                <th class="py-2 px-3">Attempt</th>
+                                <th class="py-2 px-3">Outcome</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Finished</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var h in Model.History)
+                        {
+                            <tr class="border-b border-stroke-1 dark:border-stroke-8 last:border-0">
+                                <td class="py-3 px-3 text-secondary dark:text-accent">#@h.Attempt</td>
+                                <td class="py-3 px-3"><span class="badge @BadgeClass(h.Outcome)">@h.Outcome</span></td>
+                                <td class="py-3 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@Fmt(h.FinishedUtc)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @* ---- Build log (sanitised) ---- *@
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
+                <h2 class="text-secondary dark:text-accent mb-1">Build log</h2>
+                <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">A summary of the steps your build went through.</p>
+                @if (!string.IsNullOrWhiteSpace(Model.SanitisedLog))
+                {
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-x-auto whitespace-pre-wrap break-words text-secondary dark:text-accent">@Model.SanitisedLog</pre>
+                }
+                else
+                {
+                    <p class="text-secondary/60 dark:text-accent/70 text-tagline-2">No build log yet — check back once your build has started.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>

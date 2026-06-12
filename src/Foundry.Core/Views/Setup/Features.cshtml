@@ -1,0 +1,45 @@
+@model SetupFeaturesModel
+@{
+    ViewData["Title"] = "Features";
+    ViewData["Step"] = "Features";
+    var row = "flex items-start gap-3 border border-stroke-3 dark:border-stroke-7 rounded-[14px] p-4";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Platform features</h1>
+<p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+    Turn on the optional subsystems you want running. Everything is safe to leave off — the core build pipeline
+    works regardless, and these can all be changed later in Admin → Settings.
+</p>
+
+<form asp-action="Features" method="post" class="space-y-3">
+    @Html.AntiForgeryToken()
+
+    @{
+        var toggles = new (string For, string Title, string Desc, bool Value)[]
+        {
+            (nameof(Model.GitHub), "GitHub repo provisioning", "Create + push a private repo per paid build.", Model.GitHub),
+            (nameof(Model.Compile), "Wallet compilation", "Build per-platform wallet packages after generation.", Model.Compile),
+            (nameof(Model.CoinUpdate), "Scheduled coin updates", "Re-derive maintenance-plan coins on their cadence.", Model.CoinUpdate),
+            (nameof(Model.AutoScaling), "Cloud autoscaling", "Grow/shrink the cloud build farm with the backlog.", Model.AutoScaling),
+            (nameof(Model.Reaper), "Fleet reaper / cost guard", "Reap orphaned/runaway cloud boxes; alarm on overspend.", Model.Reaper),
+            (nameof(Model.Backfill), "Opportunistic backfill", "Ride idle paid boxes for best-effort maintenance.", Model.Backfill),
+            (nameof(Model.Planner), "Day-ahead planner", "Forecast tomorrow's work; pull it onto idle/spot capacity.", Model.Planner),
+            (nameof(Model.Maintenance), "Maintenance fallback guard", "Keep base bundles fresh even on a busy farm.", Model.Maintenance),
+        };
+    }
+
+    @foreach (var t in toggles)
+    {
+        <label class="@row cursor-pointer">
+            <input type="checkbox" name="@t.For" value="true" @(t.Value ? "checked" : "") class="mt-0.5 rounded border-stroke-3 dark:border-stroke-7" />
+            <div>
+                <p class="text-tagline-1 font-medium text-secondary dark:text-accent">@t.Title</p>
+                <p class="text-tagline-3 text-secondary/55 dark:text-accent/55">@t.Desc</p>
+            </div>
+        </label>
+    }
+
+    <div class="pt-3">
+        <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent w-full sm:w-auto"><span>Save &amp; continue</span></button>
+    </div>
+</form>

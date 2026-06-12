@@ -1,0 +1,85 @@
+@model IReadOnlyList<Foundry.Core.Services.Diagnostics.WorkerStatus>
+@{
+    ViewData["Title"] = "Worker health";
+
+    // Staleness thresholds: a worker that beats once per poll interval should tick well inside a minute.
+    // green = ticked within 90s, amber = within 10m, red beyond that (or never ticked).
+    static (string Dot, string Label) Health(DateTime? lastTickUtc)
+    {
+        if (lastTickUtc is null) return ("bg-gray-400", "no tick yet");
+        var age = DateTime.UtcNow - lastTickUtc.Value;
+        if (age <= TimeSpan.FromSeconds(90)) return ("bg-green-500", "live");
+        if (age <= TimeSpan.FromMinutes(10)) return ("bg-yellow-500", "slow");
+        return ("bg-red-500", "stale");
+    }
+
+    static string Rel(DateTime? utc)
+    {
+        if (utc is null) return "—";
+        var age = DateTime.UtcNow - utc.Value;
+        if (age < TimeSpan.Zero) age = TimeSpan.Zero;
+        if (age.TotalSeconds < 60) return $"{(int)age.TotalSeconds}s ago";
+        if (age.TotalMinutes < 60) return $"{(int)age.TotalMinutes}m ago";
+        if (age.TotalHours < 24) return $"{(int)age.TotalHours}h ago";
+        return $"{(int)age.TotalDays}d ago";
+    }
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Worker health</h1>
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
+    Live heartbeats from the background workers — build engine, payment monitor, rate refresher, fleet reaper
+    and the Slack heartbeat. Each beats once per loop. A worker that ships disabled (e.g. PaymentMonitor in
+    Development) reports an <em>inert</em> status and never ticks again. This page auto-refreshes every 10s.
+</p>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="0" data-order-dir="asc" data-empty="No worker heartbeats recorded yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">Worker</th>
+                <th class="px-3 py-2 font-medium">Health</th>
+                <th class="px-3 py-2 font-medium">Last tick</th>
+                <th class="px-3 py-2 font-medium">Status</th>
+                <th class="px-3 py-2 font-medium">Ticks</th>
+                <th class="px-3 py-2 font-medium">Last error</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var w in Model)
+        {
+            var (dot, label) = Health(w.LastTickUtc);
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
+                <td class="px-3 py-2"><strong>@w.Name</strong></td>
+                <td class="px-3 py-2">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="inline-block size-2.5 rounded-full @dot"></span>
+                        <span class="text-tagline-3">@label</span>
+                    </span>
+                </td>
+                <td class="px-3 py-2 text-tagline-3" title="@(w.LastTickUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@Rel(w.LastTickUtc)</td>
+                <td class="px-3 py-2 text-tagline-3">@(w.LastStatus ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@w.TickCount</td>
+                <td class="px-3 py-2 text-tagline-3">
+                    @if (string.IsNullOrWhiteSpace(w.LastError))
+                    {
+                        <span class="text-secondary/60 dark:text-accent/60">—</span>
+                    }
+                    else
+                    {
+                        <span class="text-red-500" title="@(w.LastErrorUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@w.LastError <span class="text-secondary/50 dark:text-accent/50">(@Rel(w.LastErrorUtc))</span></span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No worker heartbeats recorded yet (the workers report on their first loop iteration).</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Styles {
+    @* Simple, dependency-free live refresh: reload the page every 10s. *@
+    <meta http-equiv="refresh" content="10" />
+}

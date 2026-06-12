@@ -1,0 +1,101 @@
+@model OrdersIndexViewModel
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Orders</h1>
+
+<form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Status</label>
+        <select name="status" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+            <option value="">All</option>
+            @foreach (var s in Enum.GetValues<CoinRequestStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s.Humanize()</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Tier</label>
+        <select name="tier" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+            <option value="">All</option>
+            @foreach (var t in Enum.GetValues<CoinTier>())
+            {
+                <option value="@t" selected="@(Model.Tier == t)">@t.Humanize()</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Search (name / ticker / owner)</label>
+        <input name="search" value="@Model.Search" class="bg-background-1 dark:bg-background-6 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent min-w-[240px]" placeholder="e.g. BTC or owner email" />
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="submit" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Filter</span></button>
+        <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>Reset</span></a>
+    </div>
+</form>
+
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">@Model.TotalCount order(s) match.</p>
+
+<div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
+    <table data-admin-table data-order-col="8" data-order-dir="desc" data-empty="No matching orders." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
+        <thead class="text-secondary/60 dark:text-accent/60">
+            <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                <th class="px-3 py-2 font-medium">#</th><th class="px-3 py-2 font-medium">Order</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Ticker</th><th class="px-3 py-2 font-medium">Owner</th><th class="px-3 py-2 font-medium">Product</th><th class="px-3 py-2 font-medium">Total (GBP)</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Created (UTC)</th><th class="px-3 py-2 font-medium dt-nosort"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var o in Model.Orders)
+        {
+            <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = o.Id })">
+                <td class="px-3 py-2">@o.Id</td>
+                <td class="px-3 py-2 text-tagline-3">@(o.OrderNumber ?? "—")</td>
+                <td class="px-3 py-2">@o.Name</td>
+                <td class="px-3 py-2">@o.Ticker</td>
+                <td class="px-3 py-2 text-tagline-3">@o.OwnerEmail</td>
+                <td class="px-3 py-2 text-tagline-3">@(o.ProductCode?.ToString() ?? o.Tier.ToString())</td>
+                <td class="px-3 py-2 text-tagline-3">@(o.TotalGbp.HasValue ? o.TotalGbp.Value.ToString("£#,##0.00") : "—")</td>
+                <td class="px-3 py-2">
+                    <span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span>
+                    @if (o.OrderStatus is { } os)
+                    {
+                        <span class="@AdminUi.StatusBadge(os)">@os.Humanize()</span>
+                    }
+                </td>
+                <td class="px-3 py-2 text-tagline-3">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="px-3 py-2 whitespace-nowrap">
+                    <a class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent" asp-action="Details" asp-route-id="@o.Id"><span>Details</span></a>
+                    @if (o.OrderId is { } oid)
+                    {
+                        <a class="btn btn-sm btn-white dark:btn-accent" asp-area="Admin" asp-controller="Orders" asp-action="Invoice" asp-route-id="@oid" target="_blank"><span>Invoice</span></a>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Orders.Any())
+        {
+            <tr><td colspan="10" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No matching orders.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-4">
+        <ul class="flex flex-wrap items-center gap-1">
+            @for (var p = 1; p <= Model.TotalPages; p++)
+            {
+                <li>
+                    <a class="inline-flex items-center justify-center min-w-9 h-9 px-3 rounded-full text-tagline-2 transition-all @(p == Model.Page ? "bg-primary-500 text-white" : "bg-background-1 dark:bg-background-6 text-secondary dark:text-accent border border-stroke-3 dark:border-stroke-7 hover:border-primary-500")"
+                       asp-action="Index"
+                       asp-route-status="@Model.Status"
+                       asp-route-tier="@Model.Tier"
+                       asp-route-search="@Model.Search"
+                       asp-route-page="@p">@p</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

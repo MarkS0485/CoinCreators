@@ -1,0 +1,42 @@
+@model SetupAdminModel
+@{
+    ViewData["Title"] = "Admin account";
+    ViewData["Step"] = "Admin";
+    var input = "w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-2 text-secondary dark:text-accent";
+    var label = "block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1";
+}
+
+<h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Create your admin account</h1>
+<p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
+    This is the first operator account. It is created confirmed and granted the Admin role, then signed in so
+    you can finish the wizard.
+</p>
+
+<form asp-action="Admin" method="post" class="space-y-4">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-tagline-3 text-red-500"></div>
+
+    <div>
+        <label asp-for="Email" class="@label"></label>
+        <input asp-for="Email" autocomplete="email" class="@input" />
+        <span asp-validation-for="Email" class="text-tagline-3 text-red-500"></span>
+    </div>
+    <div>
+        <label asp-for="Password" class="@label"></label>
+        <input asp-for="Password" autocomplete="new-password" class="@input" />
+        <span asp-validation-for="Password" class="text-tagline-3 text-red-500"></span>
+    </div>
+    <div>
+        <label asp-for="ConfirmPassword" class="@label"></label>
+        <input asp-for="ConfirmPassword" autocomplete="new-password" class="@input" />
+        <span asp-validation-for="ConfirmPassword" class="text-tagline-3 text-red-500"></span>
+    </div>
+
+    <div class="pt-2">
+        <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent w-full sm:w-auto"><span>Create account &amp; continue</span></button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

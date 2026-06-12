@@ -1,0 +1,167 @@
+@using Foundry.Core.Models
+@using Foundry.Core.Services.Payments
+@model OrderDocumentAdminViewModel
+@{
+    var o = Model.Order;
+    var lines = o.GetLines();
+    var docName = Model.IsReceipt ? "Receipt" : "Invoice";
+    var docNumber = Model.IsReceipt ? (o.ReceiptNumber ?? o.InvoiceNumber) : o.InvoiceNumber;
+    ViewData["Title"] = $"{docName} {docNumber}";
+    var paid = o.Status == OrderStatus.Paid;
+    var coinName = CoinMeta.Name(Model.Coin);
+    var coinTicker = CoinMeta.Ticker(Model.Coin);
+    var unitName = CoinMeta.SmallestUnitName(Model.Coin);
+    var expectedSats = Model.Intent?.ExpectedSatoshis ?? o.ExpectedSatoshis;
+    var receivedSats = Model.Intent?.ReceivedSatoshis ?? 0;
+    var txId = o.TxId ?? Model.Intent?.ConfirmedTxId;
+}
+
+@section Styles {
+    <style>
+        @@media print {
+            .admin-sidebar, .admin-nav-backdrop, #theme-toggle, #admin-focus-toggle,
+            .lg\:hidden, .no-print { display: none !important; }
+            body { background: #fff !important; }
+            main { padding: 0 !important; }
+            .doc-sheet { box-shadow: none !important; border: 0 !important; margin: 0 !important; }
+        }
+        @@page { margin: 16mm; }
+    </style>
+}
+
+<div class="max-w-[820px] mx-auto w-full">
+    <div class="flex items-center justify-between mb-6 no-print">
+        <a class="btn btn-sm btn-white dark:btn-accent" asp-action="Details" asp-route-id="@(o.CoinRequestId ?? o.Id)"><span>&larr; Back to order</span></a>
+        <button onclick="window.print()" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Print</span></button>
+    </div>
+
+    <div class="doc-sheet bg-background-1 dark:bg-background-6 rounded-[20px] p-8 sm:p-10">
+        @* ---- Header: company + document meta ---- *@
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6 mb-8">
+            <div>
+                <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">@docName</h1>
+                <p class="text-secondary dark:text-accent font-medium">@Model.Business.Name</p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.Business.Tagline</p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.Business.Email · @Model.Business.Url</p>
+            </div>
+            <div class="sm:text-right">
+                <p class="text-secondary dark:text-accent font-medium">@docNumber</p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Order @o.OrderNumber</p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Date: @o.CreatedUtc.ToString("yyyy-MM-dd")</p>
+                @if (Model.IsReceipt && o.PaidUtc is { } pu)
+                {
+                    <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Paid: @pu.ToString("yyyy-MM-dd HH:mm") UTC</p>
+                }
+                <p class="mt-1"><span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span></p>
+            </div>
+        </div>
+
+        @* ---- Bill to ---- *@
+        <div class="mb-8">
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Billed to</p>
+            <p class="text-secondary dark:text-accent">@Model.OwnerEmail</p>
+            @if (Model.Request is { } cr)
+            {
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Coin: @cr.Name (@cr.Ticker)</p>
+            }
+        </div>
+
+        @* ---- Line items ---- *@
+        <table class="w-full text-left mb-6">
+            <thead>
+                <tr class="border-b border-stroke-1 dark:border-stroke-8 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                    <th class="py-2">Description</th>
+                    <th class="py-2 text-center">Qty</th>
+                    <th class="py-2 text-right">Unit</th>
+                    <th class="py-2 text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (lines.Count == 0)
+            {
+                @* Fall back to a single synthesised line so the document is never empty. *@
+                <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                    <td class="py-2 text-secondary dark:text-accent">@o.ProductCode.Humanize()@(o.ProductCode == ProductCode.Custom ? $" ({o.ModificationCount} modification(s))" : "")</td>
+                    <td class="py-2 text-center text-secondary dark:text-accent">1</td>
+                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>
+                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>
+                </tr>
+                @if (o.MaintenancePlan != MaintenancePlan.None)
+                {
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <td class="py-2 text-secondary dark:text-accent">Maintenance — @o.MaintenancePlan.Humanize()</td>
+                        <td class="py-2 text-center text-secondary dark:text-accent">1</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">—</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">—</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                @foreach (var l in lines)
+                {
+                    <tr class="border-b border-stroke-1 dark:border-stroke-8">
+                        <td class="py-2 text-secondary dark:text-accent">@l.Description</td>
+                        <td class="py-2 text-center text-secondary dark:text-accent">@l.Qty</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.UnitGbp.ToString("£#,##0.00")</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.LineGbp.ToString("£#,##0.00")</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+
+        @* ---- Totals ---- *@
+        <div class="flex justify-end mb-8">
+            <div class="w-full sm:w-[300px] space-y-2">
+                <div class="flex justify-between text-secondary/70 dark:text-accent/70">
+                    <span>Subtotal</span><span>@o.SubtotalGbp.ToString("£#,##0.00")</span>
+                </div>
+                <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold border-t border-stroke-1 dark:border-stroke-8 pt-2">
+                    <span>Total (@o.Currency)</span><span>@o.TotalGbp.ToString("£#,##0.00")</span>
+                </div>
+            </div>
+        </div>
+
+        @* ---- Crypto settlement panel ---- *@
+        @if (expectedSats > 0)
+        {
+            <div class="bg-background-3 dark:bg-background-7 rounded-[16px] p-5 space-y-2">
+                <p class="text-secondary dark:text-accent font-medium">@(paid ? $"Settled in {coinName}" : $"Payment due in {coinName}")</p>
+                <dl class="grid grid-cols-3 gap-y-1 text-tagline-2">
+                    <dt class="text-secondary/60 dark:text-accent/60">Rate used</dt>
+                    <dd class="col-span-2 text-secondary dark:text-accent">@(o.BtcGbpRateUsed > 0 ? o.BtcGbpRateUsed.ToString("£#,##0.00") + " / " + coinTicker : "—")</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Expected</dt>
+                    <dd class="col-span-2 text-secondary dark:text-accent">@CoinMeta.ToCoinString(expectedSats) @coinTicker (@expectedSats.ToString("N0") @unitName)</dd>
+                    @if (receivedSats > 0)
+                    {
+                        <dt class="text-secondary/60 dark:text-accent/60">Received</dt>
+                        <dd class="col-span-2 text-secondary dark:text-accent">@CoinMeta.ToCoinString(receivedSats) @coinTicker (@receivedSats.ToString("N0") @unitName)</dd>
+                    }
+                    <dt class="text-secondary/60 dark:text-accent/60">Payment</dt>
+                    <dd class="col-span-2">
+                        @if (Model.Intent is { } i)
+                        {
+                            <span class="@AdminUi.StatusBadge(i.Status)">@i.Status.Humanize()</span>
+                        }
+                        else
+                        {
+                            <span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span>
+                        }
+                    </dd>
+                    @if (!string.IsNullOrEmpty(txId))
+                    {
+                        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt>
+                        <dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@txId</code></dd>
+                    }
+                </dl>
+            </div>
+        }
+        else if (paid)
+        {
+            <p class="text-green-600 dark:text-green-400 text-tagline-2">
+                Settled @(o.Currency == "TOKENS" ? "in build tokens" : "free (£0.00)")@(o.PaidUtc is { } p ? $" on {p:yyyy-MM-dd HH:mm} UTC" : "").
+            </p>
+        }
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@model CreditPayViewModel
+@using Foundry.Core.Services.Payments
+@{
+    ViewData["Title"] = "Pay for credits";
+    var coinName = CoinMeta.Name(Model.Coin);
+    var coinTicker = CoinMeta.Ticker(Model.Coin);
+    var coinAmount = Model.ExpectedSatoshis / 100_000_000m;
+}
+<section class="px-4 pt-32 pb-20">
+    <div class="container mx-auto max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-heading-3 font-semibold text-secondary dark:text-accent mb-2">Pay with @coinName</h1>
+            <p class="text-tagline-1 text-secondary/70 dark:text-accent/70">
+                Order <strong class="text-secondary dark:text-accent">@Model.Order.OrderNumber</strong> —
+                @Model.Order.TokenQuantity build tokens —
+                total <strong class="text-secondary dark:text-accent">@Foundry.Core.Models.Pricing.Gbp(Model.Order.TotalGbp)</strong>
+            </p>
+        </div>
+
+        @if (TempData["Error"] is string err)
+        {
+            <div class="bg-background-1 dark:bg-background-6 border border-red-500/40 rounded-[16px] p-4 mb-6 text-red-500 text-tagline-2">@err</div>
+        }
+
+        @if (Model.Paid)
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 text-center space-y-3">
+                <span class="badge badge-green">Payment received</span>
+                <h2 class="text-heading-5 text-secondary dark:text-accent">Tokens credited</h2>
+                <p class="text-secondary/70 dark:text-accent/70">Your @Model.Order.TokenQuantity build tokens have been added to your balance.</p>
+                <a asp-action="Index" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Back to dashboard</span></a>
+            </div>
+        }
+        else if (!Model.Configured || Model.Intent is null)
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 text-center space-y-3">
+                <span class="badge badge-yellow">Unavailable</span>
+                <p class="text-secondary/70 dark:text-accent/70">This payment could not be set up. Please try again from <a asp-action="BuyCredits" class="text-primary-500 underline">Buy credits</a>.</p>
+            </div>
+        }
+        else
+        {
+            <div id="pay-card" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
+                <div>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">Send exactly</p>
+                    <p class="text-heading-5 font-semibold text-secondary dark:text-accent">@coinAmount.ToString("0.########") @coinTicker</p>
+                </div>
+                <div>
+                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-1">To address</p>
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent break-all select-all"><code>@Model.Intent.Address</code></p>
+                </div>
+                <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
+                    Window closes @Model.Intent.ExpiresUtc.ToString("HH:mm 'UTC'"). This page updates automatically when your deposit is seen.
+                </div>
+                <div id="pay-status" class="text-tagline-2 text-secondary dark:text-accent">Waiting for deposit…</div>
+            </div>
+
+            <script>
+                (function () {
+                    var url = '@Url.Action("PayStatus", "Reseller", new { orderId = Model.Order.Id })';
+                    var statusEl = document.getElementById('pay-status');
+                    function poll() {
+                        fetch(url, { headers: { 'Accept': 'application/json' } })
+                            .then(function (r) { return r.json(); })
+                            .then(function (d) {
+                                if (d.paid) { location.reload(); return; }
+                                if (d.expected > 0) {
+                                    statusEl.textContent = 'Received ' + (d.received / 1e8).toFixed(8) + ' of ' + (d.expected / 1e8).toFixed(8) + ' @coinTicker…';
+                                }
+                                setTimeout(poll, 8000);
+                            })
+                            .catch(function () { setTimeout(poll, 12000); });
+                    }
+                    setTimeout(poll, 8000);
+                })();
+            </script>
+        }
+    </div>
+</section>

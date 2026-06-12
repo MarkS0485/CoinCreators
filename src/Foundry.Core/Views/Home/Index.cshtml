@@ -1,0 +1,181 @@
+@{
+    ViewData["Title"] = "Generate your own cryptocurrency";
+}
+@*
+    Home page — adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
+    Header/footer/scripts live in _Layout. Theme animation hooks (data-ns-animate) preserved.
+    Copy from Mark's Forge spec (WS2): agnostic / deterministic / programmatic / fully
+    automated coin generator. Prices that exist in Models/Pricing.cs are rendered from it.
+*@
+
+<!-- =========================
+     Hero section
+========================== -->
+<section class="hero-section pt-[90px] xl:pb-[100px]">
+    <div class="2xl:max-w-[1440px] xl:max-w-[1240px] lg:max-w-[980px] md:max-w-[700px] max-w-[600px] mx-auto overflow-hidden">
+        <div class="md:pt-[150px] pt-[100px] pb-[100px] relative z-10 mt-4 overflow-hidden rounded-4xl bg-background-4 dark:bg-background-9 sm:border-[10px] border-white dark:border-background-8">
+            <!-- hero gradient blob (theme decorative, top-right) -->
+            <figure data-ns-animate data-delay="0.1" data-instant data-offset="200" data-direction="up"
+                    class="absolute xl:size-[1434px] sm:size-[1000px] overflow-hidden lg:top-[-584px] xl:right-[-600px] sm:right-[-466px] xl:top-[-900px] sm:top-[-611px] size-[600px] top-[-350px] right-[-300px] pointer-events-none select-none">
+                <div class="size-full rounded-full"
+                     style="background: radial-gradient(circle at 65% 35%, rgba(37,99,235,0.60) 0%, rgba(56,189,248,0.32) 38%, rgba(56,189,248,0) 70%); filter: blur(28px);"></div>
+            </figure>
+
+            <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8 relative z-10">
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
+                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">@SiteInfo.VersionLabel · powered by Forge</span>
+                </div>
+                <div class="space-y-3">
+                    <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
+                        Generate your own cryptocurrency
+                    </h1>
+                    <p data-ns-animate data-delay="0.3" class="xl:max-w-[640px] sm:max-w-[500px] max-w-[350px] mx-auto">
+                        CoinGenerators is an agnostic, deterministic, programmatic, fully automated
+                        cryptocurrency coin generator, powered by the Forge engine. Pick a base, customise it, pay, and within a day
+                        — usually hours — you get Windows, Linux and macOS wallets plus your own private
+                        GitHub repo. No tickets, no waiting on a human.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-center gap-3 md:mb-[100px] mb-14 flex-col sm:flex-row relative z-10" data-ns-animate data-delay="0.4">
+                <a asp-controller="Coins" asp-action="Submit"
+                   class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                    <span>Build a coin</span>
+                </a>
+                <a asp-controller="Home" asp-action="Features"
+                   class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
+                    <span>See what's possible</span>
+                </a>
+            </div>
+            <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60 relative z-10" data-ns-animate data-delay="0.5">
+                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed 62 random coins in 4 hours — zero build or generation issues.
+            </p>
+            <p class="text-center text-tagline-2 text-secondary/60 dark:text-accent/60 relative z-10 mt-2" data-ns-animate data-delay="0.6">
+                @SiteInfo.Brand @SiteInfo.VersionLabel, powered by Forge — @SiteInfo.BaseCount coin bases buildable today, across every family, with more on the
+                <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
+            </p>
+
+            <!-- concentric circle decoration (theme hero backdrop) -->
+            <div class="absolute lg:-bottom-[53%] sm:-bottom-[40%] bottom-[5%] -z-10 left-1/2 -translate-x-1/2 xl:max-w-[1020px] lg:max-w-[800px] sm:max-w-[600px] min-[425px]:max-w-[400px] max-w-[340px] mx-auto pointer-events-none select-none">
+                <div data-ns-animate data-delay="0.6" data-instant
+                     class="xl:size-[1020px] lg:size-[850px] sm:size-[600px] min-[425px]:size-[400px] size-[300px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#1B202A]/60 dark:border-stroke-7 flex items-center justify-center">
+                    <div data-ns-animate data-delay="0.7" data-instant
+                         class="xl:size-[857px] lg:size-[700px] sm:size-[500px] min-[425px]:size-[300px] size-[260px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#161B23]/60 dark:border-stroke-7 flex items-center justify-center">
+                        <div data-ns-animate data-delay="0.8" data-instant
+                             class="xl:size-[693px] lg:size-[550px] sm:size-[400px] min-[425px]:size-[300px] size-[200px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#12161C]/60 dark:border-stroke-7 flex items-center justify-center">
+                            <div data-ns-animate data-delay="0.9" data-instant
+                                 class="xl:size-[530px] lg:size-[400px] sm:size-[300px] min-[425px]:size-[200px] size-[140px] rounded-full border border-[#9EC5FF] bg-[#DBEAFE]/40 dark:bg-[#0B0F15]/60 dark:border-stroke-7 flex items-center justify-center"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Feature highlights
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="text-center space-y-4 mb-[70px]">
+            <h2 data-ns-animate data-delay="0.1" class="lg:max-w-[648px] max-w-[450px] mx-auto">
+                Pick a base, then make it yours
+            </h2>
+            <p data-ns-animate data-delay="0.2" class="lg:max-w-[658px] max-w-[470px] mx-auto">
+                Start from a proven base — pick Bitcoin and you get a SHA-256 base clone with the same
+                everything — then customise the economics and consensus. The generator does the rest,
+                the same way every time.
+            </p>
+        </div>
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Customise the essentials</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Max coinbase, blocks, halvings, seed nodes, dynamic block rewards and lotto blocks —
+                    a vast range of combinations, and the feature list is growing fast.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Wallets for every platform</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    After you pay you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt) and a
+                    macOS wallet — usually within hours, and never more than a day.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-secondary dark:text-accent">Your own private repo</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    We push your coin to a private GitHub repo and send you access. Choose a rebuild
+                    cadence and updated clients are always included — you just <code>git pull</code>.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Pricing teaser
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Try it free</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    A free, fully-built demo coin to try the generator — almost the complete source.
+                    Demo coins stop launching @Pricing.DemoExpiryDays days after the build, and you get
+                    @Pricing.DemoLimitPerYear a year. Mirror an existing coin's native spec for
+                    @Pricing.Gbp(Pricing.MirrorGbp).
+                </p>
+                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
+                    <span>Build a demo coin</span>
+                </a>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-secondary dark:text-accent">Go custom</h3>
+                    <span class="badge badge-cyan">From £1,000</span>
+                </div>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    A custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
+                    clients. Full source, no self-termination — yours to fork and run. White-label build
+                    tokens are available too if you resell.
+                </p>
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
+                    <span>See pricing</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     CTA banner (theme background image ns-img-242.png)
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="2xl:max-w-[1440px] xl:max-w-[1240px] lg:max-w-[980px] md:max-w-[700px] sm:max-w-[600px] mx-5 sm:mx-auto">
+        <div class="min-[425px]:bg-[url('/images/ns-img-242.png')] px-2 sm:px-0 bg-cover bg-bottom lg:py-[100px] min-[425px]:py-[60px] rounded-4xl relative overflow-hidden bg-secondary py-10">
+            <div class="text-center space-y-5">
+                <span data-ns-animate data-delay="0.1" class="badge badge-blur text-ns-yellow">Ready when you are</span>
+                <div class="space-y-3 mx-4 sm:mx-0">
+                    <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[602px] sm:max-w-[500px] max-w-[400px] mx-auto text-white">
+                        Spin up your own cryptocurrency today
+                    </h2>
+                    <p data-ns-animate data-delay="0.3" class="text-accent/80 max-w-[520px] mx-auto">
+                        Describe it, pay, and collect Windows, Linux and macOS wallets plus your private
+                        repo — usually within hours.
+                    </p>
+                </div>
+                <div class="flex items-center justify-center gap-3 flex-col sm:flex-row pt-2" data-ns-animate data-delay="0.4">
+                    <a asp-controller="Coins" asp-action="Submit" class="btn btn-white btn-lg sm:w-auto w-full"><span>Build a coin</span></a>
+                    <a asp-controller="Home" asp-action="Pricing" class="btn btn-accent hover:btn-white btn-lg sm:w-auto w-full"><span>See pricing</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

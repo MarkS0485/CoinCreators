@@ -1,0 +1,142 @@
+@{
+    ViewData["Title"] = "Software pricing";
+}
+@*
+    OtherSoftware page — the "for sale" view for the sellable JACK platforms. Product identity
+    (name, codename, status, tagline) comes FROM TechCatalog; the numbers come from
+    Models/Pricing.cs (AddonProducts). The two are joined on Name, which is asserted to match
+    by AddonPricingCatalogTests, so this page and the catalog can never drift. Every JACK product
+    is a platform the customer runs themselves: buy standalone, or 25% off with a coin (the
+    discount is computed in Pricing.WithCoinGbp). Content view only; _Layout owns chrome.
+*@
+@{
+    // Join each sellable AddonProduct to its catalog item by Name (guaranteed to resolve by test).
+    var sellable = Pricing.AddonProducts
+        .Select(p => new { Product = p, Item = TechCatalog.All.FirstOrDefault(t => t.Name == p.Name) })
+        .Where(x => x.Item is not null)
+        .ToArray();
+}
+
+<!-- =========================
+     Hero
+========================== -->
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Software pricing</span>
+            <h1 data-ns-animate data-delay="0.2">Platforms to launch and operate your coin</h1>
+            <p data-ns-animate data-delay="0.3">
+                A coin is more useful with software around it &mdash; somewhere to hold it, somewhere to
+                earn with it, somewhere to trade it. Every JACK product is a platform you buy and run
+                yourself, branded as yours. Buy any one standalone, or buy a coin from the foundry and
+                take <strong class="text-secondary dark:text-accent">25% off</strong> the platform.
+            </p>
+            <p data-ns-animate data-delay="0.35" class="text-tagline-2 text-secondary/60 dark:text-accent/60">
+                Each has its own page in the
+                <a asp-controller="Technology" asp-action="Index" class="underline text-secondary dark:text-accent">Technology section</a>,
+                and you'll find the wider stack on the
+                <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">software overview</a>.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The sellable services — identity from the catalog, prices from Pricing
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{ var sDelay = 0.1; }
+            @foreach (var x in sellable)
+            {
+                var item = x.Item!;
+                var price = x.Product;
+                <div data-ns-animate data-delay="@sDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4 flex flex-col">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-heading-5 text-secondary dark:text-accent">@item.Name</h2>
+                        <span class="badge @item.StatusBadgeClass">@item.StatusLabel</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <div class="space-y-3 text-secondary dark:text-accent">
+                        <div>
+                            <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">Standalone</p>
+                            <p class="text-tagline-1 font-medium">from @price.NoUpdatesDisplay</p>
+                            <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">with updates @price.WithUpdatesDisplay</p>
+                        </div>
+                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
+                            <div class="flex items-center gap-2">
+                                <p class="text-tagline-3 text-secondary/70 dark:text-accent/70 uppercase tracking-wide">With a coin</p>
+                                <span class="badge badge-green">&minus;25%</span>
+                            </div>
+                            <p class="text-tagline-1 font-medium">from @price.WithCoinNoUpdatesDisplay</p>
+                            <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">with updates @price.WithCoinWithUpdatesDisplay</p>
+                        </div>
+                    </div>
+                    <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
+                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+                sDelay += 0.05;
+            }
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     How it's sold (summary list ties to Pricing AddonProducts)
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
+            <div class="col-span-12 lg:col-span-5 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">How it's sold</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Standalone, or 25% off with a coin</h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                    Every JACK product is a platform you run yourself, branded as yours. Each uses the same
+                    setup model &mdash; a one-off setup, or setup plus our regular patch-file updates plan.
+                    Buy any platform standalone at the base price, or buy a coin from the foundry and take
+                    <strong class="text-secondary dark:text-accent">25% off</strong> the platform.
+                    <strong class="text-secondary dark:text-accent">White-label accounts get 30% off</strong> &mdash;
+                    the white-label and coin discounts don't stack, so the best single discount applies.
+                </p>
+                <a asp-controller="Home" asp-action="Pricing" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
+                    <span>See pricing</span>
+                </a>
+            </div>
+            <div data-ns-animate data-delay="0.4" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
+                <ul class="space-y-3 text-secondary/80 dark:text-accent/80">
+                    @foreach (var product in Pricing.AddonProducts)
+                    {
+                        <li class="flex items-baseline justify-between gap-3">
+                            <span class="text-secondary dark:text-accent font-medium">@product.Name</span>
+                            <span class="text-tagline-2 whitespace-nowrap text-right">
+                                from @product.NoUpdatesDisplay
+                                <span class="text-secondary/80 dark:text-accent/80">&mdash; with updates @product.WithUpdatesDisplay</span>
+                                <span class="block text-tagline-3 text-secondary/70 dark:text-accent/70">with a coin from @product.WithCoinNoUpdatesDisplay (&minus;25%)</span>
+                            </span>
+                        </li>
+                    }
+                </ul>
+                <p class="mt-5 text-tagline-2 text-secondary/80 dark:text-accent/80">@Pricing.AddonNote</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Status note + CTA
+========================== -->
+<section class="lg:pb-[100px] pb-[50px]">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
+            <p class="text-secondary/80 dark:text-accent/80">
+                The foundry is live today at @SiteInfo.VersionLabel, powered by Forge. These JACK services are on the
+                <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
+                Want a heads-up when one ships? <a asp-controller="Home" asp-action="Contact" class="underline text-secondary dark:text-accent">Drop us a line</a>.
+            </p>
+        </div>
+    </div>
+</section>

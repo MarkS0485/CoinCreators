@@ -1,0 +1,44 @@
+@model (string Active, int Days)
+@*
+    Analytics sub-toolbar. Page-level navigation between Analytics sections lives
+    in the admin sidebar (_AdminLayout); this partial carries the section label +
+    the time-window selector specific to Analytics. Caller passes (Active, Days)
+    so the picker links rebuild the *current* action's URL.
+*@
+@{
+    var targetAction = Model.Active == "Dashboard" ? "Index" : Model.Active;
+
+    string SectionLink(string ctrlAction, string text, bool active) =>
+        active
+            ? "px-3 py-1.5 rounded-full bg-primary-500 text-white text-tagline-2 font-medium"
+            : "px-3 py-1.5 rounded-full text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent hover:bg-background-3 dark:hover:bg-background-7 text-tagline-2 font-medium";
+
+    var sections = new (string Action, string Label)[]
+    {
+        ("Index", "Overview"),
+        ("Sessions", "Sessions"),
+        ("Replay", "Replay"),
+        ("Errors", "Errors"),
+        ("Logins", "Logins"),
+        ("Performance", "Performance"),
+    };
+}
+<div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-4 mb-6 flex flex-wrap items-center gap-3">
+    <div class="flex flex-wrap items-center gap-1.5">
+        @foreach (var (action, text) in sections)
+        {
+            var isActive = string.Equals(action == "Index" ? "Dashboard" : action, Model.Active, StringComparison.OrdinalIgnoreCase);
+            <a class="@SectionLink(action, text, isActive)" asp-action="@action" asp-route-days="@Model.Days">@text</a>
+        }
+    </div>
+    <div class="ml-auto flex items-center gap-1.5 text-tagline-2">
+        <span class="text-secondary/60 dark:text-accent/60 mr-1">Window:</span>
+        @foreach (var d in new[] { 1, 7, 30, 90 })
+        {
+            var cls = d == Model.Days
+                ? "px-2.5 py-1 rounded-full bg-primary-500 text-white font-medium"
+                : "px-2.5 py-1 rounded-full text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent hover:bg-background-3 dark:hover:bg-background-7 font-medium";
+            <a class="@cls" asp-action="@targetAction" asp-route-days="@d">@d&nbsp;d</a>
+        }
+    </div>
+</div>

@@ -1,0 +1,325 @@
+@model Foundry.Core.Models.Recipe.NetworksSection
+
+@*
+   Networks section: per-network main / testnet / regtest parameters.
+
+   The parent renders this partial with HtmlFieldPrefix already set to "Networks",
+   so inside here we write BARE nested names: asp-for="Main.P2pPort", asp-for="Testnet.NBits",
+   asp-for="Regtest.Bech32Hrp", etc. Do NOT re-prefix with "Networks".
+
+   There is no networks mapper: the spine's RecipeAssembler serializes the networks core
+   straight into the recipe JSON. This file is purely the form UI.
+
+   Defaults are pre-filled from the bound model (the spine seeds sensible MoonCoin values),
+   so we just render inputs and let model binding round-trip the values.
+
+   Each label carries a _FieldTip tooltip (info icon, hover + keyboard focus) instead of the
+   old below-input help text, so the three panels read cleanly and never look squashed.
+
+   Tabs are theme-styled and switched by a small inline script (the theme does not ship
+   Bootstrap's tab JS). Switching is purely visual; every input is always in the DOM and
+   posts back regardless of which tab is active.
+*@
+
+@{
+    // Shared label + label-row classes (kept identical to Submit.cshtml; partials have their own scope).
+    const string LblCls = "block text-tagline-2 font-medium text-secondary dark:text-accent";
+    const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
+
+    // Tooltip copy shared by all three panels (only nBits differs for regtest).
+    const string TipNTime = "Genesis block timestamp, in Unix seconds. Part of the mined header — leave the default unless you have a reason to change it.";
+    const string TipNBits = "Compact proof-of-work target. 0x207fffff = instant (regtest); 0x1e0ffff0 = easy demo; 0x1d00ffff = Bitcoin mainnet (slow). Larger target = easier.";
+    const string TipNBitsRegtest = "Compact proof-of-work target. Regtest normally uses 0x207fffff so genesis mines in a couple of nonces. Larger target = easier.";
+    const string TipMagic = "Exactly 8 hex characters (4 bytes), most-significant first. Keeps your peers from talking to other networks — make it unique to this coin.";
+    const string TipP2p = "Peer-to-peer listen port, 1–65535. Choose values that avoid Bitcoin's defaults so the networks never collide.";
+    const string TipRpc = "JSON-RPC port, 1–65535. Keep it distinct from the P2P port and from other networks.";
+    const string TipPubkey = "Base58 version byte, 0–255, for standard pay-to-pubkey-hash (P2PKH) addresses. It sets the leading character of your addresses.";
+    const string TipScript = "Base58 version byte, 0–255, for pay-to-script-hash (P2SH) addresses (multisig and similar).";
+    const string TipSecret = "Base58 version byte, 0–255, used when exporting private keys in Wallet Import Format (WIF).";
+    string TipHrp(string ex) => $"Lowercase, short, and distinct per network (e.g. \"{ex}\" gives {ex}1q… addresses). This is the human-readable part of native SegWit addresses.";
+}
+
+<div class="space-y-2 mb-6">
+    <h2 class="text-secondary dark:text-accent">Networks</h2>
+    <p class="text-secondary/70 dark:text-accent/70">Tune each network independently. The defaults below are a working demo
+        configuration &mdash; change only what you need. <strong>Regtest</strong> uses an instant
+        difficulty so genesis mines immediately.</p>
+</div>
+
+<div data-net-tabs>
+    <div class="flex flex-wrap gap-2 mb-4" role="tablist">
+        <button type="button" data-net-tab="net-main"
+                class="net-tab-btn btn btn-primary btn-sm" aria-selected="true"><span>Mainnet</span></button>
+        <button type="button" data-net-tab="net-testnet"
+                class="net-tab-btn btn btn-secondary dark:btn-accent btn-sm" aria-selected="false"><span>Testnet</span></button>
+        <button type="button" data-net-tab="net-regtest"
+                class="net-tab-btn btn btn-secondary dark:btn-accent btn-sm" aria-selected="false"><span>Regtest</span></button>
+    </div>
+
+    <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-6 mb-3">
+
+        @* ------------------------------------------------------------------ Mainnet *@
+        <div class="net-tab-panel" data-net-panel="net-main">
+            <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.NTime" class="@LblCls">Genesis time (nTime)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNTime" />
+                    </div>
+                    <input asp-for="Main.NTime" type="number" class="auth-form-input" />
+                    <span asp-validation-for="Main.NTime" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.NBits" class="@LblCls">Difficulty (nBits)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNBits" />
+                    </div>
+                    <input asp-for="Main.NBits" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Main.NBits" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.MagicBytes" class="@LblCls">Network magic (magicBytes)</label>
+                        <partial name="Sections/_FieldTip" model="@TipMagic" />
+                    </div>
+                    <input asp-for="Main.MagicBytes" maxlength="8" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Main.MagicBytes" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.Bech32Hrp" class="@LblCls">Bech32 prefix (HRP)</label>
+                        <partial name="Sections/_FieldTip" model="@TipHrp("moon")" />
+                    </div>
+                    <input asp-for="Main.Bech32Hrp" class="auth-form-input" />
+                    <span asp-validation-for="Main.Bech32Hrp" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.P2pPort" class="@LblCls">P2P port</label>
+                        <partial name="Sections/_FieldTip" model="@TipP2p" />
+                    </div>
+                    <input asp-for="Main.P2pPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Main.P2pPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.RpcPort" class="@LblCls">RPC port</label>
+                        <partial name="Sections/_FieldTip" model="@TipRpc" />
+                    </div>
+                    <input asp-for="Main.RpcPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Main.RpcPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.PubkeyAddressPrefix" class="@LblCls">Pubkey prefix (P2PKH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipPubkey" />
+                    </div>
+                    <input asp-for="Main.PubkeyAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Main.PubkeyAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.ScriptAddressPrefix" class="@LblCls">Script prefix (P2SH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipScript" />
+                    </div>
+                    <input asp-for="Main.ScriptAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Main.ScriptAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Main.SecretKeyPrefix" class="@LblCls">Secret-key prefix (WIF)</label>
+                        <partial name="Sections/_FieldTip" model="@TipSecret" />
+                    </div>
+                    <input asp-for="Main.SecretKeyPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Main.SecretKeyPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+            </div>
+        </div>
+
+        @* ------------------------------------------------------------------ Testnet *@
+        <div class="net-tab-panel hidden" data-net-panel="net-testnet">
+            <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.NTime" class="@LblCls">Genesis time (nTime)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNTime" />
+                    </div>
+                    <input asp-for="Testnet.NTime" type="number" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.NTime" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.NBits" class="@LblCls">Difficulty (nBits)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNBits" />
+                    </div>
+                    <input asp-for="Testnet.NBits" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Testnet.NBits" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.MagicBytes" class="@LblCls">Network magic (magicBytes)</label>
+                        <partial name="Sections/_FieldTip" model="@TipMagic" />
+                    </div>
+                    <input asp-for="Testnet.MagicBytes" maxlength="8" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Testnet.MagicBytes" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.Bech32Hrp" class="@LblCls">Bech32 prefix (HRP)</label>
+                        <partial name="Sections/_FieldTip" model="@TipHrp("tmoon")" />
+                    </div>
+                    <input asp-for="Testnet.Bech32Hrp" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.Bech32Hrp" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.P2pPort" class="@LblCls">P2P port</label>
+                        <partial name="Sections/_FieldTip" model="@TipP2p" />
+                    </div>
+                    <input asp-for="Testnet.P2pPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.P2pPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.RpcPort" class="@LblCls">RPC port</label>
+                        <partial name="Sections/_FieldTip" model="@TipRpc" />
+                    </div>
+                    <input asp-for="Testnet.RpcPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.RpcPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.PubkeyAddressPrefix" class="@LblCls">Pubkey prefix (P2PKH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipPubkey" />
+                    </div>
+                    <input asp-for="Testnet.PubkeyAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.PubkeyAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.ScriptAddressPrefix" class="@LblCls">Script prefix (P2SH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipScript" />
+                    </div>
+                    <input asp-for="Testnet.ScriptAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.ScriptAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Testnet.SecretKeyPrefix" class="@LblCls">Secret-key prefix (WIF)</label>
+                        <partial name="Sections/_FieldTip" model="@TipSecret" />
+                    </div>
+                    <input asp-for="Testnet.SecretKeyPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Testnet.SecretKeyPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+            </div>
+        </div>
+
+        @* ------------------------------------------------------------------ Regtest *@
+        <div class="net-tab-panel hidden" data-net-panel="net-regtest">
+            <div class="grid grid-cols-12 gap-x-6 gap-y-5">
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.NTime" class="@LblCls">Genesis time (nTime)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNTime" />
+                    </div>
+                    <input asp-for="Regtest.NTime" type="number" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.NTime" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.NBits" class="@LblCls">Difficulty (nBits)</label>
+                        <partial name="Sections/_FieldTip" model="@TipNBitsRegtest" />
+                    </div>
+                    <input asp-for="Regtest.NBits" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Regtest.NBits" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.MagicBytes" class="@LblCls">Network magic (magicBytes)</label>
+                        <partial name="Sections/_FieldTip" model="@TipMagic" />
+                    </div>
+                    <input asp-for="Regtest.MagicBytes" maxlength="8" class="auth-form-input font-mono" />
+                    <span asp-validation-for="Regtest.MagicBytes" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.Bech32Hrp" class="@LblCls">Bech32 prefix (HRP)</label>
+                        <partial name="Sections/_FieldTip" model="@TipHrp("rmoon")" />
+                    </div>
+                    <input asp-for="Regtest.Bech32Hrp" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.Bech32Hrp" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.P2pPort" class="@LblCls">P2P port</label>
+                        <partial name="Sections/_FieldTip" model="@TipP2p" />
+                    </div>
+                    <input asp-for="Regtest.P2pPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.P2pPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 md:col-span-6 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.RpcPort" class="@LblCls">RPC port</label>
+                        <partial name="Sections/_FieldTip" model="@TipRpc" />
+                    </div>
+                    <input asp-for="Regtest.RpcPort" type="number" min="1" max="65535" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.RpcPort" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.PubkeyAddressPrefix" class="@LblCls">Pubkey prefix (P2PKH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipPubkey" />
+                    </div>
+                    <input asp-for="Regtest.PubkeyAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.PubkeyAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.ScriptAddressPrefix" class="@LblCls">Script prefix (P2SH)</label>
+                        <partial name="Sections/_FieldTip" model="@TipScript" />
+                    </div>
+                    <input asp-for="Regtest.ScriptAddressPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.ScriptAddressPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+                <fieldset class="col-span-12 sm:col-span-6 md:col-span-4 space-y-2">
+                    <div class="@LblRow">
+                        <label asp-for="Regtest.SecretKeyPrefix" class="@LblCls">Secret-key prefix (WIF)</label>
+                        <partial name="Sections/_FieldTip" model="@TipSecret" />
+                    </div>
+                    <input asp-for="Regtest.SecretKeyPrefix" type="number" min="0" max="255" class="auth-form-input" />
+                    <span asp-validation-for="Regtest.SecretKeyPrefix" class="text-red-500 text-tagline-3"></span>
+                </fieldset>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Lightweight, dependency-free tab switching (theme has no Bootstrap tab JS). Purely visual:
+   all inputs stay in the DOM and post back no matter which tab is shown. *@
+<script>
+    (function () {
+        var root = document.querySelector("[data-net-tabs]");
+        if (!root) { return; }
+        var buttons = root.querySelectorAll("[data-net-tab]");
+        var panels = root.querySelectorAll("[data-net-panel]");
+
+        function activate(name) {
+            panels.forEach(function (p) {
+                p.classList.toggle("hidden", p.getAttribute("data-net-panel") !== name);
+            });
+            buttons.forEach(function (b) {
+                var on = b.getAttribute("data-net-tab") === name;
+                b.setAttribute("aria-selected", on ? "true" : "false");
+                b.classList.toggle("btn-primary", on);
+                b.classList.toggle("btn-secondary", !on);
+                b.classList.toggle("dark:btn-accent", !on);
+            });
+        }
+
+        buttons.forEach(function (b) {
+            b.addEventListener("click", function () {
+                activate(b.getAttribute("data-net-tab"));
+            });
+        });
+    })();
+</script>

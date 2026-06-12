@@ -1,0 +1,138 @@
+@model Foundry.Core.Controllers.ContactFormModel
+@{
+    ViewData["Title"] = "Contact";
+}
+@*
+    Contact page — adapted from CoinGenTheme/pos-system-contact.html (info cards + form).
+    Posts server-side to HomeController.Contact [HttpPost] (antiforgery + validation),
+    which emails the configured Business address via the MailKit sender.
+*@
+
+<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]" aria-label="Contact Information and Form">
+    <div class="main-container">
+        <div class="space-y-[70px]">
+            <!-- heading -->
+            <div class="mx-auto max-w-[680px] space-y-4 text-center">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Get in touch</span>
+                <h1 data-ns-animate data-delay="0.2">Talk to us about your coin</h1>
+                <p data-ns-animate data-delay="0.3">
+                    Questions about the foundry, a base chain or coin family, the paid and white-label
+                    tiers, or how maintenance works? Send us a message and we'll get back to you &mdash;
+                    usually within a couple of working days.
+                </p>
+            </div>
+
+            <div class="flex flex-col items-center justify-center gap-10 lg:flex-row lg:items-start lg:gap-8 xl:gap-[70px]">
+                <!-- contact info cards -->
+                <div data-ns-animate data-delay="0.4" class="flex w-full flex-col gap-6 md:flex-row lg:w-auto lg:flex-col">
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Email us</p>
+                        <p class="text-accent/60">
+                            Use the form &mdash; your message reaches us directly, no inbox to dig up. We keep
+                            things lean, so this is the one front door for questions.
+                        </p>
+                    </div>
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Support</p>
+                        <p class="text-accent/60">
+                            We aim to reply within a couple of working days. Already a customer with a build
+                            issue? Raise a ticket from your order so it lands with the right context.
+                        </p>
+                    </div>
+                    <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
+                        <p class="text-heading-6 text-accent">Build instead</p>
+                        <p class="text-accent/60">
+                            Ready to go? You don't need to ask first &mdash;
+                            <a asp-controller="Coins" asp-action="Submit" class="underline">submit a coin spec</a>
+                            and start with a free demo coin.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- contact form (server-side; posts to HomeController.Contact) -->
+                <div data-ns-animate data-delay="0.3" class="dark:bg-background-6 mx-auto w-full max-w-[847px] rounded-4xl bg-white p-6 md:p-8 lg:p-11">
+                    @if (TempData["ContactSuccess"] is string okMsg)
+                    {
+                        <div class="mb-8 rounded-2xl border border-green-500/40 bg-green-500/10 px-5 py-4 text-tagline-2 text-green-700 dark:text-green-300" role="status">
+                            @okMsg
+                        </div>
+                    }
+
+                    <form asp-controller="Home" asp-action="Contact" method="post" class="space-y-8">
+                        <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2" role="alert"></div>
+
+                        <div class="flex flex-col items-center justify-between gap-8 md:flex-row">
+                            <div class="w-full space-y-2">
+                                <label asp-for="FullName" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                                <input asp-for="FullName" placeholder="Enter your name" autocomplete="name"
+                                       class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                                <span asp-validation-for="FullName" class="text-red-500 text-tagline-3"></span>
+                            </div>
+                            <div class="w-full space-y-2">
+                                <label asp-for="Email" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                                <input asp-for="Email" type="email" placeholder="Enter your email" autocomplete="email"
+                                       class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                                <span asp-validation-for="Email" class="text-red-500 text-tagline-3"></span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label asp-for="Subject" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                            <input asp-for="Subject" placeholder="Enter your subject"
+                                   class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
+                            <span asp-validation-for="Subject" class="text-red-500 text-tagline-3"></span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label asp-for="Message" class="text-tagline-2 text-secondary dark:text-accent block font-medium">Write message</label>
+                            <textarea asp-for="Message" rows="7" placeholder="Enter your message"
+                                      class="dark:bg-background-6 dark:border-stroke-7 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent w-full rounded-xl border px-[18px] py-3 font-normal focus:outline-none"></textarea>
+                            <span asp-validation-for="Message" class="text-red-500 text-tagline-3"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-md btn-secondary hover:btn-primary dark:btn-accent w-full before:content-none first-letter:uppercase">
+                            Send message
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- what to expect / what to include -->
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-heading-5 text-secondary dark:text-accent">What to expect</h2>
+                        <span class="badge badge-green">Usually 1&ndash;2 days</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        This is a lean operation, so there's no phone queue and no live chat &mdash; just one
+                        front door. We read every message and reply by email, normally within a couple of
+                        working days. We don't sell or share your details, and we won't add you to a mailing
+                        list off the back of a question.
+                    </p>
+                    <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
+                        <li><strong class="text-secondary dark:text-accent">General questions</strong> &mdash; use the form here.</li>
+                        <li><strong class="text-secondary dark:text-accent">A build that went wrong</strong> &mdash; raise a ticket from your order so it lands with the build context attached.</li>
+                        <li><strong class="text-secondary dark:text-accent">Just want to start</strong> &mdash; you don't need to ask first; submit a spec and try a free demo.</li>
+                    </ul>
+                </div>
+                <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-heading-5 text-secondary dark:text-accent">What to include</h2>
+                        <span class="badge badge-cyan">Helps us help you</span>
+                    </div>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        A clear first message saves a round trip. Whatever you're asking about, the more of
+                        this you can give us up front, the faster we can give you a real answer:
+                    </p>
+                    <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
+                        <li><strong class="text-secondary dark:text-accent">Which tier</strong> &mdash; demo, a per-modification custom, full suite, or white-label.</li>
+                        <li><strong class="text-secondary dark:text-accent">Your base &amp; changes</strong> &mdash; the base chain you're after and the customisations you have in mind.</li>
+                        <li><strong class="text-secondary dark:text-accent">If it's a build issue</strong> &mdash; your order reference and what you saw, so we can match it to the build.</li>
+                        <li><strong class="text-secondary dark:text-accent">A way to reach you</strong> &mdash; the email you'd like the reply to go to.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

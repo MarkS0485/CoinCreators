@@ -1,0 +1,36 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+@*
+    Themed login/account partial — CoinGen theme tokens (no Bootstrap leftovers).
+    The shared header in Views/Shared/_Layout.cshtml renders its own inline account
+    dropdown and does NOT include this partial; it is kept themed and link-correct so
+    that if any view does pull it in, the markup stays readable in light and dark mode
+    and every link points at a real endpoint.
+*@
+@{
+    var pLink = "text-tagline-1 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent font-normal transition-all duration-200";
+}
+<ul class="flex items-center gap-4">
+@if (SignInManager.IsSignedIn(User))
+{
+    <li>
+        <a class="@pLink" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+    </li>
+    <li>
+        <form asp-area="Identity" asp-page="/Account/Logout"
+              asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+            <button type="submit" class="btn btn-secondary dark:btn-accent btn-sm"><span>Logout</span></button>
+        </form>
+    </li>
+}
+else
+{
+    <li>
+        <a class="@pLink" asp-area="Identity" asp-page="/Account/Login">Login</a>
+    </li>
+    <li>
+        <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-area="Identity" asp-page="/Account/Register"><span>Sign up</span></a>
+    </li>
+}
+</ul>

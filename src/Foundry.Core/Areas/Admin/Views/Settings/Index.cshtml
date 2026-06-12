@@ -1,0 +1,128 @@
+@model SettingsViewModel
+@using Foundry.Core.Areas.Admin.Models
+@using Foundry.Core.Services.Settings
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Settings</h1>
+</div>
+
+<p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-6 max-w-3xl">
+    Operator configuration, stored encrypted in the database and applied live — no redeploy or restart.
+    Secrets show <code>••••</code> when set; leave a secret field blank to keep the current value, or tick
+    <em>Clear</em> to remove it. Unset values fall back to <code>appsettings</code> / environment variables.
+</p>
+
+<form asp-action="Save" method="post">
+    @Html.AntiForgeryToken()
+    @{ var index = 0; }
+    <div class="grid gap-6 lg:grid-cols-2 mb-8">
+        @foreach (var group in Model.Groups)
+        {
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5">
+                <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-4">@group.Name</h2>
+                <div class="space-y-4">
+                    @foreach (var item in group.Items)
+                    {
+                        var idx = index++;
+                        <div>
+                            <input type="hidden" name="Items[@idx].Key" value="@item.Key" />
+                            <input type="hidden" name="Items[@idx].IsSecret" value="@item.IsSecret.ToString().ToLowerInvariant()" />
+                            @if (!item.IsSecret && item.Kind == SettingKind.Bool)
+                            {
+                                @* On/off toggle. The hidden "false" is posted ALWAYS; ticking the box adds
+                                   "true", so an unchecked box still persists an explicit false (round-trips). *@
+                                <input type="hidden" name="Items[@idx].NewValue" value="false" />
+                                <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
+                                    <input type="checkbox" name="Items[@idx].NewValue" value="true"
+                                           @(item.BoolValue ? "checked" : "")
+                                           class="rounded border-stroke-3 dark:border-stroke-7" />
+                                    @item.Label
+                                </label>
+                            }
+                            else
+                            {
+                                <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">
+                                    @item.Label
+                                    @if (item.IsSecret)
+                                    {
+                                        <span class="badge @AdminUi.BadgeClass(item.HasValue ? UiIntent.Success : UiIntent.Neutral) ml-2">@(item.HasValue ? "Set" : "Not set")</span>
+                                    }
+                                </label>
+                                @if (item.IsSecret)
+                                {
+                                    <input type="password" autocomplete="new-password"
+                                           name="Items[@idx].NewValue"
+                                           placeholder="@(item.HasValue ? "•••• (leave blank to keep)" : (item.Placeholder ?? "Enter a value"))"
+                                           class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                    @if (item.HasValue)
+                                    {
+                                        <label class="inline-flex items-center gap-2 mt-2 text-tagline-3 text-secondary/60 dark:text-accent/60">
+                                            <input type="checkbox" name="Items[@idx].Clear" value="true" class="rounded border-stroke-3 dark:border-stroke-7" />
+                                            Clear this secret
+                                        </label>
+                                    }
+                                }
+                                else if (item.Kind == SettingKind.Select)
+                                {
+                                    <select name="Items[@idx].NewValue"
+                                            class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent">
+                                        @foreach (var choice in item.Choices)
+                                        {
+                                            <option value="@choice" selected="@(string.Equals(choice, item.Value, StringComparison.OrdinalIgnoreCase))">@choice</option>
+                                        }
+                                    </select>
+                                }
+                                else if (item.Kind == SettingKind.MultilineList || item.Kind == SettingKind.Json)
+                                {
+                                    @* Newline-separated list / JSON blob — a textarea. The provider explodes a
+                                       multiline list into an indexed array, or flattens a JSON object into paths. *@
+                                    <textarea name="Items[@idx].NewValue" rows="5"
+                                              placeholder="@item.Placeholder"
+                                              class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-[14px] px-4 py-2.5 text-tagline-2 text-secondary dark:text-accent font-mono">@item.Value</textarea>
+                                }
+                                else if (item.Kind == SettingKind.Int || item.Kind == SettingKind.Decimal)
+                                {
+                                    <input type="number" step="@(item.Kind == SettingKind.Decimal ? "any" : "1")"
+                                           name="Items[@idx].NewValue"
+                                           value="@item.Value"
+                                           placeholder="@item.Placeholder"
+                                           class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                }
+                                else
+                                {
+                                    <input type="text"
+                                           name="Items[@idx].NewValue"
+                                           value="@item.Value"
+                                           placeholder="@item.Placeholder"
+                                           class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
+                                }
+                            }
+                            @if (!string.IsNullOrEmpty(item.HelpText))
+                            {
+                                <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">@item.HelpText</p>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mb-8">
+        <button type="submit" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Save settings</span></button>
+    </div>
+</form>
+
+<div class="flex flex-wrap items-center gap-3">
+    <form asp-action="SendTestEmail" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="@AdminUi.ButtonClass(UiIntent.Info, "btn-md")"><span>Send test email</span></button>
+    </form>
+    <form asp-action="RevalidateGitHubToken" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="@AdminUi.ButtonClass(UiIntent.Info, "btn-md")"><span>Re-validate GitHub token</span></button>
+    </form>
+</div>

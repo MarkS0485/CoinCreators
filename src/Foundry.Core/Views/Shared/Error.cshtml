@@ -1,0 +1,38 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+@*
+    Error page — reskinned from CoinGenTheme/404.html styling.
+    Header/footer/scripts live in _Layout. Error model / request-id logic unchanged.
+*@
+
+<section class="pt-28 md:pt-36 lg:pt-44 xl:pt-60 pb-20 md:pb-28 lg:pb-40 xl:pb-52">
+    <div class="main-container">
+        <div data-ns-animate data-delay="0.1"
+             class="bg-background-3 dark:bg-background-5 rounded-4xl border-[10px] border-white dark:border-background-9 relative overflow-hidden flex flex-col justify-center items-center py-10 md:py-20 lg:py-[100px] text-center px-5">
+            <h1 data-ns-animate data-delay="0.2" class="text-[80px] md:text-[120px] lg:!text-[160px] xl:!text-[200px] font-medium leading-[1.1]">
+                Oops
+            </h1>
+            <h2 data-ns-animate data-delay="0.3" class="pt-6 pb-3 text-secondary dark:text-accent">
+                Something went wrong
+            </h2>
+            <p data-ns-animate data-delay="0.4" class="mb-6 text-secondary/70 dark:text-accent/70">
+                An error occurred while processing your request.
+            </p>
+
+            @if (Model.ShowRequestId)
+            {
+                <p data-ns-animate data-delay="0.5" class="mb-10 text-secondary/60 dark:text-accent/60 text-tagline-2">
+                    Request ID: <code class="text-secondary dark:text-accent">@Model.RequestId</code>
+                </p>
+            }
+
+            <div data-ns-animate data-delay="0.6">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-lg btn-primary hover:btn-secondary dark:hover:btn-accent">
+                    <span>Go to Home</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>

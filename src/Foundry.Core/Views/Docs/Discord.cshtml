@@ -1,0 +1,82 @@
+@inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
+@{
+    ViewData["Title"] = "Discord";
+}
+@*
+    Docs: Discord — linking your account (OAuth), the per-order channel, where updates appear.
+    Surfaces the live permanent invite via DiscordInvite when available (graceful when not).
+*@
+
+<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+    <div class="main-container">
+        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Discord</span>
+            <h1 data-ns-animate data-delay="0.2">Your build, in your own channel</h1>
+            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                Link your @SiteInfo.Brand account to Discord and each order gets its own private channel
+                where build progress, downloads and update notices land in real time.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-[80px] lg:pb-[120px]">
+    <div class="main-container">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-3">
+                <div class="lg:sticky lg:top-28"><partial name="_DocsNav" /></div>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-9 space-y-6">
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 1</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Link your account</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            From your account, connect Discord with one click. We use Discord OAuth — we
+                            never see your Discord password, only the permission to add you to your channel.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 2</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Get your channel</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            When you place an order we create a private per-order channel and invite your
+                            linked Discord user to it. Only you and our team can see it.
+                        </p>
+                    </div>
+                    <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
+                        <span class="badge badge-green">Step 3</span>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Watch it build</h3>
+                        <p class="text-secondary/70 dark:text-accent/70">
+                            Build status, "your download is ready", and each scheduled update post to that
+                            channel — so you hear about a fresh rebuild the moment it lands.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Where updates appear</h2>
+                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
+                        Every notification for an order — accepted, building, ready, updated, or flagged —
+                        is mirrored into its channel, so your Discord becomes a live log of that coin. You
+                        still get the same notices by email; Discord is the faster, conversational view.
+                    </p>
+                    @if (DiscordInvite.HasInvite)
+                    {
+                        <div class="mt-5">
+                            <a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Join our Discord</span></a>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
+                            The community invite link appears here when our Discord is live. In the meantime,
+                            link your account from your profile to enable per-order channels.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

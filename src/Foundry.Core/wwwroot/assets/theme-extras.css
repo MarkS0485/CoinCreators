@@ -1,0 +1,336 @@
+/* =============================================================================
+   theme-extras.css  —  ADDITIVE supplement to assets/main.css
+   -----------------------------------------------------------------------------
+   main.css is a prebuilt, *purged* Tailwind v4 stylesheet vendored from the
+   CoinGenTheme. It only contains the utility classes the ORIGINAL theme HTML
+   used. App views were later written with many further Tailwind utilities that
+   are absent from main.css, so those classes silently no-op (broken admin
+   sidebar, missing opacity text tints, status colours, table utilities, etc.).
+
+   This file fills only those gaps. It is purely additive — main.css is never
+   edited. Rules below replicate Tailwind v4 output semantics so they compose
+   cleanly with main.css, and reuse the theme's own conventions:
+
+     - dark variant:  .dark\:foo:where(.dark, .dark *) { ... }
+     - opacity tint:  color-mix(in oklab, var(--color-x) NN%, transparent)
+                      (with a hex fallback guarded by @supports color-mix)
+     - translate:     --tw-translate-* + translate: var(--tw-translate-x) var(--tw-translate-y)
+     - breakpoints:   sm 40rem · md 48rem · lg 64rem · xl 80rem · 2xl 96rem
+
+   Tokens (from main.css :root) used here: --color-secondary, --color-accent,
+   --color-primary-500, --color-stroke-1/8, --color-background-*.
+
+   Load order: linked AFTER main.css in _Layout.cshtml and _AdminLayout.cshtml.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1. Layout / sizing primitives (admin sidebar shell + content column)
+   --------------------------------------------------------------------------- */
+.min-h-screen { min-height: 100vh; }
+.min-w-0      { min-width: 0; }
+.w-72         { width: 18rem; }          /* 72 * 0.25rem */
+.w-\[260px\]  { width: 260px; }
+.max-h-\[70vh\] { max-height: 70vh; }
+
+.inset-y-0 { top: 0; bottom: 0; }
+.left-auto { left: auto; }
+.top-24    { top: calc(var(--spacing) * 24); }   /* 6rem */
+
+/* translate — match main.css's GPU-translate mechanism exactly */
+.-translate-x-full {
+  --tw-translate-x: -100%;
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+}
+.translate-y-4 {
+  --tw-translate-y: calc(var(--spacing) * 4);
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+}
+
+/* -----------------------------------------------------------------------------
+   2. Spacing utilities missing from the purge
+   --------------------------------------------------------------------------- */
+.m-0   { margin: 0; }
+.p-0   { padding: 0; }
+.pb-2  { padding-bottom: calc(var(--spacing) * 2); }
+.my-12 { margin-top: calc(var(--spacing) * 12); margin-bottom: calc(var(--spacing) * 12); }
+
+/* -----------------------------------------------------------------------------
+   3. Borders, dividers, rounding, shadow
+   --------------------------------------------------------------------------- */
+.rounded    { border-radius: var(--radius-md); }   /* .375rem, matches Tailwind */
+.border-r   { border-right-style: var(--tw-border-style); border-right-width: 1px; }
+.shadow-sm  { --tw-shadow: 0 1px 2px 0 #0000000d; box-shadow: var(--tw-shadow); }
+.rounded-\[16px\] { border-radius: 16px; }
+
+.border-collapse { border-collapse: collapse; }
+
+/* divide-y: 1px top border on every child except the first (Tailwind semantics) */
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-top-style: var(--tw-border-style);
+  border-top-width: 1px;
+  border-bottom-width: 0;
+}
+.divide-stroke-1 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-stroke-1); }
+.dark\:divide-stroke-8:where(.dark, .dark *) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-stroke-8);
+}
+
+/* last:border-0 — drop the border on the last row of a divided/bordered list */
+.last\:border-0:last-child {
+  border-style: var(--tw-border-style);
+  border-width: 0;
+}
+
+/* -----------------------------------------------------------------------------
+   4. Overflow / text-flow / alignment utilities
+   --------------------------------------------------------------------------- */
+.overflow-x-auto    { overflow-x: auto; }
+.break-all          { word-break: break-all; }
+.truncate           { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-pre-line { white-space: pre-line; }
+.text-right         { text-align: right; }
+.align-middle       { vertical-align: middle; }
+.self-center        { align-self: center; }
+.items-baseline     { align-items: baseline; }
+.tracking-wide      { --tw-tracking: 0.025em; letter-spacing: 0.025em; }
+.list-decimal       { list-style-type: decimal; }
+.font-mono          { font-family: var(--font-mono); }
+
+/* selection / interaction */
+.select-all         { -webkit-user-select: all; user-select: all; }
+.cursor-not-allowed { cursor: not-allowed; }
+
+/* sizes used by small status dots / icons */
+.size-2\.5 { width: calc(var(--spacing) * 2.5); height: calc(var(--spacing) * 2.5); }
+.min-w-9   { min-width: calc(var(--spacing) * 9); }
+
+/* form control accent (styled radios / inputs picking up brand colour) */
+.accent-primary-500 { accent-color: var(--color-primary-500); }
+
+/* -----------------------------------------------------------------------------
+   5. Grid column spans (12-col grids in checkout/admin tables)
+   --------------------------------------------------------------------------- */
+.col-span-2 { grid-column: span 2 / span 2; }
+.col-span-8 { grid-column: span 8 / span 8; }
+
+/* -----------------------------------------------------------------------------
+   6. Opacity colour tints — replicate main.css's color-mix pattern.
+      Highest impact: dark:text-accent/70 (×124 uses), text-secondary/50 (×13).
+   --------------------------------------------------------------------------- */
+
+/* text-secondary/50 (light) */
+.text-secondary\/50 { color: #1a1a1c80; }
+@supports (color: color-mix(in lab, red, red)) {
+  .text-secondary\/50 { color: color-mix(in oklab, var(--color-secondary) 50%, transparent); }
+}
+
+/* dark:text-accent/50 and /70 (dark) */
+.dark\:text-accent\/50:where(.dark, .dark *) { color: #fcfcfc80; }
+@supports (color: color-mix(in lab, red, red)) {
+  .dark\:text-accent\/50:where(.dark, .dark *) { color: color-mix(in oklab, var(--color-accent) 50%, transparent); }
+}
+.dark\:text-accent\/70:where(.dark, .dark *) { color: #fcfcfcb3; }
+@supports (color: color-mix(in lab, red, red)) {
+  .dark\:text-accent\/70:where(.dark, .dark *) { color: color-mix(in oklab, var(--color-accent) 70%, transparent); }
+}
+
+/* border-stroke-1/60 (light) + dark:border-stroke-8/60 (dark) */
+.border-stroke-1\/60 { border-color: color-mix(in oklab, var(--color-stroke-1) 60%, transparent); }
+.dark\:border-stroke-8\/60:where(.dark, .dark *) { border-color: color-mix(in oklab, var(--color-stroke-8) 60%, transparent); }
+
+/* -----------------------------------------------------------------------------
+   7. Status colours (success / warning / error). The theme has no red/green/
+      yellow/amber scale, so use Tailwind v4's standard oklch values. Text,
+      background-tint (/10) and border-tint (/30, /40, /60) variants are used by
+      flash alerts, validation messages and order/payment status chips.
+   --------------------------------------------------------------------------- */
+
+/* --- text --- */
+.text-red-500   { color: oklch(63.7% 0.237 25.331); }
+.text-green-500 { color: oklch(72.3% 0.219 149.579); }
+.text-green-600 { color: oklch(62.7% 0.194 149.214); }
+.text-green-700 { color: oklch(52.7% 0.154 150.069); }
+.dark\:text-green-300:where(.dark, .dark *) { color: oklch(87.1% 0.15 154.449); }
+.dark\:text-green-400:where(.dark, .dark *) { color: oklch(79.2% 0.209 151.711); }
+
+/* --- background tints --- */
+.bg-green-500    { background-color: oklch(72.3% 0.219 149.579); }
+.bg-green-500\/10 { background-color: color-mix(in oklab, oklch(72.3% 0.219 149.579) 10%, transparent); }
+.bg-green-500\/60 { background-color: color-mix(in oklab, oklch(72.3% 0.219 149.579) 60%, transparent); }
+.bg-red-500\/10   { background-color: color-mix(in oklab, oklch(63.7% 0.237 25.331) 10%, transparent); }
+.bg-yellow-500\/10 { background-color: color-mix(in oklab, oklch(79.5% 0.184 86.047) 10%, transparent); }
+.bg-amber-500\/10 { background-color: color-mix(in oklab, oklch(76.9% 0.188 70.08) 10%, transparent); }
+.bg-ns-yellow-light\/40 { background-color: color-mix(in oklab, var(--color-ns-yellow-light) 40%, transparent); }
+.bg-\[\#DBEAFE\]\/40 { background-color: color-mix(in oklab, #DBEAFE 40%, transparent); }
+
+/* --- border tints --- */
+.border-red-500\/30    { border-color: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent); }
+.border-red-500\/40    { border-color: color-mix(in oklab, oklch(63.7% 0.237 25.331) 40%, transparent); }
+.border-green-500\/30  { border-color: color-mix(in oklab, oklch(72.3% 0.219 149.579) 30%, transparent); }
+.border-green-500\/40  { border-color: color-mix(in oklab, oklch(72.3% 0.219 149.579) 40%, transparent); }
+.border-yellow-500\/30 { border-color: color-mix(in oklab, oklch(79.5% 0.184 86.047) 30%, transparent); }
+.border-amber-500\/40  { border-color: color-mix(in oklab, oklch(76.9% 0.188 70.08) 40%, transparent); }
+.border-\[\#9EC5FF\]   { border-color: #9EC5FF; }
+
+/* -----------------------------------------------------------------------------
+   8. Arbitrary-value utilities (base, non-responsive)
+   --------------------------------------------------------------------------- */
+.max-w-4xl       { max-width: var(--container-4xl, 56rem); }
+.max-w-5xl       { max-width: var(--container-5xl); }
+.max-w-\[18rem\] { max-width: 18rem; }
+.max-w-\[36rem\] { max-width: 36rem; }
+.max-w-\[480px\] { max-width: 480px; }
+.max-w-\[640px\] { max-width: 640px; }
+.max-w-\[920px\] { max-width: 920px; }
+
+.min-w-\[160px\] { min-width: 160px; }
+.min-w-\[180px\] { min-width: 180px; }
+.min-w-\[220px\] { min-width: 220px; }
+.min-w-\[240px\] { min-width: 240px; }
+
+.w-\[92\%\] { width: 92%; }
+
+/* System-status drawer: width cap + the floating status button's vertical offset
+   (stacks directly above #theme-toggle: 20px bottom + 48px toggle + 8px gap). */
+.max-w-\[420px\] { max-width: 420px; }
+.bottom-\[76px\] { bottom: 76px; }
+
+/* Close-button hover surface for the status drawer (light + dark). */
+.hover\:bg-background-3:hover { background-color: var(--color-background-3); }
+.dark\:hover\:bg-background-7:where(.dark, .dark *):hover { background-color: var(--color-background-7); }
+
+/* animate-ping — pulsing "live" dot. Define the keyframes (purged out of main.css). */
+@keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+.animate-ping { animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* -----------------------------------------------------------------------------
+   9. Responsive variants (only the breakpoints/classes actually used in views)
+   --------------------------------------------------------------------------- */
+
+/* sm — 40rem */
+@media (min-width: 40rem) {
+  .sm\:px-6       { padding-left: calc(var(--spacing) * 6); padding-right: calc(var(--spacing) * 6); }
+  .sm\:col-span-4 { grid-column: span 4 / span 4; }
+  .sm\:col-span-8 { grid-column: span 8 / span 8; }
+  .sm\:col-span-9 { grid-column: span 9 / span 9; }
+  .sm\:inline-flex { display: inline-flex; }
+  .sm\:w-\[280px\] { width: 280px; }
+}
+
+/* lg — 64rem */
+@media (min-width: 64rem) {
+  .lg\:static  { position: static; }
+  .lg\:z-auto  { z-index: auto; }
+  .lg\:p-10    { padding: calc(var(--spacing) * 10); }
+  .lg\:pt-10   { padding-top: calc(var(--spacing) * 10); }
+  .lg\:px-10   { padding-left: calc(var(--spacing) * 10); padding-right: calc(var(--spacing) * 10); }
+  .lg\:bottom-6 { bottom: calc(var(--spacing) * 6); }
+  .lg\:w-\[860px\]      { width: 860px; }
+  .lg\:max-w-\[640px\]  { max-width: 640px; }
+  .lg\:max-w-\[660px\]  { max-width: 660px; }
+  .lg\:max-w-\[680px\]  { max-width: 680px; }
+}
+
+/* xl — 80rem */
+@media (min-width: 80rem) {
+  .xl\:inline-flex      { display: inline-flex; }
+  .xl\:max-w-\[640px\]  { max-width: 640px; }
+  .xl\:max-w-\[1180px\] { max-width: 1180px; }
+}
+
+/* 2xl — 96rem */
+@media (min-width: 96rem) {
+  .\32xl\:max-w-\[1440px\] { max-width: 1440px; }
+}
+
+/* -----------------------------------------------------------------------------
+   10. Print: no-print is the only globally-relevant print utility. The
+       invoice/receipt views already ship their own @media print block, but a
+       global rule makes .no-print reliable anywhere it is used.
+   --------------------------------------------------------------------------- */
+@media print {
+  .no-print { display: none !important; }
+}
+
+/* -----------------------------------------------------------------------------
+   11. Custom component classes that genuinely need styling.
+
+       NOTE — several classes from the audit deliberately get NO rule here
+       because they are already handled elsewhere and adding CSS would be wrong
+       or duplicative:
+         · admin-sidebar / admin-nav-toggle / admin-nav-close / admin-nav-backdrop,
+           nav-hamburger(-close), mobile-menu, mobile-submenu, js-log-row/toggle,
+           dt-admin, wallets-table, peer, hero-section, header-five, footer(-three)
+           — pure JS hooks / semantic selectors; visual styling comes from utilities.
+         · net-tab-btn / net-tab-panel — styled by existing btn/hidden utilities;
+           _Networks.cshtml's inline script toggles those classes (no CSS needed).
+         · accordion / accordion-item / accordion-action / accordion-arrow /
+           accordion-content / active-accordion — fully driven by main.js
+           (height/opacity/hidden set inline); FAQ card look comes from utilities.
+         · field-tip / field-tip-btn / field-tip-bubble — already fully styled by
+           an inline <style> block in Coins/Submit.cshtml.
+         · invoice-sheet / receipt-sheet — surface look is utilities; their only
+           special behaviour (print) is an inline @media print block in
+           Orders/Invoice.cshtml and Orders/Receipt.cshtml.
+   --------------------------------------------------------------------------- */
+
+/* Styled radio cards on the checkout form. The radios sit inside flex label
+   "cards"; give the native control the brand accent and a comfortable size so
+   the Demo/Mirror/Custom and pay-with choices read as real selectable options. */
+.product-radio,
+.coin-radio {
+  accent-color: var(--color-primary-500);
+  width: 1.05rem;
+  height: 1.05rem;
+  cursor: pointer;
+  flex: none;
+}
+
+/* ============================================================================
+   Bug #10 — button hover ">" arrow room.
+   .btn is overflow:hidden; on hover a chevron (.btn:before) slides in from the
+   right and the label (.btn span) slides left. On tight buttons the chevron was
+   clipped ("too short for the > to load"). Widen each size a touch (symmetric, so
+   the label stays centred) and tuck the chevron + label travel within the padding.
+   ============================================================================ */
+.btn-sm { padding-inline: calc(var(--spacing) * 5); }   /* 16px -> 20px */
+.btn-md { padding-inline: calc(var(--spacing) * 6); }   /* 20px -> 24px */
+.btn-lg { padding-inline: calc(var(--spacing) * 7); }   /* 24px -> 28px */
+.btn-xl { padding-inline: calc(var(--spacing) * 9); }   /* 32px -> 36px */
+.btn:hover:before { --tw-translate-x: calc(var(--spacing) * -3); }  /* chevron lands ~12-24px from the edge */
+.btn:hover span   { --tw-translate-x: calc(var(--spacing) * -2); }  /* label clears the chevron */
+
+/* ============================================================================
+   Coins download dropdown — open-state chevron rotation.
+   The My Coins / Build-status download control is a native <details class="group">
+   with a <summary> button + a chevron SVG. main.css only ships .group:hover
+   variants (no open-state), so add the group-open rotate the JIT would have made.
+   The chevron has a fixed size (size-4) and transition-transform; rotating it does
+   NOT change layout, so the summary button never reflows/skews when toggled.
+   ============================================================================ */
+details.group[open] .group-open\:rotate-180 { rotate: 180deg; }
+
+/* The download summary supplies its OWN down-chevron (the SVG), so suppress the
+   theme's hover ">" pseudo-chevron and the label's hover slide for that button —
+   otherwise the two chevrons collide and the label shifts under the SVG on hover.
+   Marker class .dl-summary keeps this scoped to the dropdown trigger only. */
+.dl-summary:before { content: none; }
+.dl-summary:hover span { --tw-translate-x: 0; translate: 0 0; }
+
+/* ============================================================================
+   Pass 4 — utility classes used in views but absent from main.css.
+   (!important height/padding for admin ticket controls; the Error page's big
+   number; the home hero 2xl cap; the Technology detail bottom padding.)
+   ============================================================================ */
+.\!h-10 { height: 2.5rem !important; }
+.\!py-1 { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+
+@media (min-width: 64rem) { /* lg */
+  .lg\:\!text-\[160px\] { font-size: 160px !important; line-height: 1; }
+}
+@media (min-width: 80rem) { /* xl */
+  .xl\:pb-\[70px\] { padding-bottom: 70px; }
+}
+@media (min-width: 96rem) { /* 2xl */
+  .\32xl\:max-w-\[1440px\] { max-width: 1440px; }
+}

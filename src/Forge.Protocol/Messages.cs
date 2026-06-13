@@ -103,6 +103,12 @@ public static class ProtocolJson
     {
         var o = new JsonSerializerOptions
         {
+            // camelCase + case-insensitive so payload types WITHOUT explicit [JsonPropertyName] (e.g. the
+            // agent's HelloPayload) serialize to the same wire names the attributed portal types expect
+            // (ForgeHello → "agentId"). Without this the agent emitted "AgentId" and the portal's
+            // case-sensitive lookup for "agentId" read null → "Hello rejected: unknown agentId 'null'".
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             WriteIndented = false,
         };

@@ -18,6 +18,10 @@ namespace Forge.Agent;
 /// <item><c>FORGE_BASES</c> — directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
 /// <item><c>FORGE_WORK</c> — scratch root for job outputs.</item>
 /// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c> — operator-set compile/publish scripts (optional).</item>
+/// <item><c>FORGE_CORES</c> / <c>FORGE_RAM_GB</c> — override auto-detected hardware advertised to the portal
+///   (defaults: <c>Environment.ProcessorCount</c> and <c>/proc/meminfo</c> MemTotal).</item>
+/// <item><c>FORGE_JOB_SLOTS</c> — override concurrent build slots (default <c>floor(min(cores/8, ram/8))</c>,
+///   min 1). Pin this to match the portal if its <c>BuildEngine:CoresPerSlot/RamGbPerSlot</c> are retuned.</item>
 /// <item><c>FORGE_SLACK_TOKEN</c> — optional Slack Web-API token (<c>xoxb-</c>/<c>xoxp-</c>) for box-side ops
 ///   alerts, routed per concern to the same channels Foundry uses (forge-errors / stack-errors /
 ///   systems-monitor / server-messages). Preferred over the webhook. Unset ⇒ falls back to the webhook.</item>
@@ -73,6 +77,18 @@ internal static class Program
         int timeoutMin = int.TryParse(Env("FORGE_JOB_TIMEOUT_MIN"), out int t) ? Math.Clamp(t, 1, 1440) : 180;
         var jobTimeout = TimeSpan.FromMinutes(timeoutMin);
 
+        // Hardware sizing: report cores/RAM so the portal can size this box's build capacity, and run that
+        // many builds concurrently. 8 cores + 8 GB per slot is a soft target that creates a little contention
+        // for optimal throughput (a single build on a big box is wasteful). Detection is overridable per box.
+        const int coresPerSlot = 8, ramGbPerSlot = 8;
+        int cores = int.TryParse(Env("FORGE_CORES"), out int cc) && cc > 0 ? cc : Environment.ProcessorCount;
+        int ramGb = int.TryParse(Env("FORGE_RAM_GB"), out int rr) && rr > 0 ? rr : DetectRamGb();
+        // jobSlots must match the portal's computed capacity (same 8/8 policy). If the portal's
+        // BuildEngine:CoresPerSlot/RamGbPerSlot are retuned, pin FORGE_JOB_SLOTS to match.
+        int jobSlots = int.TryParse(Env("FORGE_JOB_SLOTS"), out int js) && js > 0
+            ? js
+            : Math.Max(1, Math.Min(cores / coresPerSlot, ramGb / ramGbPerSlot));
+
         var pipeline = new GenerationPipeline(BuildGenerators(), new AlgorithmCatalogue());
         var runner = new JobRunner(
             pipeline, new BaseTreeResolver(Env("FORGE_BASES")), work,
@@ -81,7 +97,9 @@ internal static class Program
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
-        Console.WriteLine($"forge-agent {agentId} → {portal} (verbs: build, update, patchset, publish, status)");
+        Console.WriteLine(
+            $"forge-agent {agentId} → {portal} ({cores}c/{ramGb}GB, {jobSlots} concurrent slots; " +
+            "verbs: build, update, patchset, publish, status)");
 
         // Dial-and-serve with capped exponential backoff; the agent keeps trying to reach the portal.
         int backoff = 1;
@@ -90,7 +108,7 @@ internal static class Program
             bool cleanExit = false;
             try
             {
-                await new PortalConnection(portal, key, agentId, runner, jobTimeout, slack).RunAsync(cts.Token).ConfigureAwait(false);
+                await new PortalConnection(portal, key, agentId, runner, jobTimeout, cores, ramGb, jobSlots, slack).RunAsync(cts.Token).ConfigureAwait(false);
                 backoff = 1; // clean disconnect — reconnect promptly
             }
             catch (OperationCanceledException)
@@ -131,6 +149,40 @@ internal static class Program
         return string.IsNullOrWhiteSpace(v) ? null : v;
     }
 
+    /// <summary>
+    /// Best-effort total physical RAM in GB. On Linux (the build fleet is Ubuntu) reads <c>/proc/meminfo</c>
+    /// <c>MemTotal</c>, the authoritative figure; otherwise falls back to the GC's container/cgroup-aware
+    /// view of available memory. Returns at least 1 so a slot can always be computed. Override with
+    /// <c>FORGE_RAM_GB</c> to pin it.
+    /// </summary>
+    private static int DetectRamGb()
+    {
+        try
+        {
+            if (OperatingSystem.IsLinux() && File.Exists("/proc/meminfo"))
+            {
+                foreach (string line in File.ReadLines("/proc/meminfo"))
+                {
+                    if (!line.StartsWith("MemTotal:", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    // Format: "MemTotal:       65760456 kB"
+                    string[] parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length >= 2 && long.TryParse(parts[1], out long kb))
+                    {
+                        return (int)Math.Max(1, kb / 1024 / 1024); // kB → GB
+                    }
+                    break;
+                }
+            }
+        }
+        catch (IOException) { /* fall through to the GC estimate */ }
+
+        long bytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        return (int)Math.Max(1, bytes / (1024L * 1024 * 1024));
+    }
+
     /// <summary>Decodes the shared secret from base64 or hex and enforces a minimum key length.</summary>
     private static byte[] DecodeSecret(string secret)
     {
@@ -168,8 +220,24 @@ internal static class Program
         new DogecoinPowGenerator(), new FlorincoinPowGenerator(), new VertcoinPowGenerator(),
         new FeathercoinPowGenerator(), new PepecoinPowGenerator(), new VergePowGenerator(),
         new MyriadcoinPowGenerator(), new EcashPowGenerator(), new BitcoinGoldPowGenerator(),
-        new KomodoPowGenerator(), new DashMasternodeGenerator(), new SyscoinMasternodeGenerator(),
+        new KomodoPowGenerator(),
+        // Masternode family.
+        new DashMasternodeGenerator(), new ChaincoinMasternodeGenerator(),
+        new RaptoreumMasternodeGenerator(), new SyscoinMasternodeGenerator(),
+        new GoByteMasternodeGenerator(), new StakeCubeMasternodeGenerator(),
+        new PacGlobalMasternodeGenerator(), new SparksMasternodeGenerator(),
+        new IonMasternodeGenerator(), new AbsoluteMasternodeGenerator(),
+        new TerracoinMasternodeGenerator(), new BitcoreMasternodeGenerator(),
+        new SmartCashMasternodeGenerator(), new CrownMasternodeGenerator(),
+        new BlocknetMasternodeGenerator(), new BataMasternodeGenerator(),
+        new VivoMasternodeGenerator(), new MonetaryUnitMasternodeGenerator(),
+        new WagerrMasternodeGenerator(), new PhoreMasternodeGenerator(),
+        // PoS family.
         new PivxPosGenerator(), new ParticlPosGenerator(), new PeercoinPosGenerator(),
-        new RavencoinTokenGenerator(),
+        new KobocoinPosGenerator(), new GalaxyCashPosGenerator(), new QtumPosGenerator(),
+        new VeilPosGenerator(),
+        // Token family.
+        new RavencoinTokenGenerator(), new MeowcoinTokenGenerator(), new EvrmoreTokenGenerator(),
+        new NeoxaTokenGenerator(), new FiroTokenGenerator(),
     ];
 }

@@ -29,6 +29,28 @@ public sealed class BuildEngineOptions
     /// <summary>How many builds may run concurrently. Default 1 — genesis mining is CPU-heavy.</summary>
     public int MaxConcurrent { get; set; } = 1;
 
+    /// <summary>
+    /// Cores reserved per remote build slot when sizing a remote box's concurrency
+    /// (<c>capacity = floor(min(cores/CoresPerSlot, ram/RamGbPerSlot))</c>). Default 8: a single
+    /// build on a big box is wasteful, but 8 cores covers almost all builds, so overlapping ~N builds
+    /// keeps the box busy. This is the throughput dial — LOWER it for more concurrency/contention,
+    /// raise it to be more conservative. Does NOT affect the in-process Internal box (always 1).
+    /// </summary>
+    public int CoresPerSlot { get; set; } = 8;
+
+    /// <summary>RAM (GB) reserved per remote build slot. See <see cref="CoresPerSlot"/>. Default 8.</summary>
+    public int RamGbPerSlot { get; set; } = 8;
+
+    /// <summary>
+    /// Absolute path to the Forge AGENT's work directory on THIS box (the agent runs on loopback, same
+    /// host as the portal). A finished remote job leaves its pre-zipped wallet packages under
+    /// <c>{AgentWorkDir}/{jobId}/_artifacts/</c>; the scheduler harvests those into the portal's
+    /// BuildOutput so they surface as website downloads (the MANDATORY CORE for every remote build).
+    /// EMPTY by default (no machine-specific path committed): the harvest then degrades safely to a
+    /// logged no-op. ON THE BOX set this to <c>/home/ubuntu/forge/work</c> (the agent's WORKDIR).
+    /// </summary>
+    public string AgentWorkDir { get; set; } = string.Empty;
+
     /// <summary>How often the worker polls for queued jobs.</summary>
     public int PollIntervalSeconds { get; set; } = 15;
 

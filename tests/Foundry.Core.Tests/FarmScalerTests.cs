@@ -344,8 +344,9 @@ public class FarmScalerTests : IDisposable
     [Fact]
     public async Task Demand_Within_Free_Slots_Provisions_Nothing()
     {
-        // One online box with spare capacity (capacity 4, InFlight 1 → 3 free) and only 2 queued.
-        await SeedCloudBoxAsync("agent-spare", "vm-spare", "small", cores: 4, ramGb: 16, inFlight: 1,
+        // One online box with spare capacity (8c/8GB per slot → 32c/32GB = capacity 4, InFlight 1 → 3 free)
+        // and only 2 queued.
+        await SeedCloudBoxAsync("agent-spare", "vm-spare", "small", cores: 32, ramGb: 32, inFlight: 1,
             RemoteServerStatus.Online, _clock.UtcNow);
         await SeedQueuedRequestsAsync(2);
 

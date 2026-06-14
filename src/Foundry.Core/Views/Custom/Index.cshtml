@@ -56,7 +56,7 @@
                             <span class="text-secondary dark:text-accent">
                                 <strong>Custom Full Suite</strong> &mdash; @Pricing.Gbp(Model.FullSuiteGbp)
                                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                    90 days of wallet updates plus annual software updates for your chosen code packs.
+                                    90 days of wallet updates plus annual software updates.
                                 </span>
                             </span>
                         </label>
@@ -64,28 +64,6 @@
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 border-t border-stroke-1 dark:border-stroke-8 pt-4">
                         @Model.UpdateSessionNote
                     </p>
-                </div>
-
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
-                    <h3 class="text-secondary dark:text-accent">Code-pack add-ons (optional)</h3>
-                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-                        Add ready-made systems to your build. Each is added at its base (no-updates) price.
-                    </p>
-                    <div class="space-y-3">
-                        @foreach (var a in Model.Addons)
-                        {
-                            var selected = Model.AddonNames.Contains(a.Name);
-                            <label class="flex items-start gap-3 cursor-pointer">
-                                <input class="mt-1" type="checkbox" name="AddonNames" value="@a.Name" @(selected ? "checked" : "") />
-                                <span class="text-secondary dark:text-accent">
-                                    <strong>@a.Name</strong> &mdash; @a.NoUpdatesDisplay
-                                    <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                        @a.WithUpdatesDisplay with updates (chosen at fulfilment).
-                                    </span>
-                                </span>
-                            </label>
-                        }
-                    </div>
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">

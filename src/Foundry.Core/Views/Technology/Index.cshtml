@@ -13,7 +13,7 @@
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinGenerators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge; the JACK suite — everything around a coin once it exists — is on its way. Pick any piece below to read more." }; }
+@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinGenerators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge. Pick any piece below to read more." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -32,13 +32,6 @@
         <div class="main-container">
             <div class="space-y-4 mb-10 text-center">
                 <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">@group</h2>
-                @if (group == TechCatalog.GroupJack)
-                {
-                    <p data-ns-animate data-delay="0.15" class="text-secondary/70 dark:text-accent/60 max-w-2xl mx-auto">
-                        The entire JACK suite is <span class="badge badge-cyan">in development</span> — every service below is
-                        being built now. Pre-order the suite from the <a asp-controller="Home" asp-action="Pricing" class="underline text-secondary dark:text-accent">pricing page</a>.
-                    </p>
-                }
             </div>
 
             <div class="grid grid-cols-12 gap-6 items-stretch">
@@ -78,10 +71,7 @@
     <div class="main-container">
         <div data-ns-animate data-delay="0.1" class="rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8 text-center space-y-2">
             <p class="text-secondary/80 dark:text-accent/80">
-                Looking for the plain-English tour instead? See
-                <a asp-controller="Home" asp-action="Software" class="underline text-secondary dark:text-accent">the stack behind the platform</a>
-                and <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">everything around your coin</a>.
-                The foundry is live today at @SiteInfo.VersionLabel; the JACK suite is on the
+                The foundry is live today at @SiteInfo.VersionLabel. See what's next on the
                 <a asp-controller="Home" asp-action="Roadmap" class="underline text-secondary dark:text-accent">roadmap</a>.
             </p>
         </div>

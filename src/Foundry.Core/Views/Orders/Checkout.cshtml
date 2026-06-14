@@ -97,26 +97,6 @@
                     </div>
                 }
 
-                <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-secondary dark:text-accent mb-0">The JACK suite</h3>
-                        <span class="badge badge-cyan">Pre-order</span>
-                    </div>
-                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-                        In development — <a asp-controller="Jack" asp-action="Index" class="underline text-secondary dark:text-accent">pre-order separately</a>
-                        (these do not affect this order's total). Pre-order a JACK platform and a coin together to ship as one package.
-                    </p>
-                    <ul class="space-y-1">
-                        @foreach (var a in Pricing.AddonProducts)
-                        {
-                            <li class="text-secondary/70 dark:text-accent/70 text-tagline-2 flex justify-between">
-                                <span>@a.Name</span>
-                                <span class="text-secondary/50 dark:text-accent/70">@a.NoUpdatesDisplay / @a.WithUpdatesDisplay</span>
-                            </li>
-                        }
-                    </ul>
-                </div>
-
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8">
                     <h3 class="text-secondary dark:text-accent mb-4">Your order</h3>
                     <table class="w-full text-left mb-4" id="quote-table">

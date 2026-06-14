@@ -11,7 +11,7 @@
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = "Three ways in: a free demo, a 1:1 mirror clone from £25 that you customise option by option, or a bespoke coin from £1,000. The JACK suite is in development and open to pre-order. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
+@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = "Three ways in: a free demo, a 1:1 mirror clone from £25 that you customise option by option, or a bespoke coin from £1,000. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -192,7 +192,7 @@
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80">
                     <li><strong class="text-secondary dark:text-accent">£20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
                     <li><strong class="text-secondary dark:text-accent">1 token = one complete build</strong> of any spec, same guarantees.</li>
-                    <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products &mdash; doesn't stack with the 25% coin discount on a JACK platform; the best single discount applies.</li>
+                    <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products &mdash; the best single discount applies.</li>
                     <li><strong class="text-secondary dark:text-accent">Up to 3 builds per 12 hours</strong>, with priority in the build queue.</li>
                     <li>White-label customers generate their own patch sets &mdash; more of the ongoing work falls on you.</li>
                 </ul>
@@ -242,70 +242,6 @@
         <!-- Maintenance caveat callout -->
         <div data-ns-animate data-delay="0.4" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-1 dark:bg-background-6 p-6 lg:p-8">
             <p class="text-secondary/80 dark:text-accent/80">@Pricing.MaintenanceCaveat</p>
-        </div>
-    </div>
-</section>
-
-<!-- =========================
-     Additional software (coming SOON)
-========================== -->
-<section class="lg:py-[100px] py-[50px]">
-    <div class="main-container">
-        <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Pre-order &mdash; in development</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">The JACK suite &mdash; pre-order now</h2>
-            <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto">
-                The JACK suite is in active development and open to pre-order. Reserve your platforms with a
-                <strong class="text-secondary dark:text-accent">non-refundable @(((int)(Pricing.JackPreOrderDepositPercent * 100)))% deposit</strong> today; the balance
-                is due on delivery, expected <strong class="text-secondary dark:text-accent">@Pricing.JackExpectedDeliveryLabel</strong>.
-                Pre-order the full Suite (from <strong class="text-secondary dark:text-accent">@Pricing.Gbp(Pricing.JackSuiteNoUpdatesGbp)</strong>) or individual platforms below,
-                and order a coin at the same time to ship together as a single package.
-                <a asp-controller="Home" asp-action="OtherSoftware" class="underline text-secondary dark:text-accent">See full software pricing</a>.
-            </p>
-            <div data-ns-animate data-delay="0.35" class="pt-2">
-                <a asp-controller="Jack" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
-                    <span>Pre-order the JACK suite</span>
-                </a>
-            </div>
-        </div>
-        <div class="grid grid-cols-12 gap-6 items-stretch">
-            @{
-                var addonDelay = 0.1;
-            }
-            @foreach (var product in Pricing.AddonProducts)
-            {
-                <div data-ns-animate data-delay="@addonDelay.ToString("0.0")" class="col-span-12 md:col-span-6 xl:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 flex flex-col space-y-4">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">@product.Name</p>
-                        <span class="badge badge-cyan">Pre-order</span>
-                    </div>
-                    <div class="space-y-3 grow">
-                        <div>
-                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">No updates</p>
-                            <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.NoUpdatesDisplay</p>
-                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@product.NoUpdatesApproxBtc</p>
-                        </div>
-                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
-                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">With updates</p>
-                            <p class="text-heading-5 font-medium text-secondary dark:text-accent">@product.WithUpdatesDisplay</p>
-                            <p class="text-tagline-3 text-secondary/80 dark:text-accent/80">@product.WithUpdatesApproxBtc</p>
-                        </div>
-                        <div class="border-t border-stroke-1 dark:border-stroke-8 pt-3">
-                            <div class="flex items-center gap-2">
-                                <p class="text-tagline-3 text-secondary/80 dark:text-accent/80 uppercase tracking-wide">With a coin</p>
-                                <span class="badge badge-green">&minus;25%</span>
-                            </div>
-                            <p class="text-tagline-2 font-medium text-secondary dark:text-accent">@product.WithCoinNoUpdatesDisplay <span class="text-tagline-3 text-secondary/70 dark:text-accent/70 font-normal">/ @product.WithCoinWithUpdatesDisplay</span></p>
-                        </div>
-                    </div>
-                    <a asp-controller="Jack" asp-action="Index" class="btn btn-secondary dark:btn-accent btn-sm w-full"><span>Pre-order</span></a>
-                </div>
-                addonDelay += 0.1;
-            }
-        </div>
-
-        <div data-ns-animate data-delay="0.5" class="mt-8 rounded-[16px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-6 lg:p-8">
-            <p class="text-secondary/80 dark:text-accent/80">@Pricing.AddonNote</p>
         </div>
     </div>
 </section>

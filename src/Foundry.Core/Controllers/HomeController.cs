@@ -140,14 +140,8 @@ public class HomeController(
         return View();
     }
 
-    // Additional software (web wallet / stake-pool & masternode / exchange / prediction market).
-    public IActionResult OtherSoftware()
-    {
-        return View();
-    }
-
-    // The software stack behind the platform: CoinGenerators (this site), Forge (the generator
-    // library), and the JACK suite — eight services over JACK.Core. Identity/status come from TechCatalog.
+    // The software stack behind the platform: CoinGenerators (this site) and Forge (the generator
+    // library). Identity/status come from TechCatalog.
     public IActionResult Software()
     {
         return View();

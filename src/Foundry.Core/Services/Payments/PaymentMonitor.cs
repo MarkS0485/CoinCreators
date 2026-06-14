@@ -34,7 +34,13 @@ public sealed class PaymentMonitor(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (environment.IsDevelopment())
+        if (_opts.AutoSettle)
+        {
+            logger.LogWarning(
+                "PaymentMonitor is in AUTO-SETTLE mode: every awaiting intent is settled immediately " +
+                "as fully funded, with NO on-chain deposit. Test/internal boxes only — never production.");
+        }
+        else if (environment.IsDevelopment())
         {
             logger.LogWarning(
                 "PaymentMonitor is INERT in Development: on-chain polling is skipped — use the admin " +
@@ -43,7 +49,11 @@ public sealed class PaymentMonitor(
             return;
         }
 
-        var interval = TimeSpan.FromSeconds(Math.Max(15, _opts.PollIntervalSeconds));
+        // Auto-settle wants to be snappy (orders should clear within a couple of seconds); the real
+        // on-chain poll stays polite to free explorer APIs.
+        var interval = _opts.AutoSettle
+            ? TimeSpan.FromSeconds(3)
+            : TimeSpan.FromSeconds(Math.Max(15, _opts.PollIntervalSeconds));
         using var timer = new PeriodicTimer(interval);
         do
         {
@@ -86,6 +96,16 @@ public sealed class PaymentMonitor(
                 intent.Status = PaymentStatus.Expired;
                 logger.LogInformation("Intent {IntentId} expired (request {RequestId})",
                     intent.Id, intent.CoinRequestId);
+                continue;
+            }
+
+            // 1b) AUTO-SETTLE (test): no chain to watch — treat the intent as fully funded and settle
+            //     it now down the same path a real deposit would take.
+            if (_opts.AutoSettle)
+            {
+                intent.ReceivedSatoshis = intent.ExpectedSatoshis;
+                var auto = sp.GetRequiredService<PaymentSettlementService>();
+                await auto.SettleAsync(intent, "AUTO-SETTLE", now, ct);
                 continue;
             }
 

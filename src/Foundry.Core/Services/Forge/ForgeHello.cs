@@ -1,5 +1,6 @@
 #if FORGE_LIB
 using System.Text.Json.Serialization;
+using Forge.Protocol;
 
 namespace Foundry.Core.Services.Forge;
 
@@ -21,5 +22,11 @@ internal sealed record ForgeHello
     /// </summary>
     [JsonPropertyName("cores")] public int? Cores { get; init; }
     [JsonPropertyName("ramGb")] public int? RamGb { get; init; }
+
+    /// <summary>
+    /// Optional live host telemetry (CPU load, RAM, disk, net IO) the agent samples on each keepalive Hello.
+    /// Surfaced on the Worker health board; absent on older agents (the board then shows "—" for that box).
+    /// </summary>
+    [JsonPropertyName("metrics")] public HostMetricsSample? Metrics { get; init; }
 }
 #endif

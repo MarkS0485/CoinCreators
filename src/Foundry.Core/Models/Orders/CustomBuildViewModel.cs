@@ -26,13 +26,6 @@ public sealed class CustomBuildViewModel
     [Display(Name = "Build flavour")]
     public CustomFlavour Flavour { get; set; } = CustomFlavour.WalletOnly;
 
-    /// <summary>
-    /// The selected code-pack add-on names (must match <see cref="Models.Pricing.AddonProducts"/> names).
-    /// Each adds its "no updates" price to the order total.
-    /// </summary>
-    [Display(Name = "Code-pack add-ons")]
-    public List<string> AddonNames { get; set; } = [];
-
     [Display(Name = "Spec / notes")]
     [StringLength(2000, ErrorMessage = "Please keep the spec & notes under 2000 characters.")]
     public string? SpecNotes { get; set; }
@@ -42,9 +35,6 @@ public sealed class CustomBuildViewModel
     public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
 
     // ---- Filled by the controller for display ----
-
-    /// <summary>The code-pack options offered (Web Wallet / Exchange / Masternode / Stake Pool style).</summary>
-    public IReadOnlyList<AddonProduct> Addons { get; set; } = [];
 
     public IReadOnlyList<PaymentCoin> AvailableCoins { get; set; } = [];
 

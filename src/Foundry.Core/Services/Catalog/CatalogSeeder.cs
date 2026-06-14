@@ -214,48 +214,6 @@ public sealed class CatalogSeeder(
             });
         }
 
-        // ---- JACK platforms (coming soon) ----
-        // Every JACK platform uses the same two-price setup model, so each gets two rows
-        // (no-updates / with-updates). Each can also be bought 25% cheaper alongside a coin; the
-        // "with a coin" figure is carried in metadata (computed via PriceBook.WithCoinGbp) so the
-        // discount lives in exactly one place.
-        foreach (var addon in PriceBook.AddonProducts)
-        {
-            var slug = AddonSlug(addon.Name);
-
-            list.Add(new Product
-            {
-                Code = $"addon.{slug}",
-                Category = ProductCategory.Addon,
-                Name = $"{addon.Name} (no updates)",
-                Description = $"{addon.Name} — a platform you run, without feature updates (security patches still applied). " +
-                              $"Standalone {PriceBook.Gbp(addon.NoUpdatesGbp)}, or {PriceBook.Gbp(addon.WithCoinNoUpdatesGbp)} with a coin (25% off).",
-                PriceGbp = addon.NoUpdatesGbp,
-                Recurring = false,
-                BillingPeriod = BillingPeriod.None,
-                ComingSoon = true,
-                Active = true,
-                SortOrder = sort++,
-                MetadataJson = $$"""{"withUpdates":false,"withCoinGbp":{{addon.WithCoinNoUpdatesGbp}}}""",
-            });
-
-            list.Add(new Product
-            {
-                Code = $"addon.{slug}.updates",
-                Category = ProductCategory.Addon,
-                Name = $"{addon.Name} (with updates)",
-                Description = $"{addon.Name} — a platform you run, with the regular two-weekly feature-update patch set. " +
-                              $"Standalone {PriceBook.Gbp(addon.WithUpdatesGbp)}, or {PriceBook.Gbp(addon.WithCoinWithUpdatesGbp)} with a coin (25% off).",
-                PriceGbp = addon.WithUpdatesGbp,
-                Recurring = false,
-                BillingPeriod = BillingPeriod.None,
-                ComingSoon = true,
-                Active = true,
-                SortOrder = sort++,
-                MetadataJson = $$"""{"withUpdates":true,"withCoinGbp":{{addon.WithCoinWithUpdatesGbp}}}""",
-            });
-        }
-
         return list;
     }
 
@@ -263,16 +221,6 @@ public sealed class CatalogSeeder(
         planName.StartsWith("Weekly", StringComparison.OrdinalIgnoreCase) ? "maint.weekly"
         : planName.StartsWith("Daily", StringComparison.OrdinalIgnoreCase) ? "maint.daily"
         : "maint.monthly";
-
-    private static string AddonSlug(string name) => name switch
-    {
-        "JACK.WebWallet" => "webwallet",
-        "JACK.MasternodeHost" => "masternodehost",
-        "JACK.MasternodeShares" => "masternodeshares",
-        "JACK.Exchange" => "exchange",
-        "JACK.PolyMarket" => "polymarket",
-        _ => new string(name.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()),
-    };
 
     // ---- Coin variants (from committed coin-variants.json) ------------------
 

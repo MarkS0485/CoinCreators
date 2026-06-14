@@ -57,9 +57,21 @@ public sealed record ForgeLogLine(string JobId, long Seq, string Stream, string 
 /// <summary>The terminal outcome of a dispatched job (portal-side mirror of <c>Forge.Protocol.JobResult</c>).</summary>
 public sealed record ForgeJobOutcome(string JobId, string Status, int ExitCode, string? Message, string? Patch)
 {
-    /// <summary>A synthetic failure outcome (no agent / validation rejected / transport error).</summary>
+    /// <summary>A synthetic failure outcome (validation rejected / transport error / build failed).</summary>
     public static ForgeJobOutcome Failed(string jobId, string message)
         => new(jobId, "failed", -1, message, null);
+
+    /// <summary>
+    /// A TRANSIENT "could not place the job right now" outcome (no live/permitted agent at this instant —
+    /// e.g. agents still reconnecting after a restart, or the queue momentarily outruns free slots). The
+    /// scheduler must leave the request QUEUED and retry it next tick rather than marking it Failed; otherwise
+    /// a large queue self-destructs the moment capacity is briefly unavailable.
+    /// </summary>
+    public static ForgeJobOutcome Unavailable(string jobId, string message)
+        => new(jobId, "unavailable", -1, message, null);
+
+    /// <summary>True for the transient <see cref="Unavailable"/> outcome (keep Queued, retry — never a real failure).</summary>
+    public bool IsUnavailable => string.Equals(Status, "unavailable", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

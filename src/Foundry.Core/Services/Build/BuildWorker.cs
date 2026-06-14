@@ -11,6 +11,7 @@ using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Recipe;
 using Foundry.Core.Services.Slack;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Foundry.Core.Services.Build;
@@ -69,11 +70,41 @@ public sealed class BuildWorker(
         var poll = TimeSpan.FromSeconds(Math.Max(1, engineOptions.CurrentValue.PollIntervalSeconds));
 
         var lanes = compileOptions.CurrentValue.EffectiveLanes();
-        // Lane count is bounded by the box pool; honour an explicit MaxConcurrent only as an upper cap
-        // when no pool is configured (legacy single-box = MaxConcurrent concurrent local lanes).
+        // Lane count is bounded by the box pool; honour an explicit MaxConcurrent when no pool is configured.
+        // MaxConcurrent==0 means "no in-app build lanes": the worker claims/builds NOTHING and every request is
+        // routed to a remote agent by the BuildScheduler (the single-box loopback-agent topology). This stops
+        // the worker racing the scheduler for unassigned Queued rows (which double-built the same coin).
+        // >0 keeps N local lanes (legacy single-box behaviour). The maintenance loop (stuck-reclaim + daily
+        // sweep) always runs regardless.
         var laneCount = lanes.Count > 1
             ? lanes.Count
-            : Math.Max(1, engineOptions.CurrentValue.MaxConcurrent);
+            : engineOptions.CurrentValue.MaxConcurrent;
+
+        // HONOR THE ADMIN MASTER SWITCH: if the Internal "in-app library" server is disabled on
+        // /Admin/RemoteServers, the in-app BuildWorker must claim/build NOTHING — every request routes to a
+        // remote agent (the loopback-agent topology). Previously only BuildEngine:MaxConcurrent=0 did this, so
+        // the admin toggle was silently ignored and the worker raced the scheduler, producing source-only
+        // (no-wallet) builds. The toggle now wins: disabled Internal => 0 lanes, regardless of MaxConcurrent.
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var internalEnabled = db.RemoteServers
+                .Where(s => s.Kind == RemoteServerKind.Internal)
+                .Select(s => (bool?)s.Enabled)
+                .FirstOrDefault();
+            if (internalEnabled == false)
+            {
+                laneCount = 0;
+                logger.LogInformation(
+                    "In-app library is DISABLED in admin (RemoteServers) — running 0 build lanes; all builds route to remote agents.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex,
+                "Could not read Internal server enabled-state at startup; using configured lane count {LaneCount}.", laneCount);
+        }
 
         logger.LogInformation(
             "BuildWorker started: engine {EngineState}, poll {Poll}s, {LaneCount} INDEPENDENT compile lanes [{Boxes}].",
@@ -742,8 +773,13 @@ public sealed class BuildWorker(
         return sb.ToString();
     }
 
-    private static string Truncate(string s, int max = 60_000)
-        => s.Length <= max ? s : s[..max] + "\n…(truncated)";
+    // Keep both head (recipe/setup) AND tail (the terminal error) — 60k head-only dropped the failure line.
+    private static string Truncate(string s, int max = 4_000_000)
+    {
+        if (s.Length <= max) return s;
+        var head = max * 2 / 5;
+        return s[..head] + $"\n…(truncated {s.Length - max:N0} chars)…\n" + s[^(max - head)..];
+    }
 
     private void TryDelete(string dir)
     {

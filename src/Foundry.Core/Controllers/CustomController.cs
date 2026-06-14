@@ -47,10 +47,6 @@ public class CustomController(
             vm.Flavour = CustomFlavour.WalletOnly;
         }
 
-        // Keep only add-on names that are real catalogue items.
-        var addons = PricingService.ResolveAddons(vm.AddonNames);
-        vm.AddonNames = addons.Select(a => a.Name).ToList();
-
         var available = paymentService.EnabledCoins();
         if (available.Count > 0 && !available.Contains(vm.Coin))
         {
@@ -65,7 +61,7 @@ public class CustomController(
 
         var reseller = await resellers.GetByUserAsync(UserId);
         var discount = reseller?.DiscountPercent ?? 0;
-        var quote = pricing.BuildCustomQuote(vm.Flavour, vm.AddonNames, discount);
+        var quote = pricing.BuildCustomQuote(vm.Flavour, discount);
 
         // Persist the spec as a CoinRequest record for the customer's My Coins list. It is NOT linked
         // to the order (Order.CoinRequestId stays null) so the automated BuildWorker never claims it —
@@ -106,9 +102,7 @@ public class CustomController(
         order.SetLines(quote.Lines);
         order.SubtotalGbp = quote.SubtotalGbp;
         order.TotalGbp = quote.TotalGbp;
-        order.Flags = order.BuildFlags(vm.AddonNames.Count > 0
-            ? vm.AddonNames.Select(n => n.Replace(' ', '_').ToLowerInvariant()).ToList()
-            : null);
+        order.Flags = order.BuildFlags();
         db.Orders.Add(order);
 
         await db.SaveChangesAsync();
@@ -118,7 +112,6 @@ public class CustomController(
 
     private async Task PopulateAsync(CustomBuildViewModel vm)
     {
-        vm.Addons = Models.Pricing.AddonProducts;
         vm.AvailableCoins = paymentService.EnabledCoins();
         if (vm.AvailableCoins.Count > 0 && !vm.AvailableCoins.Contains(vm.Coin))
         {

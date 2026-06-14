@@ -47,20 +47,21 @@ public readonly record struct BaseInfo(
 }
 
 /// <summary>
-/// The catalog of every base chain the foundry knows about — all 22 are now build-proven and
-/// <see cref="BaseStatus.Available"/> (a real generator exists for each and compile/self-mine/regtest
-/// passed on the build box). The roster mirrors the Forge library manifest
-/// (<c>templates/bases/manifest.json</c>): the 4 <c>status:"current"</c> bases plus every candidate
-/// that carries a proven generator. There are no COIN bases left coming-soon.
+/// The catalog of every base chain the foundry knows about — 48 bases, each backed by a real
+/// generator and marked <see cref="BaseStatus.Available"/> (orderable). The first 22 are
+/// compile/self-mine/regtest-proven on the build box; the 2026-06-14 inflight batch (Qtum..Raptoreum)
+/// and the masternode-expansion batch (GoByte..Phore) are generator-authored with chainparams anchors
+/// re-verified against the pinned repo HEAD, with farm build/regtest validation in progress.
 ///
 /// This is the multi-base companion to <see cref="CoinTypeCatalog"/> (which still owns the single
 /// DEFAULT base per family that the legacy 4-base flow depends on). Names match the recipe
 /// <c>base</c> field, the BuildEngine:BaseTrees keys and the library's <c>BaseChain</c> enum, so a
 /// selected Available base resolves to a real generator + source tree.
 ///
-/// Families: Pow (16), Masternode (2: Dash, Syscoin), Pos (3: Pivx, Particl, Peercoin),
-/// Token (1: Ravencoin). Where the manifest pins a base by commit only (null tag — Feathercoin,
-/// Verge, Peercoin, Florincoin, Komodo, Myriadcoin), <see cref="BaseVersion"/> is the short commit ref.
+/// Families: Pow (16), Masternode (20: Dash, Syscoin, Chaincoin, Raptoreum + the 16-coin expansion
+/// batch), Pos (7: Pivx, Particl, Peercoin, Qtum, Kobocoin, Veil, GalaxyCash), Token (5: Ravencoin,
+/// Meowcoin, Firo, Neoxa, Evrmore). Where a base is pinned by commit only (null/unmatched tag),
+/// <see cref="BaseVersion"/> is the short commit ref.
 /// </summary>
 public static class BaseCatalog
 {
@@ -79,6 +80,9 @@ public static class BaseCatalog
         new("Ravencoin", CoinFamily.Token, "v4.6.1", "x16r", BaseStatus.Available,
             "Mine the base coin and issue your own named assets/tokens on top of it.",
             "https://github.com/RavenProject/Ravencoin.git", ""),
+        new("Meowcoin", CoinFamily.Token, "v30.2.3", "meowpow", BaseStatus.Available,
+            "MeowPoW (ProgPoW variant) + Ravencoin asset layer + scrypt AuxPoW; modernised to Bitcoin Core cmake.",
+            "https://github.com/Meowcoin-Foundation/Meowcoin.git", "f574a6f48fb9f5fe7e213c429d78ca8e191c2886"),
 
         // ---- Proof-of-work bases ----
         new("Litecoin", CoinFamily.Pow, "v0.21.5.5", "scrypt", BaseStatus.Available,
@@ -139,6 +143,88 @@ public static class BaseCatalog
         new("Peercoin", CoinFamily.Pos, "1af7509", "sha256d", BaseStatus.Available,
             "The first Proof-of-Stake coin; sha256d PoW/PoS hybrid minting.",
             "https://github.com/peercoin/peercoin.git", "1af7509666a7ce68b2c6102c772ac803d214fda1"),
+
+        // ---- Inflight batch (2026-06-14): generators authored + classified; built/validated on the farm ----
+        new("Qtum", CoinFamily.Pos, "v29.1", "sha256d", BaseStatus.Available,
+            "PoW->PoS hybrid with an embedded EVM (account/UTXO hybrid smart contracts).",
+            "https://github.com/qtumproject/qtum.git", "ebcd82e9bdd3e5c7b86c2eadba51071c80a65ced"),
+        new("Firo", CoinFamily.Token, "v0.14.16.1", "sha256d", BaseStatus.Available,
+            "Lelantus/Spark zero-knowledge privacy + LLMQ masternodes (SHA-256d genesis predates the exotic PoW epochs).",
+            "https://github.com/firoorg/firo.git", "2fade3dfc0b4c9b199927264aa1779ae1f6c22b8"),
+        new("Chaincoin", CoinFamily.Masternode, "e7f5b6a", "c11", BaseStatus.Available,
+            "C11 PoW masternode chain (Dash lineage) with bech32 addresses.",
+            "https://github.com/chaincoin/chaincoin.git", "e7f5b6a9a615b48daf0e0278460a0db9dfd57e3a"),
+        new("Kobocoin", CoinFamily.Pos, "v2.13.1.0", "x15", BaseStatus.Available,
+            "X15 PoW/PoS hybrid minting; no masternode.",
+            "https://github.com/kobocoin/Kobocoin.git", "64c448c122cb520a96d5cf94ee8c99e719851f83"),
+        new("Veil", CoinFamily.Pos, "v1.4.1.0", "sha256d", BaseStatus.Available,
+            "RingCT/Zerocoin always-on privacy; multi-algo PoW (X16RT) + PoS.",
+            "https://github.com/Veil-Project/veil.git", "5bf6949d5d16d0dbe149b036ce1bc9e56820f184"),
+        new("GalaxyCash", CoinFamily.Pos, "v4.0.0", "x12", BaseStatus.Available,
+            "PoS hybrid with switchable multi-algo PoW (X12/X11/X13/SHA-256d/Blake2s).",
+            "https://github.com/galaxycash/galaxycash.git", "07d28f50022f86c805b4a8c010137198a394304d"),
+        new("Neoxa", CoinFamily.Token, "v5.1.1.4", "kawpow", BaseStatus.Available,
+            "KawPoW + Ravencoin asset layer + Dash DIP3 smartnodes.",
+            "https://github.com/NeoxaChain/Neoxa.git", "ec8b257259f5753e36bca6a9ae0a68dbc1dedebb"),
+        new("Evrmore", CoinFamily.Token, "v1.0.5.1", "evrprogpow", BaseStatus.Available,
+            "EvrProgPoW + Ravencoin asset layer; snapshot-relaunched from Ravencoin.",
+            "https://github.com/EvrmoreOrg/Evrmore.git", "b05f1760bc446e7b579367d34f1118f29cba9c9c"),
+        new("Raptoreum", CoinFamily.Masternode, "2.0.4.01", "ghostrider", BaseStatus.Available,
+            "GhostRider CPU-PoW + DIP3 smartnodes + on-chain asset/future contracts (BLS).",
+            "https://github.com/Raptor3um/raptoreum.git", "5dab3ee9359bbf1b16188102546c2fe8b6c9a30d"),
+
+        // ---- Masternode expansion (2026-06-14): generators authored from real chainparams anchors,
+        // each pszTimestamp anchor re-verified against the pinned repo HEAD; daemon mines its own genesis
+        // on the box (self-mining loop). Farm build/regtest validation pending. Tier 1 = modern Dash
+        // DIP3/LLMQ+BLS; Tier 2 = legacy Dash 0.12 (no BLS); Tier 3 = PIVX-lineage PoS+MN. ----
+        new("GoByte", CoinFamily.Masternode, "a1194f5", "neoscrypt", BaseStatus.Available,
+            "NeoScrypt DIP3/LLMQ masternodes (Dash 0.16 lineage) with InstantSend, ChainLocks and on-chain governance.",
+            "https://github.com/gobytecoin/gobyte.git", "a1194f5cdf630ff60b65bc2ac7674b86b3b00d79"),
+        new("StakeCube", CoinFamily.Masternode, "v3.5.1.0", "firopow", BaseStatus.Available,
+            "FiroPoW (ProgPoW variant) DIP3 masternodes; native coin of the StakeCube exchange ecosystem.",
+            "https://github.com/stakecube/SCC.git", "1542625b0b3b56b8eb2ad8846bd66aa2507d7379"),
+        new("PacGlobal", CoinFamily.Masternode, "a110533", "x11", BaseStatus.Available,
+            "X11 DIP3 masternodes (Dash 0.15 lineage); the PACProtocol/PAC community payments chain.",
+            "https://github.com/PACGlobalOfficial/PAC.git", "a11053367c7815b852d45ac2fd0cc920ecfde616"),
+        new("Sparks", CoinFamily.Masternode, "v0.21.1.1", "neoscrypt", BaseStatus.Available,
+            "NeoScrypt DIP3 masternodes + InstantSend; the Sparkspay payments network.",
+            "https://github.com/sparkspay/sparks.git", "073c8a6d86240b25a428e1a053871c70302d6d5f"),
+        new("Ion", CoinFamily.Masternode, "v5.0.00", "x11", BaseStatus.Available,
+            "X11 DIP3 masternodes; the ION gaming/staking ecosystem coin.",
+            "https://github.com/ionomy/ion.git", "ed602c3fdcdd6174d2b5e689a6de97b0e59c9c11"),
+        new("Absolute", CoinFamily.Masternode, "7e81e34", "lyra2rev2", BaseStatus.Available,
+            "Lyra2REv2 DIP3 masternodes; a community-run Dash-lineage chain.",
+            "https://github.com/absolute-community/absolute.git", "7e81e34299a81ef57ca73dfc6ba098d7291da954"),
+        new("Terracoin", CoinFamily.Masternode, "eca3327", "sha256d", BaseStatus.Available,
+            "SHA-256d DIP3 masternodes; one of the oldest chains (2012) rebuilt on a modern Dash core.",
+            "https://github.com/terracoin/terracoin.git", "eca3327a6660e2ee7d4fc158393ba1b9f944b800"),
+        new("Bitcore", CoinFamily.Masternode, "73fd5ab", "timetravel10", BaseStatus.Available,
+            "TimeTravel10 masternodes; BitSend-lineage chain with MEGA flat-fee transactions.",
+            "https://github.com/LIMXTEC/BitCore.git", "73fd5abeae154483854b53a97216a61a616ebc74"),
+        new("SmartCash", CoinFamily.Masternode, "0f6029c", "keccak", BaseStatus.Available,
+            "Keccak PoW + SmartRewards + SmartNodes + a decentralised treasury/Hive proposal system.",
+            "https://github.com/SmartCash/Core-Smart.git", "0f6029c160ad09f08acfd72c96dcf96b9d1ceac1"),
+        new("Crown", CoinFamily.Masternode, "7fc0722", "sha256d", BaseStatus.Available,
+            "SHA-256d merged-mining with a two-tier Systemnode + Masternode network.",
+            "https://github.com/Crowndev/crowncoin.git", "7fc07220db29938e4ecffb474bafaa47cc5cd88c"),
+        new("Blocknet", CoinFamily.Masternode, "ac930b7", "quark", BaseStatus.Available,
+            "Quark masternodes powering the Blocknet cross-chain DEX protocol (XBridge).",
+            "https://github.com/blocknetdx/blocknet.git", "ac930b7f80c1773688a24f7519e2df2effa795d4"),
+        new("Bata", CoinFamily.Masternode, "68404bf", "sha256d", BaseStatus.Available,
+            "SHA-256d masternodes; one of the earliest retail-merchant coins (2014).",
+            "https://github.com/BTA-BATA/Bataoshi.git", "68404bf4afa0ef872ffd32baf668d375a0687e26"),
+        new("Vivo", CoinFamily.Masternode, "fa7eaae", "neoscrypt", BaseStatus.Available,
+            "NeoScrypt masternodes + InstantSend; a lightweight Dash-lineage chain.",
+            "https://github.com/vivocoin/vivo.git", "fa7eaae9dc540537a230c67b2e2906738ac4b170"),
+        new("MonetaryUnit", CoinFamily.Masternode, "5e49390", "sha256d", BaseStatus.Available,
+            "SHA-256d masternodes with a variable block reward (MUE); merchant-focused payments.",
+            "https://github.com/muecoin/MUE.git", "5e49390ed3866ea3c830fad4e7a0dabaabc9ad8e"),
+        new("Wagerr", CoinFamily.Masternode, "6bc216c", "quark", BaseStatus.Available,
+            "Quark PoS masternodes + on-chain decentralised sports betting with oracle masternodes.",
+            "https://github.com/wagerr/wagerr.git", "6bc216c12d4622a1b9e0ca3649a27dd22a9e1e5c"),
+        new("Phore", CoinFamily.Masternode, "0e34572", "quark", BaseStatus.Available,
+            "Quark PoS masternodes + a decentralised marketplace + zerocoin privacy protocol.",
+            "https://github.com/phoreproject/Phore.git", "0e345720c8ae97398df91ccdfb9a87d9e99faaa9"),
     };
 
     /// <summary>Every known base (Available + ComingSoon), in declaration order — for the showcase.</summary>

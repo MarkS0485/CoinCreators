@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Forge.Core;
 using Forge.Patches;
 using Forge.Protocol;
@@ -12,6 +13,10 @@ namespace Forge.Agent;
 /// build/update/patchset/publish, never "run this shell string". Compile/publish shell out only to a
 /// pre-configured, operator-set hook script (never a path taken from the wire).
 /// </summary>
+[SuppressMessage("Reliability", "CA1001",
+    Justification = "_generationGate is a SemaphoreSlim used only as an async serialization gate; its " +
+        "AvailableWaitHandle is never accessed, so it holds no unmanaged resource and needs no disposal. " +
+        "JobRunner lives for the process lifetime, so making it IDisposable adds churn for no benefit.")]
 public sealed class JobRunner
 {
     private readonly GenerationPipeline _pipeline;
@@ -20,6 +25,14 @@ public sealed class JobRunner
     private readonly string? _buildHook;
     private readonly string? _publishHook;
     private readonly SlackSink? _slack;
+
+    /// <summary>
+    /// Serialises the in-process GENERATION phase across concurrent jobs — the shared
+    /// <see cref="GenerationPipeline"/> (and any base-tree clone it triggers) must not run overlapped.
+    /// Mirrors the portal BuildWorker's generation gate. The long compile/publish HOOK runs OUTSIDE this
+    /// gate, so compiles still parallelise across slots — that is the actual throughput win.
+    /// </summary>
+    private readonly SemaphoreSlim _generationGate = new(1, 1);
 
     /// <summary>Creates a runner. <paramref name="buildHook"/>/<paramref name="publishHook"/> are operator-configured scripts (or null to disable those verbs). <paramref name="slack"/> is the optional box-side Slack sink for structured generation/build/regtest events.</summary>
     public JobRunner(GenerationPipeline pipeline, IBaseTreeResolver bases, string workRoot,
@@ -78,7 +91,8 @@ public sealed class JobRunner
         string coin = spec.Identity.Name;
         await log("status", $"generating {coin} against {Path.GetFileName(baseTree)}").ConfigureAwait(false);
 
-        GenerationResult r = _pipeline.Run(spec, baseTree, outDir);
+        GenerationResult r = await GenerateGatedAsync(
+            () => _pipeline.Run(spec, baseTree, outDir), CancellationToken.None).ConfigureAwait(false);
         if (!r.Success)
         {
             string diag = string.Join("; ", r.Diagnostics.Select(d => d.ToString()));
@@ -99,7 +113,8 @@ public sealed class JobRunner
         string? prevBase = job.PreviousBaseRef is null ? null : _bases.Resolve(Require(job.BaseId, "baseId"), job.PreviousBaseRef);
         string outDir = JobOut(job);
 
-        UpdateOutcome o = new CoinUpdater(_pipeline).Update(spec, newBase, outDir, prevBase);
+        UpdateOutcome o = await GenerateGatedAsync(
+            () => new CoinUpdater(_pipeline).Update(spec, newBase, outDir, prevBase), CancellationToken.None).ConfigureAwait(false);
         foreach (string f in o.UpstreamChangedFiles)
         {
             await log("status", $"upstream changed: {f}").ConfigureAwait(false);
@@ -125,7 +140,8 @@ public sealed class JobRunner
     {
         (CoinSpec spec, string baseTree, string outDir) = Prepare(job);
         string coin = spec.Identity.Name;
-        GenerationResult r = _pipeline.Run(spec, baseTree, outDir);
+        GenerationResult r = await GenerateGatedAsync(
+            () => _pipeline.Run(spec, baseTree, outDir), ct).ConfigureAwait(false);
         if (!r.Success)
         {
             string diag = string.Join("; ", r.Diagnostics.Select(d => d.ToString()));
@@ -209,6 +225,15 @@ public sealed class JobRunner
         return code == 0
             ? Result(job, "ok", 0, "published")
             : Result(job, "failed", code, $"publish hook exited {code}");
+    }
+
+    /// <summary>Runs the synchronous <paramref name="generate"/> step under <see cref="_generationGate"/> so the
+    /// shared pipeline never runs overlapped while concurrent jobs' compile hooks proceed in parallel.</summary>
+    private async Task<T> GenerateGatedAsync<T>(Func<T> generate, CancellationToken ct)
+    {
+        await _generationGate.WaitAsync(ct).ConfigureAwait(false);
+        try { return generate(); }
+        finally { _ = _generationGate.Release(); }
     }
 
     private (CoinSpec Spec, string BaseTree, string OutDir) Prepare(JobRequest job)

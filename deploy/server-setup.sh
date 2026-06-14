@@ -100,15 +100,22 @@ install_host_toolchain() {
     pm_install \
       ca-certificates curl wget git \
       build-essential g++ make pkg-config cmake \
-      autoconf automake libtool bsdmainutils python3 \
+      autoconf automake libtool bsdmainutils python3 python3-setuptools \
       zip unzip xz-utils bzip2 \
+      ninja-build bison flex gperf xutils-dev \
       g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+    # ninja: some `depends` sub-packages (native_protobuf, libmultiprocess) build with cmake+Ninja.
+    # bison/flex/gperf/xutils-dev: the Linux Qt GUI depends build (libxkbcommon needs yacc, xcb needs
+    #   the xorg-macros from xutils-dev, fontconfig needs gperf) — without them `depends HOST=…linux-gnu`
+    #   dies and only the Windows wallet is produced.
     # Bitcoin's depends/cmake builds require the POSIX threading variant of mingw
     # (std::thread). Switch the alternatives if both variants are installed.
     if update-alternatives --list x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
       $SUDO update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix || true
       $SUDO update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix || true
     fi
+    install_imp_shim
+    install_gh_cli
   else
     # Best-effort on non-Debian hosts: cmake bases build natively; autotools forks
     # still build inside the Ubuntu container, so full parity does not need host libs.
@@ -118,6 +125,74 @@ install_host_toolchain() {
     warn "mingw-w64 cross toolchain not auto-installed on $PM; Windows cross-builds for cmake bases need it"
   fi
   log "host toolchain: $(cmake --version 2>/dev/null | head -1), $(gcc --version 2>/dev/null | head -1)"
+}
+
+# Python 3.12 removed the stdlib `imp` module, but automake's legacy `py-compile` (shipped inside the
+# Qt `depends` sub-package xcb_proto 1.14.1) still does `import imp` during `make install` — without the
+# shim the whole Linux Qt depends build dies "ModuleNotFoundError: No module named 'imp'" and only the
+# Windows wallet (or nothing) is produced. The shim is purely additive (imp no longer ships) and maps the
+# used API onto importlib. Idempotent: only writes when `import imp` currently fails.
+install_imp_shim() {
+  have python3 || return 0
+  if python3 -c 'import imp' >/dev/null 2>&1; then
+    log "python imp module present (no shim needed)"; return 0
+  fi
+  local stdlib
+  stdlib=$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))' 2>/dev/null) || return 0
+  [ -n "$stdlib" ] || return 0
+  log "installing imp compatibility shim to $stdlib/imp.py (Python 3.12 removed it; xcb_proto/py-compile needs it)"
+  $SUDO tee "$stdlib/imp.py" >/dev/null <<'IMPSHIM'
+# Compatibility shim for the stdlib `imp` module removed in Python 3.12 (automake py-compile / xcb_proto).
+import importlib, importlib.machinery, importlib.util, os, sys, types
+PY_SOURCE=1; PY_COMPILED=2; C_EXTENSION=3; PY_RESOURCE=4; PKG_DIRECTORY=5; C_BUILTIN=6; PY_FROZEN=7; SEARCH_ERROR=0
+def get_magic(): return importlib.util.MAGIC_NUMBER
+def get_tag(): return sys.implementation.cache_tag
+def cache_from_source(path, debug_override=None): return importlib.util.cache_from_source(path, debug_override)
+def source_from_cache(path): return importlib.util.source_from_cache(path)
+def get_suffixes():
+    return ([(s,'rb',C_EXTENSION) for s in importlib.machinery.EXTENSION_SUFFIXES]
+            +[(s,'r',PY_SOURCE) for s in importlib.machinery.SOURCE_SUFFIXES]
+            +[(s,'rb',PY_COMPILED) for s in importlib.machinery.BYTECODE_SUFFIXES])
+def new_module(name): return types.ModuleType(name)
+def acquire_lock(): pass
+def release_lock(): pass
+def lock_held(): return False
+def find_module(name, path=None):
+    for entry in (path or sys.path):
+        pkg=os.path.join(entry,name)
+        if os.path.isdir(pkg) and os.path.isfile(os.path.join(pkg,'__init__.py')): return (None,pkg,('','',PKG_DIRECTORY))
+        src=os.path.join(entry,name+'.py')
+        if os.path.isfile(src): return (open(src,'r'),src,('.py','r',PY_SOURCE))
+    raise ImportError('No module named '+name)
+def load_module(name, file, pathname, description):
+    if description[2]==PKG_DIRECTORY:
+        spec=importlib.util.spec_from_file_location(name,os.path.join(pathname,'__init__.py'),submodule_search_locations=[pathname])
+    else:
+        spec=importlib.util.spec_from_file_location(name,pathname)
+    m=importlib.util.module_from_spec(spec); sys.modules[name]=m; spec.loader.exec_module(m); return m
+def load_source(name, pathname, file=None):
+    spec=importlib.util.spec_from_file_location(name,pathname); m=importlib.util.module_from_spec(spec)
+    sys.modules[name]=m; spec.loader.exec_module(m); return m
+load_dynamic=load_source
+def reload(module): return importlib.reload(module)
+IMPSHIM
+  python3 -c 'import imp; imp.get_magic()' >/dev/null 2>&1 && log "imp shim OK" || warn "imp shim install did not take"
+}
+
+# The portal re-derives each finished coin's source and publishes it to the customer's GitHub repo via the
+# `gh` CLI (auth'd by the GH_TOKEN env var). Without `gh` on PATH, GitHubProvisioner logs "gh CLI not
+# installed — skipping repo provisioning" and NOTHING is published (the build still succeeds). gh is not in
+# the default Ubuntu repos, so add the official GitHub CLI apt source. Idempotent.
+install_gh_cli() {
+  if have gh; then log "gh CLI present: $(gh --version | head -1)"; return 0; fi
+  log "installing GitHub CLI (gh) — required for repo publishing on the portal box"
+  $SUDO mkdir -p -m 755 /etc/apt/keyrings
+  wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg | $SUDO tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+  $SUDO chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    | $SUDO tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+  pm_refresh
+  pm_install gh && log "gh CLI: $(gh --version | head -1)" || warn "gh CLI install failed — repo publishing will be skipped until installed"
 }
 
 # =============================================================================
@@ -175,8 +250,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libboost-all-dev libevent-dev libssl-dev libfmt-dev \
         libdb++-dev libsqlite3-dev \
         libminiupnpc-dev libnatpmp-dev libzmq3-dev \
+        libgmp-dev libsodium-dev libqrencode-dev libcurl4-openssl-dev \
+        libb2-dev xutils-dev \
+        ninja-build bison flex gperf \
+        gcc-10 g++-10 \
         g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
     && rm -rf /var/lib/apt/lists/*
+# Newer forks (e.g. Particl) need a C++20 compiler; Ubuntu 20.04's default g++-9 is too old
+# ("configure: error: a compiler with support for C++20 ... is required"). Make g++-10/gcc-10 the
+# default native compiler (still builds the older forks fine — gnu++14 default is unchanged).
+RUN update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-10 100 \
+ && update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-10 100 \
+ && update-alternatives --set gcc /usr/bin/gcc-10 \
+ && update-alternatives --set g++ /usr/bin/g++-10
 # cmake — modern forks' configure + the Bitcoin `depends` system build several packages (e.g. libfmt)
 #         with cmake; without it the cross-build dies "env: 'cmake': No such file or directory".
 # libfmt-dev — newer Litecoin/Bitcoin forks' native ./configure requires the {fmt} library
@@ -184,6 +270,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Old forks link std::thread → require the POSIX mingw threading model.
 RUN update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix \
  && update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+# Berkeley DB 4.8 from source for forks that REQUIRE libdb_cxx 4.8 (e.g. Komodo: "libdb_cxx headers
+# missing" — the distro libdb++-dev is 5.3 and their configure rejects it). Classic db-4.8.30.NC build
+# with the well-known atomic.h gcc fix; installed to /opt/db4.8 so it doesn't shadow the system BDB.
+RUN cd /tmp && wget -q https://download.oracle.com/berkeley-db/db-4.8.30.NC.tar.gz \
+ && tar -xzf db-4.8.30.NC.tar.gz \
+ && sed -i 's/__atomic_compare_exchange/__atomic_compare_exchange_db/' db-4.8.30.NC/dbinc/atomic.h \
+ && chmod -R u+rwx db-4.8.30.NC/dist \
+ && cd db-4.8.30.NC/build_unix \
+ && ../dist/configure --enable-cxx --disable-shared --with-pic --prefix=/opt/db4.8 >/dev/null \
+ && make >/dev/null && make install >/dev/null \
+ && cp -a /opt/db4.8/include /usr/include/db4.8 \
+ && cd / && rm -rf /tmp/db-4.8.30.NC*
 WORKDIR /src
 DOCKERFILE
   $D build -t "$IMAGE_TAG" "$ctx"

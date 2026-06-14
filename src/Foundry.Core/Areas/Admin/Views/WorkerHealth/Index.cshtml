@@ -23,12 +23,26 @@
         if (age.TotalHours < 24) return $"{(int)age.TotalHours}h ago";
         return $"{(int)age.TotalDays}d ago";
     }
+
+    // MiB → human size. Values ride in over the agent heartbeat (HostMetricsSample), MiB-based.
+    static string Sz(long? mib)
+    {
+        if (mib is null) return "—";
+        double v = mib.Value;
+        if (v >= 1024 * 1024) return $"{v / (1024 * 1024):0.0} TB";
+        if (v >= 1024) return $"{v / 1024:0.0} GB";
+        return $"{v:0} MB";
+    }
+
+    static string Load(double? l) => l is null ? "—" : l.Value.ToString("0.00");
 }
 
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Worker health</h1>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
-    Live heartbeats from the background workers — build engine, payment monitor, rate refresher, fleet reaper
-    and the Slack heartbeat. Each beats once per loop. A worker that ships disabled (e.g. PaymentMonitor in
+    Live heartbeats from the in-process background workers (build engine, payment monitor, rate refresher,
+    fleet reaper, Slack heartbeat) <strong>and</strong> every connected build worker — the remote build agents
+    and the local build box — which report host telemetry (CPU load, RAM, disk, network IO) over their WSS
+    keepalive. Each beats once per loop / heartbeat; a worker that ships disabled (e.g. PaymentMonitor in
     Development) reports an <em>inert</em> status and never ticks again. This page auto-refreshes every 10s.
 </p>
 
@@ -37,7 +51,13 @@
         <thead class="text-secondary/60 dark:text-accent/60">
             <tr class="border-b border-stroke-1 dark:border-stroke-8">
                 <th class="px-3 py-2 font-medium">Worker</th>
+                <th class="px-3 py-2 font-medium">Type</th>
                 <th class="px-3 py-2 font-medium">Health</th>
+                <th class="px-3 py-2 font-medium" title="1-minute CPU load average">CPU load</th>
+                <th class="px-3 py-2 font-medium">RAM used</th>
+                <th class="px-3 py-2 font-medium">RAM free</th>
+                <th class="px-3 py-2 font-medium">Disk free</th>
+                <th class="px-3 py-2 font-medium" title="Cumulative network IO (rx+tx) since boot">Net IO</th>
                 <th class="px-3 py-2 font-medium">Last tick</th>
                 <th class="px-3 py-2 font-medium">Status</th>
                 <th class="px-3 py-2 font-medium">Ticks</th>
@@ -48,14 +68,21 @@
         @foreach (var w in Model)
         {
             var (dot, label) = Health(w.LastTickUtc);
+            var m = w.Metrics;
             <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
                 <td class="px-3 py-2"><strong>@w.Name</strong></td>
+                <td class="px-3 py-2 text-tagline-3">@(w.Category ?? "Background")</td>
                 <td class="px-3 py-2">
                     <span class="inline-flex items-center gap-2">
                         <span class="inline-block size-2.5 rounded-full @dot"></span>
                         <span class="text-tagline-3">@label</span>
                     </span>
                 </td>
+                <td class="px-3 py-2 text-tagline-3">@Load(m?.CpuLoad1)</td>
+                <td class="px-3 py-2 text-tagline-3" title="@(m is not null ? $"of {Sz(m.RamTotalMb)} total" : "")">@Sz(m?.RamUsedMb)</td>
+                <td class="px-3 py-2 text-tagline-3">@Sz(m?.RamFreeMb)</td>
+                <td class="px-3 py-2 text-tagline-3">@Sz(m?.DiskFreeMb)</td>
+                <td class="px-3 py-2 text-tagline-3">@Sz(m?.NetIoTotalMb)</td>
                 <td class="px-3 py-2 text-tagline-3" title="@(w.LastTickUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@Rel(w.LastTickUtc)</td>
                 <td class="px-3 py-2 text-tagline-3">@(w.LastStatus ?? "—")</td>
                 <td class="px-3 py-2 text-tagline-3">@w.TickCount</td>
@@ -73,7 +100,7 @@
         }
         @if (!Model.Any())
         {
-            <tr><td colspan="6" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No worker heartbeats recorded yet (the workers report on their first loop iteration).</td></tr>
+            <tr><td colspan="12" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No worker heartbeats recorded yet (the workers report on their first loop iteration).</td></tr>
         }
         </tbody>
     </table>

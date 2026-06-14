@@ -37,10 +37,6 @@ public class DocsController : Controller
     [HttpGet("pricing-billing")]
     public IActionResult PricingBilling() => View();
 
-    /// <summary>Pre-orders &amp; the JACK suite: the platforms, the 1 Oct 2026 ETA, the 10% deposit model.</summary>
-    [HttpGet("preorders-jack")]
-    public IActionResult PreordersJack() => View();
-
     /// <summary>Maintenance &amp; updates: Monthly/Weekly/Daily cadences and the source-tree patching model.</summary>
     [HttpGet("maintenance-updates")]
     public IActionResult MaintenanceUpdates() => View();

@@ -115,6 +115,18 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
             ["evrprogpow"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "evrprogpow", "EvrProgPoW (Evrmore)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
                 "crypto/evrprogpow", "EvrProgPoW (ProgPoW variant); genesis mined by the daemon.")),
+            ["firopow"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "firopow", "FiroPoW (Firo/StakeCube)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/firopow", "FiroPoW (ProgPoW variant); genesis mined X11/SHA256d before the FiroPoW epoch.")),
+
+            // Masternode-expansion algorithms (compile-mined stubs). The chained-hash ones (keccak,
+            // timetravel10) hash the genesis directly; the daemon self-mines via GenesisH0.
+            ["keccak"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "keccak", "Keccak / SHA-3 (SmartCash)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,
+                "crypto/keccak", "Keccak (SHA-3) PoW; genesis mined by the daemon.")),
+            ["timetravel10"] = new CompileMinedAlgorithm(new AlgoDescriptor(
+                "timetravel10", "Timetravel10 (Bitcore)", AlgoClass.AsicResistant, HardwareTarget.Gpu,
+                "crypto/timetravel10", "Timetravel10 chained-hash PoW (permuted by block time); genesis mined by the daemon.")),
         };
     }
 

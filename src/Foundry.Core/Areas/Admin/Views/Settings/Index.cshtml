@@ -32,15 +32,17 @@
                             <input type="hidden" name="Items[@idx].IsSecret" value="@item.IsSecret.ToString().ToLowerInvariant()" />
                             @if (!item.IsSecret && item.Kind == SettingKind.Bool)
                             {
-                                @* On/off toggle. The hidden "false" is posted ALWAYS; ticking the box adds
-                                   "true", so an unchecked box still persists an explicit false (round-trips). *@
-                                <input type="hidden" name="Items[@idx].NewValue" value="false" />
+                                @* On/off toggle. The checkbox ("true") is rendered FIRST so that when ticked it is
+                                   the FIRST posted value for this key — the string binder takes the first value, so
+                                   the trailing hidden "false" only wins when the box is unticked. (Hidden-first was
+                                   the bug: it made every ticked box still bind "false".) *@
                                 <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
                                     <input type="checkbox" name="Items[@idx].NewValue" value="true"
                                            @(item.BoolValue ? "checked" : "")
                                            class="rounded border-stroke-3 dark:border-stroke-7" />
                                     @item.Label
                                 </label>
+                                <input type="hidden" name="Items[@idx].NewValue" value="false" />
                             }
                             else
                             {

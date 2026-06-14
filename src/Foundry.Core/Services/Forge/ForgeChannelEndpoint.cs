@@ -1,3 +1,4 @@
+using Foundry.Core.Services.Diagnostics;
 using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Slack;
 using Microsoft.Extensions.Options;
@@ -26,10 +27,11 @@ public sealed class ForgeChannelEndpoint(
     ForgeAgentRegistry registry,
     IOptionsMonitor<ForgeAgentOptions> options,
     TimeProvider clock,
-#pragma warning disable CS9113 // scopeFactory + cloudSecrets + notifications are only consumed under FORGE_LIB.
+#pragma warning disable CS9113 // scopeFactory + cloudSecrets + notifications + heartbeats are only consumed under FORGE_LIB.
     IServiceScopeFactory scopeFactory,
     ICloudAgentSecretStore cloudSecrets,
     NotificationDispatcher notifications,
+    IWorkerHeartbeatRegistry heartbeats,
 #pragma warning restore CS9113
     ILogger<ForgeChannelEndpoint> logger)
 {
@@ -103,6 +105,9 @@ public sealed class ForgeChannelEndpoint(
             // from the Hello frame (forward-compatible — absent on older agents).
             await UpsertAgentServerAsync(connection.AgentId, connection.Verbs, helloCores, helloRamGb, opts);
 
+            // Surface the agent as a live worker on the Worker-health board, with its first metrics sample.
+            BeatAgent(connection, auth.Metrics);
+
             // ---- 2) Duplex pump: verify + replay-guard every frame; route Log/Result. ----
             await PumpAsync(socket, connection, replay, idle, context.RequestAborted);
         }
@@ -140,8 +145,8 @@ public sealed class ForgeChannelEndpoint(
     }
 
 #if FORGE_LIB
-    /// <summary>An authenticated Hello result: the ready connection plus the agent's optional hardware hints.</summary>
-    private sealed record HelloAuth(ForgeAgentConnection Connection, int? Cores, int? RamGb);
+    /// <summary>An authenticated Hello result: the ready connection plus the agent's optional hardware hints + live metrics.</summary>
+    private sealed record HelloAuth(ForgeAgentConnection Connection, int? Cores, int? RamGb, HostMetricsSample? Metrics);
 
     /// <summary>
     /// Validates the Hello frame: deserialize → require Kind==Hello → resolve the declared agent's
@@ -286,7 +291,8 @@ public sealed class ForgeChannelEndpoint(
         return new HelloAuth(
             new ForgeAgentConnection(agentId, declared, socket, secret, clock),
             hello.Cores,
-            hello.RamGb);
+            hello.RamGb,
+            hello.Metrics);
     }
 
     /// <summary>
@@ -327,6 +333,33 @@ public sealed class ForgeChannelEndpoint(
             logger.LogError(ex, "Could not mark RemoteServer row Offline for agent '{Agent}'", agentId);
             notifications.OpsError(SlackChannelKind.Systems, $"Could not mark RemoteServer row Offline for agent '{agentId}'", ex);
         }
+    }
+
+    /// <summary>
+    /// Report the agent to the in-memory worker-health registry as a "Build agent" worker, attaching its
+    /// latest host metrics. Called on connect and on every keepalive Hello, so the board stays live + fresh.
+    /// </summary>
+    private void BeatAgent(ForgeAgentConnection conn, HostMetricsSample? metrics)
+    {
+        var status = conn.Verbs.Count > 0
+            ? $"online · serves {string.Join(", ", conn.Verbs)}"
+            : "online";
+        heartbeats.Beat(conn.AgentId, status, "Build agent", metrics);
+    }
+
+    /// <summary>Parse the keepalive Hello's body (best-effort) for fresh metrics and refresh the worker board.</summary>
+    private void RefreshAgentMetrics(ForgeAgentConnection conn, SignedEnvelope envelope)
+    {
+        HostMetricsSample? metrics = null;
+        try
+        {
+            metrics = ProtocolJson.Deserialize<ForgeHello>(envelope.Payload).Metrics;
+        }
+        catch
+        {
+            // A malformed/absent metrics body is fine — still count the keepalive as a tick.
+        }
+        BeatAgent(conn, metrics);
     }
 
     /// <summary>Receive/verify loop until the socket closes or goes idle past the timeout.</summary>
@@ -385,8 +418,9 @@ public sealed class ForgeChannelEndpoint(
                     break;
 
                 case FrameKind.Hello:
-                    // A re-Hello on an established socket is ignored (identity is fixed for this socket).
-                    logger.LogDebug("Forge agent '{Agent}': ignoring duplicate Hello.", conn.AgentId);
+                    // A re-Hello is the agent's 40s keepalive. Identity is fixed for this socket, so we don't
+                    // re-auth — but we DO refresh the Worker-health board with the fresh host-metrics it carries.
+                    RefreshAgentMetrics(conn, envelope);
                     break;
 
                 default:

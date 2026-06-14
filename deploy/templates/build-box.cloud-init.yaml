@@ -1,8 +1,11 @@
 #cloud-config
-# ROLE: build-box. Brings a bare A4000 up as a Foundry BUILD box: installs the .NET 10 SDK,
-# then runs the embedded server-setup.sh (host toolchain: cmake/g++/make/mingw-w64 + Docker
-# + the coin-build:focal2 autotools image). Self-contained: NO secrets, NO repo clone — the
-# repo agent still deploys the app afterwards. Use as a VM's user-data.
+# ROLE: build-box. Brings a bare GPU box up as a Foundry coin-build AGENT host: installs the .NET 10 SDK,
+# the full host build toolchain + Docker + the coin-build:focal2 autotools image (via the embedded
+# server-setup.sh), and stages the forge build/publish hooks + the Python `imp` shim. The forge-agent
+# BINARY + per-box agent.env (secret, portal URL, FORGE_CORES==slots) are delivered by deploy-agent.sh
+# AFTER boot (see deploy/forge/deploy-agent.sh) — this file makes the box build-capable, not agent-running.
+#
+# GENERATED FILE — do not edit by hand. Regenerate: bash deploy/templates/gen-build-box-cloud-init.sh
 package_update: true
 packages:
   - git
@@ -115,15 +118,22 @@ write_files:
           pm_install \
             ca-certificates curl wget git \
             build-essential g++ make pkg-config cmake \
-            autoconf automake libtool bsdmainutils python3 \
+            autoconf automake libtool bsdmainutils python3 python3-setuptools \
             zip unzip xz-utils bzip2 \
+            ninja-build bison flex gperf xutils-dev \
             g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+          # ninja: some `depends` sub-packages (native_protobuf, libmultiprocess) build with cmake+Ninja.
+          # bison/flex/gperf/xutils-dev: the Linux Qt GUI depends build (libxkbcommon needs yacc, xcb needs
+          #   the xorg-macros from xutils-dev, fontconfig needs gperf) — without them `depends HOST=…linux-gnu`
+          #   dies and only the Windows wallet is produced.
           # Bitcoin's depends/cmake builds require the POSIX threading variant of mingw
           # (std::thread). Switch the alternatives if both variants are installed.
           if update-alternatives --list x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
             $SUDO update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix || true
             $SUDO update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix || true
           fi
+          install_imp_shim
+          install_gh_cli
         else
           # Best-effort on non-Debian hosts: cmake bases build natively; autotools forks
           # still build inside the Ubuntu container, so full parity does not need host libs.
@@ -133,6 +143,74 @@ write_files:
           warn "mingw-w64 cross toolchain not auto-installed on $PM; Windows cross-builds for cmake bases need it"
         fi
         log "host toolchain: $(cmake --version 2>/dev/null | head -1), $(gcc --version 2>/dev/null | head -1)"
+      }
+      
+      # Python 3.12 removed the stdlib `imp` module, but automake's legacy `py-compile` (shipped inside the
+      # Qt `depends` sub-package xcb_proto 1.14.1) still does `import imp` during `make install` — without the
+      # shim the whole Linux Qt depends build dies "ModuleNotFoundError: No module named 'imp'" and only the
+      # Windows wallet (or nothing) is produced. The shim is purely additive (imp no longer ships) and maps the
+      # used API onto importlib. Idempotent: only writes when `import imp` currently fails.
+      install_imp_shim() {
+        have python3 || return 0
+        if python3 -c 'import imp' >/dev/null 2>&1; then
+          log "python imp module present (no shim needed)"; return 0
+        fi
+        local stdlib
+        stdlib=$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))' 2>/dev/null) || return 0
+        [ -n "$stdlib" ] || return 0
+        log "installing imp compatibility shim to $stdlib/imp.py (Python 3.12 removed it; xcb_proto/py-compile needs it)"
+        $SUDO tee "$stdlib/imp.py" >/dev/null <<'IMPSHIM'
+      # Compatibility shim for the stdlib `imp` module removed in Python 3.12 (automake py-compile / xcb_proto).
+      import importlib, importlib.machinery, importlib.util, os, sys, types
+      PY_SOURCE=1; PY_COMPILED=2; C_EXTENSION=3; PY_RESOURCE=4; PKG_DIRECTORY=5; C_BUILTIN=6; PY_FROZEN=7; SEARCH_ERROR=0
+      def get_magic(): return importlib.util.MAGIC_NUMBER
+      def get_tag(): return sys.implementation.cache_tag
+      def cache_from_source(path, debug_override=None): return importlib.util.cache_from_source(path, debug_override)
+      def source_from_cache(path): return importlib.util.source_from_cache(path)
+      def get_suffixes():
+          return ([(s,'rb',C_EXTENSION) for s in importlib.machinery.EXTENSION_SUFFIXES]
+                  +[(s,'r',PY_SOURCE) for s in importlib.machinery.SOURCE_SUFFIXES]
+                  +[(s,'rb',PY_COMPILED) for s in importlib.machinery.BYTECODE_SUFFIXES])
+      def new_module(name): return types.ModuleType(name)
+      def acquire_lock(): pass
+      def release_lock(): pass
+      def lock_held(): return False
+      def find_module(name, path=None):
+          for entry in (path or sys.path):
+              pkg=os.path.join(entry,name)
+              if os.path.isdir(pkg) and os.path.isfile(os.path.join(pkg,'__init__.py')): return (None,pkg,('','',PKG_DIRECTORY))
+              src=os.path.join(entry,name+'.py')
+              if os.path.isfile(src): return (open(src,'r'),src,('.py','r',PY_SOURCE))
+          raise ImportError('No module named '+name)
+      def load_module(name, file, pathname, description):
+          if description[2]==PKG_DIRECTORY:
+              spec=importlib.util.spec_from_file_location(name,os.path.join(pathname,'__init__.py'),submodule_search_locations=[pathname])
+          else:
+              spec=importlib.util.spec_from_file_location(name,pathname)
+          m=importlib.util.module_from_spec(spec); sys.modules[name]=m; spec.loader.exec_module(m); return m
+      def load_source(name, pathname, file=None):
+          spec=importlib.util.spec_from_file_location(name,pathname); m=importlib.util.module_from_spec(spec)
+          sys.modules[name]=m; spec.loader.exec_module(m); return m
+      load_dynamic=load_source
+      def reload(module): return importlib.reload(module)
+      IMPSHIM
+        python3 -c 'import imp; imp.get_magic()' >/dev/null 2>&1 && log "imp shim OK" || warn "imp shim install did not take"
+      }
+      
+      # The portal re-derives each finished coin's source and publishes it to the customer's GitHub repo via the
+      # `gh` CLI (auth'd by the GH_TOKEN env var). Without `gh` on PATH, GitHubProvisioner logs "gh CLI not
+      # installed — skipping repo provisioning" and NOTHING is published (the build still succeeds). gh is not in
+      # the default Ubuntu repos, so add the official GitHub CLI apt source. Idempotent.
+      install_gh_cli() {
+        if have gh; then log "gh CLI present: $(gh --version | head -1)"; return 0; fi
+        log "installing GitHub CLI (gh) — required for repo publishing on the portal box"
+        $SUDO mkdir -p -m 755 /etc/apt/keyrings
+        wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg | $SUDO tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+        $SUDO chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+          | $SUDO tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+        pm_refresh
+        pm_install gh && log "gh CLI: $(gh --version | head -1)" || warn "gh CLI install failed — repo publishing will be skipped until installed"
       }
       
       # =============================================================================
@@ -190,8 +268,19 @@ write_files:
               libboost-all-dev libevent-dev libssl-dev libfmt-dev \
               libdb++-dev libsqlite3-dev \
               libminiupnpc-dev libnatpmp-dev libzmq3-dev \
+              libgmp-dev libsodium-dev libqrencode-dev libcurl4-openssl-dev \
+              libb2-dev xutils-dev \
+              ninja-build bison flex gperf \
+              gcc-10 g++-10 \
               g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
           && rm -rf /var/lib/apt/lists/*
+      # Newer forks (e.g. Particl) need a C++20 compiler; Ubuntu 20.04's default g++-9 is too old
+      # ("configure: error: a compiler with support for C++20 ... is required"). Make g++-10/gcc-10 the
+      # default native compiler (still builds the older forks fine — gnu++14 default is unchanged).
+      RUN update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-10 100 \
+       && update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-10 100 \
+       && update-alternatives --set gcc /usr/bin/gcc-10 \
+       && update-alternatives --set g++ /usr/bin/g++-10
       # cmake — modern forks' configure + the Bitcoin `depends` system build several packages (e.g. libfmt)
       #         with cmake; without it the cross-build dies "env: 'cmake': No such file or directory".
       # libfmt-dev — newer Litecoin/Bitcoin forks' native ./configure requires the {fmt} library
@@ -199,6 +288,18 @@ write_files:
       # Old forks link std::thread → require the POSIX mingw threading model.
       RUN update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix \
        && update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+      # Berkeley DB 4.8 from source for forks that REQUIRE libdb_cxx 4.8 (e.g. Komodo: "libdb_cxx headers
+      # missing" — the distro libdb++-dev is 5.3 and their configure rejects it). Classic db-4.8.30.NC build
+      # with the well-known atomic.h gcc fix; installed to /opt/db4.8 so it doesn't shadow the system BDB.
+      RUN cd /tmp && wget -q https://download.oracle.com/berkeley-db/db-4.8.30.NC.tar.gz \
+       && tar -xzf db-4.8.30.NC.tar.gz \
+       && sed -i 's/__atomic_compare_exchange/__atomic_compare_exchange_db/' db-4.8.30.NC/dbinc/atomic.h \
+       && chmod -R u+rwx db-4.8.30.NC/dist \
+       && cd db-4.8.30.NC/build_unix \
+       && ../dist/configure --enable-cxx --disable-shared --with-pic --prefix=/opt/db4.8 >/dev/null \
+       && make >/dev/null && make install >/dev/null \
+       && cp -a /opt/db4.8/include /usr/include/db4.8 \
+       && cd / && rm -rf /tmp/db-4.8.30.NC*
       WORKDIR /src
       DOCKERFILE
         $D build -t "$IMAGE_TAG" "$ctx"
@@ -214,8 +315,378 @@ write_files:
       log "done. Verify:  cmake --version ; docker images | grep coin-build ; x86_64-w64-mingw32-g++ --version"
       echo
       echo "If this is the first docker install for '$DOCKER_USER', log out/in (or run: newgrp docker) before non-sudo docker works."
+  - path: /opt/forge-agent/build-hook.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      # Forge agent FORGE_BUILD_HOOK — compile a generated coin source tree into Windows + Linux
+      # GUI wallet packages (Qt GUI + wallet ON), self-contained via the Bitcoin `depends` system so
+      # no host Qt/lib versions are needed. Mirrors the portal WalletCompiler recipes.
+      #
+      # Invoked by the agent as:  build-hook.sh <srcDir> <algorithm>
+      #   $1 = generated coin source dir (contains CMakeLists.txt or autogen.sh + depends/, or zcutil/ for Komodo)
+      #   $2 = algorithm (informational)
+      # Produces packages under <srcDir>/_artifacts/ :  <coin>-linux-x64.tar.gz, <coin>-windows-x64.zip
+      # Exit 0 if at least one package was produced; non-zero otherwise.
+      #
+      # PER-WALLET handling (from the 2026-06-13 full-log analysis — see FIX_LIST.md):
+      #  - Komodo (Zcash fork) → ./zcutil/build.sh (its own depends), NOT generic autotools (else "libdb_cxx missing").
+      #  - Particl (C++20)      → CXX=g++-10 in the autotools image (focal default g++-9 fails the C++20 probe).
+      #  - Verge (genbuild.sh)  → git-init the staged tree so `git describe` doesn't fatal ("not a git repository").
+      #  - eCash/Pivx (cmake)   → wallet-only fallback when the Qt depends/GUI build fails (still ship the daemon).
+      #  - BitcoinGold/Syscoin/Vertcoin → fixed by image deps (libb2-dev, libgmp-dev) in server-setup.sh.
+      #  - cross-build contamination → no shared BASE_CACHE (cmake bakes absolute build-NNN paths into configs).
+      set -uo pipefail
+      SRC="${1:?srcDir required}"; ALGO="${2:-}"
+      cd "$SRC" || { echo "[build-hook] srcDir '$SRC' missing" >&2; exit 2; }
       
+      # Restore the exec bit on build scripts across the WHOLE tree (incl. nested autotools sub-projects like
+      # Komodo's src/cryptoconditions, src/univalue, src/secp256k1, the depends/ helpers, and zcutil/). Generated/
+      # cloned trees frequently land these as 0644, and a non-executable autogen.sh / ltmain.sh / config.guess /
+      # zcutil/build.sh breaks the build mid-way ("Permission denied"). Cheap and idempotent; runs before any path.
+      find "$SRC" -type f \( -name '*.sh' -o -name 'configure' -o -name 'autogen.sh' -o -name 'config.guess' \
+        -o -name 'config.sub' -o -name 'config.rpath' -o -name 'install-sh' -o -name 'missing' -o -name 'depcomp' \
+        -o -name 'compile' -o -name 'test-driver' -o -name 'ltmain.sh' -o -name 'mkinstalldirs' \) \
+        -exec chmod u+rwx {} + 2>/dev/null || true
+      
+      # Bound parallelism per lane: the box runs up to 3 build slots, so cap -j so 3 concurrent
+      # compiles don't oversubscribe (28 cores / 3 ~= 9).
+      CORES=$(nproc 2>/dev/null || echo 4)
+      JOBS=$(( CORES / 3 )); [ "$JOBS" -lt 2 ] && JOBS=2; [ "$JOBS" -gt 12 ] && JOBS=12
+      
+      OUT="$SRC/_artifacts"; rm -rf "$OUT"; mkdir -p "$OUT"
+      LT="x86_64-pc-linux-gnu"; WT="x86_64-w64-mingw32"
+      IMG="${FORGE_AUTOTOOLS_IMAGE:-coin-build:focal}"
+      log(){ echo "[build-hook] $*"; }
+      
+      # Coin/binary name for package naming: the upstream daemon binary is <name>d. Fall back to dir name.
+      coin_name(){
+        local d
+        # The actual compiled daemon, looked up ONLY in the build OUTPUT dirs (not the whole tree, which
+        # contains docs like README.md that also end in 'd') and required to be executable.
+        d=$(find "$SRC/build/bin" "$SRC/build-win/bin" "$SRC/src" -maxdepth 1 -type f -perm -u+x \
+              \( -name '*d' -o -name '*d.exe' \) ! -name 'test_*' ! -name 'bench_*' ! -name 'fuzz_*' 2>/dev/null | head -1)
+        if [ -n "$d" ]; then basename "$d" | sed -E 's/\.exe$//; s/d$//'; else echo "coin-$(basename "$SRC")"; fi
+      }
+      
+      DEPENDS_FLAGS="NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1"   # Qt + wallet stay ON
+      
+      # Shared SOURCES_PATH only — one download dir for every coin so the big Qt/boost source tarballs are fetched
+      # once. We deliberately DO NOT share BASE_CACHE (the built-package archive): cmake's generated *Config.cmake /
+      # toolchain files bake in the per-build absolute path ($SRC/depends/...), so a cached package from build-248
+      # reused by build-292 makes build-292 reference build-248's (deleted) depends prefix — the observed
+      # "No rule to make target .../build-248/.../libevent_core.a" / "tar: depends-cache/...: Cannot open" failures
+      # under concurrency. Each build now builds its own depends (from the shared, relocatable source downloads).
+      SCACHE="$HOME/forge/depends-sources"
+      mkdir -p "$SCACHE"
+      # Drop zero-byte source downloads (e.g. truncated when a disk filled) so depends re-fetches them cleanly.
+      find "$SCACHE" -type f -size 0 -delete 2>/dev/null || true
+      DEPENDS_FLAGS="$DEPENDS_FLAGS SOURCES_PATH=$SCACHE"
+      
+      # Known depends-package source fixes applied before the depends build. Old libxkbcommon pins (e.g. eCash's
+      # 0.8.4) enable -Werror=array-bounds, which modern host gcc trips ("array subscript ... outside array
+      # bounds"), killing the whole Linux Qt depends build; newer depends already append -Wno-error, so inject it
+      # when an old pin lacks it. Idempotent; no-op when the package isn't present or already patched.
+      patch_depends_packages(){
+        local lk="$SRC/depends/packages/libxkbcommon.mk"
+        if [ -f "$lk" ] && ! grep -q 'Wno-error=array-bounds' "$lk"; then
+          printf '\n$(package)_cflags += -Wno-error=array-bounds\n' >> "$lk"
+          log "patched libxkbcommon.mk (+ -Wno-error=array-bounds)"
+        fi
+      }
+      
+      # One cmake attempt at a given GUI setting. gui=ON builds the full Qt GUI (needs the Qt depends); gui=OFF
+      # builds wallet-only (NO_QT depends — far smaller, no xcb/Qt). Returns 0 and emits a package on success.
+      cmake_attempt(){ # label HOST builddir gui(ON|OFF)
+        local label="$1" host="$2" bdir="$3" gui="$4" nq=""
+        [ "$gui" = OFF ] && nq="NO_QT=1"
+        make -C depends HOST="$host" $DEPENDS_FLAGS $nq -j"$JOBS" >/dev/null 2>&1 || { log "$label depends FAILED (gui=$gui)"; return 1; }
+        cmake -B "$bdir" -S . --toolchain "$SRC/depends/$host/toolchain.cmake" \
+              -DBUILD_GUI="$gui" -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF >/dev/null 2>&1 \
+              || { log "$label configure FAILED (gui=$gui)"; return 1; }
+        cmake --build "$bdir" -j"$JOBS" >/dev/null 2>&1 || { log "$label build FAILED (gui=$gui)"; return 1; }
+        [ -d "$bdir/bin" ] || { log "$label: no $bdir/bin (gui=$gui)"; return 1; }
+        local n; n=$(coin_name)
+        if [ "$label" = windows ]; then
+          ls "$bdir"/bin/*.exe >/dev/null 2>&1 || { log "$label: no .exe (gui=$gui)"; return 1; }
+          ( cd "$bdir/bin" && zip -j "$OUT/$n-windows-x64.zip" *.exe >/dev/null ) && log "windows OK -> $n-windows-x64.zip (gui=$gui)"
+        else
+          tar -czf "$OUT/$n-linux-x64.tar.gz" -C "$bdir/bin" . && log "linux OK -> $n-linux-x64.tar.gz (gui=$gui)"
+        fi
+      }
+      
+      # cmake bases (modern forks): full Qt GUI if it builds, else fall back to a wallet-only daemon so an old/
+      # broken Qt depends (e.g. Pivx's Qt 5.9.7 on gcc-13, eCash's Qt xcb pre-condition) still ships SOMETHING.
+      build_cmake_linux(){
+        log "linux (cmake+depends, GUI+wallet, -j$JOBS)"
+        patch_depends_packages
+        cmake_attempt linux "$LT" build ON && return 0
+        log "linux: GUI build failed — retrying wallet-only (no Qt)"
+        rm -rf "$SRC/build" "$SRC/depends/$LT" 2>/dev/null || true
+        cmake_attempt linux "$LT" build OFF
+      }
+      build_cmake_windows(){
+        log "windows (cmake+depends mingw, GUI+wallet, -j$JOBS)"
+        cmake_attempt windows "$WT" build-win ON && return 0
+        log "windows: GUI build failed — retrying wallet-only (no Qt)"
+        rm -rf "$SRC/build-win" "$SRC/depends/$WT" 2>/dev/null || true
+        cmake_attempt windows "$WT" build-win OFF
+      }
+      
+      # Komodo (and Zcash-derived forks): build via the project's own zcutil/build.sh, which fetches/builds its
+      # vendored depends (BerkeleyDB 4.8, boost, libsodium, rust/cryptoconditions) and produces src/komodod +
+      # src/komodo-cli. The generic autotools path can't satisfy it ("libdb_cxx headers missing"). Daemon-only.
+      build_zcutil(){
+        log "komodo/zcash (zcutil/build.sh, daemon-only, -j$JOBS)"
+        chmod u+rwx zcutil/build.sh zcutil/*.sh 2>/dev/null || true
+        ./zcutil/build.sh -j"$JOBS" || { log "zcutil build FAILED"; return 1; }
+        rm -rf "$OUT/_pz"; mkdir -p "$OUT/_pz"
+        local d; d=$(find src -maxdepth 1 -type f -perm -u+x \( -name 'komodod' -o -name '*d' \) ! -name 'test_*' ! -name 'bench_*' 2>/dev/null | head -1)
+        [ -n "$d" ] || { log "zcutil: no daemon produced"; return 1; }
+        cp "$d" "$OUT/_pz/"
+        local c; c=$(find src -maxdepth 1 -type f -perm -u+x -name '*-cli' ! -name 'test_*' 2>/dev/null | head -1); [ -n "$c" ] && cp "$c" "$OUT/_pz/" || true
+        local n; n=$(basename "$d" | sed -E 's/d$//')
+        tar -czf "$OUT/$n-linux-x64.tar.gz" -C "$OUT/_pz" . && log "linux OK -> $n-linux-x64.tar.gz (zcutil)"; rm -rf "$OUT/_pz"
+      }
+      
+      # Autotools forks: build inside the focal image (older toolchain). Wallet ON; GUI off here (the
+      # focal image carries no Qt) — modern bases are cmake and get the full GUI above.
+      build_autotools(){
+        command -v docker >/dev/null || { log "autotools needs docker"; return 1; }
+        # Genbuild forks (e.g. Verge) run `git describe` in autogen.sh/share/genbuild.sh and FATAL when the staged
+        # tree has no .git ("fatal: not a git repository"). Seed a throwaway repo so the version string resolves.
+        if [ ! -d "$SRC/.git" ] && command -v git >/dev/null; then
+          git -C "$SRC" init -q 2>/dev/null \
+            && git -C "$SRC" add -A 2>/dev/null \
+            && git -C "$SRC" -c user.email=build@forge -c user.name=forge commit -qm "forge build snapshot" 2>/dev/null \
+            && log "seeded throwaway git repo (for genbuild.sh)" || true
+        fi
+        # NOTE: the package name is derived from the ACTUAL built daemon INSIDE the container, AFTER the compile.
+        # `mkdir -p m4` heads off the common "aclocal: couldn't open directory 'm4'" autogen failure. CXX=g++-10 is
+        # selected when present so C++20 forks (Particl) pass their compiler probe (focal's default g++-9 fails it).
+        log "linux (autotools in $IMG, wallet)"
+        docker run --rm --user 1000:1000 -e HOME=/tmp -v "$SRC":/src -v "$OUT":/out -v "$SCACHE":"$SCACHE" "$IMG" bash -lc '
+          set -e; cd /src; make distclean 2>/dev/null||true; mkdir -p m4; [ -f autogen.sh ] && ./autogen.sh;
+          command -v g++-10 >/dev/null && export CXX=g++-10 CC=gcc-10;
+          [ -d /opt/db4.8/include ] && export CPPFLAGS="-I/opt/db4.8/include${CPPFLAGS:+ $CPPFLAGS}" LDFLAGS="-L/opt/db4.8/lib${LDFLAGS:+ $LDFLAGS}";
+          ./configure --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench;
+          make -k -j'"$JOBS"' || make -k -j1 || true;
+          rm -rf /out/_p; mkdir -p /out/_p;
+          d=$(find src -maxdepth 1 -type f -perm -u+x -name "*d" ! -name "*.*" ! -name "test_*" ! -name "bench_*"|head -1); [ -n "$d" ]&&cp "$d" /out/_p/;
+          c=$(find src -maxdepth 1 -type f -perm -u+x -name "*-cli" ! -name "test_*"|head -1); [ -n "$c" ]&&cp "$c" /out/_p/||true;
+          t=$(find src -maxdepth 1 -type f -perm -u+x -name "*-tx" ! -name "test_*"|head -1); [ -n "$t" ]&&cp "$t" /out/_p/||true;
+          [ -n "$d" ] || { echo no-daemon 1>&2; exit 7; }
+          n=$(basename "$d" | sed -E "s/d$//");
+          tar -czf "/out/$n-linux-x64.tar.gz" -C /out/_p .; rm -rf /out/_p' && log "linux OK" || { log "linux autotools FAILED"; return 1; }
+        log "windows (autotools depends mingw in $IMG, wallet)"
+        # Mount the shared SOURCES_PATH ($SCACHE) into the container at the SAME path so the in-container depends
+        # build can write its download-stamps there. Without this the container (HOME=/tmp, user 1000) tries to
+        # mkdir the host path /home/ubuntu/... and fails "Permission denied" → the whole windows depends aborts.
+        docker run --rm --user 1000:1000 -e HOME=/tmp -v "$SRC":/src -v "$OUT":/out -v "$SCACHE":"$SCACHE" "$IMG" bash -lc '
+          set -e; cd /src; make distclean 2>/dev/null||true;
+          make -C depends HOST='"$WT"' '"$DEPENDS_FLAGS"' NO_QT=1 -j'"$JOBS"';
+          mkdir -p m4; [ -f autogen.sh ] && ./autogen.sh;
+          command -v g++-10 >/dev/null && export CXX=g++-10 CC=gcc-10;
+          CONFIG_SITE=/src/depends/'"$WT"'/share/config.site ./configure --prefix=/ --without-gui --enable-wallet --with-incompatible-bdb --disable-tests --disable-bench;
+          make -k -j'"$JOBS"' || make -k -j1 || true;
+          rm -rf /out/_pw; mkdir -p /out/_pw;
+          d=$(find src -maxdepth 1 -type f -name "*d.exe" ! -name "test_*"|head -1); [ -n "$d" ]&&cp "$d" /out/_pw/;
+          c=$(find src -maxdepth 1 -type f -name "*-cli.exe"|head -1); [ -n "$c" ]&&cp "$c" /out/_pw/||true;
+          t=$(find src -maxdepth 1 -type f -name "*-tx.exe"|head -1); [ -n "$t" ]&&cp "$t" /out/_pw/||true;
+          [ -n "$d" ] || { echo no-daemon-exe 1>&2; exit 9; }
+          n=$(basename "$d" | sed -E "s/d\.exe$//");
+          (cd /out/_pw && zip -j "/out/$n-windows-x64.zip" *.exe); rm -rf /out/_pw' && log "windows OK" || log "windows autotools FAILED (non-fatal)"
+      }
+      
+      # Bound disk accumulation BEFORE we start: from SIBLING build dirs older than 2h, delete everything EXCEPT
+      # _artifacts — frees the source trees but KEEPS the produced wallet packages (the deliverable) so they're
+      # never lost to the prune even if harvesting is lagging. mmin +120 never touches an actively-writing dir.
+      find "$(dirname "$SRC")" -maxdepth 1 -name 'build-*' -type d -mmin +120 ! -path "$SRC" 2>/dev/null | while read -r _d; do
+        find "$_d" -mindepth 1 -maxdepth 1 ! -name '_artifacts' -exec rm -rf {} + 2>/dev/null || true
+      done
+      
+      if [ -f "$SRC/zcutil/build.sh" ]; then
+        build_zcutil || true
+      elif [ -f "$SRC/CMakeLists.txt" ]; then
+        [ -d "$SRC/depends" ] || { log "cmake base but no depends/ dir"; }
+        build_cmake_linux || true
+        build_cmake_windows || true
+      else
+        build_autotools || true
+      fi
+      
+      # Reclaim disk NOW: the per-build depends/ (multi-GB Qt/boost/libevent build trees) + build/ + build-win/
+      # are disposable once the packages are in _artifacts — the REUSABLE bits live in the SHARED
+      # $HOME/forge/depends-sources (downloads), which this never touches. Without this, ~1GB+ accrues per build
+      # and fills the box. Keep _artifacts ($OUT) so the agent can still deliver the wallets.
+      rm -rf "$SRC/depends" "$SRC/build" "$SRC/build-win" 2>/dev/null || true
+      
+      if ls "$OUT"/*-x64.* >/dev/null 2>&1; then
+        log "DONE: $(ls -1 "$OUT" | tr '\n' ' ')"
+        exit 0
+      fi
+      echo "[build-hook] no wallet packages produced" >&2
+      exit 7
+  - path: /opt/forge-agent/publish-hook.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      # Forge agent FORGE_PUBLISH_HOOK — push a finished coin's source + compiled wallets to its git repo.
+      #
+      # Invoked by the agent as:  publish-hook.sh <outDir> <coinId> <publishJson>
+      #   $1 = coin dir (generated source; compiled wallets under $1/_artifacts from the build hook)
+      #   $2 = coin id (informational)
+      #   $3 = publishJson — JSON describing the push target. Recognised fields (any of):
+      #          repoUrl | pushUrl | cloneUrl   : the https git remote (may embed a token)
+      #          token | githubToken            : auth token (used as x-access-token if repoUrl has none)
+      #          branch                         : target branch (default "main")
+      #          message                        : commit message (default "build: <coinId> wallets")
+      # Exit 0 on a successful push (or a clean no-op when no repo target is supplied).
+      set -uo pipefail
+      OUT="${1:?outDir required}"; COIN="${2:-coin}"; PJSON="${3:-}"
+      log(){ echo "[publish-hook] $*"; }
+      
+      jget(){ # jget <key> — read a string field from $PJSON; empty if absent/no jq
+        command -v jq >/dev/null || { echo ""; return; }
+        printf '%s' "$PJSON" | jq -r --arg k "$1" '.[$k] // empty' 2>/dev/null
+      }
+      
+      REPO="$(jget repoUrl)"; [ -z "$REPO" ] && REPO="$(jget pushUrl)"; [ -z "$REPO" ] && REPO="$(jget cloneUrl)"
+      TOKEN="$(jget token)"; [ -z "$TOKEN" ] && TOKEN="$(jget githubToken)"
+      BRANCH="$(jget branch)"; [ -z "$BRANCH" ] && BRANCH="main"
+      MSG="$(jget message)"; [ -z "$MSG" ] && MSG="build: $COIN wallets ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+      
+      if [ -z "$REPO" ]; then
+        log "no repo target in publishJson — nothing to push (build artifacts remain on the box at $OUT/_artifacts)"
+        exit 0
+      fi
+      
+      # Inject the token into an https URL that doesn't already carry credentials.
+      if [ -n "$TOKEN" ] && [[ "$REPO" == https://* ]] && [[ "$REPO" != *@* ]]; then
+        REPO="https://x-access-token:${TOKEN}@${REPO#https://}"
+      fi
+      
+      cd "$OUT" || { log "outDir '$OUT' missing"; exit 2; }
+      git config --global --add safe.directory "$OUT" 2>/dev/null || true
+      git config --global user.email "forge-agent@coincreators.local" 2>/dev/null || true
+      git config --global user.name  "Forge Agent" 2>/dev/null || true
+      
+      if [ ! -d .git ]; then git init -q; fi
+      git checkout -q -B "$BRANCH"
+      
+      # Strip the upstream's CI workflows: a repo-scope PAT push is REFUSED by GitHub for any .github/workflows
+      # change ("without 'workflow' scope"), which fails the whole push for forks shipping GitHub Actions.
+      rm -rf .github/workflows 2>/dev/null || true
+      
+      # Stage the generated source plus the compiled wallet packages (don't ship build scratch trees).
+      cat > .gitignore <<'EOF'
+      build/
+      build-win/
+      depends/work/
+      depends/sources/
+      depends/built/
+      depends/*/
+      *.o
+      EOF
+      git add -A . 2>/dev/null || true
+      # Ensure the wallet artifacts are included even if a parent ignore would skip them.
+      [ -d _artifacts ] && git add -f _artifacts/* 2>/dev/null || true
+      
+      if git diff --cached --quiet 2>/dev/null; then
+        log "nothing to commit for $COIN"; exit 0
+      fi
+      git commit -q -m "$MSG" || { log "commit failed"; exit 3; }
+      
+      log "pushing $COIN to ${REPO%%@*}@… ($BRANCH)"
+      if git push -q --force "$REPO" "$BRANCH" 2>&1; then
+        log "pushed $COIN OK"; exit 0
+      else
+        log "push failed for $COIN"; exit 4
+      fi
+  - path: /opt/forge-agent/seed-bases.sh
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      # seed-bases.sh — populate a build agent's FORGE_BASES dir with every upstream base source tree.
+      #
+      # The Forge agent's BaseTreeResolver only resolves base trees ALREADY on disk under
+      # $FORGE_BASES/<BaseName> (or base-<BaseName>) — unlike the portal it does NOT auto-clone.
+      # So a freshly-provisioned agent must be seeded with the bases before it can build anything,
+      # otherwise every dispatched job fails instantly with:
+      #   base tree for 'Bitcoin' not found under <FORGE_BASES> (expected base-Bitcoin or Bitcoin).
+      #
+      # This mirrors Foundry.Core BaseTreeProvider.CloneAsync: tagged bases are shallow-cloned at the
+      # tag (then best-effort pinned to the commit); tag-less bases shallow-fetch the exact commit.
+      # Idempotent: a base whose tree already has a checked-out working copy is skipped.
+      #
+      # Usage:  seed-bases.sh [FORGE_BASES_DIR]   (default: $FORGE_BASES or /home/ubuntu/forge/bases)
+      # Keep the manifest below in sync with BuildEngine:BaseTrees in appsettings.json.
+      set -u
+      
+      BASES_DIR="${1:-${FORGE_BASES:-/home/ubuntu/forge/bases}}"
+      JOBS="${SEED_JOBS:-6}"
+      mkdir -p "$BASES_DIR"
+      
+      # Name|repo|tag|commit   (tag empty => clone by commit only)
+      read -r -d '' MANIFEST <<'EOF'
+      Bitcoin|https://github.com/bitcoin/bitcoin.git|v29.1|fd784f277427aea7b25a8cdcd328b18a9fa64c0d
+      Dash|https://github.com/dashpay/dash.git|v23.1.3|8f06d39897babc4c4d28598af9426f483e3c5596
+      Pivx|https://github.com/PIVX-Project/PIVX.git|v5.6.1|af60f19642c6356061049df253e8036e81879f4e
+      Ravencoin|https://github.com/RavenProject/Ravencoin.git|v4.6.1|7864c39c2bbc85eadcc36cdf5b789d5f551ede7d
+      Litecoin|https://github.com/litecoin-project/litecoin.git|v0.21.5.5|d8c8adc0b46cf96cc713455ba4aeb135efabac86
+      Monacoin|https://github.com/monacoin-core/monacoin.git|v25.0.1|0f6f9ac0fd8d55bf211589d8cc381a25152d5e20
+      Groestlcoin|https://github.com/Groestlcoin/groestlcoin.git|v29.0|9131c967e3e9b15c9a0cd51490c871da920c745a
+      Namecoin|https://github.com/namecoin/namecoin-core.git|nc29.1|fed4a26fd64bf38adda80f11b8f7fdfade523e46
+      DigiByte|https://github.com/DigiByte-Core/digibyte.git|v8.26.2|4942d9637681e178f4bc94b0b6d1c99ddd0b48d1
+      Vertcoin|https://github.com/vertcoin-project/vertcoin-core.git|v23.2|51c919838e8a65bb4949a07cf9af216b23b2fc92
+      Dogecoin|https://github.com/dogecoin/dogecoin.git|v1.14.9|e0a1c157791544e818c901bd9341896965afbf9d
+      eCash|https://github.com/Bitcoin-ABC/bitcoin-abc.git|v0.29.2|31613d0953d4e4a8703037c60c68911bdfdd4158
+      BitcoinGold|https://github.com/BTCGPU/BTCGPU.git|v0.17.3|130c139fea94e2053aca3d588f5aa1d169a6de4a
+      Feathercoin|https://github.com/FeatherCoin/Feathercoin.git||d091d80b8b8eb0ac8cf9f8915b85d5b2eaf2aaca
+      Verge|https://github.com/vergecurrency/verge.git||b6d20b42ab40eab25cc34f486ed5037dfe8efe82
+      Pepecoin|https://github.com/pepecoinppc/pepecoin.git|v1.0.1|9d6c83bde30f38649c7e8047d6bf5f1b37289093
+      Florincoin|https://github.com/floblockchain/flo.git||8708d4bc17b6493f92d972cb3f04305212b44cd1
+      Komodo|https://github.com/KomodoPlatform/komodo.git||b0f6b335efa26cbe94669100cd3f1989f17422fa
+      Myriadcoin|https://github.com/myriadcoin/myriadcoin.git||d80a7c64e581fd9d5fe2e274e03e4530a127e55c
+      Syscoin|https://github.com/syscoin/syscoin.git|v4.4.0|2d2fd54e3fd4425b66c91ebccb43395105837642
+      Particl|https://github.com/particl/particl-core.git|v27.2.3.0|203c05ec82ad8efc94aceaab6d4f985ad20bd978
+      Peercoin|https://github.com/peercoin/peercoin.git||1af7509666a7ce68b2c6102c772ac803d214fda1
+      EOF
+      
+      # A tree is "populated" iff it has at least one entry other than .git (matches IsPopulatedTree).
+      populated() { [ -d "$1" ] && [ -n "$(find "$1" -mindepth 1 -maxdepth 1 ! -name .git -print -quit 2>/dev/null)" ]; }
+      
+      seed_one() {
+        local name="$1" repo="$2" tag="$3" commit="$4"
+        local dest="$BASES_DIR/$name"
+        if populated "$dest"; then echo "[skip] $name (already on disk)"; return 0; fi
+        rm -rf "$dest"; mkdir -p "$dest"
+        if [ -n "$tag" ]; then
+          if git clone --depth 1 --branch "$tag" "$repo" "$dest" >/tmp/seed-$name.log 2>&1; then
+            [ -n "$commit" ] && git -C "$dest" checkout "$commit" >>/tmp/seed-$name.log 2>&1 || true
+          else
+            echo "[FAIL] $name (clone $tag exit $?)"; return 1
+          fi
+        else
+          ( git -C "$dest" init >/tmp/seed-$name.log 2>&1 \
+            && git -C "$dest" remote add origin "$repo" >>/tmp/seed-$name.log 2>&1 \
+            && git -C "$dest" fetch --depth 1 origin "$commit" >>/tmp/seed-$name.log 2>&1 \
+            && git -C "$dest" checkout FETCH_HEAD >>/tmp/seed-$name.log 2>&1 ) || { echo "[FAIL] $name (fetch $commit)"; return 1; }
+        fi
+        if populated "$dest"; then echo "[ok]   $name"; else echo "[FAIL] $name (empty after clone)"; return 1; fi
+      }
+      export -f seed_one populated
+      export BASES_DIR
+      
+      echo "Seeding bases into $BASES_DIR (jobs=$JOBS)…"
+      echo "$MANIFEST" | grep -v '^[[:space:]]*$' | \
+        xargs -P "$JOBS" -I{} bash -c 'IFS="|" read -r n r t c <<<"{}"; seed_one "$n" "$r" "$t" "$c"'
+      echo "Done. Trees present:"
+      ls -1 "$BASES_DIR" 2>/dev/null | sed 's/^/  /'
 runcmd:
   - [ bash, -lc, "curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet && ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet" ]
   - [ bash, -lc, "sudo bash /home/ubuntu/server-setup.sh >> /var/log/build-box-setup.log 2>&1 && echo 'build-box ready' >> /var/log/build-box-setup.log" ]
-final_message: "build-box cloud-init finished: .NET 10 + coin-build:focal2. Check /var/log/build-box-setup.log"
+  # Pre-seed the 22 base source trees so the box is build-ready on boot (the agent's BaseTreeResolver only
+  # reads on-disk trees — without this every dispatched job fails "base tree not found"). Idempotent.
+  - [ bash, -lc, "sudo -u ubuntu mkdir -p /home/ubuntu/forge/bases && sudo -u ubuntu bash /opt/forge-agent/seed-bases.sh /home/ubuntu/forge/bases >> /var/log/build-box-setup.log 2>&1 && echo 'bases seeded' >> /var/log/build-box-setup.log" ]
+final_message: "build-box cloud-init finished: .NET 10 + full toolchain + coin-build:focal2 + forge hooks + 22 base trees. Run deploy-agent.sh to start the agent. Log: /var/log/build-box-setup.log"

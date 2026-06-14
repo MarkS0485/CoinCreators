@@ -7,8 +7,7 @@ namespace Foundry.Core.Services.Api.Hmac;
 /// <summary>
 /// Builds the deterministic canonical string that both signer and validator hash:
 /// <c>METHOD|path|canonicalQuery|SHA256hex(body)|unixSeconds|nonce|keyId</c>.
-/// Ported verbatim (logic) from Jack.Core's <c>Security/HmacCanonicalRequest</c>, renamespaced
-/// and made self-contained. The trailing field is the reseller's <c>keyId</c> (the public id).
+/// The trailing field is the reseller's <c>keyId</c> (the public id).
 /// </summary>
 public static class HmacCanonicalRequest
 {

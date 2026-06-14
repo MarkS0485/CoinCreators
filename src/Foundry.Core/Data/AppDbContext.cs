@@ -156,8 +156,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(o => o.SubtotalGbp).HasColumnType("TEXT");
             e.Property(o => o.TotalGbp).HasColumnType("TEXT");
             e.Property(o => o.BtcGbpRateUsed).HasColumnType("TEXT");
-            e.Property(o => o.DepositGbp).HasColumnType("TEXT");
-            e.Property(o => o.BalanceGbp).HasColumnType("TEXT");
             e.HasIndex(o => o.OwnerUserId);
             e.HasIndex(o => o.Status);
             e.HasIndex(o => o.OrderNumber).IsUnique();

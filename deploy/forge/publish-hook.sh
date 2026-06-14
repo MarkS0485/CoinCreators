@@ -42,6 +42,10 @@ git config --global user.name  "Forge Agent" 2>/dev/null || true
 if [ ! -d .git ]; then git init -q; fi
 git checkout -q -B "$BRANCH"
 
+# Strip the upstream's CI workflows: a repo-scope PAT push is REFUSED by GitHub for any .github/workflows
+# change ("without 'workflow' scope"), which fails the whole push for forks shipping GitHub Actions.
+rm -rf .github/workflows 2>/dev/null || true
+
 # Stage the generated source plus the compiled wallet packages (don't ship build scratch trees).
 cat > .gitignore <<'EOF'
 build/

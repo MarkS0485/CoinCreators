@@ -6,7 +6,7 @@ namespace Foundry.Core.Services.Api.Hmac;
 /// <summary>
 /// <see cref="INonceCache"/> backed by <see cref="IMemoryCache"/>. Each nonce is retained for the
 /// configured lifetime (twice the skew window by default), long enough that any request old enough
-/// to have its nonce evicted would already be rejected for clock skew. Ported from Jack.Core.
+/// to have its nonce evicted would already be rejected for clock skew.
 /// </summary>
 public sealed class MemoryNonceCache(IMemoryCache cache, IOptions<HmacOptions> options) : INonceCache
 {

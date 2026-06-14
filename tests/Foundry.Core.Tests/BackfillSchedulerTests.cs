@@ -116,8 +116,9 @@ public class BackfillSchedulerTests : IDisposable
     private async Task SeedOnlineCloudBoxAsync(
         string agentId, int freeSlots, int minutesOld, RemoteServerStatus status = RemoteServerStatus.Online)
     {
-        // Capacity from cores; choose cores so capacity = freeSlots (InFlight 0). 2GB/core for RAM.
-        var cores = Math.Max(freeSlots, 1);
+        // Capacity is floor(min(cores/CoresPerSlot, ram/RamGbPerSlot)); size 8 cores + 8 GB per requested
+        // free slot so capacity == freeSlots (InFlight 0). Floor at one slot so a 0 request stays sane.
+        var slots = Math.Max(freeSlots, 1);
         using var scope = _provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.RemoteServers.Add(new RemoteServer
@@ -127,8 +128,8 @@ public class BackfillSchedulerTests : IDisposable
             AgentId = agentId,
             CloudBoxId = $"vm-{agentId}",
             Tier = "small",
-            Cores = cores,
-            RamGb = cores * 2,
+            Cores = slots * RemoteServer.DefaultCoresPerSlot,
+            RamGb = slots * RemoteServer.DefaultRamGbPerSlot,
             InFlight = 0,
             Enabled = true,
             Status = status,

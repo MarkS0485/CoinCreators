@@ -232,8 +232,18 @@ public sealed class BaseTreeProvider(
     /// </summary>
     private static string TargetSubdirFor(string baseName) => baseName;
 
+    /// <summary>
+    /// A directory counts as a usable base tree only if it has a CHECKED-OUT working tree — i.e. at
+    /// least one entry other than <c>.git</c>. A lone <c>.git/</c> (a clone that created the repo but
+    /// whose checkout never completed — e.g. interrupted, or killed mid-checkout) must NOT pass: it
+    /// would be handed to the patcher as "ready", which then can't find the source it needs
+    /// (<c>src/chainparams.cpp</c> etc.) and the build fails with a confusing missing-path error.
+    /// Returning false for a <c>.git</c>-only stub lets AutoClone clear it and re-clone it properly.
+    /// </summary>
     private static bool IsPopulatedTree(string path)
-        => Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any();
+        => Directory.Exists(path)
+           && Directory.EnumerateFileSystemEntries(path)
+               .Any(e => !string.Equals(Path.GetFileName(e), ".git", StringComparison.OrdinalIgnoreCase));
 
     private static async Task<(int Code, string Output)> RunGitAsync(
         IReadOnlyList<string> args, string? workingDir, CancellationToken ct)

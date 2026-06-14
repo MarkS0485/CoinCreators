@@ -2,7 +2,7 @@ namespace Foundry.Core.Services.Api.Hmac;
 
 /// <summary>
 /// HTTP header names carrying the Forge HMAC reseller-authentication envelope.
-/// Renamed from Jack.Core's <c>X-Jack-*</c> to the Forge <c>X-CC-*</c> scheme.
+/// Uses the Forge <c>X-CC-*</c> scheme.
 /// </summary>
 public static class HmacHeaders
 {

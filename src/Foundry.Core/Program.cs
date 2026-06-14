@@ -106,11 +106,10 @@ builder.Services.AddCoinGeneratorsOpenApi();
 // Minification is disabled in Development (serve readable originals) and ON otherwise.
 builder.Services.AddWebOptimizer(pipeline =>
 {
-    if (!builder.Environment.IsDevelopment())
-    {
-        pipeline.MinifyCssFiles("/assets/theme-extras.css");
-        pipeline.MinifyJsFiles("/assets/nav-toggle.js", "/assets/submit-pricing.js");
-    }
+
+    pipeline.MinifyCssFiles("/assets/theme-extras.css");
+    pipeline.MinifyJsFiles("/assets/nav-toggle.js", "/assets/submit-pricing.js");
+
 });
 
 // ---- Real email: bind the Email section + register the MailKit sender as both
@@ -160,7 +159,16 @@ builder.Services.AddMemoryCache();
 // (reseller API + settings secrets are protected with it; a drifting name would make stored secrets
 // unverifiable). PERSIST the key ring to disk (App_Data/keys) so a process restart / republish keeps the
 // SAME ring — otherwise a regenerated in-memory ring would make every encrypted AppSetting undecryptable.
-var dataProtectionKeysDir = ResolvePath(builder, "App_Data/keys");
+// CRITICAL: the key ring MUST live OUTSIDE the app dir. "App_Data/keys" resolves against the content
+// root, which a publish/symlink-swap deploy REPLACES — so every deploy minted a brand-new ring and made
+// every previously-encrypted AppSetting (Slack/Discord/GitHub tokens) permanently undecryptable. Allow an
+// absolute override (DataProtection:KeysDir, e.g. a stable /home/ubuntu/foundry/data/dpkeys) so the ring
+// persists across deploys; fall back to the in-app dir only when unset (dev).
+var dataProtectionKeysDir = builder.Configuration["DataProtection:KeysDir"];
+if (string.IsNullOrWhiteSpace(dataProtectionKeysDir))
+{
+    dataProtectionKeysDir = ResolvePath(builder, "App_Data/keys");
+}
 Directory.CreateDirectory(dataProtectionKeysDir);
 builder.Services.AddDataProtection()
     .SetApplicationName("Foundry.Core")
@@ -219,7 +227,11 @@ if (builder.Environment.IsDevelopment())
 // Secure + HttpOnly + SameSite=Lax. Lax (not Strict) keeps the standard login redirect flow
 // working (the post-login GET is a top-level navigation). SecurePolicy=Always in production;
 // SameAsRequest in Development so the app still works over plain http locally.
-var cookieSecurePolicy = builder.Environment.IsDevelopment()
+// Security:AllowInsecureCookies (default false) opts a production deployment back to
+// SameAsRequest for HTTP-only boxes that have no TLS yet but are otherwise locked down
+// (e.g. an internal build box reachable only from the operator IP via the firewall).
+var allowInsecureCookies = builder.Configuration.GetValue<bool>("Security:AllowInsecureCookies");
+var cookieSecurePolicy = (builder.Environment.IsDevelopment() || allowInsecureCookies)
     ? CookieSecurePolicy.SameAsRequest
     : CookieSecurePolicy.Always;
 
@@ -260,6 +272,9 @@ builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
 // Cheap (a couple of dictionary writes per cycle, no DB) and has no effect on the workers' behaviour.
 builder.Services.AddSingleton<Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry,
     Foundry.Core.Services.Diagnostics.WorkerHeartbeatRegistry>();
+// Reports the local build box's own host telemetry (CPU/RAM/disk/net) to the worker-health board, mirroring
+// what remote agents send over their WSS keepalive.
+builder.Services.AddHostedService<Foundry.Core.Services.Diagnostics.HostMetricsReporter>();
 
 // ---- Service seams (default implementations; swap via DI when real providers land) ----
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();

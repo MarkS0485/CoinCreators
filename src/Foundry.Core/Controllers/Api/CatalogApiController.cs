@@ -44,8 +44,8 @@ public sealed class CatalogApiController(
     }
 
     /// <summary>
-    /// Token tier table + the compositional retail price book (core/modification tiers, maintenance,
-    /// add-ons), with this reseller's discount surfaced and a discounted figure for each price.
+    /// Token tier table + the compositional retail price book (core/modification tiers, maintenance),
+    /// with this reseller's discount surfaced and a discounted figure for each price.
     /// </summary>
     [HttpGet("pricing")]
     public async Task<IActionResult> Pricing(CancellationToken ct)
@@ -75,14 +75,6 @@ public sealed class CatalogApiController(
                     t.Name,
                     gbp = t.Gbp,
                     discountedGbp = Discounted(t.Gbp),
-                }),
-                addons = Models.Pricing.AddonProducts.Select(a => new
-                {
-                    a.Name,
-                    noUpdatesGbp = a.NoUpdatesGbp,
-                    noUpdatesDiscountedGbp = Discounted(a.NoUpdatesGbp),
-                    withUpdatesGbp = a.WithUpdatesGbp,
-                    withUpdatesDiscountedGbp = Discounted(a.WithUpdatesGbp),
                 }),
             },
         });

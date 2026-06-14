@@ -67,6 +67,13 @@ write_files:
       AllowedHosts=coincreators.co.uk;www.coincreators.co.uk
       # Persistent SQLite DB OUTSIDE the app dir so redeploys never wipe it.
       ConnectionStrings__DefaultConnection=Data Source=/home/ubuntu/foundry/data/foundry.db;Cache=Shared
+      # DataProtection key ring OUTSIDE the app dir too — else every redeploy mints a NEW key and makes
+      # all previously-encrypted AppSettings secrets (Slack/Discord/GitHub) permanently undecryptable.
+      DataProtection__KeysDir=/home/ubuntu/foundry/data/dpkeys
+      # Remote build-agent capacity = Cores (BuildScheduler.ConcreteCapacity reads these). With per-slot=1,
+      # set each agent's FORGE_CORES to its concurrent build count; a low FORGE_CORES no longer floors to 0.
+      BuildEngine__CoresPerSlot=1
+      BuildEngine__RamGbPerSlot=1
       # --- Secrets (env-var NAMES referenced by config; set the real values here) ---
       GH_TOKEN=__REPLACE_github_pat__
       DISCORD_BOT_TOKEN=__REPLACE_discord_bot_token__
@@ -108,6 +115,9 @@ write_files:
       rm -rf "$ROOT/app.new"
       dotnet publish "$SRC/src/Foundry.Core/Foundry.Core.csproj" -c Release -r linux-x64 --self-contained true -o "$ROOT/app.new"
       [ -d "$ROOT/app/App_Data/_bases" ] && mkdir -p "$ROOT/app.new/App_Data/_bases" && cp -rn "$ROOT/app/App_Data/_bases/." "$ROOT/app.new/App_Data/_bases/" 2>/dev/null || true
+      # ATOMIC: never stop/swap unless the publish produced a runnable binary — otherwise a failed/partial
+      # publish gets swapped in and systemd crash-loops on 203/EXEC. Abort here keeps the current app running.
+      test -x "$ROOT/app.new/Foundry.Core" || { echo "publish produced no runnable Foundry.Core — aborting, current app left running"; exit 1; }
       sudo systemctl stop foundry 2>/dev/null || true
       rm -rf "$ROOT/app.old"; [ -d "$ROOT/app" ] && mv "$ROOT/app" "$ROOT/app.old" || true
       mv "$ROOT/app.new" "$ROOT/app"

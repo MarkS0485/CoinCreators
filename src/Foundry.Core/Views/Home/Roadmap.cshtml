@@ -101,24 +101,6 @@
                     <a asp-controller="Home" asp-action="Updates" class="footer-link-v2 text-secondary dark:text-accent">updates work</a>.
                 </p>
             </div>
-            @{
-                // Status label comes from the catalog (JACK.Core leads the suite) — no bespoke string.
-                var jackCore = TechCatalog.Find("jack-core");
-            }
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-6 text-secondary dark:text-accent">The JACK suite</h3>
-                    @if (jackCore is not null)
-                    {
-                        <span class="badge @jackCore.StatusBadgeClass">@jackCore.StatusLabel</span>
-                    }
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Just Another Crypto Kit — everything around your coin on the secure JACK.Core engine: a
-                    web wallet, masternode hosting and shares, a lean exchange and a prediction market. See the
-                    <a asp-controller="Technology" asp-action="Index" class="footer-link-v2 text-secondary dark:text-accent">technology</a> section.
-                </p>
-            </div>
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 class="text-heading-6 text-secondary dark:text-accent">Automation &amp; demos</h3>

@@ -5,7 +5,7 @@ namespace Foundry.Core.Services.Api.Hmac;
 
 /// <summary>
 /// HMAC-SHA256 signer over the canonical request. Used by clients (and the verification harness)
-/// to produce the <c>X-CC-Signature</c> envelope. Ported from Jack.Core's <c>HmacRequestSigner</c>.
+/// to produce the <c>X-CC-Signature</c> envelope.
 /// </summary>
 public static class HmacRequestSigner
 {

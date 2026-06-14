@@ -1,8 +1,7 @@
 namespace Foundry.Core.Services.Api.Hmac;
 
 /// <summary>
-/// Tuning for HMAC request validation: clock-skew tolerance and nonce retention. Ported from
-/// Jack.Core's <c>Security/HmacOptions</c> (renamespaced + made self-contained). Bound from the
+/// Tuning for HMAC request validation: clock-skew tolerance and nonce retention. Bound from the
 /// <c>WhiteLabel:Hmac</c> config section (<c>SkewSeconds</c> / <c>NonceTtlSeconds</c>).
 /// </summary>
 public sealed class HmacOptions

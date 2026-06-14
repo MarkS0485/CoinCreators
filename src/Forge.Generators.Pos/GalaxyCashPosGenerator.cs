@@ -52,6 +52,149 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
     private const string ChainParamsRel = "src/chainparams.cpp";
     private const string MakefileAmRel = "src/Makefile.am";
 
+    // GalaxyCash's vendored libsecp256k1 is a transitional copy: src/secp256k1/src/ecmult.h does
+    // `#include "scratch.h"` and the tree uses the FRAME-based scratch API
+    // (secp256k1_scratch_allocate_frame / _deallocate_frame / _alloc(scratch,size) / _max_allocation,
+    // and secp256k1.c calls secp256k1_scratch_create(&ctx->error_callback, max_size) /
+    // secp256k1_scratch_destroy(scratch)) — but scratch.h AND scratch_impl.h are MISSING from their
+    // tree, so the build dies with "scratch.h: No such file or directory". The matching upstream is
+    // bitcoin-core/secp256k1 @ 6fe50439ae54abee820d2c1a9c686e5c0b2730f3 ("scratch: add stack frame
+    // support", 2018-03-20) — the era BEFORE error_callback was threaded into every scratch fn
+    // (c2b028a2, 2019) and BEFORE frames were replaced by checkpoints (98836b11, 2019). Its
+    // signatures match GalaxyCash's call sites exactly (secp256k1_callback{fn,data},
+    // checked_malloc(cb,size), secp256k1_scratch_space typedef alias all line up), so dropping these
+    // two headers in completes the tree with zero API mismatch. We write them into the copied tree.
+    private const string SecpSrcRel = "src/secp256k1/src";
+
+    private const string ScratchH =
+        "/**********************************************************************\n" +
+        " * Copyright (c) 2017 Andrew Poelstra                                 *\n" +
+        " * Distributed under the MIT software license, see the accompanying   *\n" +
+        " * file COPYING or http://www.opensource.org/licenses/mit-license.php.*\n" +
+        " **********************************************************************/\n" +
+        "\n" +
+        "#ifndef _SECP256K1_SCRATCH_\n" +
+        "#define _SECP256K1_SCRATCH_\n" +
+        "\n" +
+        "#define SECP256K1_SCRATCH_MAX_FRAMES\t5\n" +
+        "\n" +
+        "/* The typedef is used internally; the struct name is used in the public API\n" +
+        " * (where it is exposed as a different typedef) */\n" +
+        "typedef struct secp256k1_scratch_space_struct {\n" +
+        "    void *data[SECP256K1_SCRATCH_MAX_FRAMES];\n" +
+        "    size_t offset[SECP256K1_SCRATCH_MAX_FRAMES];\n" +
+        "    size_t frame_size[SECP256K1_SCRATCH_MAX_FRAMES];\n" +
+        "    size_t frame;\n" +
+        "    size_t max_size;\n" +
+        "    const secp256k1_callback* error_callback;\n" +
+        "} secp256k1_scratch;\n" +
+        "\n" +
+        "static secp256k1_scratch* secp256k1_scratch_create(const secp256k1_callback* error_callback, size_t max_size);\n" +
+        "\n" +
+        "static void secp256k1_scratch_destroy(secp256k1_scratch* scratch);\n" +
+        "\n" +
+        "/** Attempts to allocate a new stack frame with `n` available bytes. Returns 1 on success, 0 on failure */\n" +
+        "static int secp256k1_scratch_allocate_frame(secp256k1_scratch* scratch, size_t n, size_t objects);\n" +
+        "\n" +
+        "/** Deallocates a stack frame */\n" +
+        "static void secp256k1_scratch_deallocate_frame(secp256k1_scratch* scratch);\n" +
+        "\n" +
+        "/** Returns the maximum allocation the scratch space will allow */\n" +
+        "static size_t secp256k1_scratch_max_allocation(const secp256k1_scratch* scratch, size_t n_objects);\n" +
+        "\n" +
+        "/** Returns a pointer into the most recently allocated frame, or NULL if there is insufficient available space */\n" +
+        "static void *secp256k1_scratch_alloc(secp256k1_scratch* scratch, size_t n);\n" +
+        "\n" +
+        "#endif\n";
+
+    private const string ScratchImplH =
+        "/**********************************************************************\n" +
+        " * Copyright (c) 2017 Andrew Poelstra                                 *\n" +
+        " * Distributed under the MIT software license, see the accompanying   *\n" +
+        " * file COPYING or http://www.opensource.org/licenses/mit-license.php.*\n" +
+        " **********************************************************************/\n" +
+        "\n" +
+        "#ifndef _SECP256K1_SCRATCH_IMPL_H_\n" +
+        "#define _SECP256K1_SCRATCH_IMPL_H_\n" +
+        "\n" +
+        "#include \"scratch.h\"\n" +
+        "\n" +
+        "/* Using 16 bytes alignment because common architectures never have alignment\n" +
+        " * requirements above 8 for any of the types we care about. In addition we\n" +
+        " * leave some room because currently we don't care about a few bytes.\n" +
+        " * TODO: Determine this at configure time. */\n" +
+        "#define ALIGNMENT 16\n" +
+        "\n" +
+        "static secp256k1_scratch* secp256k1_scratch_create(const secp256k1_callback* error_callback, size_t max_size) {\n" +
+        "    secp256k1_scratch* ret = (secp256k1_scratch*)checked_malloc(error_callback, sizeof(*ret));\n" +
+        "    if (ret != NULL) {\n" +
+        "        memset(ret, 0, sizeof(*ret));\n" +
+        "        ret->max_size = max_size;\n" +
+        "        ret->error_callback = error_callback;\n" +
+        "    }\n" +
+        "    return ret;\n" +
+        "}\n" +
+        "\n" +
+        "static void secp256k1_scratch_destroy(secp256k1_scratch* scratch) {\n" +
+        "    if (scratch != NULL) {\n" +
+        "        VERIFY_CHECK(scratch->frame == 0);\n" +
+        "        free(scratch);\n" +
+        "    }\n" +
+        "}\n" +
+        "\n" +
+        "static size_t secp256k1_scratch_max_allocation(const secp256k1_scratch* scratch, size_t objects) {\n" +
+        "    size_t i = 0;\n" +
+        "    size_t allocated = 0;\n" +
+        "    for (i = 0; i < scratch->frame; i++) {\n" +
+        "        allocated += scratch->frame_size[i];\n" +
+        "    }\n" +
+        "    if (scratch->max_size - allocated <= objects * ALIGNMENT) {\n" +
+        "        return 0;\n" +
+        "    }\n" +
+        "    return scratch->max_size - allocated - objects * ALIGNMENT;\n" +
+        "}\n" +
+        "\n" +
+        "static int secp256k1_scratch_allocate_frame(secp256k1_scratch* scratch, size_t n, size_t objects) {\n" +
+        "    VERIFY_CHECK(scratch->frame < SECP256K1_SCRATCH_MAX_FRAMES);\n" +
+        "\n" +
+        "    if (n <= secp256k1_scratch_max_allocation(scratch, objects)) {\n" +
+        "        n += objects * ALIGNMENT;\n" +
+        "        scratch->data[scratch->frame] = checked_malloc(scratch->error_callback, n);\n" +
+        "        if (scratch->data[scratch->frame] == NULL) {\n" +
+        "            return 0;\n" +
+        "        }\n" +
+        "        scratch->frame_size[scratch->frame] = n;\n" +
+        "        scratch->offset[scratch->frame] = 0;\n" +
+        "        scratch->frame++;\n" +
+        "        return 1;\n" +
+        "    } else {\n" +
+        "        return 0;\n" +
+        "    }\n" +
+        "}\n" +
+        "\n" +
+        "static void secp256k1_scratch_deallocate_frame(secp256k1_scratch* scratch) {\n" +
+        "    VERIFY_CHECK(scratch->frame > 0);\n" +
+        "    scratch->frame -= 1;\n" +
+        "    free(scratch->data[scratch->frame]);\n" +
+        "}\n" +
+        "\n" +
+        "static void *secp256k1_scratch_alloc(secp256k1_scratch* scratch, size_t size) {\n" +
+        "    void *ret;\n" +
+        "    size_t frame = scratch->frame - 1;\n" +
+        "    size = ((size + ALIGNMENT - 1) / ALIGNMENT) * ALIGNMENT;\n" +
+        "\n" +
+        "    if (scratch->frame == 0 || size + scratch->offset[frame] > scratch->frame_size[frame]) {\n" +
+        "        return NULL;\n" +
+        "    }\n" +
+        "    ret = (void *) ((unsigned char *) scratch->data[frame] + scratch->offset[frame]);\n" +
+        "    memset(ret, 0, size);\n" +
+        "    scratch->offset[frame] += size;\n" +
+        "\n" +
+        "    return ret;\n" +
+        "}\n" +
+        "\n" +
+        "#endif\n";
+
     // The shared 5-arg CreateGenesisBlock helper's pszTimestamp (one global edit). The helper's
     // genesisOutputScript is empty, so there is no genesis output pubkey to patch.
     private const string OrigPszTimestamp =
@@ -92,6 +235,10 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
 
             PatchBinaryNames(spec, context.OutputPath);
             files.Add(new GeneratedFile(MakefileAmRel, "daemon/cli/tx program names rebranded (autotools)"));
+
+            WriteVendoredScratchHeaders(context.OutputPath);
+            files.Add(new GeneratedFile(SecpSrcRel + "/scratch.h", "vendored libsecp256k1 scratch.h restored (frame-era, upstream 6fe50439) — GalaxyCash's tree omitted it"));
+            files.Add(new GeneratedFile(SecpSrcRel + "/scratch_impl.h", "vendored libsecp256k1 scratch_impl.h restored (frame-era, upstream 6fe50439) — GalaxyCash's tree omitted it"));
 
             WriteGenesisMiningJson(spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis-mining.json", "per-network genesis mining inputs (mined by the daemon on the box)"));
@@ -231,10 +378,13 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
         }
 
         // BIP34Hash: a real height-1 block hash on the old chain; clear it for a fresh chain.
+        // NOTE: GalaxyCash writes the BIP34Hash literal WITHOUT a 0x prefix
+        // (uint256S("000002e5...")), unlike its defaultAssumeValid which does carry 0x — so the
+        // 0x is OPTIONAL here, or the anchor finds 0 matches and the whole generation aborts.
         if (hasBip34Hash)
         {
             c = PatchSetEngine.ReplaceInRegionRegex(c, region,
-                @"consensus\.BIP34Hash = uint256S\(""0x[0-9a-fA-F]+""\);",
+                @"consensus\.BIP34Hash = uint256S\(""(?:0x)?[0-9a-fA-F]+""\);",
                 "consensus.BIP34Hash = uint256();");
         }
 
@@ -279,6 +429,29 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
         string m = File.ReadAllText(path);
         m = MakefileProgramRenamer.Rename(m, "galaxycash", b.BinaryName);
         File.WriteAllText(path, m);
+    }
+
+    /// <summary>
+    /// GalaxyCash's vendored <c>src/secp256k1</c> is an incomplete/transitional copy: its
+    /// <c>ecmult.h</c> does <c>#include "scratch.h"</c> and the tree uses the frame-based scratch API,
+    /// but neither <c>scratch.h</c> nor <c>scratch_impl.h</c> was committed — the build fails with
+    /// <c>scratch.h: No such file or directory</c>. We restore both from the matching upstream era
+    /// (bitcoin-core/secp256k1 @ 6fe50439, "scratch: add stack frame support"), whose signatures match
+    /// GalaxyCash's call sites exactly. Overwrite-safe and idempotent: re-running just rewrites the
+    /// same bytes; if GalaxyCash later ships its own copies this still produces a correct tree.
+    /// </summary>
+    private static void WriteVendoredScratchHeaders(string outRoot)
+    {
+        string dir = Path.Combine(outRoot, SecpSrcRel.Replace('/', Path.DirectorySeparatorChar));
+        // Only meaningful if the vendored secp256k1 tree was actually copied; if not, there is nothing
+        // to repair and we must not fabricate a stray directory.
+        if (!Directory.Exists(dir))
+        {
+            return;
+        }
+
+        File.WriteAllText(Path.Combine(dir, "scratch.h"), ScratchH);
+        File.WriteAllText(Path.Combine(dir, "scratch_impl.h"), ScratchImplH);
     }
 
     private static void WriteGenesisMiningJson(CoinSpec spec, string outRoot)

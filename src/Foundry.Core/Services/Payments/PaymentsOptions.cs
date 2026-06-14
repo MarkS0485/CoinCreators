@@ -50,6 +50,17 @@ public sealed class PaymentsOptions
     /// <summary>Clock-skew tolerance when deciding whether a tx is "fresh" for this intent.</summary>
     public int FreshTxGraceSeconds { get; set; } = 120;
 
+    /// <summary>
+    /// TEST / INTERNAL boxes only. When true the payment processor is bypassed end-to-end: checkout
+    /// succeeds even with no coin address pool configured (a synthetic placeholder address is handed
+    /// out), and the <see cref="PaymentMonitor"/> immediately settles every awaiting intent as fully
+    /// funded — no on-chain deposit required — driving orders Paid down the exact same
+    /// <see cref="PaymentSettlementService"/> path a real deposit would (build queued, receipt sent,
+    /// tokens granted). Lets orders flow on a build box without real crypto. MUST be false in any
+    /// real/production deployment that takes money.
+    /// </summary>
+    public bool AutoSettle { get; set; }
+
     /// <summary>Per-coin settings keyed by coin name ("Bitcoin"/"Litecoin"), bound from config.</summary>
     public Dictionary<string, CoinPaymentOptions> Coins { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

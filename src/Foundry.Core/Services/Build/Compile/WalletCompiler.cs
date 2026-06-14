@@ -460,8 +460,11 @@ public sealed class WalletCompiler(
         var outPkg = $"{remoteOut}/{pkg}";
         var jobs = opts.Jobs;
         var image = opts.AutotoolsDockerImage;
+        // Build the FULL dependency set INCLUDING Qt (the GUI) + the wallet libs — we ship GUI wallets,
+        // not a headless daemon (was NO_QT=1 daemon-only, ENABLE_WALLET=OFF). QR/UPnP/NAT-PMP/ZMQ/USDT
+        // stay off to bound the (already long) Qt cross-build.
         var dependsMake =
-            $"make -C depends HOST={Triplet} NO_QT=1 NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{jobs}";
+            $"make -C depends HOST={Triplet} NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{jobs}";
 
         if (!isWindows && !string.IsNullOrWhiteSpace(opts.Ssh.RemoteBuildCommand))
         {
@@ -472,12 +475,17 @@ public sealed class WalletCompiler(
             return exports + opts.Ssh.RemoteBuildCommand;
         }
 
-        // --- linux, modern cmake base: build on the host, tar build/bin. ---
+        // --- linux, modern cmake base: build self-contained via the depends system (so it brings its own
+        //     Qt + wallet libs — no reliance on host Qt/lib versions), GUI + wallet ON, tar build/bin. ---
         if (target == "linux" && isCmake)
         {
+            const string LinuxTriplet = "x86_64-pc-linux-gnu";
+            var dependsLinux =
+                $"make -C depends HOST={LinuxTriplet} NO_QR=1 NO_UPNP=1 NO_NATPMP=1 NO_ZMQ=1 NO_USDT=1 -j{jobs}";
             return
-                $"set -e; cd '{remoteSrc}'; " +
-                "cmake -B build -S . -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
+                $"set -e; cd '{remoteSrc}'; {dependsLinux}; " +
+                $"cmake -B build -S . --toolchain '{remoteSrc}/depends/{LinuxTriplet}/toolchain.cmake' " +
+                "-DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
                 $"cmake --build build -j{jobs}; " +
                 $"tar -czf '{outPkg}' -C build/bin .";
         }
@@ -491,13 +499,14 @@ public sealed class WalletCompiler(
                 $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc '{AutotoolsLinuxBody(pkg, jobs)}'";
         }
 
-        // --- windows, modern cmake base: depends + host mingw toolchain, zip the .exes. ---
+        // --- windows, modern cmake base: depends (now incl. Qt + wallet) + mingw toolchain, zip the .exes
+        //     (bitcoin-qt.exe, the daemon, cli + tx all land in build-win/bin and are zipped together). ---
         if (target == "windows" && isCmake)
         {
             return
                 $"set -e; cd '{remoteSrc}'; {dependsMake}; " +
                 $"cmake -B build-win -S . --toolchain '{remoteSrc}/depends/{Triplet}/toolchain.cmake' " +
-                "-DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
+                "-DBUILD_GUI=ON -DENABLE_WALLET=ON -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF; " +
                 $"cmake --build build-win -j{jobs}; " +
                 $"(cd build-win/bin && zip -j '{outPkg}' *.exe)";
         }

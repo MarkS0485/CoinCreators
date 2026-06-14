@@ -88,18 +88,6 @@ public enum ProductCode
     /// updates. Priced from <see cref="Pricing.CustomFullSuiteGbp"/>. Request flow is a later wave.
     /// </summary>
     CustomFullSuite,
-
-    /// <summary>
-    /// A pre-order of one or more individual JACK platforms (e.g. JACK.WebWallet). Sold as a pre-order
-    /// with a non-refundable 10% deposit; balance due on delivery. See <see cref="Pricing.AddonProducts"/>.
-    /// </summary>
-    JackPlatform,
-
-    /// <summary>
-    /// A pre-order of the bundled full JACK Suite (every platform together at the bundle price). Sold as a
-    /// pre-order with a non-refundable 10% deposit; balance due on delivery. See <see cref="Pricing.JackSuiteNoUpdatesGbp"/>.
-    /// </summary>
-    JackSuite,
 }
 
 /// <summary>The after-sales maintenance plan attached to an <see cref="Order"/>.</summary>
@@ -205,13 +193,6 @@ public enum OrderStatus
 
     /// <summary>Abandoned/cancelled before payment.</summary>
     Cancelled,
-
-    /// <summary>
-    /// A JACK pre-order whose non-refundable 10% deposit has cleared; the 90% balance is due on
-    /// delivery (see <see cref="Order.IsPreOrder"/> / <see cref="Order.BalanceGbp"/>). The order is
-    /// not fully <see cref="Paid"/> until the balance settles on delivery.
-    /// </summary>
-    AwaitingBalance,
 }
 
 /// <summary>

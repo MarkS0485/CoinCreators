@@ -153,12 +153,10 @@ public sealed class PricingService
 
     /// <summary>
     /// Builds the itemised lines + totals for a bespoke custom-coin order (WS4): the flavour base
-    /// (Custom Wallet £1,000 / Full Suite £2,000) plus the selected code-pack add-ons at their
-    /// "no updates" price. When <paramref name="discountPercent"/> &gt; 0 (a white-label account) the
-    /// usual negative discount line is appended. <paramref name="addonNames"/> are matched against
-    /// <see cref="Models.Pricing.AddonProducts"/> (unknown names are ignored).
+    /// (Custom Wallet £1,000 / Full Suite £2,000). When <paramref name="discountPercent"/> &gt; 0
+    /// (a white-label account) the usual negative discount line is appended.
     /// </summary>
-    public Quote BuildCustomQuote(CustomFlavour flavour, IEnumerable<string>? addonNames, int discountPercent = 0)
+    public Quote BuildCustomQuote(CustomFlavour flavour, int discountPercent = 0)
     {
         var lines = new List<OrderLine>();
 
@@ -168,80 +166,10 @@ public sealed class PricingService
             : "Custom Wallet — bespoke coin (new algorithm / custom consensus) + 90 days of updates (3 monthly update sessions)";
         lines.Add(new OrderLine { Description = baseDesc, UnitGbp = baseGbp, Qty = 1, LineGbp = baseGbp });
 
-        foreach (var addon in ResolveAddons(addonNames))
-        {
-            lines.Add(new OrderLine
-            {
-                Description = $"Code pack — {addon.Name}",
-                UnitGbp = addon.NoUpdatesGbp,
-                Qty = 1,
-                LineGbp = addon.NoUpdatesGbp,
-            });
-        }
-
         var subtotal = lines.Sum(l => l.LineGbp);
         var total = ApplyDiscount(lines, subtotal, discountPercent);
         // A bespoke coin is NOT a clone, so no wallet-mirror line — the £1,000 / £2,000 is the price.
         return new Quote(lines, subtotal, total);
-    }
-
-    /// <summary>The <see cref="ProductCode"/> for a JACK pre-order: the bundled Suite or an individual platform order.</summary>
-    public static ProductCode JackProductCode(bool suite) => suite ? ProductCode.JackSuite : ProductCode.JackPlatform;
-
-    /// <summary>
-    /// Builds the itemised lines + totals for a JACK pre-order (software only — a coin, if ordered
-    /// alongside, is a separate linked order). When <paramref name="suite"/> is true the whole suite is
-    /// quoted as a single bundled line (<see cref="Models.Pricing.JackSuiteNoUpdatesGbp"/> /
-    /// <see cref="Models.Pricing.JackSuiteWithUpdatesGbp"/>); otherwise one line per selected platform from
-    /// <paramref name="platformNames"/>. <paramref name="withUpdates"/> picks the with-updates price tier.
-    /// A white-label <paramref name="discountPercent"/> appends the usual negative discount line. No
-    /// mandatory wallet.mirror line is added — a JACK pre-order is not a coin build.
-    /// </summary>
-    public Quote BuildJackPreOrderQuote(bool suite, IEnumerable<string>? platformNames, bool withUpdates, int discountPercent = 0)
-    {
-        var lines = new List<OrderLine>();
-        var tier = withUpdates ? "with updates" : "no updates";
-
-        if (suite)
-        {
-            var gbp = withUpdates ? Models.Pricing.JackSuiteWithUpdatesGbp : Models.Pricing.JackSuiteNoUpdatesGbp;
-            lines.Add(new OrderLine
-            {
-                Description = $"JACK Suite — every platform ({tier}); pre-order",
-                UnitGbp = gbp,
-                Qty = 1,
-                LineGbp = gbp,
-            });
-        }
-        else
-        {
-            foreach (var platform in ResolveAddons(platformNames))
-            {
-                var gbp = withUpdates ? platform.WithUpdatesGbp : platform.NoUpdatesGbp;
-                lines.Add(new OrderLine
-                {
-                    Description = $"{platform.Name} ({tier}); pre-order",
-                    UnitGbp = gbp,
-                    Qty = 1,
-                    LineGbp = gbp,
-                });
-            }
-        }
-
-        var subtotal = lines.Sum(l => l.LineGbp);
-        var total = ApplyDiscount(lines, subtotal, discountPercent);
-        return new Quote(lines, subtotal, total);
-    }
-
-    /// <summary>Resolves add-on display names to the matching <see cref="AddonProduct"/> entries (order preserved, unknowns dropped).</summary>
-    public static IReadOnlyList<AddonProduct> ResolveAddons(IEnumerable<string>? addonNames)
-    {
-        if (addonNames is null)
-        {
-            return [];
-        }
-        var wanted = new HashSet<string>(addonNames, StringComparer.OrdinalIgnoreCase);
-        return Models.Pricing.AddonProducts.Where(a => wanted.Contains(a.Name)).ToList();
     }
 
     /// <summary>The result of quoting a token purchase order: the clamped quantity, its unit price, and the quote.</summary>

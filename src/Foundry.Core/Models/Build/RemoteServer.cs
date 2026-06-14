@@ -65,7 +65,7 @@ public class RemoteServer
     /// <summary>Hardware cores reported/entered for this box (sizes remote capacity).</summary>
     public int Cores { get; set; }
 
-    /// <summary>Hardware RAM in GB reported/entered for this box (sizes remote capacity: 2 GB per thread).</summary>
+    /// <summary>Hardware RAM in GB reported/entered for this box (sizes remote capacity — see <see cref="CapacityFor"/>).</summary>
     public int RamGb { get; set; }
 
     /// <summary>Operator master switch: a disabled server is never assigned work.</summary>
@@ -137,16 +137,41 @@ public class RemoteServer
     /// </summary>
     public bool IsSpot { get; set; }
 
+    // ---- Capacity sizing ----
+
+    /// <summary>Default cores reserved per remote build slot (see <c>BuildEngine:CoresPerSlot</c>).</summary>
+    public const int DefaultCoresPerSlot = 8;
+
+    /// <summary>Default RAM (GB) reserved per remote build slot (see <c>BuildEngine:RamGbPerSlot</c>).</summary>
+    public const int DefaultRamGbPerSlot = 8;
+
+    /// <summary>
+    /// Concurrent build slots for <paramref name="s"/> under a given per-slot sizing policy. Internal is
+    /// always 1. A Remote box reserves <paramref name="coresPerSlot"/> cores + <paramref name="ramGbPerSlot"/>
+    /// GB per slot, so capacity is <c>floor(min(cores/coresPerSlot, ram/ramGbPerSlot))</c> (never negative).
+    /// 8c/8GB is a soft target chosen to create a little contention for throughput — builds don't pin all
+    /// 8 cores the whole time, so overlapping ~N of them keeps a big box busy. This is the authoritative
+    /// formula the <c>BuildScheduler</c> guards assignment with; it reads the configured per-slot values.
+    /// </summary>
+    public static int CapacityFor(RemoteServer s, int coresPerSlot, int ramGbPerSlot)
+    {
+        if (s.Kind == RemoteServerKind.Internal)
+        {
+            return 1;
+        }
+        var perCore = Math.Max(1, coresPerSlot);
+        var perRam = Math.Max(1, ramGbPerSlot);
+        return Math.Max(0, Math.Min(s.Cores / perCore, s.RamGb / perRam));
+    }
+
     // ---- Computed (not mapped) ----
 
     /// <summary>
-    /// Concurrent build slots. Internal is always 1. A Remote box runs one build thread per core with
-    /// 2 GB RAM each, so capacity is the lesser of cores and RAM/2 (never negative).
+    /// Concurrent build slots at the DEFAULT 8c/8GB-per-slot policy. Used by display/telemetry; the
+    /// <c>BuildScheduler</c> uses <see cref="CapacityFor"/> with the configured values to guard assignment.
     /// </summary>
     [NotMapped]
-    public int Capacity => Kind == RemoteServerKind.Internal
-        ? 1
-        : Math.Max(0, Math.Min(Cores, RamGb / 2));
+    public int Capacity => CapacityFor(this, DefaultCoresPerSlot, DefaultRamGbPerSlot);
 
     /// <summary>Free assignment slots right now (never negative).</summary>
     [NotMapped]

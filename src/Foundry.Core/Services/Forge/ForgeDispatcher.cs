@@ -147,7 +147,10 @@ public sealed class ForgeDispatcher(
             var who = agentId ?? "any";
             logger.LogWarning("No connected agent for job {JobId} ({Verb}, base {Base}, agent {Agent})",
                 spec.JobId, verbName, spec.BaseId, who);
-            return ForgeJobOutcome.Failed(spec.JobId, $"no connected agent permitted for {verbName}");
+            // TRANSIENT, not a build failure: agents may be reconnecting (e.g. after a restart) or the queue
+            // briefly outran free slots. Signal "unavailable" so the scheduler keeps the request Queued and
+            // retries next tick — failing it here is what makes a big queue collapse into hundreds of Failed.
+            return ForgeJobOutcome.Unavailable(spec.JobId, $"no connected agent permitted for {verbName}");
         }
 
         // 3) Build the protocol request + per-job log adapter; register the awaiting result.

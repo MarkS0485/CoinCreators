@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Net.WebSockets;
 using System.Text;
@@ -7,10 +8,11 @@ namespace Forge.Agent;
 
 /// <summary>
 /// The agent's side of the command channel: it <b>dials out</b> to the portal over WSS (so the build box
-/// needs no inbound ports), authenticates every frame with the shared-secret HMAC envelope, and runs one
-/// job at a time — streaming <see cref="FrameKind.Log"/> frames and a terminal <see cref="FrameKind.Result"/>.
-/// Inbound frames that fail the HMAC or the replay window are dropped silently. Jobs are processed
-/// sequentially (a build box runs one heavy compile at a time).
+/// needs no inbound ports), authenticates every frame with the shared-secret HMAC envelope, and runs up to
+/// <c>jobSlots</c> jobs concurrently — each streaming <see cref="FrameKind.Log"/> frames and a terminal
+/// <see cref="FrameKind.Result"/>. Inbound frames that fail the HMAC or the replay window are dropped
+/// silently. A free slot is awaited before the next job is accepted (natural backpressure), so the box
+/// runs as many heavy compiles in parallel as its hardware was sized for — never more.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001",
     Justification = "_sendLock is a SemaphoreSlim used only as an async send-serialization gate; its " +
@@ -26,23 +28,37 @@ public sealed class PortalConnection
     private readonly string _agentId;
     private readonly JobRunner _runner;
     private readonly TimeSpan _jobTimeout;
+    private readonly int _cores;
+    private readonly int _ramGb;
+    private readonly int _jobSlots;
     private readonly SlackSink? _slack;
     private readonly ReplayGuard _replay = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+
+    /// <summary>Bounds concurrent in-flight jobs to the box's sized slot count (one heavy compile per slot).</summary>
+    private readonly SemaphoreSlim _slots;
     private long _rejected;
 
-    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime. <paramref name="slack"/> is an optional box-side ops alert sink.</summary>
-    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout, SlackSink? slack = null)
+    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime. <paramref name="cores"/>/<paramref name="ramGb"/> are advertised to the portal so it can size this box's build capacity. <paramref name="jobSlots"/> caps concurrent jobs (≥1, should match the portal's computed capacity). <paramref name="slack"/> is an optional box-side ops alert sink.</summary>
+    public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout, int cores, int ramGb, int jobSlots, SlackSink? slack = null)
     {
         _url = portalUrl ?? throw new ArgumentNullException(nameof(portalUrl));
         _key = secret ?? throw new ArgumentNullException(nameof(secret));
         _agentId = !string.IsNullOrWhiteSpace(agentId) ? agentId : throw new ArgumentNullException(nameof(agentId));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _jobTimeout = jobTimeout > TimeSpan.Zero ? jobTimeout : throw new ArgumentOutOfRangeException(nameof(jobTimeout));
+        _cores = Math.Max(0, cores);
+        _ramGb = Math.Max(0, ramGb);
+        _jobSlots = jobSlots > 0 ? jobSlots : throw new ArgumentOutOfRangeException(nameof(jobSlots));
+        _slots = new SemaphoreSlim(_jobSlots, _jobSlots);
         _slack = slack;
     }
 
     /// <summary>Connects, announces the agent, then serves jobs until the socket closes or <paramref name="ct"/> fires.</summary>
+    [SuppressMessage("Reliability", "CA2025",
+        Justification = "The concurrent job tasks capture the ClientWebSocket, but the finally block awaits " +
+            "Task.WhenAll(running) BEFORE the 'using var ws' scope disposes it, so no task can outlive the socket. " +
+            "The analyzer cannot see this through the tracked-task dictionary.")]
     public async Task RunAsync(CancellationToken ct)
     {
         using var ws = new ClientWebSocket();
@@ -53,47 +69,131 @@ public sealed class PortalConnection
         await ws.ConnectAsync(_url, ct).ConfigureAwait(false);
 
         await SendAsync(ws, FrameKind.Hello,
-            ProtocolJson.Serialize(new HelloPayload { AgentId = _agentId, Verbs = AllVerbs }), ct).ConfigureAwait(false);
+            ProtocolJson.Serialize(BuildHello()), ct).ConfigureAwait(false);
 
         // Connected and serving: a boot banner to the server firehose so ops can see the box came online.
         if (_slack is not null)
         {
-            await _slack.BootBannerAsync($"connected to {_url}; serving {string.Join(", ", AllVerbs)}.", ct).ConfigureAwait(false);
+            await _slack.BootBannerAsync(
+                $"connected to {_url}; serving {string.Join(", ", AllVerbs)} ({_cores}c/{_ramGb}GB, {_jobSlots} slots).",
+                ct).ConfigureAwait(false);
         }
 
-        while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+        // Heartbeat: the portal closes any socket that is silent past its idle timeout (default 120s). An
+        // agent that is connected but NOT currently building sends nothing on its own — so it would be
+        // disconnected every ~120s, and (worse) each disconnect FailAllPendings any job dispatched to it,
+        // killing in-flight builds. Keep the socket alive by re-sending a Hello frame well inside the
+        // window; the portal already treats a duplicate Hello as a no-op that resets the idle timer.
+        using var hbCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var heartbeat = HeartbeatLoopAsync(ws, hbCts.Token);
+
+        // Up to _jobSlots jobs run at once. We await a free slot before accepting the next job (backpressure)
+        // and launch each on its own task so reads keep flowing. Tracked so shutdown can drain in-flight work.
+        var running = new ConcurrentDictionary<Task, byte>();
+        try
         {
-            string? message = await ReceiveAsync(ws, ct).ConfigureAwait(false);
-            if (message is null)
+            while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {
-                break;
-            }
-
-            SignedEnvelope env;
-            try { env = ProtocolJson.Deserialize<SignedEnvelope>(message); }
-            catch (FormatException) { continue; }
-
-            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            if (!env.VerifyMac(_key) || !_replay.Accept(env.Nonce, env.TimestampUnix, now) || env.Kind != FrameKind.Job)
-            {
-                // Drop silently on the wire (no oracle), but surface a throttled local count so an
-                // operator can see probing / a misconfigured/compromised peer.
-                long n = Interlocked.Increment(ref _rejected);
-                if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, …
+                string? message = await ReceiveAsync(ws, ct).ConfigureAwait(false);
+                if (message is null)
                 {
-                    Console.Error.WriteLine($"forge-agent: dropped {n} unauthenticated/replayed frame(s)");
-                    // Surface to ops (throttled): probing / a misconfigured or compromised peer.
-                    _slack?.Report(SlackChannelKind.Systems, $":shield: dropped {n} unauthenticated/replayed frame(s)");
+                    break;
                 }
 
-                continue;
+                SignedEnvelope env;
+                try { env = ProtocolJson.Deserialize<SignedEnvelope>(message); }
+                catch (FormatException) { continue; }
+
+                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (!env.VerifyMac(_key) || !_replay.Accept(env.Nonce, env.TimestampUnix, now) || env.Kind != FrameKind.Job)
+                {
+                    // Drop silently on the wire (no oracle), but surface a throttled local count so an
+                    // operator can see probing / a misconfigured/compromised peer.
+                    long n = Interlocked.Increment(ref _rejected);
+                    if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, …
+                    {
+                        Console.Error.WriteLine($"forge-agent: dropped {n} unauthenticated/replayed frame(s)");
+                        // Surface to ops (throttled): probing / a misconfigured or compromised peer.
+                        _slack?.Report(SlackChannelKind.Systems, $":shield: dropped {n} unauthenticated/replayed frame(s)");
+                    }
+
+                    continue;
+                }
+
+                JobRequest job;
+                try { job = ProtocolJson.Deserialize<JobRequest>(env.Payload); }
+                catch (FormatException) { continue; }
+
+                // Block here until a build slot frees — never accept more concurrent jobs than the box is
+                // sized for. The portal's capacity guard already limits dispatch; this is belt-and-braces.
+                await _slots.WaitAsync(ct).ConfigureAwait(false);
+                var jobTask = RunJobWithSlotAsync(ws, job, ct);
+                running[jobTask] = 0;
+                _ = jobTask.ContinueWith(t => running.TryRemove(t, out _),
+                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
+        }
+        finally
+        {
+            // Stop the heartbeat first so it can't race a send against the closing socket.
+            await hbCts.CancelAsync().ConfigureAwait(false);
+            try { await heartbeat.ConfigureAwait(false); } catch { /* heartbeat faults are non-fatal */ }
 
-            JobRequest job;
-            try { job = ProtocolJson.Deserialize<JobRequest>(env.Payload); }
-            catch (FormatException) { continue; }
+            // Drain in-flight jobs so a clean disconnect/shutdown doesn't abandon a build mid-stream.
+            try { await Task.WhenAll(running.Keys).ConfigureAwait(false); }
+            catch { /* individual job faults are already logged in RunJobWithSlotAsync */ }
+        }
+    }
 
+    /// <summary>Interval between keepalive Hellos — comfortably under the portal's 120s default idle timeout.</summary>
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(40);
+
+    /// <summary>
+    /// Periodically re-sends a Hello frame so an idle (non-building) agent is not closed by the portal's
+    /// idle timeout. Exits quietly when the connection ends or a send fails (the receive loop owns the
+    /// real disconnect handling); a send fault here just stops the heartbeat.
+    /// </summary>
+    private async Task HeartbeatLoopAsync(ClientWebSocket ws, CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
+            {
+                await Task.Delay(HeartbeatInterval, ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested || ws.State != WebSocketState.Open)
+                {
+                    break;
+                }
+                await SendAsync(ws, FrameKind.Hello,
+                    ProtocolJson.Serialize(BuildHello()), ct)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // normal shutdown
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"forge-agent: heartbeat stopped: {ex.Message}");
+        }
+    }
+
+    /// <summary>Runs one job on a held build slot, releasing the slot when it terminates (success or fault).</summary>
+    private async Task RunJobWithSlotAsync(ClientWebSocket ws, JobRequest job, CancellationToken ct)
+    {
+        try
+        {
             await HandleJobAsync(ws, job, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // A faulted job must not take the agent down or leak its slot; log and move on.
+            Console.Error.WriteLine($"forge-agent: job {job.JobId} faulted: {ex.Message}");
+        }
+        finally
+        {
+            _ = _slots.Release();
         }
     }
 
@@ -192,5 +292,22 @@ public sealed class PortalConnection
     {
         public required string AgentId { get; init; }
         public required IReadOnlyList<string> Verbs { get; init; }
+
+        /// <summary>Hardware hints so the portal can size this box's remote build capacity (forward-compatible).</summary>
+        public int? Cores { get; init; }
+        public int? RamGb { get; init; }
+
+        /// <summary>Live host telemetry (CPU load, RAM, disk, net IO) sampled per heartbeat; null on non-Linux.</summary>
+        public HostMetricsSample? Metrics { get; init; }
     }
+
+    /// <summary>Builds a Hello payload with a FRESH host-metrics sample — call per send so the heartbeat carries live telemetry.</summary>
+    private HelloPayload BuildHello() => new()
+    {
+        AgentId = _agentId,
+        Verbs = AllVerbs,
+        Cores = _cores,
+        RamGb = _ramGb,
+        Metrics = HostMetrics.Read(),
+    };
 }

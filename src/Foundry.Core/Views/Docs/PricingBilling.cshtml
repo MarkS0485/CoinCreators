@@ -44,7 +44,7 @@
                                 <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Demo</td><td class="py-2 pr-4">Free</td><td class="py-2">A straight clone — nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
                                 <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Base coin</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A clone of an existing coin's native spec (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline (linear).</td></tr>
                                 <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Wallet (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A proper bespoke coin — new algorithm, custom consensus, not a clone — dev-built, with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
-                                <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Full Suite (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates for your chosen JACK code packs.</td></tr>
+                                <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Full Suite (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates across the full source tree.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -95,31 +95,6 @@
                         Full detail on cadences and the patching model is on
                         <a asp-controller="Docs" asp-action="MaintenanceUpdates" class="underline text-secondary dark:text-accent">maintenance &amp; updates</a>.
                     </p>
-                </div>
-
-                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">JACK platforms &amp; discounts</h2>
-                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Each JACK platform has a one-off setup price ("no updates") and a setup-plus-updates price.
-                        Buy a coin from the foundry alongside a platform and take @((int)(Pricing.CoinDiscount * 100))% off the platform; the
-                        white-label discount (30%) and the coin discount don't stack — the best single
-                        discount applies. The suite is pre-orderable — see
-                        <a asp-controller="Docs" asp-action="PreordersJack" class="underline text-secondary dark:text-accent">pre-orders &amp; the JACK suite</a>.
-                    </p>
-                    <div class="overflow-x-auto mt-4">
-                        <table class="w-full text-left text-tagline-2">
-                            <thead class="text-secondary dark:text-accent border-b border-stroke-1 dark:border-white/10">
-                                <tr><th class="py-2 pr-4 font-medium">Platform</th><th class="py-2 pr-4 font-medium">Setup</th><th class="py-2 pr-4 font-medium">With updates</th><th class="py-2 font-medium">With a coin (25% off)</th></tr>
-                            </thead>
-                            <tbody class="text-secondary/70 dark:text-accent/70">
-                                @foreach (var p in Pricing.AddonProducts)
-                                {
-                                    <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">@p.Name</td><td class="py-2 pr-4">@p.NoUpdatesDisplay</td><td class="py-2 pr-4">@p.WithUpdatesDisplay</td><td class="py-2">@p.WithCoinNoUpdatesDisplay / @p.WithCoinWithUpdatesDisplay</td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">@Pricing.AddonNote</p>
                 </div>
 
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">

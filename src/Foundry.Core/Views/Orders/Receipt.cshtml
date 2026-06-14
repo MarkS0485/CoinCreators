@@ -35,14 +35,7 @@
                         <p class="text-secondary dark:text-accent font-medium">@o.ReceiptNumber</p>
                         <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Order @o.OrderNumber · Invoice @o.InvoiceNumber</p>
                         <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">Paid: @o.PaidUtc?.ToString("yyyy-MM-dd HH:mm") UTC</p>
-                        @if (o.IsPreOrder && o.Status != OrderStatus.Paid)
-                        {
-                            <p class="mt-1"><span class="badge badge-cyan">Deposit paid</span></p>
-                        }
-                        else
-                        {
-                            <p class="mt-1"><span class="badge badge-green">Paid</span></p>
-                        }
+                        <p class="mt-1"><span class="badge badge-green">Paid</span></p>
                     </div>
                 </div>
 
@@ -73,28 +66,9 @@
                     </tbody>
                 </table>
 
-                @if (o.IsPreOrder)
-                {
-                    var deliveryLabel = o.ExpectedDeliveryUtc?.ToString("d MMMM yyyy") ?? Pricing.JackExpectedDeliveryLabel;
-                    <div class="space-y-2 mb-8">
-                        <div class="flex justify-between text-secondary/80 dark:text-accent/80">
-                            <span>Order total</span><span>@Pricing.Gbp(o.TotalGbp)</span>
-                        </div>
-                        <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold">
-                            <span>Deposit paid (non-refundable)</span><span>@Pricing.Gbp(o.DepositGbp)</span>
-                        </div>
-                        <div class="flex justify-between text-secondary/80 dark:text-accent/80">
-                            <span>Balance @(o.BalancePaid ? "paid" : $"due on delivery ({deliveryLabel})")</span>
-                            <span>@Pricing.Gbp(o.BalanceGbp)</span>
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold mb-8">
-                        <span>Total paid</span><span>@Pricing.Gbp(o.TotalGbp)</span>
-                    </div>
-                }
+                <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold mb-8">
+                    <span>Total paid</span><span>@Pricing.Gbp(o.TotalGbp)</span>
+                </div>
 
                 @if (!isFree)
                 {

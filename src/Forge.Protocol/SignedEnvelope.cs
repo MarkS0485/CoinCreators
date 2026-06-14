@@ -7,7 +7,7 @@ namespace Forge.Protocol;
 /// <summary>
 /// The signed wrapper around every protocol frame. The HMAC covers the frame kind, the payload, a
 /// random nonce and a unix timestamp, so a frame cannot be altered, replayed, or forged without the
-/// shared secret. This mirrors the estate's TSGB1 / Jack.Core HMAC remote-API scheme: WSS/TLS for
+/// shared secret. This mirrors the estate's TSGB1 HMAC remote-API scheme: WSS/TLS for
 /// transport secrecy, HMAC-SHA256 for authenticity, nonce+timestamp for replay protection.
 /// </summary>
 /// <param name="Kind">The frame kind (Hello/Job/Log/Result).</param>

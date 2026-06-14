@@ -174,6 +174,12 @@ public sealed class GitHubProvisioner(
 
         // A fresh repo each time keeps this stateless and idempotent (the source tree is regenerated per build).
         TryDeleteGitDir(sourceDir);
+        // Strip the upstream's CI workflows BEFORE committing: GitHub REFUSES a push from a `repo`-scope PAT
+        // that creates/updates any .github/workflows/*.yml ("refusing to allow a Personal Access Token to
+        // create or update workflow … without 'workflow' scope"), which silently fails the WHOLE publish for
+        // every fork shipping GitHub Actions (Bitcoin Core, Dash, …). The customer repo doesn't need the
+        // upstream CI, so remove it rather than widen the token scope.
+        TryDeleteWorkflows(sourceDir, log);
         if (!await Git("init", "-q")) return false;
         await Git("config", "user.name", "MarkS0485");
         await Git("config", "user.email", "MarkS0485@users.noreply.github.com");
@@ -228,6 +234,27 @@ public sealed class GitHubProvisioner(
         ["GH_TOKEN"] = token,
         ["GH_PROMPT_DISABLED"] = "1",
     };
+
+    /// <summary>
+    /// Remove the upstream's <c>.github/workflows</c> so a <c>repo</c>-scope PAT push isn't rejected for
+    /// touching GitHub Actions definitions. Best-effort; logs what it removed.
+    /// </summary>
+    private static void TryDeleteWorkflows(string sourceDir, StringBuilder log)
+    {
+        var wf = Path.Combine(sourceDir, ".github", "workflows");
+        try
+        {
+            if (Directory.Exists(wf))
+            {
+                Directory.Delete(wf, recursive: true);
+                log.AppendLine("GitHub: removed upstream .github/workflows (repo-scope token can't push Actions).");
+            }
+        }
+        catch
+        {
+            // Best effort — if it can't be removed the push may still fail, which is logged downstream.
+        }
+    }
 
     private static void TryDeleteGitDir(string sourceDir)
     {

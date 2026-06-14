@@ -14,7 +14,7 @@ public sealed record HmacValidationResult(HmacError Error, HmacKeyMaterial? Key)
 /// <summary>
 /// Validates incoming HMAC-signed requests: resolves the reseller key, rejects requests outside the
 /// skew window, verifies the signature in constant time, then consumes the nonce so a verified
-/// request cannot be replayed. Ported/adapted from Jack.Core's <c>HmacRequestValidator</c>.
+/// request cannot be replayed.
 /// </summary>
 public sealed class HmacRequestValidator(
     IHmacKeyResolver keyResolver,

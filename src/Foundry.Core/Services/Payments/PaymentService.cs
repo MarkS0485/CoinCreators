@@ -36,13 +36,19 @@ public sealed class PaymentService(
     private readonly PaymentsOptions _opts = options.Value;
 
     /// <summary>True if at least one coin is enabled with a usable address pool.</summary>
-    public bool IsConfigured => pools.EnabledCoins().Count > 0;
+    public bool IsConfigured => _opts.AutoSettle || pools.EnabledCoins().Count > 0;
 
     /// <summary>True if the specific coin is enabled and has a usable address pool.</summary>
-    public bool IsCoinConfigured(PaymentCoin coin) => pools.IsConfigured(coin);
+    public bool IsCoinConfigured(PaymentCoin coin) => _opts.AutoSettle || pools.IsConfigured(coin);
 
     /// <summary>The coins offered at checkout (enabled + non-empty pool).</summary>
-    public IReadOnlyList<PaymentCoin> EnabledCoins() => pools.EnabledCoins();
+    public IReadOnlyList<PaymentCoin> EnabledCoins()
+    {
+        var coins = pools.EnabledCoins();
+        // AutoSettle (test): even with no pool configured, still offer a coin so checkout has an
+        // option — allocation hands out a synthetic address and the monitor settles it.
+        return coins.Count == 0 && _opts.AutoSettle ? [PaymentCoin.Bitcoin] : coins;
+    }
 
     /// <summary>
     /// Returns the existing active intent for an order, or allocates a new one from the chosen
@@ -52,14 +58,14 @@ public sealed class PaymentService(
     public async Task<AllocationResult> AllocateAsync(
         CoinRequest request, PaymentCoin coin, Order? order = null, CancellationToken ct = default)
     {
-        if (!pools.IsConfigured(coin))
+        if (!pools.IsConfigured(coin) && !_opts.AutoSettle)
         {
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
 
         // The amount to charge: the order's snapshot if present and positive (free orders never reach here).
         var expected = order is { ExpectedSatoshis: > 0 } ? order.ExpectedSatoshis : 0L;
-        if (expected <= 0L)
+        if (expected <= 0L && !_opts.AutoSettle)
         {
             // Defensive: never allocate a watch address for a zero/unknown amount.
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
@@ -133,13 +139,13 @@ public sealed class PaymentService(
     public async Task<AllocationResult> AllocateForOrderAsync(
         Order order, PaymentCoin coin, CancellationToken ct = default)
     {
-        if (!pools.IsConfigured(coin))
+        if (!pools.IsConfigured(coin) && !_opts.AutoSettle)
         {
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
 
         var expected = order.ExpectedSatoshis;
-        if (expected <= 0L)
+        if (expected <= 0L && !_opts.AutoSettle)
         {
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
@@ -234,7 +240,9 @@ public sealed class PaymentService(
         var pool = pools.Pool(coin);
         if (pool.Count == 0)
         {
-            return null;
+            // AutoSettle (test): no real pool — hand out a unique synthetic placeholder so checkout
+            // can proceed. The monitor settles it without ever watching a chain.
+            return _opts.AutoSettle ? $"auto-settle-{Guid.NewGuid():N}" : null;
         }
 
         // Addresses held by an active, not-yet-expired intent are locked (any coin — addresses are

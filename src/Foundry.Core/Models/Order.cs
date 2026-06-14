@@ -122,44 +122,6 @@ public class Order
     /// <summary>The end of the support / updates window for a custom order (e.g. +90 days from payment).</summary>
     public DateTime? SupportUntilUtc { get; set; }
 
-    // ---- Pre-order (JACK suite: non-refundable deposit now, balance on delivery) ----
-
-    /// <summary>
-    /// True when this is a JACK pre-order: the customer pays a non-refundable <see cref="DepositGbp"/>
-    /// (10%) at checkout and the <see cref="BalanceGbp"/> on delivery. The software is in development and
-    /// ships on <see cref="ExpectedDeliveryUtc"/>.
-    /// </summary>
-    public bool IsPreOrder { get; set; }
-
-    /// <summary>Expected delivery date for a pre-order (UTC); seeded from <see cref="Pricing.JackExpectedDelivery"/>.</summary>
-    public DateTime? ExpectedDeliveryUtc { get; set; }
-
-    /// <summary>The non-refundable deposit (10% of <see cref="TotalGbp"/>) taken at checkout on a pre-order.</summary>
-    public decimal DepositGbp { get; set; }
-
-    /// <summary>The balance (90% of <see cref="TotalGbp"/>) due on delivery; the refundable portion if cancelled.</summary>
-    public decimal BalanceGbp { get; set; }
-
-    /// <summary>True once the pre-order deposit has cleared (order moves to <see cref="OrderStatus.AwaitingBalance"/>).</summary>
-    public bool DepositPaid { get; set; }
-
-    /// <summary>True once the pre-order balance has cleared on delivery (order moves to <see cref="OrderStatus.Paid"/>).</summary>
-    public bool BalancePaid { get; set; }
-
-    /// <summary>
-    /// The <see cref="PaymentIntent.Id"/> of the intent that settled the DEPOSIT. Recorded so the later
-    /// balance settlement can unambiguously identify the balance intent (any other Paid intent on the order),
-    /// independent of timing. Null until the deposit clears.
-    /// </summary>
-    public int? DepositIntentId { get; set; }
-
-    /// <summary>
-    /// When a coin build is ordered at the same time as a JACK pre-order, the two orders are linked so they
-    /// ship together as a single package. This is the id of the OTHER order (the coin order on a JACK
-    /// pre-order, or the JACK pre-order on the coin order). Null when the order ships on its own.
-    /// </summary>
-    public int? LinkedCoinOrderId { get; set; }
-
     // ---- Continuous update schedule (CoinUpdateScheduler, task #35) ----
 
     /// <summary>

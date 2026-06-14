@@ -8,7 +8,6 @@
     {
         OrderStatus.Paid => "badge-green",
         OrderStatus.AwaitingPayment => "badge-yellow",
-        OrderStatus.AwaitingBalance => "badge-cyan",
         OrderStatus.Cancelled => "badge-gray",
         _ => "badge-primary",
     };
@@ -52,11 +51,7 @@
                     @foreach (var o in Model)
                     {
                         string summary;
-                        if (o.IsPreOrder)
-                        {
-                            summary = (o.ProductCode == ProductCode.JackSuite ? "JACK Suite" : "JACK platform") + " (pre-order)";
-                        }
-                        else if (o.IsCustom)
+                        if (o.IsCustom)
                         {
                             summary = o.CustomFlavour == CustomFlavour.FullSuite ? "Custom Full Suite" : "Custom Wallet";
                         }
@@ -84,17 +79,6 @@
                                     </span>
                                     <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Manual fulfilment — built by our team.</span>
                                 }
-                                @if (o.IsPreOrder)
-                                {
-                                    var deliveryLabel = o.ExpectedDeliveryUtc?.ToString("yyyy-MM-dd") ?? "TBC";
-                                    <span class="block text-tagline-3 text-secondary/50 dark:text-accent/70">
-                                        Deposit @Pricing.Gbp(o.DepositGbp) @(o.DepositPaid ? "paid" : "due") · balance @Pricing.Gbp(o.BalanceGbp) @(o.BalancePaid ? "paid" : $"on delivery {deliveryLabel}")
-                                    </span>
-                                    @if (o.LinkedCoinOrderId is not null)
-                                    {
-                                        <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Ships together with a coin order.</span>
-                                    }
-                                }
                             </td>
                             <td class="py-4 px-3 text-secondary dark:text-accent whitespace-nowrap">
                                 @if (billedTokens)
@@ -113,11 +97,7 @@
                                 <div class="flex flex-wrap gap-2">
                                     @if (o.Status == OrderStatus.Draft)
                                     {
-                                        if (o.IsPreOrder)
-                                        {
-                                            <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="PreOrderConfirm" asp-route-id="@o.Id"><span>Confirm</span></a>
-                                        }
-                                        else if (o.IsCustom)
+                                        if (o.IsCustom)
                                         {
                                             <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="CustomConfirm" asp-route-id="@o.Id"><span>Confirm</span></a>
                                         }
@@ -128,11 +108,7 @@
                                     }
                                     else if (o.Status == OrderStatus.AwaitingPayment)
                                     {
-                                        if (o.IsPreOrder)
-                                        {
-                                            <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="PreOrderPay" asp-route-id="@o.Id"><span>Pay deposit</span></a>
-                                        }
-                                        else if (o.IsCustom)
+                                        if (o.IsCustom)
                                         {
                                             <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="CustomPay" asp-route-id="@o.Id"><span>Pay</span></a>
                                         }
@@ -141,12 +117,8 @@
                                             <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-controller="Coins" asp-action="Pay" asp-route-id="@crid"><span>Pay</span></a>
                                         }
                                     }
-                                    else if (o.Status == OrderStatus.AwaitingBalance)
-                                    {
-                                        <a class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm" asp-action="PreOrderBalance" asp-route-id="@o.Id"><span>Pay balance</span></a>
-                                    }
                                     <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Invoice" asp-route-id="@o.Id"><span>Invoice</span></a>
-                                    @if (o.Status == OrderStatus.Paid || (o.IsPreOrder && o.DepositPaid))
+                                    @if (o.Status == OrderStatus.Paid)
                                     {
                                         <a class="btn btn-secondary dark:btn-accent btn-sm" asp-action="Receipt" asp-route-id="@o.Id"><span>Receipt</span></a>
                                     }

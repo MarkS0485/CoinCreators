@@ -65,6 +65,32 @@ public enum BaseChain
     Qtum,
     Firo,
     Veil,
+
+    // Masternode expansion (2026-06) — Dash/PIVX-lineage masternode forks, one new algo bucket each.
+    // Generators authored from each coin's real chainparams.cpp anchors + locally compile-verified;
+    // C++ compile + regtest genesis proof on the build box is the remaining step.
+    // Tier 1 (modern Dash DIP3/LLMQ + BLS): GoByte, StakeCube, PacGlobal, Sparks, Ion, Absolute.
+    GoByte,
+    StakeCube,
+    PacGlobal,
+    Sparks,
+    Ion,
+    Absolute,
+
+    // Tier 2 (legacy Dash 0.12 masternode list, no BLS): Terracoin, Bitcore, SmartCash, Crown, Blocknet, Bata, Vivo.
+    Terracoin,
+    Bitcore,
+    SmartCash,
+    Crown,
+    Blocknet,
+    Bata,
+    Vivo,
+
+    // Tier 3 (PIVX-lineage PoS + legacy masternodes; genesis is a PoW block mined by the daemon):
+    // MonetaryUnit, Wagerr, Phore.
+    MonetaryUnit,
+    Wagerr,
+    Phore,
 }
 
 /// <summary>Severity of a generation diagnostic.</summary>

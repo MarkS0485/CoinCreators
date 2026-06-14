@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Forge.Protocol;
 
 namespace Foundry.Core.Services.Diagnostics;
 
@@ -15,7 +16,7 @@ public sealed class WorkerHeartbeatRegistry : IWorkerHeartbeatRegistry
     private readonly ConcurrentDictionary<string, Holder> _workers = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public void Beat(string name, string status)
+    public void Beat(string name, string status, string? category = null, HostMetricsSample? metrics = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -27,6 +28,9 @@ public sealed class WorkerHeartbeatRegistry : IWorkerHeartbeatRegistry
             holder.LastTickUtc = DateTime.UtcNow;
             holder.LastStatus = status;
             holder.TickCount++;
+            // Only overwrite category/metrics when supplied, so a metric-less beat never wipes a prior sample.
+            if (category is not null) holder.Category = category;
+            if (metrics is not null) holder.Metrics = metrics;
         }
     }
 
@@ -56,6 +60,8 @@ public sealed class WorkerHeartbeatRegistry : IWorkerHeartbeatRegistry
                 list.Add(new WorkerStatus
                 {
                     Name = holder.Name,
+                    Category = holder.Category,
+                    Metrics = holder.Metrics,
                     LastTickUtc = holder.LastTickUtc,
                     LastStatus = holder.LastStatus,
                     LastError = holder.LastError,
@@ -72,6 +78,8 @@ public sealed class WorkerHeartbeatRegistry : IWorkerHeartbeatRegistry
     {
         public object Sync { get; } = new();
         public string Name { get; } = name;
+        public string? Category { get; set; }
+        public HostMetricsSample? Metrics { get; set; }
         public DateTime? LastTickUtc { get; set; }
         public string? LastStatus { get; set; }
         public string? LastError { get; set; }

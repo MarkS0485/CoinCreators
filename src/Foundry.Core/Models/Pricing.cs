@@ -135,92 +135,6 @@ public static class Pricing
         "need to generate your own patch set from the source — a significant manpower saving — " +
         "and every checkpoint is available on GitHub.";
 
-    // ---- Additional software (coming SOON) ---------------------------------
-
-    /// <summary>
-    /// The discount applied to any JACK platform's base price when it's bought together with a coin
-    /// from the foundry — 25% off. Defined once here so every "buy a coin, save 25%" price across the
-    /// site is computed in exactly one place (via <see cref="WithCoinGbp"/>).
-    /// </summary>
-    public const decimal CoinDiscount = 0.25m;
-
-    // The sellable JACK platforms — Platform-as-a-Service software the customer buys and runs
-    // themselves. Names match TechCatalog item Names EXACTLY so the catalog and pricing can never
-    // drift (asserted by AddonPricingCatalogTests). The foundation pieces — JACK.Core, JACK.RPCOnly
-    // and JACK.Encryption — are not sold standalone and have no entry here. GBP values are indicative
-    // and editable. Every platform carries the same two-price setup model (no-updates / with-updates),
-    // and each can also be bought 25% cheaper alongside a coin (see WithCoinGbp / CoinDiscount).
-    public static readonly IReadOnlyList<AddonProduct> AddonProducts = new[]
-    {
-        new AddonProduct("JACK.WebWallet", 150m, 250m),
-        new AddonProduct("JACK.PolyMarket", 500m, 1_250m),
-        new AddonProduct("JACK.Exchange", 750m, 1_750m),
-        new AddonProduct("JACK.MasternodeHost", 750m, 1_750m),
-        new AddonProduct("JACK.MasternodeShares", 650m, 1_500m),
-    };
-
-    public const string AddonNote =
-        "Every JACK product is a platform you run yourself — wallets, masternode hosting, a shares " +
-        "platform, an exchange and a prediction market — each with full auditing, KYC compliance, " +
-        "logging and Slack/Discord integration built in. Each uses the same setup model: a one-off " +
-        "setup price, or the setup plus our regular patch-file updates plan — “no updates” means no " +
-        "feature updates, but we still patch security bugs and our CI git copilot resolves minor " +
-        "issues, with update-plan systems receiving a patch-file set on a two-weekly cycle. Buy any " +
-        "platform standalone at the base price, or buy a coin from the foundry and take 25% off the " +
-        "platform. The white-label discount (30%) and the coin discount (25%) don't stack — the best " +
-        "single discount applies. Some components — the auditors and the RPC stack inside JACK.Core — " +
-        "could be separated into standalone open-source libraries; that's under consideration.";
-
-    // ---- JACK suite pre-orders ---------------------------------------------
-
-    /// <summary>
-    /// The JACK suite is in development and sold as a PRE-ORDER. This is the expected delivery date the
-    /// software ships on; orders placed now reserve a build slot and (if a coin is ordered alongside) the
-    /// coin ships together as a single package. Single source of truth for the date across the site.
-    /// </summary>
-    public static readonly DateOnly JackExpectedDelivery = new(2026, 10, 1);
-
-    /// <summary>Human-readable expected delivery for display, e.g. "1 October 2026".</summary>
-    public static string JackExpectedDeliveryLabel =>
-        JackExpectedDelivery.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// Non-refundable deposit taken at checkout on a JACK pre-order — 10% of the order value. The
-    /// remaining balance (<see cref="BalanceGbp"/>) is due on delivery. The deposit is non-refundable;
-    /// only the balance is refundable if an order is cancelled before delivery.
-    /// </summary>
-    public const decimal JackPreOrderDepositPercent = 0.10m;
-
-    /// <summary>
-    /// The saving when every JACK platform is bought together as the full Suite bundle (15% off the sum of
-    /// the individual platform prices). Defined once so the bundle figure is computed in exactly one place.
-    /// </summary>
-    public const decimal JackSuiteBundleDiscount = 0.15m;
-
-    /// <summary>Sum of every JACK platform's standalone no-updates / with-updates price.</summary>
-    public static decimal JackSuitePartsNoUpdatesGbp => AddonProducts.Sum(p => p.NoUpdatesGbp);
-    public static decimal JackSuitePartsWithUpdatesGbp => AddonProducts.Sum(p => p.WithUpdatesGbp);
-
-    /// <summary>The full-suite bundle price (all platforms) with the <see cref="JackSuiteBundleDiscount"/> applied.</summary>
-    public static decimal JackSuiteNoUpdatesGbp =>
-        decimal.Round(JackSuitePartsNoUpdatesGbp * (1m - JackSuiteBundleDiscount), 0, MidpointRounding.AwayFromZero);
-
-    public static decimal JackSuiteWithUpdatesGbp =>
-        decimal.Round(JackSuitePartsWithUpdatesGbp * (1m - JackSuiteBundleDiscount), 0, MidpointRounding.AwayFromZero);
-
-    /// <summary>The non-refundable deposit (10%) for a given pre-order total, rounded to the penny.</summary>
-    public static decimal DepositGbp(decimal total) =>
-        decimal.Round(total * JackPreOrderDepositPercent, 2, MidpointRounding.AwayFromZero);
-
-    /// <summary>The balance due on delivery for a given pre-order total (total minus the deposit).</summary>
-    public static decimal BalanceGbp(decimal total) => total - DepositGbp(total);
-
-    public const string JackPreOrderNote =
-        "The JACK suite is in active development and available to pre-order now. A pre-order is secured with " +
-        "a non-refundable 10% deposit at checkout; the remaining 90% balance is due on delivery, expected " +
-        "1 October 2026. The deposit is non-refundable, but the balance is only taken on delivery. Order a " +
-        "coin from the foundry at the same time and it ships together with the software as a single package.";
-
     // ---- Demo terms ---------------------------------------------------------
 
     public const int DemoExpiryDays = 90;
@@ -237,13 +151,6 @@ public static class Pricing
         "of CI already, so configuring your own repo is a breeze.";
 
     // ---- Helpers ------------------------------------------------------------
-
-    /// <summary>
-    /// Applies the <see cref="CoinDiscount"/> (25% off) to a JACK platform base price — the price when
-    /// that platform is bought together with a coin from the foundry. Computed in one place so the
-    /// "buy a coin, save 25%" figure can never drift, e.g. <c>WithCoinGbp(100m) == 75m</c>.
-    /// </summary>
-    public static decimal WithCoinGbp(decimal gbp) => gbp * (1m - CoinDiscount);
 
     /// <summary>Converts a GBP amount to satoshis at the marketing rate (gbp × 2,500).</summary>
     public static long GbpToSatoshis(decimal gbp) => (long)decimal.Round(gbp * SatoshisPerGbp, MidpointRounding.AwayFromZero);
@@ -280,31 +187,4 @@ public sealed record MaintenanceTier(string Name, decimal Gbp, string PriceNote,
     public string GbpDisplay => IsIncluded ? PriceNote : Pricing.Gbp(Gbp);
     public string Suffix => IsIncluded ? string.Empty : PriceNote;
     public string ApproxBtc => Pricing.ApproxBtc(Gbp);
-}
-
-/// <summary>
-/// A sellable JACK platform — Platform-as-a-Service software the customer buys and runs themselves.
-/// Every platform uses the same two-price setup model: <see cref="NoUpdatesGbp"/> (setup, no feature
-/// updates) and <see cref="WithUpdatesGbp"/> (on the updates plan). Each price can be bought standalone
-/// at the base figure, or 25% cheaper alongside a coin from the foundry — the discounted figures are
-/// exposed via the <c>WithCoin*</c> members, computed through <see cref="Pricing.WithCoinGbp"/> so the
-/// discount lives in exactly one place.
-/// The <see cref="Name"/> must match a <c>TechCatalog</c> item Name exactly so the marketing pricing
-/// view and the data-driven catalog can never drift.
-/// </summary>
-public sealed record AddonProduct(string Name, decimal NoUpdatesGbp, decimal WithUpdatesGbp)
-{
-    public string NoUpdatesDisplay => Pricing.Gbp(NoUpdatesGbp);
-    public string WithUpdatesDisplay => Pricing.Gbp(WithUpdatesGbp);
-    public string NoUpdatesApproxBtc => Pricing.ApproxBtc(NoUpdatesGbp);
-    public string WithUpdatesApproxBtc => Pricing.ApproxBtc(WithUpdatesGbp);
-
-    /// <summary>The "with a coin" base price (25% off <see cref="NoUpdatesGbp"/>).</summary>
-    public decimal WithCoinNoUpdatesGbp => Pricing.WithCoinGbp(NoUpdatesGbp);
-
-    /// <summary>The "with a coin" with-updates price (25% off <see cref="WithUpdatesGbp"/>).</summary>
-    public decimal WithCoinWithUpdatesGbp => Pricing.WithCoinGbp(WithUpdatesGbp);
-
-    public string WithCoinNoUpdatesDisplay => Pricing.Gbp(WithCoinNoUpdatesGbp);
-    public string WithCoinWithUpdatesDisplay => Pricing.Gbp(WithCoinWithUpdatesGbp);
 }

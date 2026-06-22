@@ -54,16 +54,17 @@ public class HomeController(
         }
 
         var subject = string.IsNullOrWhiteSpace(form.Subject)
-            ? $"Contact form message from {form.FullName}"
-            : $"[Contact] {form.Subject}";
+            ? $"[{form.EnquiryType}] Contact form message from {form.FullName}"
+            : $"[{form.EnquiryType}] {form.Subject}";
 
         var rendered = EmailTemplate.Render(new EmailContent
         {
             Title = subject,
             Heading = "New contact form message",
-            Preheader = $"From {form.FullName}: {form.Subject}",
+            Preheader = $"[{form.EnquiryType}] From {form.FullName}: {form.Subject}",
             Details =
             [
+                ("Enquiry type", form.EnquiryType),
                 ("From", $"{form.FullName} <{form.Email}>"),
                 ("Subject", form.Subject),
             ],
@@ -128,7 +129,7 @@ public class HomeController(
         return View();
     }
 
-    // Forward-looking roadmap — where CoinGenerators (powered by Forge) is now and what's next.
+    // Forward-looking roadmap — where CoinCreators (powered by Forge) is now and what's next.
     public IActionResult Roadmap()
     {
         return View();
@@ -140,7 +141,7 @@ public class HomeController(
         return View();
     }
 
-    // The software stack behind the platform: CoinGenerators (this site) and Forge (the generator
+    // The software stack behind the platform: CoinCreators (this site) and Forge (the generator
     // library). Identity/status come from TechCatalog.
     public IActionResult Software()
     {
@@ -174,6 +175,9 @@ public sealed class ContactFormModel
 
     [Required, EmailAddress, Display(Name = "Email address"), StringLength(200)]
     public string Email { get; set; } = "";
+
+    [Required, Display(Name = "Enquiry type"), StringLength(20)]
+    public string EnquiryType { get; set; } = "Sales";
 
     [Required, Display(Name = "Subject"), StringLength(200)]
     public string Subject { get; set; } = "";

@@ -13,8 +13,102 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoinGenerators</title>
-    <meta name="description" content="CoinGenerators — describe your coin and our automated foundry builds you a complete, forkable cryptocurrency daemon." />
+    @{
+        // ---- SEO / social metadata ----
+        // Per-page values come from ViewData (set in each view's @{} block); sensible site-wide
+        // fallbacks otherwise. Canonical/OG URLs are built off SiteInfo.SiteUrl (the public base).
+        // Pages may override: Title, MetaDescription, MetaKeywords, Robots, Canonical, OgType.
+        var brand = Foundry.Core.Models.SiteInfo.Brand;
+        var pageTitle = ViewData["Title"] as string;
+        var metaTitle = string.IsNullOrWhiteSpace(pageTitle)
+            ? $"{brand} — automated cryptocurrency foundry"
+            : $"{pageTitle} - {brand}";
+        var metaDesc = ViewData["MetaDescription"] as string;
+        if (string.IsNullOrWhiteSpace(metaDesc))
+        {
+            metaDesc = "CoinCreators is an automated cryptocurrency foundry — describe your coin and we build a complete, forkable daemon with wallets and source. Free sample, customise from £25, or fully bespoke.";
+        }
+        var metaKeywords = ViewData["MetaKeywords"] as string
+            ?? "cryptocurrency foundry, create your own cryptocurrency, coin generator, fork bitcoin, custom blockchain, masternode coin, proof of stake coin, proof of work coin, white label cryptocurrency, altcoin builder, " + brand;
+        var robots = ViewData["Robots"] as string
+            ?? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+        var ogType = ViewData["OgType"] as string ?? "website";
+        var siteBase = Foundry.Core.Models.SiteInfo.SiteUrl.TrimEnd('/');
+        var canonicalUrl = ViewData["Canonical"] as string ?? (siteBase + Context.Request.Path);
+        var ogImage = siteBase + "/og-cover.png";
+        var ogImageAlt = brand + " — automated cryptocurrency foundry";
+        var logoUrl = siteBase + "/favicon.svg";
+
+        // Minimal JSON escaper for the values we splice into the @graph below.
+        Func<string?, string> J = s => (s ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+        // ---- JSON-LD @graph: Organization + WebSite (+ BreadcrumbList on deep pages) ----
+        var graph = new System.Text.StringBuilder();
+        graph.Append("{\"@type\":\"Organization\",\"@id\":\"" + siteBase + "/#organization\",\"name\":\"" + J(brand) + "\",\"url\":\"" + siteBase + "\",\"email\":\"" + Foundry.Core.Models.SiteInfo.SupportEmail + "\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"" + logoUrl + "\"},\"image\":\"" + ogImage + "\",\"description\":\"Automated cryptocurrency foundry: describe a coin and get a complete, forkable daemon with wallets and source.\",\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"email\":\"" + Foundry.Core.Models.SiteInfo.SupportEmail + "\",\"availableLanguage\":\"English\"}");
+        if (DiscordInvite.HasInvite)
+        {
+            graph.Append(",\"sameAs\":[\"" + J(DiscordInvite.Url) + "\"]");
+        }
+        graph.Append("}");
+        graph.Append(",{\"@type\":\"WebSite\",\"@id\":\"" + siteBase + "/#website\",\"name\":\"" + J(brand) + "\",\"url\":\"" + siteBase + "\",\"inLanguage\":\"en-GB\",\"publisher\":{\"@id\":\"" + siteBase + "/#organization\"}}");
+
+        // BreadcrumbList from the request path (omitted on the home page, which has no segments).
+        var segs = (Context.Request.Path.Value ?? string.Empty).Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segs.Length > 0)
+        {
+            graph.Append(",{\"@type\":\"BreadcrumbList\",\"itemListElement\":[");
+            graph.Append("{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"" + siteBase + "\"}");
+            var acc = siteBase;
+            for (var i = 0; i < segs.Length; i++)
+            {
+                acc += "/" + segs[i];
+                var isLast = i == segs.Length - 1;
+                var raw = segs[i].Replace('-', ' ').Replace('_', ' ');
+                var crumb = isLast && !string.IsNullOrWhiteSpace(pageTitle)
+                    ? pageTitle
+                    : System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(raw);
+                graph.Append(",{\"@type\":\"ListItem\",\"position\":" + (i + 2) + ",\"name\":\"" + J(crumb) + "\",\"item\":\"" + J(acc) + "\"}");
+            }
+            graph.Append("]}");
+        }
+
+        var jsonLd = "{\"@context\":\"https://schema.org\",\"@graph\":[" + graph.ToString() + "]}";
+    }
+    <title>@metaTitle</title>
+    <meta name="description" content="@metaDesc" />
+    <meta name="keywords" content="@metaKeywords" />
+    <meta name="robots" content="@robots" />
+    <meta name="googlebot" content="@robots" />
+    <meta name="author" content="@brand" />
+    <meta name="publisher" content="@brand" />
+    <meta name="application-name" content="@brand" />
+    <meta name="generator" content="@brand" />
+    <link rel="canonical" href="@canonicalUrl" />
+    <link rel="alternate" hreflang="en-GB" href="@canonicalUrl" />
+    <link rel="alternate" hreflang="x-default" href="@canonicalUrl" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="@ogType" />
+    <meta property="og:site_name" content="@brand" />
+    <meta property="og:title" content="@metaTitle" />
+    <meta property="og:description" content="@metaDesc" />
+    <meta property="og:url" content="@canonicalUrl" />
+    <meta property="og:image" content="@ogImage" />
+    <meta property="og:image:secure_url" content="@ogImage" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="@ogImageAlt" />
+    <meta property="og:locale" content="en_GB" />
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@metaTitle" />
+    <meta name="twitter:description" content="@metaDesc" />
+    <meta name="twitter:image" content="@ogImage" />
+    <meta name="twitter:image:alt" content="@ogImageAlt" />
+    <!-- Structured data: Organization + WebSite (+ BreadcrumbList on deep pages) -->
+    <script type="application/ld+json">@Html.Raw(jsonLd)</script>
+    @await RenderSectionAsync("StructuredData", required: false)
 
     <!-- Theme color / mobile web app -->
     <meta name="theme-color" content="#000000" />
@@ -44,8 +138,8 @@
         class="header-five lp:!max-w-[1290px] fixed top-6 left-1/2 z-50 mx-auto flex w-full max-w-[350px] -translate-x-1/2 items-center justify-between rounded-full px-4 py-2.5 min-[425px]:max-w-[360px] min-[500px]:max-w-[450px] sm:max-w-[540px] md:max-w-[720px] lg:max-w-[960px] xl:max-w-[1180px] xl:py-2">
         <div class="flex items-center gap-2">
             <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2">
-                <span class="sr-only">CoinGenerators home</span>
-                <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinGenerators</span>
+                <span class="sr-only">CoinCreators home</span>
+                <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinCreators</span>
             </a>
         </div>
 
@@ -213,10 +307,10 @@
         <div class="flex items-center gap-2">
             @if (isSignedIn)
             {
-                <a asp-controller="Coins" asp-action="Submit"
-                   class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md hidden xl:inline-flex">
+                <button type="button" data-build-modal-open
+                   class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md hidden xl:inline-flex cursor-pointer">
                     <span>Build a Coin</span>
-                </a>
+                </button>
                 <!-- Account dropdown (theme dropdown pattern) -->
                 <div class="nav-item relative hidden cursor-pointer xl:block" data-menu="account-menu">
                     <button type="button" class="bg-background-3 dark:bg-background-7 text-tagline-1 text-secondary dark:text-accent flex items-center gap-2 rounded-full py-2 px-4 font-medium transition-all duration-200">
@@ -484,7 +578,7 @@
             }
             <div class="grid grid-cols-12 gap-x-8 gap-y-12 pt-16 pb-16 xl:pt-[100px]">
                 <div class="col-span-12 lg:col-span-4">
-                    <span class="text-heading-4 font-semibold text-secondary dark:text-accent">CoinGenerators</span>
+                    <span class="text-heading-4 font-semibold text-secondary dark:text-accent">CoinCreators</span>
                     <span class="text-tagline-2 text-secondary/60 dark:text-accent/60 mt-1 block">powered by Forge</span>
                     <p class="text-secondary dark:text-accent mt-4 mb-6 max-w-[306px]">
                         Describe your coin; our automated foundry produces a complete, forkable
@@ -523,14 +617,7 @@
                         <li><a asp-controller="Matrix" asp-action="Index" class="@footLink">What's editable</a></li>
                         <li><a asp-controller="Home" asp-action="Pricing" class="@footLink">Pricing</a></li>
                         <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
-                        @if (isSignedIn)
-                        {
-                            <li><a asp-controller="Coins" asp-action="Submit" class="@footLink">Build a coin</a></li>
-                        }
-                        else
-                        {
-                            <li><a asp-area="Identity" asp-page="/Account/Register" class="@footLink">Build a coin</a></li>
-                        }
+                        <li><button type="button" data-build-modal-open class="@footLink text-left cursor-pointer">Build a coin</button></li>
                     </ul>
 
                     <p class="@footHead mt-8">Developers</p>
@@ -588,7 +675,7 @@
                 </div>
             </div>
             <div class="border-stroke-1 dark:border-stroke-8 flex flex-col items-center justify-between gap-3 border-t py-6 sm:flex-row">
-                <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">&copy; @DateTime.UtcNow.Year CoinGenerators Foundry. All rights reserved.</p>
+                <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">&copy; @DateTime.UtcNow.Year CoinCreators Foundry. All rights reserved.</p>
                 <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-normal">Built by the Forge foundry.</p>
             </div>
         </div>
@@ -792,6 +879,71 @@
     <!-- =========================
          Theme vendor scripts + main.js (order matters — keep as-is)
     ========================== -->
+    <!-- =========================
+         Build-a-coin product chooser modal (opened by any [data-build-modal-open])
+    ========================== -->
+    <div id="build-modal-backdrop" class="fixed inset-0 z-[9998] bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div id="build-modal" role="dialog" aria-modal="true" aria-labelledby="build-modal-title" aria-hidden="true"
+         class="fixed left-1/2 top-1/2 z-[9999] w-[92%] max-w-[560px] -translate-x-1/2 -translate-y-1/2 scale-95 opacity-0 pointer-events-none transition-all duration-200 bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-white/10 rounded-[24px] p-6 sm:p-8">
+        <div class="flex items-start justify-between gap-4 mb-1">
+            <h3 id="build-modal-title" class="text-heading-5 font-semibold text-secondary dark:text-accent">Start a build</h3>
+            <button type="button" data-build-modal-close aria-label="Close"
+                    class="size-9 flex items-center justify-center rounded-full text-secondary dark:text-accent hover:bg-background-3 dark:hover:bg-background-7 transition-all duration-200 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-5">Pick how you want to build &mdash; you can change your mind at any step.</p>
+        <div class="space-y-3">
+            <a asp-controller="Coins" asp-action="Submit" asp-route-product="free"
+               class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
+                <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-secondary dark:text-accent">Free Sample</span>
+                    <span class="badge badge-green">@Pricing.Gbp(0)</span>
+                </span>
+                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Brand any base. Windows + Linux Qt wallets &amp; daemons, no source, @Pricing.DemoExpiryDays-day expiry.</span>
+            </a>
+            <a asp-controller="Coins" asp-action="Submit" asp-route-product="customise"
+               class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
+                <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-secondary dark:text-accent">Customise My Coin</span>
+                    <span class="badge badge-primary">From @Pricing.Gbp(Pricing.MirrorGbp)</span>
+                </span>
+                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Fork a proven base and tune it &mdash; @Pricing.Gbp(Pricing.ModificationGroupGbp) per changed block. All source, no expiry.</span>
+            </a>
+            <a asp-controller="Custom" asp-action="Index"
+               class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
+                <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-secondary dark:text-accent">Fully Custom</span>
+                    <span class="badge badge-cyan">From @Pricing.Gbp(Pricing.CustomWalletGbp)</span>
+                </span>
+                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Bespoke, hand-coded &mdash; a new algorithm or custom consensus. Scoped with our team.</span>
+            </a>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var modal = document.getElementById('build-modal');
+            var backdrop = document.getElementById('build-modal-backdrop');
+            if (!modal || !backdrop) return;
+            function openModal() {
+                modal.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                modal.setAttribute('aria-hidden', 'false');
+                backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            }
+            function closeModal() {
+                modal.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                modal.setAttribute('aria-hidden', 'true');
+                backdrop.classList.add('opacity-0', 'pointer-events-none');
+            }
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('[data-build-modal-open]')) { e.preventDefault(); openModal(); return; }
+                if (e.target.closest('[data-build-modal-close]')) { e.preventDefault(); closeModal(); }
+            });
+            backdrop.addEventListener('click', closeModal);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+        })();
+    </script>
+
     <script src="~/vendor/swiper.min.js"></script>
     <script src="~/vendor/leaflet.min.js"></script>
     <script src="~/vendor/vanilla-infinite-marquee.min.js"></script>

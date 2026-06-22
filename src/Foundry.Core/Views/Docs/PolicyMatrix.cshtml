@@ -1,14 +1,15 @@
 @{
     ViewData["Title"] = "Policy matrix guide";
+    ViewData["MetaDescription"] = "The CoinCreators policy matrix: editable, locked, coming-soon and forbidden knobs per consensus family, with safe numeric ranges and the unsafe-override path.";
 }
 @*
     Docs: Policy matrix guide — editable / locked / coming-soon / forbidden, safe ranges, and why
     some knobs are locked per family. Mirrors Models/Recipe/PolicyCatalog.cs. Links to /Matrix.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Policy matrix</span>
             <h1 data-ns-animate data-delay="0.2">What you can change, and why</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
@@ -75,7 +76,7 @@
                     <p class="text-secondary/70 dark:text-accent/70 mt-4">
                         You <em>can</em> set a capable numeric knob outside its safe range — it's flagged "unsafe"
                         and carries a @Foundry.Core.Models.Pricing.Gbp(Foundry.Core.Models.Pricing.UnsafeOverrideGbp) surcharge per
-                        knob on paid tiers (the free demo previews the badge but is never charged). A locked knob,
+                        knob on paid tiers (the free sample previews the badge but is never charged). A locked knob,
                         or one with no defined range, is never "unsafe".
                     </p>
                 </div>

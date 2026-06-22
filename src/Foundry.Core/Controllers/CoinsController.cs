@@ -533,8 +533,9 @@ public class CoinsController(
             return RedirectToAction(nameof(Index));
         }
 
-        var stream = System.IO.File.OpenRead(fullPath);
-        return File(stream, "application/octet-stream", artifact.FileName);
+        // PhysicalFile streams straight from disk and owns its own stream lifetime (no CA2000),
+        // supports range requests, and the path is system-generated + owner-scoped (resolved above).
+        return PhysicalFile(fullPath, "application/octet-stream", artifact.FileName);
     }
 
     // ---- Download every finished artifact for one of MY coins as a single .zip ----
@@ -587,7 +588,9 @@ public class CoinsController(
 
                 var entry = zip.CreateEntry(artifact.FileName,
                     System.IO.Compression.CompressionLevel.Fastest);
+#pragma warning disable CA1849 // ZipArchiveEntry.Open has no async overload.
                 await using var entryStream = entry.Open();
+#pragma warning restore CA1849
                 await using var fileStream = System.IO.File.OpenRead(fullPath);
                 await fileStream.CopyToAsync(entryStream);
             }

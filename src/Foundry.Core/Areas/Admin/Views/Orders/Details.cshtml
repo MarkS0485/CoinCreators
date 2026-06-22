@@ -18,7 +18,7 @@
             <div class="px-6 py-4">
                 <dl class="grid grid-cols-3 gap-y-2 text-tagline-2">
                     <dt class="text-secondary/60 dark:text-accent/60">Owner</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.OwnerEmail</dd>
-                    <dt class="text-secondary/60 dark:text-accent/60">Tier</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.Tier.Humanize()</dd>
+                    <dt class="text-secondary/60 dark:text-accent/60">Tier</dt><dd class="col-span-2 text-secondary dark:text-accent">@ProductDisplay.Name(r.Tier)</dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(r.Status)">@r.Status.Humanize()</span></dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Algorithm</dt><dd class="col-span-2 text-secondary dark:text-accent">@(r.Algorithm ?? "—")</dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@r.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
@@ -35,7 +35,7 @@
                         <dt class="text-secondary/60 dark:text-accent/60">Order #</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.OrderNumber</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Invoice #</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.InvoiceNumber</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Receipt #</dt><dd class="col-span-2 text-secondary dark:text-accent">@(ord.ReceiptNumber ?? "—")</dd>
-                        <dt class="text-secondary/60 dark:text-accent/60">Product</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.ProductCode @(ord.ProductCode == ProductCode.Custom ? $"({ord.ModificationCount} mods)" : "")</dd>
+                        <dt class="text-secondary/60 dark:text-accent/60">Product</dt><dd class="col-span-2 text-secondary dark:text-accent">@ProductDisplay.Name(ord.ProductCode) @(ord.ProductCode == ProductCode.Custom ? $"({ord.ModificationCount} mods)" : "")</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Maintenance</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.MaintenancePlan.Humanize()</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Total</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("£#,##0.00") @ord.Currency</dd>
                         <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(ord.Status)">@ord.Status.Humanize()</span></dd>

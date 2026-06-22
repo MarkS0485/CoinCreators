@@ -23,24 +23,47 @@
   </PropertyGroup>
 
   <!-- ===================================================================== -->
-  <!-- Analyzer posture (unified-repo reconciliation).                       -->
+  <!-- Analyzer posture — HARDENED to the engine bar (2026-06).              -->
   <!--                                                                       -->
-  <!-- The repo-root Directory.Build.props applies a crypto-library-grade    -->
-  <!-- analyzer bar (security/reliability = latest-all, extended analyzer    -->
-  <!-- rules, warnings-as-errors) — appropriate for the Forge engine, which  -->
-  <!-- was authored to it. The web app was written under standard ASP.NET    -->
-  <!-- analyzer defaults; re-imposing the engine bar surfaces ~2000          -->
-  <!-- pre-existing findings (CA1848 logging source-gen, RS1035 analyzer-    -->
-  <!-- only banned APIs, CA1305 culture, CA5394/5395 verb attributes, …).    -->
-  <!-- Keep the site at SDK-recommended analysis so the unified solution     -->
-  <!-- builds; hardening the web app to the engine bar is a separate effort. -->
+  <!-- The web app now builds at the same analyzer bar as the Forge engine:  -->
+  <!-- general analysis at latest-recommended, Security + Reliability at      -->
+  <!-- latest-all, and warnings-as-errors ON. The build is now a ratchet —   -->
+  <!-- any NEW finding outside the curated NoWarn below breaks the build.     -->
+  <!--                                                                       -->
+  <!-- Real findings surfaced by this bar were FIXED, not hidden: resource   -->
+  <!-- leaks (CA2000 → PhysicalFile / using), undisposed semaphore owners    -->
+  <!-- (CA1001 → IDisposable), dead fields (CA1823), a null arg (CS8604).    -->
+  <!-- The handful of genuine Security/Reliability exceptions are justified  -->
+  <!-- inline with #pragma at the call site (CA3003 system/owner-scoped      -->
+  <!-- paths; CA5394 dev-only fixed-seed seeder; CA2000/CA1849 ownership-    -->
+  <!-- transfer and no-async-API sites) — so those rules stay ACTIVE for     -->
+  <!-- new code.                                                             -->
+  <!--                                                                       -->
+  <!-- NoWarn below = perf / style / culture GENERAL rules that do not fit   -->
+  <!-- an internal MVC + Razor app (Razor compiles views into a separate     -->
+  <!-- assembly, logging is not on a hot path, URLs are strings in DTOs):    -->
+  <!--   CA1848, CA1873  LoggerMessage source-gen / expensive-log guards     -->
+  <!--   CA1305          IFormatProvider (machine/display strings; money     -->
+  <!--                   paths already use explicit format strings)          -->
+  <!--   CA5395          explicit HttpVerbs attribute — state-changing       -->
+  <!--                   actions already require [HttpPost]+antiforgery;     -->
+  <!--                   the rest are GET reads (follow-up: annotate)        -->
+  <!--   CA1859, CA1861  concrete-type / constant-array micro-perf           -->
+  <!--   CA2016          forward CancellationToken (follow-up: adopt where   -->
+  <!--                   it does not change cancellation semantics)          -->
+  <!--   CA1822 CA1826 CA1720 CA1068 CA1863 CA1862 CA1805 CA1725  style nits -->
   <!-- ===================================================================== -->
   <PropertyGroup>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- RS-series "extended analyzer rules" (RS1035 etc.) are for ROSLYN ANALYZER assemblies — they
+         ban File/Directory/Environment/Random/Process so analyzers stay deterministic and side-effect
+         free. This is an ASP.NET app, where those APIs are normal; the ruleset does not apply here, so
+         it stays off (the engine props enable it for the analyzer/library projects that need it). -->
     <EnforceExtendedAnalyzerRules>false</EnforceExtendedAnalyzerRules>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <AnalysisLevelSecurity>latest-recommended</AnalysisLevelSecurity>
-    <AnalysisLevelReliability>latest-recommended</AnalysisLevelReliability>
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <AnalysisLevelReliability>latest-all</AnalysisLevelReliability>
+    <NoWarn>$(NoWarn);CA1848;CA1873;CA1305;CA5395;CA1859;CA1861;CA2016;CA1822;CA1826;CA1720;CA1068;CA1863;CA1862;CA1805;CA1725</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -54,6 +77,9 @@
     <None Update="payment-pools\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Committed coin-variant catalogue snapshot. Copied to the content root so the seeder can load it. -->
     <None Update="Data\Catalog\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Factory-default settings seed (+ dev overrides). The single seed source for the DB-backed
+         settings; copied to the content root so SettingsSeeder can load it on first boot. -->
+    <None Update="seed-data\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Production config template (the real appsettings.Production.json is gitignored). Shipped
          alongside the app so an operator can copy + fill it in on the server. -->
     <None Update="appsettings.Production.json.example" CopyToOutputDirectory="PreserveNewest" />

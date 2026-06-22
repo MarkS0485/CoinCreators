@@ -13,7 +13,7 @@
         </h1>
         <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
             <span class="@AdminUi.StatusBadge(Model.Status)">@Model.Status.Humanize()</span>
-            &middot; @Model.Tier.Humanize()
+            &middot; @ProductDisplay.Name(Model.Tier)
             &middot; created @Fmt(Model.CreatedUtc)
             &middot; attempts @Model.Attempts
         </p>

@@ -26,7 +26,7 @@ public class TicketsController(
     TicketService tickets,
     ILogger<TicketsController> logger) : Controller
 {
-    private const int PageSize = 25;
+    private const int PageSize = 10;
 
     public async Task<IActionResult> Index(TicketStatus? status, TicketType? type, int page = 1)
     {

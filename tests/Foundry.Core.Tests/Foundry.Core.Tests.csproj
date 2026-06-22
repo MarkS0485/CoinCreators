@@ -5,14 +5,21 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- Match the web app's analyzer posture (see src/Foundry.Core/Foundry.Core.csproj):
-         this test project targets the site, not the engine, so it is not held to the
-         engine's crypto-library-grade analyzer bar. -->
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Hardened to the same bar as the web app (see src/Foundry.Core/Foundry.Core.csproj):
+         general latest-recommended, Security + Reliability latest-all, warnings-as-errors ON.
+         RS-series analyzer-authoring rules stay off (this is not a Roslyn analyzer assembly).
+         Real findings were fixed (CA1001: DocsAndOpenApiTests now disposes its DocsController).
+         NoWarn = test-fixture noise that does not apply to xunit test code:
+           CA1816  GC.SuppressFinalize in Dispose() — test fixtures have no finalizers
+           CA1310  StartsWith/EndsWith culture — test assertions over invariant literals
+           CA1861  constant-array arguments (test data)
+           CA1859, CA1822  concrete-type / static-member micro-perf in test helpers -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceExtendedAnalyzerRules>false</EnforceExtendedAnalyzerRules>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <AnalysisLevelSecurity>latest-recommended</AnalysisLevelSecurity>
-    <AnalysisLevelReliability>latest-recommended</AnalysisLevelReliability>
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <AnalysisLevelReliability>latest-all</AnalysisLevelReliability>
+    <NoWarn>$(NoWarn);CA1816;CA1310;CA1861;CA1859;CA1822</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Software";
+    ViewData["MetaDescription"] = "The software stack behind CoinCreators - the site you're on and the Forge foundry library that turns a description into a complete, forkable coin. Both are running live today.";
 }
 @*
     Software page — the stack behind the platform. The product identity (name, codename,
@@ -15,13 +16,13 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="mx-auto max-w-[760px] space-y-4 text-center">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The stack</span>
             <h1 data-ns-animate data-delay="0.2">The software behind the platform</h1>
             <p data-ns-animate data-delay="0.3">
-                CoinGenerators isn't one program &mdash; it's a small family of them. The names below are
+                CoinCreators isn't one program &mdash; it's a small family of them. The names below are
                 the engineering codenames for each piece; we don't mind them being public. The foundry is
                 running today.
             </p>
@@ -38,13 +39,10 @@
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
-        <div class="space-y-4 mb-10 text-center">
-            <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">The foundry</h2>
-            <p data-ns-animate data-delay="0.2" class="mx-auto max-w-[640px] text-secondary/80 dark:text-accent/80">
-                What turns a description into a complete, forkable coin: the site you're on, and the
-                library doing the work underneath it. Both are live today at @SiteInfo.VersionLabel.
-            </p>
-        </div>
+        <p data-ns-animate data-delay="0.1" class="max-w-[640px] mb-10 text-secondary/80 dark:text-accent/80">
+            What turns a description into a complete, forkable coin: the site you're on, and the
+            library doing the work underneath it. Both are live today at @SiteInfo.VersionLabel.
+        </p>
         <div class="grid grid-cols-12 gap-6 items-stretch">
             @{ var fDelay = 0.1; }
             @foreach (var item in foundryItems)
@@ -59,13 +57,57 @@
                             <span class="text-tagline-3 font-mono text-secondary/60 dark:text-accent/60">@item.Codename</span>
                         }
                     </div>
-                    <p class="text-secondary/80 dark:text-accent/80 flex-grow">@item.Tagline</p>
+                    <p class="text-secondary/80 dark:text-accent/80">@item.Tagline</p>
+                    @if (item.WhatItDoes.Length > 0)
+                    {
+                        <ul class="space-y-2 text-tagline-2 text-secondary/70 dark:text-accent/70 flex-grow">
+                            @foreach (var pt in item.WhatItDoes.Take(5))
+                            {
+                                <li class="flex gap-2"><span aria-hidden="true" class="text-primary-500 mt-0.5">&bull;</span><span>@pt</span></li>
+                            }
+                        </ul>
+                    }
                     <a asp-controller="Technology" asp-action="Detail" asp-route-id="@item.Id"
-                       class="inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
-                        <span>Learn more</span><span aria-hidden="true">&rarr;</span>
+                       class="mt-auto inline-flex items-center gap-1 text-secondary dark:text-accent font-medium underline">
+                        <span>Read the full @item.Name breakdown</span><span aria-hidden="true">&rarr;</span>
                     </a>
                 </div>
                 fDelay += 0.1;
+            }
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     What the stack guarantees — capability grid
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <p data-ns-animate data-delay="0.1" class="max-w-[680px] mb-10 text-secondary/80 dark:text-accent/80">
+            Underneath both pieces sits one set of guarantees &mdash; the things that make a generated coin
+            something you can actually launch, fork and operate, not a throwaway demo.
+        </p>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            @{
+                var caps = new (string Title, string Body)[]
+                {
+                    ("Deterministic by design", "The same recipe produces the same coin every time, so a rebuild months later is reproducible byte-for-byte — that's what makes safe updates possible."),
+                    ($"{SiteInfo.BaseCount} build-proven bases", "Real forks of battle-tested chains across four consensus families — proof-of-work, masternode, proof-of-stake and token — each with its own tunable knobs."),
+                    ("Real proof-of-work genesis", "The engine mines a genuine genesis block for your chain, and the generated daemon asserts those constants on startup — a wrong bit fails fast, not silently."),
+                    ("Anchor-based source patching", "Your changes are applied to exact code anchors in the C++ source, never a fill-in-the-blanks template; if an anchor moves upstream the build rejects loudly."),
+                    ("Custody-free crypto checkout", "Pay in BTC or LTC to receive-only pools — the platform holds no wallets. Every build lands in a private GitHub repo that's yours to fork."),
+                    ("Signed build API & white-label", "Resellers drive the same foundry programmatically over an HMAC-signed API with prepaid build tokens, same guarantees as a retail build."),
+                };
+                var cDelay = 0.1;
+            }
+            @foreach (var c in caps)
+            {
+                <div data-ns-animate data-delay="@cDelay.ToString("0.00")"
+                     class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 lg:p-8 space-y-2">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">@c.Title</h3>
+                    <p class="text-tagline-2 text-secondary/70 dark:text-accent/70">@c.Body</p>
+                </div>
+                cDelay += 0.05;
             }
         </div>
     </div>

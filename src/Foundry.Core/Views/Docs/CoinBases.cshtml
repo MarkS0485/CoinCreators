@@ -1,15 +1,16 @@
 @using Foundry.Core.Models.Recipe
 @{
     ViewData["Title"] = "Coin families & bases";
+    ViewData["MetaDescription"] = "Explore the four CoinCreators consensus families and every build-proven coin base, each with a real generator, self-mined genesis and its own tunable knobs.";
 }
 @*
-    Docs: Coin families & bases — the 4 consensus families and the 22 build-proven bases.
+    Docs: Coin families & bases — the 4 consensus families and the build-proven bases.
     Bases/families rendered FROM BaseCatalog so the page can never drift from the engine roster.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Coin families &amp; bases</span>
             <h1 data-ns-animate data-delay="0.2">Four families, @SiteInfo.BaseCount proven bases</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">

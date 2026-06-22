@@ -3,15 +3,16 @@
 @inject SignInManager<IdentityUser> SignInManager
 @{
     ViewData["Title"] = "Support & FAQ";
+    ViewData["MetaDescription"] = "Get help with CoinCreators: raise a support ticket against an order, use the contact form or email us, check the FAQ, or ask in your Discord channel.";
 }
 @*
     Docs: Support & FAQ pointer — where to get help. Links to the Support ticket area (signed-in),
     the public Contact form, the FAQ, and the Discord invite when available.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Support &amp; FAQ</span>
             <h1 data-ns-animate data-delay="0.2">Get help, fast</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
@@ -58,7 +59,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Before you raise a ticket</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Most quick questions — how long a build takes, when a demo expires, how to confirm a
+                        Most quick questions — how long a build takes, when a Free Sample expires, how to confirm a
                         crypto payment, or how to get into your private repo — are answered in the docs
                         <a asp-controller="Docs" asp-action="Faq" class="underline text-secondary dark:text-accent">Troubleshooting / FAQ</a>.
                         How we keep your account and builds safe is on the docs

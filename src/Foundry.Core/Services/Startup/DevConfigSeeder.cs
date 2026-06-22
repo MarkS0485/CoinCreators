@@ -78,17 +78,10 @@ public sealed class DevConfigSeeder(
                     dbKey, devSecrets.ContainsKey(dbKey) ? "dev-secrets.json" : envVar);
             }
 
-            // --- A few non-secret operator values from effective config, so the Settings page is populated. ---
-            await SeedIfAbsent(settings, "Business:Name", configuration["Business:Name"], cancellationToken, () => seeded++);
-            await SeedIfAbsent(settings, "Business:Email", configuration["Business:Email"], cancellationToken, () => seeded++);
-            await SeedIfAbsent(settings, "Business:Url", configuration["Business:Url"], cancellationToken, () => seeded++);
-            await SeedIfAbsent(settings, "Business:Tagline", configuration["Business:Tagline"], cancellationToken, () => seeded++);
-
-            var adminEmails = configuration.GetSection("Admin:Emails").Get<string[]>() ?? [];
-            if (adminEmails.Length > 0)
-            {
-                await SeedIfAbsent(settings, "Admin:Emails", string.Join('\n', adminEmails), cancellationToken, () => seeded++);
-            }
+            // NOTE: non-secret operator values (Business identity, etc.) are now seeded from the committed
+            // seed-data files by SettingsSeeder (which runs under the Development env and deep-merges the dev
+            // overrides), so this seeder only handles the things that can't live in committed source: the
+            // operator SECRETS (below) and the dev first-run-gate bypass.
 
             // --- Satisfy the first-run gate on a dev box. ---
             if (!settings.GetBool("Setup:Complete"))
@@ -109,17 +102,6 @@ public sealed class DevConfigSeeder(
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    private static async Task SeedIfAbsent(
-        SettingsService settings, string key, string? value, CancellationToken ct, Action onSeeded)
-    {
-        if (string.IsNullOrWhiteSpace(value) || settings.HasDbValue(key))
-        {
-            return;
-        }
-        await settings.SetAsync(key, value, isSecret: false, "dev-config-seeder", ct);
-        onSeeded();
-    }
 
     /// <summary>
     /// Reads <c>App_Data/dev-secrets.json</c> (a gitignored flat object of <c>"DbKey": "value"</c>) if it

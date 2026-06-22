@@ -137,7 +137,7 @@ public sealed class AnalyticsWriter : BackgroundService
 
     private async Task RollupLoopAsync(CancellationToken ct)
     {
-        var timer = new PeriodicTimer(RollupInterval);
+        using var timer = new PeriodicTimer(RollupInterval);
         try
         {
             while (await timer.WaitForNextTickAsync(ct))

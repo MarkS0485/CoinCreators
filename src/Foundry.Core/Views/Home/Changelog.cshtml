@@ -1,9 +1,10 @@
 @{
     ViewData["Title"] = "Changelog";
+    ViewData["MetaDescription"] = "Release notes for CoinCreators, powered by Forge - what shipped version by version, the full deployed feature set, earlier milestones, and the path to the v1.0 launch gate.";
 }
 @*
     Changelog / release-notes page — versioned entries, newest first.
-    Current version is SiteInfo.Version (CoinGenerators, powered by Forge); what's next lives on
+    Current version is SiteInfo.Version (CoinCreators, powered by Forge); what's next lives on
     the Roadmap. Content view only; header/footer/scripts live in _Layout. Theme classes
     per THEME-CONVENTIONS.md; dark-mode-safe throughout (dark cards use text-accent in both modes).
 *@
@@ -11,7 +12,7 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
@@ -105,103 +106,154 @@
             <span class="badge badge-gray">Everything to date</span>
         </div>
         <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Everything shipped to date</h2>
-        <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
+        <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[40px]">
             This is the full, deployed feature set: in-app coin generation over the Forge
-            foundry library, end-to-end commerce with crypto checkout, a white-label reseller API,
-            and an operator console behind it. Our test suite deployed 62 random coins in 4 hours
-            with zero build or generation issues.
+            foundry library across all four consensus families, end-to-end commerce with crypto
+            checkout, an HMAC-signed white-label reseller API, per-order private GitHub repos and
+            Discord channels, and a full operator console behind it &mdash; all on @SiteInfo.BaseCount
+            build-proven coin bases.
         </p>
 
+        <!-- Headline reliability stats -->
+        <div class="grid grid-cols-12 gap-6 items-stretch mb-[50px]">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-8 text-center space-y-2">
+                <p class="text-heading-3 text-accent">@SiteInfo.BuildSuccessPercent%</p>
+                <p class="text-accent/80">build success across @SiteInfo.BuildSampleCount real coin builds</p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 text-center space-y-2">
+                <p class="text-heading-3 text-secondary dark:text-accent">@SiteInfo.BaseCount</p>
+                <p class="text-secondary/80 dark:text-accent/80">build-proven coin bases across four consensus families</p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 text-center space-y-2">
+                <p class="text-heading-3 text-secondary dark:text-accent">@SiteInfo.TestSuiteCoinCount in @SiteInfo.TestSuiteHours&nbsp;h</p>
+                <p class="text-secondary/80 dark:text-accent/80">coins built by the test suite, zero build or generation issues</p>
+            </div>
+        </div>
+
         <div class="grid grid-cols-12 gap-6 items-stretch">
-            <!-- Coin generation -->
+            <!-- Foundry & coin generation -->
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">Coin generation</h3>
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Foundry &amp; coin generation</h3>
                     <span class="badge badge-green">Available now</span>
                 </div>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
                     <li>In-app, in-process generation over the Forge foundry library &mdash; no external CLI.</li>
-                    <li>Full coin-spec form: coin type &amp; economics, supply, rewards, dynamic rewards, halvings, difficulty &amp; retarget, checkpointing, lottery blocks, networks and branding.</li>
-                    <li>Live recipe validation against <code>Forge.Core</code> via the on-disk dev-switch before a build is queued.</li>
-                    <li>Base-tree provider with auto-clone &mdash; @SiteInfo.BaseCount build-proven bases: Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin (PoW), Dash and Syscoin (masternode), PIVX, Particl and Peercoin (PoS) and Ravencoin (token).</li>
-                    <li>Background build worker: queue, genesis mining, source zip, retry of stuck jobs, and a full step log.</li>
-                    <li>Wallet compile pipeline delivering Windows (CLI + Qt), Linux (GUI + Qt) and macOS clients.</li>
-                    <li>Themed multi-coin catalogue &mdash; 80 seeded coin variants &mdash; with a free demo tier (self-terminating builds).</li>
+                    <li>Full coin-spec wizard: coin type &amp; economics, supply, rewards, dynamic rewards, halvings, difficulty &amp; retarget, checkpointing, lottery blocks, masternode parameters, networks and branding.</li>
+                    <li>Server-side policy validation and live recipe validation against the engine before a build is queued &mdash; nothing trusts the client.</li>
+                    <li>A frozen, deterministic recipe schema: the same spec produces the same coin every time.</li>
+                    <li>Themed multi-coin catalogue of @SiteInfo.TestSuiteCoinCount seeded coin variants, with a free Demo tier (self-terminating @Pricing.DemoExpiryDays-day builds).</li>
                 </ul>
             </div>
 
-            <!-- Payments & checkout -->
+            <!-- Bases & consensus families -->
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">Payments &amp; checkout</h3>
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Bases &amp; consensus families</h3>
+                    <span class="badge badge-green">@SiteInfo.BaseCount bases</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>@SiteInfo.BaseCount build-proven bases across all four consensus families &mdash; Proof-of-Work, Masternode, Proof-of-Stake and Token.</li>
+                    <li>PoW bases include Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin.</li>
+                    <li>Masternode bases include Dash, Syscoin, Raptoreum, Chaincoin, GoByte, Crown, Blocknet, SmartCash, Wagerr and Phore.</li>
+                    <li>PoS bases include PIVX, Particl, Peercoin, Qtum and Veil; Token bases include Ravencoin, Meowcoin, Firo, Neoxa and Evrmore.</li>
+                    <li>An interactive policy matrix at <code>/matrix</code> drives every base &mdash; each knob is editable, locked, forbidden or coming-soon, with safe ranges, generated from the catalogue.</li>
+                    <li>Base-tree provider with auto-clone of pinned upstream commits.</li>
+                </ul>
+            </div>
+
+            <!-- Build reliability & farm -->
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Build reliability &amp; farm</h3>
+                    <span class="badge badge-green">@SiteInfo.BuildSuccessPercent% success</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>@SiteInfo.BuildSuccessPercent% build success across @SiteInfo.BuildSampleCount real coin builds.</li>
+                    <li>Background build worker: queue, genesis mining, source-zip packaging, retry of stuck jobs and a full sanitised step log.</li>
+                    <li>Wallet compile pipeline delivering Windows (CLI + Qt), Linux (GUI + Qt) and macOS clients.</li>
+                    <li>Distributed build farm &mdash; the in-process engine plus remote Forge agents over TLS WebSockets with HMAC-signed frames.</li>
+                    <li>On-demand cloud build-server provisioning (Hyperstack) for elastic capacity, with a cost ledger and live farm telemetry.</li>
+                    <li>Failed builds refund the build token and can be re-queued free.</li>
+                </ul>
+            </div>
+
+            <!-- Commerce & payments -->
+            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Commerce &amp; payments</h3>
                     <span class="badge badge-green">Available now</span>
                 </div>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
-                    <li>Full order pipeline with live BTC rate, dynamic GBP pricing, invoices and receipts.</li>
-                    <li>Multi-coin crypto payments &mdash; Bitcoin and Litecoin &mdash; with per-coin receive-address pools, rotating explorers and timed payment windows.</li>
-                    <li>Internal address-pool processor (receive-only) with server-side settlement and machine-readable order flags.</li>
-                    <li>Custom-build SKUs (&pound;1,000 / &pound;2,000) and credit-pack orders with server-side settlement.</li>
-                    <li>Failed-build token refund plus a free retry; crypto refunds for support cases.</li>
-                    <li>Manual payment-approve action for operators.</li>
+                    <li>Full order pipeline with live BTC rate, dynamic GBP pricing, branded invoices and receipts.</li>
+                    <li>Receive-only crypto checkout in Bitcoin and Litecoin &mdash; per-coin address pools, rotating block-explorers and timed payment windows; no private keys are held.</li>
+                    <li>Block-explorer monitoring with server-side settlement that auto-queues the build on confirmation.</li>
+                    <li>Base coins from @Pricing.Gbp(Pricing.MirrorGbp) (+@Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group) and Custom build SKUs (@Pricing.Gbp(Pricing.CustomWalletGbp) / @Pricing.Gbp(Pricing.CustomFullSuiteGbp)).</li>
+                    <li>Reseller credit-pack orders settled via the same crypto pool.</li>
+                    <li>Client-side refund tooling: operators relay browser-signed transactions, and refund status is tracked per order.</li>
                 </ul>
             </div>
 
-            <!-- White-label / reseller -->
-            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+            <!-- White-label, API & integrations -->
+            <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">White-label &amp; reseller</h3>
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">White-label, API &amp; integrations</h3>
                     <span class="badge badge-cyan">Partner tier</span>
                 </div>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
-                    <li>HMAC-signed reseller API backed by prepaid build tokens.</li>
-                    <li>Reseller portal: API key management, signing guide, credit purchase and token volume tiers.</li>
-                    <li>White-label discount, build limits and priority handling.</li>
-                    <li>Admin reseller management with per-account detail views.</li>
+                    <li>HMAC-signed reseller API at <code>/api/v1</code> &mdash; submit builds, poll status, pull logs and download artifacts; backed by prepaid build tokens.</li>
+                    <li>API hardening: nonce/replay protection, idempotency keys (no double-spend) and per-reseller rate limiting.</li>
+                    <li>Read-only catalog and pricing endpoints that reflect each reseller's discount.</li>
+                    <li>Reseller portal: API-key management, HMAC signing guide, credit purchase and token volume tiers.</li>
+                    <li>Per-order private GitHub repos &mdash; source pushed on an original-coinbase branch with the customer granted read access.</li>
+                    <li>Interactive Swagger API explorer at <code>/docs/api</code>.</li>
+                </ul>
+            </div>
+
+            <!-- Community & communications -->
+            <div data-ns-animate data-delay="0.6" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Community &amp; communications</h3>
+                    <span class="badge badge-green">Available now</span>
+                </div>
+                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>Role-gated, per-order private Discord channels, auto-provisioned with a permanent invite, posting the full order lifecycle.</li>
+                    <li>Discord OAuth account linking.</li>
+                    <li>Slack operator notifications with per-kind channel routing and a heartbeat check.</li>
+                    <li>All-HTML branded transactional email throughout (MailKit SMTP) &mdash; order confirmations, receipts, payment and build updates, and ticket correspondence.</li>
+                    <li>Full documentation section at <code>/docs</code>, plus public site, contact form and newsletter sign-up.</li>
                 </ul>
             </div>
 
             <!-- Admin & operations -->
-            <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+            <div data-ns-animate data-delay="0.7" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 class="text-heading-5 text-secondary dark:text-accent">Admin &amp; operations</h3>
                     <span class="badge badge-cyan">Operator console</span>
                 </div>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
-                    <li>Operator area: Dashboard, Orders, Payments / accounting, Wallets, Builds, Users, Catalog, Resellers and Tickets.</li>
-                    <li>Builds console &mdash; queue, recent jobs with view-log, per-base tree status, Retry / Re-queue and Prefetch.</li>
-                    <li>Support-ticket system with crypto refunds and customer correspondence.</li>
-                    <li>Catalogue admin over the seeded price-book and 80 coin variants.</li>
-                    <li>Wallets table contained with DataTables; manual payment review tooling.</li>
+                    <li>Operator console: Dashboard with revenue and build-outcome trends, Orders, Payments / accounting with CSV export, Wallets, Users, Resellers, Catalog, Tickets, Settings, Logs and Notifications.</li>
+                    <li>Builds &amp; build-queue consoles &mdash; live auto-refreshing board, per-job log tail, per-base tree status, re-queue and prefetch.</li>
+                    <li>Remote build-server management plus live farm telemetry &mdash; heartbeat, load, hourly rate and lifetime spend per box, with on-demand cloud provisioning and teardown.</li>
+                    <li>Analytics with session replay &mdash; sessions, page views, captured DOM interactions, client and server errors, performance percentiles and a login audit.</li>
+                    <li>Broadcast tool for relaying browser-signed refund transactions; support-ticket queue with refund approval; runtime-editable settings with encrypted secrets and SMTP test.</li>
+                    <li>User administration: roles, admin grant, ban/unban, password reset and email-confirm toggle.</li>
                 </ul>
             </div>
 
-            <!-- Accounts & security -->
-            <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+            <!-- Accounts, security & platform -->
+            <div data-ns-animate data-delay="0.8" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">Accounts &amp; security</h3>
+                    <h3 class="text-heading-5 text-secondary dark:text-accent">Accounts, security &amp; platform</h3>
                     <span class="badge badge-cyan">Hardened</span>
                 </div>
                 <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
+                    <li>ASP.NET Core 10 MVC on a self-contained SQLite database &mdash; no external server &mdash; with portable, content-root-relative configuration.</li>
                     <li>ASP.NET Core Identity with email confirmation, password reset and real SMTP (MailKit / Proton).</li>
                     <li>Two-factor authentication with QR-code enrolment and recovery codes.</li>
                     <li>GDPR privacy controls &mdash; personal-data download and account deletion.</li>
                     <li>HTTPS redirection, HSTS and security headers (CSP, <code>X-Frame-Options</code> and more) applied by the app.</li>
-                    <li>Defensive programming throughout, compiled to the strictest rules (warnings as errors).</li>
-                </ul>
-            </div>
-
-            <!-- Platform -->
-            <div data-ns-animate data-delay="0.6" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">Platform</h3>
-                    <span class="badge badge-green">Available now</span>
-                </div>
-                <ul class="space-y-2 text-secondary/80 dark:text-accent/80 list-disc pl-5">
-                    <li>ASP.NET Core 10 MVC on a self-contained SQLite database &mdash; no external server.</li>
-                    <li>Portable configuration: no machine-specific paths committed; content-root-relative defaults resolved at startup.</li>
-                    <li>Startup validator that logs go-live warnings for placeholder or missing config, plus a <code>/health</code> endpoint.</li>
-                    <li>Public site: home, coin options, pricing, about, security, FAQ, updates, Git workflow, other software, privacy and terms.</li>
-                    <li>Server-side contact form, newsletter sign-up and a development-only demo-data seeder.</li>
+                    <li>Startup validator that logs go-live warnings for placeholder or missing config, plus a <code>/health</code> endpoint; compiled to the strictest rules (warnings as errors).</li>
                 </ul>
             </div>
         </div>
@@ -229,7 +281,7 @@
                 <p class="text-secondary/80 dark:text-accent/80">
                     Production hardening and the public-site polish pass &mdash; navigation overhaul, the
                     electric-blue hero, the detailed Features and expanded Security pages, GDPR Privacy, and
-                    the in-app payment generator and monitor. The 62-coin test suite proved the engine end to
+                    the in-app payment generator and monitor. The @SiteInfo.TestSuiteCoinCount-coin test suite proved the engine end to
                     end.
                 </p>
             </div>
@@ -264,7 +316,7 @@
                     We're holding the v1.0 label until the foundry earns it. The launch is planned for
                     <strong class="text-secondary dark:text-accent">1 July 2026</strong>, and it's gated on a
                     successful test of <strong class="text-secondary dark:text-accent">at least 10 builds</strong>
-                    back to back &mdash; the same way the 62-coin suite proved the engine, but as the final
+                    back to back &mdash; the same way the @SiteInfo.TestSuiteCoinCount-coin suite proved the engine, but as the final
                     pre-launch gate. Clear that gate and @SiteInfo.VersionLabel becomes v1.0; if it doesn't, we hold and fix
                     rather than ship. The full picture lives on the
                     <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.

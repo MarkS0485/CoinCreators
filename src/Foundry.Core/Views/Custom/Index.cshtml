@@ -1,129 +1,117 @@
 @model Foundry.Core.Models.Orders.CustomBuildViewModel
-@using Foundry.Core.Services.Payments
-@using Foundry.Core.Services.Pricing
+@using Foundry.Core.Models
 @{
-    ViewData["Title"] = "Custom coin build";
+    ViewData["Title"] = "Fully custom coin";
+    ViewData["MetaDescription"] = "Fully Custom from CoinCreators: a bespoke, hand-coded coin scoped with our team. Custom consensus, novel mechanics and a fixed quote, by enquiry from " + Pricing.Gbp(Pricing.CustomWalletGbp) + ".";
 }
+@*
+    PLACEHOLDER — "Fully Custom" is a bespoke, hand-coded coin (not a template), so it is scoped with
+    the team directly rather than self-served. The self-serve order form was retired in favour of an
+    enquiry flow; the controller still returns a CustomBuildViewModel (kept as @model so the GET binds
+    unchanged), but this view no longer posts. All figures come from Models/Pricing — the site is the
+    authority. When the bespoke flow is ready, restore the form from git history.
+*@
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="max-w-[820px] mx-auto w-full">
             <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
-                <h1 class="text-secondary dark:text-accent">Custom coin build</h1>
+                <span class="badge badge-cyan">Fully Custom &mdash; bespoke</span>
+                <h1 class="text-secondary dark:text-accent">A bespoke, hand-coded coin</h1>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    A <strong class="text-secondary dark:text-accent">proper bespoke coin</strong> — a new proof-of-work algorithm,
-                    custom consensus and bespoke engineering, <strong class="text-secondary dark:text-accent">not a clone</strong>.
-                    Hand-built by our team, from £@(((int)Foundry.Core.Models.Pricing.CustomWalletGbp).ToString("N0")). (Want a configured clone of an
-                    existing chain instead? That's a <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">Base coin from £25</a>.)
+                    @Pricing.CustomDefinition
+                    (Want a configured clone of an existing chain instead? That's a
+                    <a asp-controller="Coins" asp-action="Submit" asp-route-product="customise" class="underline text-secondary dark:text-accent">Customise My Coin build from @Pricing.Gbp(Pricing.MirrorGbp)</a>.)
                 </p>
             </div>
 
-            <div asp-validation-summary="ModelOnly" class="text-red-500 text-tagline-2 mb-4"></div>
+            @* What bespoke means — sets expectations before the enquiry CTA. *@
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 lg:p-10 space-y-3 mb-6" data-ns-animate data-delay="0.1">
+                <h2 class="text-heading-5 text-secondary dark:text-accent">What &ldquo;fully custom&rdquo; means</h2>
+                <p class="text-secondary/70 dark:text-accent/70">
+                    A Customise My Coin build configures a proven base &mdash; same algorithm, same consensus, your settings.
+                    A fully custom coin goes further: we write it. New consensus rules, novel reward or emission logic,
+                    bespoke masternode or staking mechanics, custom on-chain features and tokenomics that no template
+                    covers. If you can specify it, we can build and harden it as a real, forkable codebase &mdash; yours to keep.
+                </p>
+            </div>
 
-            <form asp-action="Index" method="post" class="space-y-8">
-                @Html.AntiForgeryToken()
+            @* How it works — the engagement, end to end. *@
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 lg:p-10 space-y-4 mb-6" data-ns-animate data-delay="0.15">
+                <h2 class="text-heading-5 text-secondary dark:text-accent">How it works</h2>
+                <ol class="space-y-3 text-secondary/70 dark:text-accent/70">
+                    <li class="flex gap-3">
+                        <span class="badge badge-cyan shrink-0">1</span>
+                        <span><strong class="text-secondary dark:text-accent">Scope.</strong> You tell us what you have in mind; we ask the hard questions and agree exactly what the coin does.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="badge badge-cyan shrink-0">2</span>
+                        <span><strong class="text-secondary dark:text-accent">Quote.</strong> We come back with a written plan and a fixed price &mdash; no open-ended hourly billing.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="badge badge-cyan shrink-0">3</span>
+                        <span><strong class="text-secondary dark:text-accent">Build.</strong> We implement, test and harden the chain, then review the working coin with you.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="badge badge-cyan shrink-0">4</span>
+                        <span><strong class="text-secondary dark:text-accent">Deliver.</strong> You receive the full source, wallets, daemons and genesis &mdash; plus a window of post-launch updates.</span>
+                    </li>
+                </ol>
+            </div>
 
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
-                    <h3 class="text-secondary dark:text-accent">Your coin</h3>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label asp-for="CoinName" class="block text-tagline-2 font-medium text-secondary dark:text-accent mb-2"></label>
-                            <input asp-for="CoinName" class="auth-form-input" placeholder="e.g. Acme Coin" />
-                            <span asp-validation-for="CoinName" class="block text-red-500 text-tagline-3 mt-1"></span>
-                        </div>
-                        <div>
-                            <label asp-for="CoinTicker" class="block text-tagline-2 font-medium text-secondary dark:text-accent mb-2"></label>
-                            <input asp-for="CoinTicker" class="auth-form-input" placeholder="e.g. ACME" />
-                            <span asp-validation-for="CoinTicker" class="block text-red-500 text-tagline-3 mt-1"></span>
-                        </div>
-                    </div>
+            @* What you get — concrete deliverables. *@
+            <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 lg:p-10 space-y-3 mb-8" data-ns-animate data-delay="0.2">
+                <h2 class="text-heading-5 text-secondary dark:text-accent">What you get</h2>
+                <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-2 text-secondary/70 dark:text-accent/70 list-disc pl-5">
+                    <li>The complete, forkable source code &mdash; yours to own and extend</li>
+                    <li>Cross-platform Qt wallets and daemons (Windows + Linux)</li>
+                    <li>Your genesis block, configured and mined</li>
+                    <li>Consensus, emission and mechanics built to your spec</li>
+                    <li>A fixed quote agreed up front</li>
+                    <li>A defined window of post-launch updates</li>
+                </ul>
+            </div>
+
+            @* Enquiry CTA — bespoke builds are scoped with the team, not ordered self-serve. *@
+            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 text-center space-y-4 mb-8" data-ns-animate data-delay="0.25">
+                <span class="badge badge-yellow">By enquiry</span>
+                <h2 class="text-secondary dark:text-accent">Let's scope it together</h2>
+                <p class="text-secondary/70 dark:text-accent/70 max-w-[560px] mx-auto">
+                    Because a fully custom coin is hand-built &mdash; not a template &mdash; we scope each one with
+                    you directly. Tell us what you have in mind and we'll come back with a plan and a fixed quote.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                    <a asp-controller="Home" asp-action="Contact" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Enquire about a custom coin</span>
+                    </a>
+                    <a asp-controller="Coins" asp-action="Submit" asp-route-product="customise" class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Or customise a base coin</span>
+                    </a>
                 </div>
+            </div>
 
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-5">
-                    <h3 class="text-secondary dark:text-accent">Flavour</h3>
-                    <div class="space-y-3">
-                        <label class="flex items-start gap-3 cursor-pointer">
-                            <input class="mt-1" type="radio" asp-for="Flavour" value="WalletOnly" />
-                            <span class="text-secondary dark:text-accent">
-                                <strong>Custom Wallet</strong> &mdash; @Pricing.Gbp(Model.WalletGbp)
-                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                    Bespoke coin with 90 days of updates (3 monthly update sessions).
-                                </span>
-                            </span>
-                        </label>
-                        <label class="flex items-start gap-3 cursor-pointer">
-                            <input class="mt-1" type="radio" asp-for="Flavour" value="FullSuite" />
-                            <span class="text-secondary dark:text-accent">
-                                <strong>Custom Full Suite</strong> &mdash; @Pricing.Gbp(Model.FullSuiteGbp)
-                                <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
-                                    90 days of wallet updates plus annual software updates.
-                                </span>
-                            </span>
-                        </label>
-                    </div>
-                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 border-t border-stroke-1 dark:border-stroke-8 pt-4">
-                        @Model.UpdateSessionNote
-                    </p>
+            <div class="text-center space-y-2 mb-6" data-ns-animate data-delay="0.3">
+                <h2 class="text-heading-5 text-secondary dark:text-accent">Indicative pricing</h2>
+                <p class="text-secondary/70 dark:text-accent/70 max-w-[560px] mx-auto">
+                    Most bespoke builds start at one of two tiers. Your final fixed quote depends on scope &mdash;
+                    we confirm it before any work begins.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6 items-stretch">
+                <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-2">
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom Wallet</p>
+                    <h3 class="text-heading-4 font-medium text-secondary dark:text-accent">@Pricing.Gbp(Pricing.CustomWalletGbp)</h3>
+                    <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">Bespoke coin with 90 days of updates (@Pricing.CustomWalletUpdateSessions monthly update sessions).</p>
                 </div>
-
-                <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
-                    <h3 class="text-secondary dark:text-accent">Spec &amp; notes</h3>
-                    @* Multi-line free text, capped at 2000 chars (model: [StringLength(2000)]).
-                       Inline min-height guarantees a real multi-line box even though the shared
-                       .auth-form-input sets a fixed single-line height. *@
-                    <textarea asp-for="SpecNotes" rows="6" maxlength="2000"
-                              style="min-height:160px;height:auto;resize:vertical;" class="auth-form-input"
-                              placeholder="Describe what makes your coin different — supply, block timing, special rewards, branding, anything we should know."></textarea>
-                    <div class="flex justify-end">
-                        <span class="text-tagline-3 text-secondary/50 dark:text-accent/50">Up to 2000 characters.</span>
-                    </div>
-                    <span asp-validation-for="SpecNotes" class="block text-red-500 text-tagline-3 mt-1"></span>
+                <div class="col-span-12 md:col-span-6 bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-2">
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom Full Suite</p>
+                    <h3 class="text-heading-4 font-medium text-secondary dark:text-accent">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</h3>
+                    <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">90 days of wallet updates plus annual software updates.</p>
                 </div>
+            </div>
 
-                @if (Model.IsWhitelabel)
-                {
-                    <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-secondary dark:text-accent mb-0">White-label billing</h3>
-                            <span class="badge badge-cyan">Tokens</span>
-                        </div>
-                        <p class="text-tagline-3 text-secondary/70 dark:text-accent/70">
-                            As a white-label account you pay in <strong>build tokens</strong>, not crypto.
-                            Your @Model.DiscountPercent% discount applies, then the cost is converted at @Pricing.Gbp(PricingService.TokenValueGbp)/token.
-                            The exact whole-token amount is shown on the next page. Balance: <strong>@Model.TokenBalance tokens</strong>.
-                        </p>
-                    </div>
-                }
-                else if (Model.AvailableCoins.Count > 0)
-                {
-                    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
-                        <h3 class="text-secondary dark:text-accent">Pay with</h3>
-                        <div class="space-y-3">
-                            @foreach (var c in Model.AvailableCoins)
-                            {
-                                <label class="flex items-start gap-3 cursor-pointer">
-                                    <input class="mt-1" type="radio" asp-for="Coin" value="@c" />
-                                    <span class="text-secondary dark:text-accent">
-                                        <strong>@CoinMeta.Name(c)</strong> (@CoinMeta.Ticker(c))
-                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Settle this order in @CoinMeta.Name(c). The GBP total is unchanged.</span>
-                                    </span>
-                                </label>
-                            }
-                        </div>
-                    </div>
-                }
-
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
-                        <span>Review &amp; confirm</span>
-                    </button>
-                    <a class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full" asp-controller="Orders" asp-action="Index"><span>Cancel</span></a>
-                </div>
-            </form>
+            <p class="text-tagline-3 text-secondary/55 dark:text-accent/60 mt-6 text-center max-w-[640px] mx-auto">@Pricing.UpdateSessionNote</p>
         </div>
     </div>
 </section>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

@@ -512,7 +512,9 @@ public sealed class BuildWorker(
             }
 
             log.AppendLine($"Zipping generated tree → {zipPath} …");
+#pragma warning disable CA1849 // ZipFile.CreateFromDirectory has no async overload.
             ZipFile.CreateFromDirectory(outcome.OutputDirectory, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
+#pragma warning restore CA1849
             var zipSize = new FileInfo(zipPath).Length;
             log.AppendLine($"Artifact written: {zipName} ({zipSize:N0} bytes).");
 

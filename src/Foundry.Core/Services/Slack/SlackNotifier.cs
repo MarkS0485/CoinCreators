@@ -9,7 +9,7 @@ namespace Foundry.Core.Services.Slack;
 /// cached), and posts. Initialization is guarded by a <see cref="SemaphoreSlim"/> so concurrent first-posts
 /// resolve the channels exactly once.
 /// </summary>
-public sealed class SlackNotifier : ISlackNotifier
+public sealed class SlackNotifier : ISlackNotifier, IDisposable
 {
     private readonly ISlackClient _client;
     private readonly IOptionsMonitor<SlackOptions> _options;
@@ -25,6 +25,9 @@ public sealed class SlackNotifier : ISlackNotifier
         _options = options;
         _log = log;
     }
+
+    /// <summary>Disposes the init gate (the DI container disposes this singleton at shutdown).</summary>
+    public void Dispose() => _initLock.Dispose();
 
     public bool Enabled => _client.Enabled;
 

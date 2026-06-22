@@ -3,7 +3,7 @@
     ViewData["Title"] = "Checkout";
 }
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="max-w-[760px] mx-auto w-full">
             <div class="text-center space-y-3 mb-10" data-ns-animate data-delay="0.1">
@@ -26,7 +26,7 @@
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Demo" />
                             <span class="text-secondary dark:text-accent">
-                                <strong>Demo</strong> &mdash; @Pricing.Gbp(0) (free)
+                                <strong>Free Sample</strong> &mdash; @Pricing.Gbp(0) (free)
                                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
                                     A straight clone &mdash; nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only.
                                     Expires after @Pricing.DemoExpiryDays days. Limit @Pricing.DemoLimitPerYear / year (you have used @Model.DemosThisYear).
@@ -36,7 +36,7 @@
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input class="mt-1 product-radio" type="radio" asp-for="ProductCode" value="Mirror" />
                             <span class="text-secondary dark:text-accent">
-                                <strong>Base coin</strong> &mdash; from @Pricing.Gbp(Pricing.MirrorGbp)
+                                <strong>Customise My Coin</strong> &mdash; from @Pricing.Gbp(Pricing.MirrorGbp)
                                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">
                                     A clone of an existing coin's native spec (same algorithm &amp; consensus) that you configure:
                                     @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group.

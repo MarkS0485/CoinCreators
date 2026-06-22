@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Generate your own cryptocurrency";
+    ViewData["MetaDescription"] = "CoinCreators is an agnostic, deterministic, fully automated cryptocurrency generator. Pick a base, customise it, pay in crypto, and collect Windows, Linux and macOS wallets plus a private repo.";
 }
 @*
     Home page — adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
@@ -31,7 +32,7 @@
                         Generate your own cryptocurrency
                     </h1>
                     <p data-ns-animate data-delay="0.3" class="xl:max-w-[640px] sm:max-w-[500px] max-w-[350px] mx-auto">
-                        CoinGenerators is an agnostic, deterministic, programmatic, fully automated
+                        CoinCreators is an agnostic, deterministic, programmatic, fully automated
                         cryptocurrency coin generator, powered by the Forge engine. Pick a base, customise it, pay, and within a day
                         — usually hours — you get Windows, Linux and macOS wallets plus your own private
                         GitHub repo. No tickets, no waiting on a human.
@@ -49,7 +50,7 @@
                 </a>
             </div>
             <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60 relative z-10" data-ns-animate data-delay="0.5">
-                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed 62 random coins in 4 hours — zero build or generation issues.
+                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed @SiteInfo.TestSuiteCoinCount random coins in @SiteInfo.TestSuiteHours hours — zero build or generation issues.
             </p>
             <p class="text-center text-tagline-2 text-secondary/60 dark:text-accent/60 relative z-10 mt-2" data-ns-animate data-delay="0.6">
                 @SiteInfo.Brand @SiteInfo.VersionLabel, powered by Forge — @SiteInfo.BaseCount coin bases buildable today, across every family, with more on the
@@ -127,22 +128,22 @@
                     <span class="badge badge-green">Available now</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    A free, fully-built demo coin to try the generator — almost the complete source.
-                    Demo coins stop launching @Pricing.DemoExpiryDays days after the build, and you get
-                    @Pricing.DemoLimitPerYear a year. Mirror an existing coin's native spec for
+                    A free, fully-built sample to try the generator — almost the complete source.
+                    Free samples stop launching @Pricing.DemoExpiryDays days after the build, and you get
+                    @Pricing.DemoLimitPerYear a year. Customise My Coin from any proven base for
                     @Pricing.Gbp(Pricing.MirrorGbp).
                 </p>
                 <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md">
-                    <span>Build a demo coin</span>
+                    <span>Build a free sample</span>
                 </a>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <div class="flex items-center gap-3">
-                    <h3 class="text-secondary dark:text-accent">Go custom</h3>
-                    <span class="badge badge-cyan">From £1,000</span>
+                    <h3 class="text-secondary dark:text-accent">Go fully custom</h3>
+                    <span class="badge badge-cyan">From @Pricing.Gbp(Pricing.CustomWalletGbp)</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    A custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
+                    A fully custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
                     clients. Full source, no self-termination — yours to fork and run. White-label build
                     tokens are available too if you resell.
                 </p>

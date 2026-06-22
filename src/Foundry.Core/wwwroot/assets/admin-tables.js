@@ -6,7 +6,7 @@
     data-admin-table              marks the table for init
     data-order-col="N"            default sort column index (0-based)
     data-order-dir="desc|asc"     default sort direction (default: desc)
-    data-page-length="N"          rows per page (default: 25)
+    data-page-length="N"          rows per page (default: 10)
     data-empty="text"             empty-table message
     <th class="dt-nosort">        column that must not be orderable (actions, etc.)
 
@@ -40,7 +40,7 @@
                 // and Responsive owns column collapse on narrow viewports.
                 responsive: true,
                 paging: true,
-                pageLength: parseInt($t.data('page-length'), 10) || 25,
+                pageLength: parseInt($t.data('page-length'), 10) || 10,
                 lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']],
                 searching: true,
                 ordering: true,

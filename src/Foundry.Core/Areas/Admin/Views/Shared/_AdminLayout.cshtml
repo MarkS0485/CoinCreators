@@ -16,8 +16,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoinGenerators Admin</title>
-    <meta name="description" content="CoinGenerators administration console." />
+    <title>@ViewData["Title"] - CoinCreators Admin</title>
+    <meta name="description" content="CoinCreators administration console." />
 
     <meta name="theme-color" content="#000000" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -51,7 +51,7 @@
 
     @* Mobile top bar (visible below lg) *@
     <div class="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-background-1 dark:bg-background-6 border-b border-stroke-1 dark:border-stroke-8 px-4 py-3">
-        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinGenerators <span class="text-primary-500">Admin</span></a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-heading-6 font-semibold text-secondary dark:text-accent">CoinCreators <span class="text-primary-500">Admin</span></a>
         <div class="flex items-center gap-2">
             @* Always-visible escape out of the admin area on mobile (sidebar may be closed) *@
             <a asp-area="" asp-controller="Home" asp-action="Index" title="Back to site"
@@ -74,7 +74,7 @@
                class="admin-sidebar fixed inset-y-0 left-0 z-50 w-72 -translate-x-full transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto bg-background-1 dark:bg-background-6 border-r border-stroke-1 dark:border-stroke-8 flex flex-col">
             <div class="flex items-center justify-between px-6 py-6">
                 <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="admin-brand-text text-heading-6 font-semibold text-secondary dark:text-accent">
-                    CoinGenerators <span class="text-primary-500">Admin</span>
+                    CoinCreators <span class="text-primary-500">Admin</span>
                 </a>
                 @* Focus/wide toggle — collapses the sidebar to an icon rail on desktop (nav never disappears) *@
                 <button type="button" id="admin-focus-toggle" aria-label="Toggle focus mode"

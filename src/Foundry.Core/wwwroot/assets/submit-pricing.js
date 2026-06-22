@@ -1,25 +1,13 @@
 // submit-pricing.js — LIVE price estimate for the coin Submit form.
 //
-// The server stays authoritative at checkout; this is a DISPLAY-ONLY running estimate so a
-// customer can see what their build would cost as they change options ("coins can get expensive
-// with many changes"). It reads the real pricing constants emitted by the server into the
-// #pricing-data JSON blob (NO prices are hardcoded here) and mirrors PricingService:
+// Display-only running estimate (the server stays authoritative at checkout). Mirrors the per-BLOCK
+// pricing model: the £25 base, plus a flat £5 for EACH paid "block" the customer changes from the
+// base defaults — Economics (step 4), Difficulty (5), Checkpointing (6) and Networks/Rewards (8).
+// Changing many fields inside one block still costs a single £5 for that block. Steps 1–3 (Base,
+// Branding, Genesis key) are free. The Updates step (7) adds the chosen maintenance cadence
+// (Weekly/Daily) as a yearly line. Demo / Free Sample zeroes everything (struck through).
 //
-//   * Base build price is £0; the cost is driven entirely by the number of MODIFICATIONS.
-//   * Modifications are priced by TIER on the COUNT of changed fields, not additively:
-//       1 -> tier[0].gbp, 2 -> tier[1].gbp, 3 -> tier[2].gbp, 4+ -> last tier ("4 or more").
-//     (See Models/Pricing.ModificationTiers + PricingService.ModificationTierFor.)
-//   * Demo / free tier zeroes the charge (PricingService.CoreWalletGbp: Demo => £0). We then
-//     STRIKE THROUGH the figures so the user sees what it WOULD cost but it is free.
-//
-// ASSUMPTION (documented, since the Submit form has no explicit "modification count" — that is
-// entered later at checkout): we DERIVE the modification count client-side as the number of
-// PRICED recipe fields whose CURRENT value differs from the value the server rendered initially
-// (the "native spec" baseline). The priced fields are the spec-tuning controls (Networks,
-// Economics, Difficulty, Rewards, Checkpointing, Branding overrides, genesis reward, genesis
-// message/pubkey) — NOT the always-required identity (name/ticker) or the auto-derived,
-// read-only coin-type fields. This is the most faithful mirror of "number of modifications from
-// a native spec" available on this page; the server remains the source of truth at checkout.
+// No prices are hardcoded here — they come from the #pricing-data blob the server emits.
 (function () {
     "use strict";
 
@@ -35,13 +23,15 @@
         return; // Malformed blob — leave the static panel as rendered.
     }
 
-    var tiers = Array.isArray(pricing.modificationTiers) ? pricing.modificationTiers : [];
     var basePrice = typeof pricing.basePriceGbp === "number" ? pricing.basePriceGbp : 0;
-    // Flat £5 per modification group, linear and unbounded (mirrors Pricing.ModificationGroupGbp).
+    // Flat £5 per CHANGED BLOCK (mirrors Pricing.ModificationGroupGbp).
     var modificationGroupGbp = typeof pricing.modificationGroupGbp === "number" ? pricing.modificationGroupGbp : 5;
     var demoTierValue = pricing.demoTierValue || "Demo";
     // £ per unsafe (out-of-safe-range) knob value — paid tiers only (mirrors Pricing.UnsafeOverrideGbp).
     var unsafeOverride = typeof pricing.unsafeOverrideGbp === "number" ? pricing.unsafeOverrideGbp : 10;
+    // Updates (step 7) cadence — yearly fees (Monthly is included / £0).
+    var maintenanceWeeklyGbp = typeof pricing.maintenanceWeeklyGbp === "number" ? pricing.maintenanceWeeklyGbp : 0;
+    var maintenanceDailyGbp = typeof pricing.maintenanceDailyGbp === "number" ? pricing.maintenanceDailyGbp : 0;
 
     // ---- Elements we update ------------------------------------------------
     var elBase = document.getElementById("pricing-base");
@@ -54,41 +44,32 @@
     var elUnsafeRow = document.getElementById("pricing-unsafe-row");
     var elUnsafe = document.getElementById("pricing-unsafe");
     var elUnsafeLabel = document.getElementById("pricing-unsafe-label");
+    // Updates / maintenance line (only shown when a paid cadence is chosen).
+    var elUpdatesRow = document.getElementById("pricing-updates-row");
+    var elUpdates = document.getElementById("pricing-updates");
     // Figures that get struck through in demo mode.
     var strikeTargets = panel.querySelectorAll("[data-strike]");
 
     var tierControl = form.querySelector("[name='Tier']");
 
-    // ---- Which posted fields count as a priced "modification" --------------
-    // Matched against each control's `name` (the MVC binding path). These are the spec-tuning
-    // sections; identity + the read-only auto-derived coin-type fields are intentionally excluded.
-    var PRICED_NAME_PREFIXES = [
-        "Networks.",
-        "Economics.",
-        "Difficulty.",
-        "Rewards.",
-        "Checkpointing.",
-        "Branding.",
-        "Masternode.",
-        "GenesisRewardSatoshis",
-        "Identity.PszTimestamp",
-        "Identity.GenesisPubKeyHex"
+    // ---- The four PAID blocks and the field-name prefixes that belong to each ----
+    // Steps 1–3 (Base, Branding, Genesis key) are FREE, so their fields are never watched. Each
+    // block is a flat £5 if ANY of its fields differs from the base default, no matter how many.
+    var PAID_BLOCKS = [
+        { key: "Economics", prefixes: ["Economics.", "Masternode."] },
+        { key: "Difficulty", prefixes: ["Difficulty."] },
+        { key: "Checkpointing", prefixes: ["Checkpointing."] },
+        { key: "Networks & rewards", prefixes: ["Networks.", "Rewards."] }
     ];
 
-    function isPriced(el) {
-        var name = el.getAttribute("name");
-        if (!name) { return false; }
-        // Skip read-only controls (e.g. the derived coin-type fields). We do NOT skip disabled here:
-        // policy-gating toggles disabled as the base/family changes, so a field that is disabled at
-        // load (e.g. the masternode split on a PoW base) may become editable later. We keep it in the
-        // watch set and instead skip currently-disabled fields when COUNTING (see countModifications).
-        if (el.readOnly) { return false; }
-        // Skip the antiforgery + MVC hidden bool shadow inputs that pair with checkboxes.
-        if (el.type === "hidden") { return false; }
-        for (var i = 0; i < PRICED_NAME_PREFIXES.length; i++) {
-            if (name.indexOf(PRICED_NAME_PREFIXES[i]) === 0) { return true; }
+    function blockFor(name) {
+        for (var b = 0; b < PAID_BLOCKS.length; b++) {
+            var pref = PAID_BLOCKS[b].prefixes;
+            for (var i = 0; i < pref.length; i++) {
+                if (name.indexOf(pref[i]) === 0) { return PAID_BLOCKS[b].key; }
+            }
         }
-        return false;
+        return null;
     }
 
     function normalise(value) {
@@ -102,22 +83,23 @@
         return normalise(el.value);
     }
 
-    // Collect the priced fields and snapshot their initial (server-rendered) baseline = the
-    // "native spec". A field counts as a modification when it later differs from this baseline.
+    // Collect every field belonging to a paid block, snapshotting its initial (server-rendered)
+    // baseline = the base default. A block "changed" when any of its fields later differs from this.
     var watched = [];
     (function collect() {
         var controls = form.querySelectorAll("input, select, textarea");
         for (var i = 0; i < controls.length; i++) {
             var el = controls[i];
-            if (isPriced(el)) {
-                watched.push({ el: el, baseline: currentValue(el) });
-            }
+            var name = el.getAttribute("name");
+            // Skip unnamed, read-only, and the antiforgery + MVC hidden bool shadow inputs.
+            if (!name || el.readOnly || el.type === "hidden") { continue; }
+            var key = blockFor(name);
+            if (key) { watched.push({ el: el, key: key, baseline: currentValue(el) }); }
         }
     })();
 
     // ---- Pricing helpers (mirror Models/Pricing + PricingService) ----------
     function gbp(amount) {
-        // Mirror Pricing.Gbp: whole pounds with thousands separators, no decimals when whole.
         var n = Number(amount) || 0;
         var whole = Math.round(n) === n;
         return "£" + n.toLocaleString(undefined, {
@@ -126,28 +108,31 @@
         });
     }
 
-    function countModifications() {
-        var count = 0;
+    // How many of the four paid blocks have ANY changed (enabled) field. A field gated out
+    // (disabled by policy-gating, e.g. the masternode split on a non-masternode base) does not
+    // count — it won't be emitted.
+    function changedBlocks() {
+        var changed = {};
         for (var i = 0; i < watched.length; i++) {
-            var el = watched[i].el;
-            // A field gated out (disabled by policy-gating, e.g. a non-capable knob or the masternode
-            // split on a non-masternode base) does not count as a modification — it won't be emitted.
-            if (el.disabled) { continue; }
-            if (currentValue(el) !== watched[i].baseline) { count++; }
+            var w = watched[i];
+            if (w.el.disabled) { continue; }
+            if (currentValue(w.el) !== w.baseline) { changed[w.key] = true; }
         }
-        return count;
-    }
-
-    // Modification cost: a flat £5 per group, linear and unbounded (mirrors ModificationTierFor /
-    // Pricing.ModificationGroupGbp). 0 changes => £0.
-    function modificationsCost(count) {
-        if (count <= 0) { return 0; }
-        return count * modificationGroupGbp;
+        return Object.keys(changed).length;
     }
 
     function isDemo() {
         if (!tierControl) { return false; }
         return normalise(tierControl.value) === normalise(demoTierValue);
+    }
+
+    // The chosen Updates cadence (step 7). Monthly / None are free; Weekly / Daily are yearly fees.
+    function maintenanceCost() {
+        var r = form.querySelector("[name='MaintenancePlan']:checked");
+        if (!r) { return 0; }
+        if (r.value === "Weekly") { return maintenanceWeeklyGbp; }
+        if (r.value === "Daily") { return maintenanceDailyGbp; }
+        return 0;
     }
 
     // Count the visible, capable, ENABLED numeric knobs currently holding an unsafe (out-of-safe-
@@ -169,15 +154,16 @@
     }
 
     function render() {
-        var count = countModifications();
-        var modsGbp = modificationsCost(count);
+        var blocks = changedBlocks();
+        var modsGbp = blocks * modificationGroupGbp;
         var demo = isDemo();
 
         // Unsafe override: £10 each, PAID tiers only (Demo previews the badge but is not charged).
         var unsafeCount = countUnsafe();
         var unsafeGbp = demo ? 0 : unsafeOverride * unsafeCount;
+        var maint = maintenanceCost();
 
-        var total = basePrice + modsGbp + unsafeGbp;
+        var total = basePrice + modsGbp + unsafeGbp + maint;
 
         if (elBase) { elBase.textContent = gbp(basePrice); }
         if (elMods) { elMods.textContent = gbp(modsGbp); }
@@ -196,15 +182,22 @@
                 unsafeCount + ")";
         }
 
+        // Updates (maintenance) line: only when a paid cadence (Weekly/Daily) is chosen.
+        if (elUpdatesRow) {
+            elUpdatesRow.classList.toggle("hidden", maint <= 0);
+        }
+        if (elUpdates) {
+            elUpdates.textContent = gbp(maint);
+        }
+
         if (elModCount) {
-            elModCount.textContent = count === 1 ? "1 change" : count + " changes";
+            elModCount.textContent = blocks === 1 ? "1 block changed" : blocks + " blocks changed";
         }
         if (elTierNote) {
-            if (count <= 0) {
-                elTierNote.textContent = "No changes yet — a straight clone is the £25 base.";
+            if (blocks <= 0) {
+                elTierNote.textContent = "No changes yet — a straight clone is the " + gbp(basePrice) + " base.";
             } else {
-                elTierNote.textContent = count + " modification group" + (count === 1 ? "" : "s") +
-                    " from the base spec — " + gbp(modificationGroupGbp) + " each.";
+                elTierNote.textContent = blocks + " of 4 paid blocks changed — " + gbp(modificationGroupGbp) + " each.";
             }
         }
 
@@ -219,8 +212,8 @@
         panel.setAttribute("data-demo", demo ? "true" : "false");
     }
 
-    // Recompute on every relevant input/change. Listening at the form level covers every
-    // control including the Tier select and all watched recipe fields.
+    // Recompute on every relevant input/change. Listening at the form level covers every control
+    // including the Tier select, the MaintenancePlan radios and all watched recipe fields.
     form.addEventListener("input", render);
     form.addEventListener("change", render);
     // policy-gating.js fires this after every gating pass (base change, capability changes, unsafe

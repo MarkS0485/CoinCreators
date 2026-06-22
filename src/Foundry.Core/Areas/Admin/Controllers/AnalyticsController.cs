@@ -116,7 +116,7 @@ public class AnalyticsController : Controller
     {
         days = Math.Clamp(days, 1, 90);
         page = Math.Max(1, page);
-        const int pageSize = 50;
+        const int pageSize = 25;
 
         var since = DateTime.UtcNow.AddDays(-days);
         var query = _db.AnalyticsSessions

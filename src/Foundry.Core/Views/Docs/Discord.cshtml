@@ -1,15 +1,16 @@
 @inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
 @{
     ViewData["Title"] = "Discord";
+    ViewData["MetaDescription"] = "Link your CoinCreators account to Discord to get a private per-order channel where build progress, downloads and update notices land in real time.";
 }
 @*
     Docs: Discord — linking your account (OAuth), the per-order channel, where updates appear.
     Surfaces the live permanent invite via DiscordInvite when available (graceful when not).
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Discord</span>
             <h1 data-ns-animate data-delay="0.2">Your build, in your own channel</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">

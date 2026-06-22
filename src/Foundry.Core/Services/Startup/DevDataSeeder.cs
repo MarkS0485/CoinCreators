@@ -7,6 +7,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PriceBook = global::Foundry.Core.Models.Pricing;
 
+// CA5394: this DEVELOPMENT-ONLY seeder uses a fixed-seed System.Random to generate reproducible fake
+// demo data. It is never used for anything security-sensitive (tokens, secrets, nonces), so the
+// "insecure randomness" rule does not apply across this file.
+#pragma warning disable CA5394
+
 namespace Foundry.Core.Services.Startup;
 
 /// <summary>

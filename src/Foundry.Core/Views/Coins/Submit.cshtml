@@ -21,6 +21,9 @@
             .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
             .ToArray(),
         unsafeOverrideGbp = Pricing.UnsafeOverrideGbp,
+        // Updates (step 7) cadence prices — Monthly is included (£0); Weekly/Daily are yearly.
+        maintenanceWeeklyGbp = Pricing.MaintenanceTiers[1].Gbp,
+        maintenanceDailyGbp = Pricing.MaintenanceTiers[2].Gbp,
     };
     var pricingJson = JsonSerializer.Serialize(pricingData);
 
@@ -37,26 +40,62 @@
     const string LblCls = "text-tagline-2 font-medium text-secondary dark:text-accent";
     const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
 
-    // The seven wizard steps: id, short title, longer subtitle. Drives the progress rail + headings.
-    var steps = new[]
-    {
-        new { N = 1, Title = "Base & algorithm", Sub = "Pick the coin family and the proven chain you fork from." },
-        new { N = 2, Title = "Branding", Sub = "Name your coin and the files its daemon uses." },
-        new { N = 3, Title = "Genesis key", Sub = "The key that owns the first block's coins." },
-        new { N = 4, Title = "Economics", Sub = "Money supply and block-reward timing." },
-        new { N = 5, Title = "Difficulty", Sub = "Retargeting and difficulty behaviour." },
-        new { N = 6, Title = "Checkpointing", Sub = "Pin known blocks and opt into auto-anchoring." },
-        new { N = 7, Title = "Review & submit", Sub = "Networks, lottery and a final check." },
-    };
+    // Two entry modes for the SAME page (selected by the product button that links here):
+    //   ?product=free  -> FREE SAMPLE: only steps 1-3 (Base, Branding, Genesis key). Everything else is
+    //                     locked to the base's proven defaults. Free; 90-day Windows + Linux Qt wallets +
+    //                     daemons, no source.
+    //   (default)      -> CUSTOMISE MY COIN (paid): the full template, now EIGHT steps with a new
+    //                     "Updates" step inserted at 7 (the old Review step becomes 8).
+    var product = Context.Request.Query["product"].ToString().ToLowerInvariant();
+    var isFree = product is "free" or "sample" or "demo";
+
+    // Drives the live estimate (Demo = free) and the summary column saved on submit.
+    Model.Tier = isFree ? CoinTier.Demo : CoinTier.Paid;
+
+    // The wizard steps: id, short title, longer subtitle. Drives the progress rail + headings.
+    // Free Sample stops after the genesis key; the paid path runs the full template.
+    var steps = isFree
+        ? new[]
+        {
+            new { N = 1, Title = "Base & algorithm", Sub = "Pick the coin family and the proven chain you fork from." },
+            new { N = 2, Title = "Branding", Sub = "Name your coin and the files its daemon uses." },
+            new { N = 3, Title = "Genesis key", Sub = "The key that owns the first block's coins." },
+        }
+        : new[]
+        {
+            new { N = 1, Title = "Base & algorithm", Sub = "Pick the coin family and the proven chain you fork from." },
+            new { N = 2, Title = "Branding", Sub = "Name your coin and the files its daemon uses." },
+            new { N = 3, Title = "Genesis key", Sub = "The key that owns the first block's coins." },
+            new { N = 4, Title = "Economics", Sub = "Money supply and block-reward timing." },
+            new { N = 5, Title = "Difficulty", Sub = "Retargeting and difficulty behaviour." },
+            new { N = 6, Title = "Checkpointing", Sub = "Pin known blocks and opt into auto-anchoring." },
+            new { N = 7, Title = "Updates", Sub = "How often we rebuild and refresh your coin." },
+            new { N = 8, Title = "Review & submit", Sub = "Networks, lottery and a final check." },
+        };
+
+    // Small badge for the paid "blocks" — touching anything inside one adds a flat fee.
+    const string PaidBlockBadge = "badge badge-primary";
 }
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="max-w-[1180px] mx-auto w-full">
             <div class="text-center space-y-3 mb-8" data-ns-animate data-delay="0.1">
-                <h1 class="text-secondary dark:text-accent">Create a coin</h1>
-                <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">A guided, seven-step build. Each step only asks for what it needs &mdash;
-                    sensible, build-proven defaults are applied to anything you leave alone.</p>
+                @if (isFree)
+                {
+                    <span class="badge badge-green">Free Sample</span>
+                    <h1 class="text-secondary dark:text-accent">Create your free coin</h1>
+                    <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">Just brand it &mdash; pick a base, name your coin and set the genesis key.
+                        Everything else uses proven defaults. You get Windows + Linux Qt wallets &amp; daemons (no source), and the
+                        sample expires after @Pricing.DemoExpiryDays days.</p>
+                }
+                else
+                {
+                    <span class="badge badge-primary">Customise My Coin</span>
+                    <h1 class="text-secondary dark:text-accent">Customise your coin</h1>
+                    <p class="text-secondary/70 dark:text-accent/70 max-w-[640px] mx-auto">A guided, eight-step build. Steps 1&ndash;3 are free; each later block you change
+                        adds a flat @Pricing.Gbp(Pricing.ModificationGroupGbp). Sensible, build-proven defaults apply to anything you leave alone.</p>
+                }
             </div>
 
             @* ---- Progress rail: step 1..7 with titles; the active step is highlighted. ---- *@
@@ -243,8 +282,13 @@
                         </div>
                     </div>
 
+                    @* Steps 4-8 are the PAID "Customise My Coin" path only. The Free Sample omits them
+                       entirely and the server applies the base's proven defaults. *@
+                    @if (!isFree)
+                    {
                     @* ----------------------------- STEP 4: Economics (+ masternode split) ----------------------------- *@
                     <div class="wizard-step hidden" data-step="4">
+                        <p class="mb-3"><span class="@PaidBlockBadge">Changing anything in this block adds @Pricing.Gbp(Pricing.ModificationGroupGbp)</span></p>
                         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mb-6" data-policy-card>
                             @await Html.PartialAsync("Sections/_Economics", Model.Economics, Section("Economics"))
                         </div>
@@ -255,6 +299,7 @@
 
                     @* ----------------------------- STEP 5: Difficulty ----------------------------- *@
                     <div class="wizard-step hidden" data-step="5">
+                        <p class="mb-3"><span class="@PaidBlockBadge">Changing anything in this block adds @Pricing.Gbp(Pricing.ModificationGroupGbp)</span></p>
                         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8" data-policy-card>
                             @await Html.PartialAsync("Sections/_Difficulty", Model.Difficulty, Section("Difficulty"))
                         </div>
@@ -262,6 +307,7 @@
 
                     @* ----------------------------- STEP 6: Checkpointing ----------------------------- *@
                     <div class="wizard-step hidden" data-step="6">
+                        <p class="mb-3"><span class="@PaidBlockBadge">Changing anything in this block adds @Pricing.Gbp(Pricing.ModificationGroupGbp)</span></p>
                         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8" data-policy-card>
                             <div class="rounded-[12px] border border-stroke-1 dark:border-stroke-8 bg-background-3 dark:bg-background-7 p-4 mb-6">
                                 <p class="text-tagline-3 text-secondary/75 dark:text-accent/75">
@@ -304,8 +350,51 @@
                         </div>
                     </div>
 
-                    @* ----------------------------- STEP 7: Networks + Lottery + Review ----------------------------- *@
+                    @* ----------------------------- STEP 7: Updates (NEW) ----------------------------- *@
+                    @* Maintenance cadence — moved here from checkout so it's part of the build spec.
+                       NOTE: name="MaintenancePlan" is not bound by CoinRecipeForm yet, so today it drives
+                       the live estimate only and the actual plan is still confirmed at checkout. Persisting
+                       it server-side is the flagged follow-up (needs a model/controller touch). *@
                     <div class="wizard-step hidden" data-step="7">
+                        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
+                            <div class="space-y-2 mb-6">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="text-secondary dark:text-accent">Updates</h2>
+                                    <span class="badge badge-primary">Paid option</span>
+                                </div>
+                                <p class="text-secondary/70 dark:text-accent/70">Choose how often we rebuild your coin against the latest upstream code and ship fresh
+                                    Windows, Linux and macOS wallets. Monthly is included; weekly and daily are yearly tiers.
+                                    <a asp-controller="Home" asp-action="Updates" target="_blank" rel="noopener" class="underline text-secondary dark:text-accent">How updates work &rarr;</a></p>
+                            </div>
+                            <div class="space-y-3" data-maintenance-choices>
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 maintenance-radio" type="radio" name="MaintenancePlan" value="Monthly" checked />
+                                    <span class="text-secondary dark:text-accent"><strong>Monthly updates</strong> &mdash; included (@Pricing.Gbp(0))
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Bundled with every paid build.</span></span>
+                                </label>
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 maintenance-radio" type="radio" name="MaintenancePlan" value="Weekly" />
+                                    <span class="text-secondary dark:text-accent"><strong>Weekly updates</strong> &mdash; @Pricing.Gbp(Pricing.MaintenanceTiers[1].Gbp) / year
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Patch sets generated weekly.</span></span>
+                                </label>
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 maintenance-radio" type="radio" name="MaintenancePlan" value="Daily" />
+                                    <span class="text-secondary dark:text-accent"><strong>Daily updates</strong> &mdash; @Pricing.Gbp(Pricing.MaintenanceTiers[2].Gbp) / year
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Patch sets generated daily.</span></span>
+                                </label>
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input class="mt-1 maintenance-radio" type="radio" name="MaintenancePlan" value="None" />
+                                    <span class="text-secondary dark:text-accent"><strong>No maintenance</strong>
+                                        <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60">Build once; no scheduled rebuilds.</span></span>
+                                </label>
+                            </div>
+                            <p class="text-tagline-3 text-secondary/55 dark:text-accent/60 mt-4">@Pricing.MaintenanceCaveat</p>
+                        </div>
+                    </div>
+
+                    @* ----------------------------- STEP 8: Networks + Lottery + Review (was step 7) ----------------------------- *@
+                    <div class="wizard-step hidden" data-step="8">
+                        <p class="mb-3"><span class="@PaidBlockBadge">Changing the networks or lottery adds @Pricing.Gbp(Pricing.ModificationGroupGbp)</span></p>
                         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mb-6">
                             @await Html.PartialAsync("Sections/_Networks", Model.Networks, Section("Networks"))
                         </div>
@@ -320,6 +409,7 @@
                             <dl id="wizard-review" class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-tagline-2"></dl>
                         </div>
                     </div>
+                    }
 
                     @* ----------------------------- Step navigation ----------------------------- *@
                     <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -383,12 +473,16 @@
 
                         <dl class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <dt class="text-secondary/70 dark:text-accent/70">Base coin (clone)</dt>
+                                <dt class="text-secondary/70 dark:text-accent/70">Customise My Coin base (clone)</dt>
                                 <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-base">@Pricing.Gbp(Pricing.MirrorGbp)</dd>
                             </div>
                             <div class="flex items-center justify-between">
-                                <dt class="text-secondary/70 dark:text-accent/70">Modifications</dt>
+                                <dt class="text-secondary/70 dark:text-accent/70">Changed blocks</dt>
                                 <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-mods">@Pricing.Gbp(0)</dd>
+                            </div>
+                            <div class="flex items-center justify-between hidden" id="pricing-updates-row">
+                                <dt class="text-secondary/70 dark:text-accent/70">Updates (/ yr)</dt>
+                                <dd class="text-secondary dark:text-accent font-medium" data-strike id="pricing-updates">@Pricing.Gbp(0)</dd>
                             </div>
                             <div class="flex items-center justify-between hidden" id="pricing-unsafe-row">
                                 <dt class="text-secondary/70 dark:text-accent/70" id="pricing-unsafe-label">Unsafe value override (&pound;0)</dt>
@@ -406,7 +500,7 @@
                             No changes yet &mdash; defaults are free to apply.
                         </p>
                         <p class="text-tagline-3 text-secondary/50 dark:text-accent/60">
-                            On the <strong>Demo</strong> tier this is <strong>free</strong>. The exact price is confirmed at checkout.
+                            On the <strong>Free Sample</strong> tier this is <strong>free</strong>. The exact price is confirmed at checkout.
                         </p>
                     </div>
                 </aside>

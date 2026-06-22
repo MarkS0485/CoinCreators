@@ -1,5 +1,20 @@
 @{
     ViewData["Title"] = "Pricing";
+    ViewData["MetaDescription"] = "Three ways in - a free sample, Customise My Coin from GBP 25, or a fully custom bespoke coin from GBP 1,000. Prices are quoted in GBP for reference; you pay in crypto at checkout.";
+
+    // ---- Product + AggregateOffer structured data (prices sourced from Models/Pricing.cs) ----
+    var lowPrice = "0";
+    var highPrice = ((int)Pricing.CustomFullSuiteGbp).ToString();
+    var priceLd =
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Product\"," +
+        "\"name\":\"" + SiteInfo.Brand + " cryptocurrency build\"," +
+        "\"brand\":{\"@type\":\"Brand\",\"name\":\"" + SiteInfo.Brand + "\"}," +
+        "\"description\":\"Build a complete, forkable cryptocurrency: a free sample, a customisable base coin from " + Pricing.Gbp(Pricing.MirrorGbp) + ", or a fully bespoke coin from " + Pricing.Gbp(Pricing.CustomWalletGbp) + ". Delivered with Windows, Linux and macOS wallets and full source.\"," +
+        "\"offers\":{\"@type\":\"AggregateOffer\",\"priceCurrency\":\"GBP\",\"lowPrice\":\"" + lowPrice + "\",\"highPrice\":\"" + highPrice + "\",\"offerCount\":\"3\",\"availability\":\"https://schema.org/InStock\"}}";
+}
+
+@section StructuredData {
+    <script type="application/ld+json">@Html.Raw(priceLd)</script>
 }
 @*
     Pricing page — rebuilt from CoinGenTheme/pos-system-pricing.html.
@@ -11,7 +26,7 @@
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = "Three ways in: a free demo, a 1:1 mirror clone from £25 that you customise option by option, or a bespoke coin from £1,000. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
+@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = $"Three ways in: a free sample, Customise My Coin from {Pricing.Gbp(Pricing.MirrorGbp)}, or a fully custom bespoke coin from {Pricing.Gbp(Pricing.CustomWalletGbp)}. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -21,87 +36,80 @@
     <div class="main-container">
         <div class="grid grid-cols-12 gap-6 items-stretch">
 
-            <!-- Free demo -->
+            <!-- Free sample -->
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Free Demo</p>
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Free Sample</p>
                         <span class="badge badge-green">Available now</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">@Pricing.Gbp(0m)</h2>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        A straight clone to try the foundry &mdash; <strong class="text-secondary dark:text-accent">nothing configurable, no settings</strong>.
-                        Perfect for evaluation.
+                        Pick any base and <strong class="text-secondary dark:text-accent">brand it</strong> &mdash; name, ticker and genesis key.
+                        Everything else uses proven defaults. Perfect for evaluation.
                     </p>
                 </div>
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
-                    <li>Fixed straight clone &mdash; no modifications</li>
-                    <li>Windows <em>or</em> Linux Qt wallet + source code only</li>
-                    <li>Will no longer launch @Pricing.DemoExpiryDays days after the build</li>
-                    <li>Limit @Pricing.DemoLimitPerYear demos per year &middot; up to @Pricing.DeliveryHours hours for delivery</li>
+                    <li>Branding only &mdash; no other settings</li>
+                    <li>Windows + Linux Qt wallets &amp; daemons &mdash; <strong class="text-secondary dark:text-accent">no source</strong></li>
+                    <li>Stops launching @Pricing.DemoExpiryDays days after the build</li>
+                    <li>Limit @Pricing.DemoLimitPerYear per year &middot; up to @Pricing.DeliveryHours hours for delivery</li>
                 </ul>
-                <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full">
-                    <span>Build a demo coin</span>
+                <a asp-controller="Coins" asp-action="Submit" asp-route-product="free" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full">
+                    <span>Build a free sample</span>
                 </a>
             </div>
 
-            <!-- Mirror native spec (highlighted) -->
+            <!-- Customise My Coin (highlighted) -->
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 xl:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-accent">Mirror native spec</p>
+                        <p class="text-tagline-1 font-medium text-accent">Customise My Coin</p>
                         <span class="badge badge-green">Available now</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-accent">
-                        @Pricing.Gbp(Pricing.MirrorGbp)<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
+                        From @Pricing.Gbp(Pricing.MirrorGbp)<span class="text-heading-6 text-accent/60 font-normal"> / coin</span>
                     </h2>
                     <p class="text-tagline-2 text-accent/60">@Pricing.ApproxBtc(Pricing.MirrorGbp) &mdash; exact BTC at checkout</p>
                     <p class="text-accent/80">
-                        A faithful clone of an existing coin's native spec. The full coin built to
-                        match, with all source included and no self-termination.
+                        Fork any proven base and make it yours: the @Pricing.Gbp(Pricing.MirrorGbp) clone, plus a flat
+                        @Pricing.Gbp(Pricing.ModificationGroupGbp) for each block you change &mdash; up to @Pricing.Gbp(Pricing.ModificationGroupGbp * 4) for all four.
                     </p>
                 </div>
                 <ul class="space-y-3 text-accent/80 grow">
-                    <li>Faithful clone of a native coin spec</li>
-                    <li>All source included</li>
-                    <li>No self-termination</li>
-                    <li>Yours to fork and operate</li>
+                    <li>@Pricing.Gbp(Pricing.MirrorGbp) base clone &mdash; all source included</li>
+                    <li>+ @Pricing.Gbp(Pricing.ModificationGroupGbp) per changed block &mdash; economics, difficulty, checkpoints, networks</li>
+                    <li>Monthly updates included; weekly / daily available</li>
+                    <li>No self-termination &mdash; yours to fork and operate</li>
                 </ul>
-                <a asp-controller="Coins" asp-action="Submit" class="btn btn-white hover:btn-primary dark:btn-white-dark btn-md w-full">
-                    <span>Mirror a coin</span>
+                <a asp-controller="Coins" asp-action="Submit" asp-route-product="customise" class="btn btn-white hover:btn-primary dark:btn-white-dark btn-md w-full">
+                    <span>Customise my coin</span>
                 </a>
             </div>
 
-            <!-- Customise it — options ON TOP of the £25 mirror base -->
+            <!-- 3) Fully Custom — bespoke, hand-coded (by enquiry) -->
             <div data-ns-animate data-delay="0.3" class="col-span-12 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
-                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Customise it</p>
-                        <span class="badge badge-cyan">Options on top</span>
+                        <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Fully Custom</p>
+                        <span class="badge badge-cyan">Bespoke</span>
                     </div>
                     <h2 class="text-heading-3 font-medium text-secondary dark:text-accent">
-                        From @Pricing.Gbp(Pricing.MirrorGbp)
+                        From @Pricing.Gbp(Pricing.CustomWalletGbp)
                     </h2>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        A 1:1 clone is @Pricing.Gbp(Pricing.MirrorGbp) &mdash; it's the changes that add to the fee.
-                        Each option below is added <strong class="text-secondary dark:text-accent">on top of the @Pricing.Gbp(Pricing.MirrorGbp) base</strong>,
-                        priced by how many modifications you make from the native spec.
+                        A <strong class="text-secondary dark:text-accent">hand-coded bespoke coin</strong> &mdash; a new algorithm or
+                        custom consensus, not a template. Scoped with our team and built to your spec.
                     </p>
                 </div>
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80 grow">
-                    @foreach (var tier in Pricing.ModificationTiers)
-                    {
-                        <li class="flex items-baseline justify-between gap-3">
-                            <span>@tier.Label</span>
-                            <span class="text-secondary dark:text-accent font-medium whitespace-nowrap">
-                                + @tier.GbpDisplay
-                                <span class="text-tagline-3 text-secondary/80 dark:text-accent/80 font-normal">(@tier.ApproxBtc)</span>
-                            </span>
-                        </li>
-                    }
+                    <li>New PoW algorithm / custom consensus</li>
+                    <li>Hand-built to spec &mdash; full source, no self-termination</li>
+                    <li>Windows, Linux &amp; macOS wallets + private GitHub repo</li>
+                    <li>90 days of updates &middot; Full Suite from @Pricing.Gbp(Pricing.CustomFullSuiteGbp)</li>
                 </ul>
-                <a asp-controller="Coins" asp-action="Submit" class="btn btn-secondary dark:btn-accent btn-md w-full">
-                    <span>Configure a base coin</span>
+                <a asp-controller="Custom" asp-action="Index" class="btn btn-secondary dark:btn-accent btn-md w-full">
+                    <span>Enquire about a custom coin</span>
                 </a>
             </div>
         </div>
@@ -114,26 +122,26 @@
 </section>
 
 <!-- =========================
-     Custom coin (£1,000 / £2,000)
+     Fully Custom — detail: Wallet vs Full Suite (explainer, not a second pitch)
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Custom &mdash; bespoke</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">A proper bespoke coin &mdash; not a clone</h2>
+            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">What's in a fully custom build</span>
+            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[648px] mx-auto">Wallet vs Full Suite &mdash; what each tier includes</h2>
             <p data-ns-animate data-delay="0.3" class="lg:max-w-[680px] mx-auto">
-                A Custom build is a <strong class="text-secondary dark:text-accent">proper bespoke coin</strong> &mdash;
+                A Fully Custom build is a <strong class="text-secondary dark:text-accent">proper bespoke coin</strong> &mdash;
                 a new proof-of-work algorithm, custom consensus and bespoke engineering, not a configured clone.
-                (A configured clone of an existing chain is a <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">Base coin from @Pricing.Gbp(Pricing.MirrorGbp)</a>.)
-                Built to your spec, delivered with Windows, Linux and macOS wallets and your own private GitHub repo,
-                then kept healthy with monthly update sessions.
+                (A configured clone of an existing chain is <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">Customise My Coin from @Pricing.Gbp(Pricing.MirrorGbp)</a>.)
+                It comes in two tiers &mdash; here's exactly what each one includes, both delivered with Windows,
+                Linux and macOS wallets and your own private GitHub repo.
             </p>
         </div>
         <div class="grid grid-cols-12 gap-6 items-stretch">
             <!-- Wallet -->
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
-                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Custom coin &mdash; Wallet</p>
+                    <p class="text-tagline-1 font-medium text-secondary dark:text-accent">Fully Custom &mdash; Wallet</p>
                     <h3 class="text-heading-3 font-medium text-secondary dark:text-accent">@Pricing.Gbp(Pricing.CustomWalletGbp)</h3>
                     <p class="text-secondary/80 dark:text-accent/80">
                         A full custom coin with 90 days of updates included.
@@ -149,7 +157,7 @@
             <!-- Full suite -->
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
-                    <p class="text-tagline-1 font-medium text-accent">Custom coin &mdash; Full suite</p>
+                    <p class="text-tagline-1 font-medium text-accent">Fully Custom &mdash; Full Suite</p>
                     <h3 class="text-heading-3 font-medium text-accent">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</h3>
                     <p class="text-accent/80">
                         Everything in Wallet plus a year of software updates.
@@ -167,9 +175,14 @@
             <p class="text-secondary/80 dark:text-accent/80">
                 An <strong class="text-secondary dark:text-accent">update session</strong> is a full day &mdash;
                 8 hours &mdash; of bug-fixing, one day per month, after which you get fresh code and rebuilt
-                clients. So £1,000 covers three monthly sessions over 90 days; the full suite adds annual
+                clients. So @Pricing.Gbp(Pricing.CustomWalletGbp) covers three monthly sessions over 90 days; the Full Suite adds annual
                 software updates on top.
             </p>
+        </div>
+        <div class="mt-8 text-center" data-ns-animate data-delay="0.4">
+            <a asp-controller="Custom" asp-action="Index" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
+                <span>Enquire about a fully custom coin</span>
+            </a>
         </div>
     </div>
 </section>

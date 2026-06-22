@@ -188,7 +188,7 @@
                 <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Builds" asp-action="Details" asp-route-id="@b.Id">@b.Id</a></td>
                 <td class="px-3 py-2">@b.Name</td>
                 <td class="px-3 py-2">@b.Ticker</td>
-                <td class="px-3 py-2">@b.Tier.Humanize()</td>
+                <td class="px-3 py-2">@ProductDisplay.Name(b.Tier)</td>
                 <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(b.Status)">@b.Status.Humanize()</span></td>
                 <td class="px-3 py-2">@b.Attempts</td>
                 <td class="px-3 py-2 text-tagline-3">@Fmt(b.StartedUtc)</td>

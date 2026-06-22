@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Terms of Service";
+    ViewData["MetaDescription"] = "CoinCreators terms of service - what we hold, how free samples and paid coins work, pricing for Customise My Coin and Fully Custom builds, white-label tokens, refunds in crypto, and maintenance.";
 }
 @*
     Terms page — reskinned from CoinGenTheme/pos-system-terms-conditions.html.
@@ -7,7 +8,7 @@
     legal text stays in step with the Pricing page (single source of truth).
 *@
 
-<section class="pt-32 pb-[100px] sm:pt-36 md:pt-42 xl:pt-[180px]">
+<section class="pt-28 pb-[64px] sm:pt-32 md:pt-36 xl:pt-[120px]">
     <div class="main-container">
         <div class="mx-auto max-w-[820px] space-y-6">
             <div class="space-y-4 text-center">
@@ -26,13 +27,13 @@
                 </div>
 
                 <div class="space-y-3">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent">Free demo coins</h2>
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">Free samples</h2>
                     <p>
-                        Free demo coins are provided so you can evaluate the foundry, and are delivered with
-                        almost-complete source. Demo coins are limited to
+                        Free samples are provided so you can evaluate the foundry, and are delivered with
+                        almost-complete source. Free samples are limited to
                         <strong class="text-secondary dark:text-accent">@Pricing.DemoLimitPerYear per year</strong>, and
                         <strong class="text-secondary dark:text-accent">will no longer launch @Pricing.DemoExpiryDays days after the build</strong>.
-                        After that window the demo artifact stops running.
+                        After that window the sample artifact stops running.
                     </p>
                 </div>
 
@@ -44,13 +45,13 @@
                     </p>
                     <ul class="list-disc pl-6 space-y-2">
                         <li>
-                            <strong class="text-secondary dark:text-accent">Base coin</strong> &mdash; a clone of an existing
+                            <strong class="text-secondary dark:text-accent">Customise My Coin</strong> &mdash; a clone of an existing
                             coin's native spec (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp)
                             base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline
                             (linear, e.g. @Pricing.Gbp(Pricing.BaseCoinGbp(0)) clone-only, @Pricing.Gbp(Pricing.BaseCoinGbp(1)) for one group, @Pricing.Gbp(Pricing.BaseCoinGbp(3)) for three).
                         </li>
                         <li>
-                            <strong class="text-secondary dark:text-accent">Custom (bespoke)</strong> &mdash; a proper bespoke coin
+                            <strong class="text-secondary dark:text-accent">Fully Custom (bespoke)</strong> &mdash; a proper bespoke coin
                             (new algorithm, custom consensus, not a clone), built by our team from @Pricing.Gbp(Pricing.CustomWalletGbp) (see below).
                         </li>
                     </ul>
@@ -72,14 +73,14 @@
                 </div>
 
                 <div class="space-y-3">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent">Custom coins</h2>
+                    <h2 class="text-heading-5 text-secondary dark:text-accent">Fully Custom coins</h2>
                     <p>
-                        A custom coin is built to your spec and delivered with Windows (CLI + Qt), Linux
+                        A fully custom coin is built to your spec and delivered with Windows (CLI + Qt), Linux
                         (GUI + Qt) and macOS wallets plus a private GitHub repo. Two tiers:
                     </p>
                     <ul class="list-disc pl-6 space-y-2">
-                        <li><strong class="text-secondary dark:text-accent">Wallet &mdash; £1,000</strong>: includes 90 days of updates (three monthly update sessions).</li>
-                        <li><strong class="text-secondary dark:text-accent">Full suite &mdash; £2,000</strong>: 90 days of wallet updates plus annual software updates; optional code pack (web wallet, exchange, masternode or stake pool, and more).</li>
+                        <li><strong class="text-secondary dark:text-accent">Wallet &mdash; @Pricing.Gbp(Pricing.CustomWalletGbp)</strong>: includes 90 days of updates (three monthly update sessions).</li>
+                        <li><strong class="text-secondary dark:text-accent">Full Suite &mdash; @Pricing.Gbp(Pricing.CustomFullSuiteGbp)</strong>: 90 days of wallet updates plus annual software updates; optional code pack (web wallet, exchange, masternode or stake pool, and more).</li>
                     </ul>
                     <p>
                         An <strong class="text-secondary dark:text-accent">update session</strong> is a full day &mdash;

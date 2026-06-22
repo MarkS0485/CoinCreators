@@ -1,6 +1,7 @@
 @model IReadOnlyList<TechItem>
 @{
     ViewData["Title"] = "Technology";
+    ViewData["MetaDescription"] = "Explore the CoinCreators technology stack that powers every coin we build: the consensus engines, wallet builds, networking and tooling behind each package, explained.";
 }
 @*
     Technology hub — data-driven over TechCatalog.All. A short hero, then every package
@@ -13,7 +14,7 @@
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinGenerators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge. Pick any piece below to read more." }; }
+@{ var hero = new PageHero { Badge = "Technology", Title = "The technology behind the platform", Description = "CoinCreators isn't one program — it's a small family of them, each with a job to do. The foundry is live today, powered by Forge. Pick any piece below to read more." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -30,7 +31,7 @@
 
     <section class="lg:py-[100px] py-[50px] @altBg">
         <div class="main-container">
-            <div class="space-y-4 mb-10 text-center">
+            <div class="space-y-4 mb-10">
                 <h2 data-ns-animate data-delay="0.1" class="text-secondary dark:text-accent">@group</h2>
             </div>
 

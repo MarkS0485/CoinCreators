@@ -74,13 +74,14 @@ public sealed class HyperstackBalance(
     IOptionsMonitor<BalanceGuardOptions> guardOptions,
     ISecretResolver secrets,
     TimeProvider clock,
-    ILogger<HyperstackBalance> logger) : IHyperstackBalance
+    ILogger<HyperstackBalance> logger) : IHyperstackBalance, IDisposable
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     private readonly SemaphoreSlim _gate = new(1, 1);
     private decimal? _cached;
     private DateTimeOffset _cacheUntil = DateTimeOffset.MinValue;
+
+    /// <summary>Disposes the concurrency gate (the DI container disposes this singleton at shutdown).</summary>
+    public void Dispose() => _gate.Dispose();
 
     public async Task<decimal?> GetBalanceAsync(CancellationToken ct = default)
     {

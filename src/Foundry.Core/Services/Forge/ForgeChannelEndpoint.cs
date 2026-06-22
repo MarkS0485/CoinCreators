@@ -288,11 +288,16 @@ public sealed class ForgeChannelEndpoint(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // CA2000: the connection's lifetime is owned by ForgeAgentRegistry (Register disposes the prior
+        // socket on reconnect, Remove disposes it on disconnect). This method only constructs and hands
+        // it off to the caller, which registers it — disposing here would close the socket immediately.
+#pragma warning disable CA2000
         return new HelloAuth(
             new ForgeAgentConnection(agentId, declared, socket, secret, clock),
             hello.Cores,
             hello.RamGb,
             hello.Metrics);
+#pragma warning restore CA2000
     }
 
     /// <summary>
@@ -478,7 +483,9 @@ public sealed class ForgeChannelEndpoint(
                 {
                     return null;
                 }
+#pragma warning disable CA1849 // MemoryStream.Write is an in-memory copy (no I/O) — no async needed.
                 ms.Write(buffer, 0, result.Count);
+#pragma warning restore CA1849
                 if (ms.Length > MaxFrameBytes)
                 {
                     throw new WebSocketException("inbound frame exceeds the size cap");

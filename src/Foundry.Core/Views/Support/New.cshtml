@@ -4,14 +4,14 @@
     ViewData["Title"] = "Raise a ticket";
 }
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
             <h1 class="text-secondary dark:text-accent">Raise a ticket</h1>
             <a class="btn btn-secondary dark:btn-accent btn-md sm:w-auto w-full" asp-action="Index"><span>My tickets</span></a>
         </div>
 
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 max-w-3xl">
+        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8">
             <form asp-action="New" method="post" class="space-y-5">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="OrderId" />
@@ -47,13 +47,13 @@
 
                 <fieldset class="space-y-2">
                     <label asp-for="Body" class="block text-tagline-2 font-medium text-secondary dark:text-accent"></label>
-                    <textarea asp-for="Body" rows="6" class="auth-form-input" placeholder="Tell us what's going on…"></textarea>
+                    <textarea asp-for="Body" rows="8" style="min-height:200px;height:auto;resize:vertical;" class="auth-form-input" placeholder="Tell us what's going on…"></textarea>
                     <span asp-validation-for="Body" class="text-red-500 text-tagline-3"></span>
                 </fieldset>
 
-                <div class="flex flex-wrap gap-3">
-                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Send ticket</span></button>
-                    <a asp-action="Index" class="btn btn-secondary dark:btn-accent btn-md"><span>Cancel</span></a>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full sm:flex-1"><span>Send ticket</span></button>
+                    <a asp-action="Index" class="btn btn-secondary dark:btn-accent btn-md w-full sm:w-auto"><span>Cancel</span></a>
                 </div>
             </form>
         </div>

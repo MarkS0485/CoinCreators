@@ -151,7 +151,7 @@ public class EnableAuthenticatorModel : PageModel
         return string.Format(
             CultureInfo.InvariantCulture,
             AuthenticatorUriFormat,
-            _urlEncoder.Encode("CoinGenerators"),
+            _urlEncoder.Encode("CoinCreators"),
             _urlEncoder.Encode(email),
             unformattedKey);
     }

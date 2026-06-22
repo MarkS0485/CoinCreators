@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="CoinCreators — automated cryptocurrency foundry">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d12"/>
+      <stop offset="1" stop-color="#11151d"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="980" cy="150" r="320" fill="url(#accent)" opacity="0.10"/>
+  <circle cx="980" cy="150" r="220" fill="url(#accent)" opacity="0.10"/>
+  <g transform="translate(96,250)" font-family="Inter Tight, Segoe UI, Arial, sans-serif">
+    <text x="0" y="0" font-size="42" fill="#22d3ee" font-weight="600" letter-spacing="2">THE AUTOMATED CRYPTOCURRENCY FOUNDRY</text>
+    <text x="-4" y="96" font-size="104" fill="#ffffff" font-weight="700">CoinCreators</text>
+    <text x="0" y="168" font-size="40" fill="#aab2c0" font-weight="400">Describe your coin — we build a complete, forkable daemon.</text>
+    <text x="0" y="224" font-size="40" fill="#aab2c0" font-weight="400">Free sample · customise from £25 · fully bespoke.</text>
+  </g>
+  <rect x="0" y="618" width="1200" height="12" fill="url(#accent)"/>
+</svg>

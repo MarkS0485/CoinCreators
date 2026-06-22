@@ -28,7 +28,6 @@ public sealed class DiscordRestClient : IDiscordClient
     private static readonly string ViewDeny  = ViewChannel.ToString();
 
     private const int OverwriteTypeRole   = 0;
-    private const int OverwriteTypeMember = 1;
     private const int ChannelTypeText     = 0;
     private const int MaxMessageLength    = 2000;
 

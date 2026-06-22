@@ -1,0 +1,31 @@
+{
+  "_comment": "DEV OVERRIDES — committed. Deep-merged OVER seed-data/settings.json by SeedDataFile when ASPNETCORE_ENVIRONMENT=Development, then seeded into the dev foundry.db (absent-only). Object keys (BuildEngine, Reaper) merge recursively into the base; scalar keys replace. NO SECRETS — dev secrets resolve from env vars / App_Data/dev-secrets.json via DevConfigSeeder.",
+
+  "_buildEngineComment": "Dev box absolute paths (live outside the repo on this machine). Deep-merges into the base BuildEngine blob: only WorkDir + Bitcoin.Path change; the other 21 bases keep their portable App_Data-relative paths and AutoClone.",
+  "BuildEngine": {
+    "WorkDir": "D:\\Claude\\_build-work",
+    "BaseTrees": {
+      "Bitcoin": { "Path": "D:\\Claude\\_bases\\bitcoin-v29.1" }
+    }
+  },
+
+  "_reaperComment": "Belt-and-suspenders: never terminate a no-DB-row box (the developer's own build box) in dev. The IsDevelopment() code guard is primary; this is the redundant net.",
+  "Reaper": {
+    "ReapOrphans": false
+  },
+
+  "_emailComment": "Dev logs email instead of sending (no real SMTP token on a fresh checkout).",
+  "Email:LogOnly": true,
+
+  "_discordComment": "Dev Discord ON. Non-secret ids only; DISCORD_BOT_TOKEN / DISCORD_CLIENT_SECRET come from env. ClientId+ClientSecret drive the Connect flow; GuildId+BotToken add per-coin channels.",
+  "Discord:Enabled": true,
+  "Discord:ClientId": "1514403459376480406",
+  "Discord:GuildId": "1514403059428622376",
+  "Discord:RedirectUri": "https://86.141.178.213:7241/discord/callback",
+  "Discord:OpsChannelsEnabled": true,
+
+  "_slackComment": "Dev Slack ON. Token from the SLACK_TOKEN env var; channels auto-created.",
+  "Slack:Enabled": true,
+  "Slack:TokenEnvVar": "SLACK_TOKEN",
+  "Slack:AutoCreateChannels": true
+}

@@ -60,7 +60,7 @@
         new { name = "Failed", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Failed, 0), color = "red" },
         new { name = "Expired", y = Model.OrdersByStatus.GetValueOrDefault(CoinRequestStatus.Expired, 0), color = "red" },
     };
-    var tierLabels = Enum.GetValues<CoinTier>().Select(t => t.Humanize()).ToArray();
+    var tierLabels = Enum.GetValues<CoinTier>().Select(t => ProductDisplay.Name(t)).ToArray();
     var tierData = Enum.GetValues<CoinTier>().Select(t => Model.OrdersByTier.GetValueOrDefault(t, 0)).ToArray();
 }
 
@@ -157,7 +157,7 @@
                 @foreach (var t in Enum.GetValues<CoinTier>())
                 {
                     <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@t.Humanize()</span>
+                        <span>@ProductDisplay.Name(t)</span>
                         <span class="badge badge-gray">@(Model.OrdersByTier.GetValueOrDefault(t, 0))</span>
                     </li>
                 }
@@ -197,7 +197,7 @@
                         <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Id</a></td>
                         <td class="px-3 py-2">@o.Name <span class="text-secondary/60 dark:text-accent/60">(@o.Ticker)</span></td>
                         <td class="px-3 py-2 text-tagline-3">@o.OwnerEmail</td>
-                        <td class="px-3 py-2">@o.Tier.Humanize()</td>
+                        <td class="px-3 py-2">@ProductDisplay.Name(o.Tier)</td>
                         <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span></td>
                         <td class="px-3 py-2 text-tagline-3">@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     </tr>

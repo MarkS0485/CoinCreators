@@ -13,7 +13,7 @@
     };
 }
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8" data-ns-animate data-delay="0.1">
             <h1 class="text-secondary dark:text-accent">My Orders</h1>
@@ -61,7 +61,7 @@
                         }
                         else
                         {
-                            summary = o.ProductCode.ToString();
+                            summary = ProductDisplay.Name(o.ProductCode);
                         }
                         if (o.MaintenancePlan is MaintenancePlan.Weekly or MaintenancePlan.Daily)
                         {

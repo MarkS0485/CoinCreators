@@ -66,7 +66,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
             return;
         }
 
-        var message = BuildMessage(msg, recipients, settings);
+        using var message = BuildMessage(msg, recipients, settings);
 
         if (settings.LogOnly)
         {

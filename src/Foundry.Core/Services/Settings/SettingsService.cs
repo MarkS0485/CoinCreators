@@ -37,7 +37,12 @@ public sealed class SettingsService(
     /// The change token that fires whenever any setting is written. Consumed by the
     /// <c>IOptionsChangeTokenSource</c>s so <c>IOptionsMonitor.CurrentValue</c> re-binds on edit.
     /// </summary>
+    // CA2000: the CTS is owned by the IMemoryCache entry (see InvalidateCache — it is cancelled but
+    // deliberately NOT disposed to avoid an ObjectDisposedException race in the options-bind path, then
+    // reclaimed by GC). This accessor returns its token; it does not own the source's lifetime.
+#pragma warning disable CA2000
     public IChangeToken GetChangeToken() => new CancellationChangeToken(CurrentTokenSource().Token);
+#pragma warning restore CA2000
 
     private CancellationTokenSource CurrentTokenSource()
     {
@@ -86,7 +91,9 @@ public sealed class SettingsService(
 
         var entry = cache.CreateEntry(CacheKey);
         entry.Value = dict;
+#pragma warning disable CA2000 // CTS lifetime is cache-owned and deliberately not disposed here (see GetChangeToken / InvalidateCache).
         entry.AddExpirationToken(new CancellationChangeToken(CurrentTokenSource().Token));
+#pragma warning restore CA2000
         entry.Dispose(); // commits the entry
 
         return dict;

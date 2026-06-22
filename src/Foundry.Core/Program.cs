@@ -197,7 +197,9 @@ builder.Services.AddSingleton(appSettingsConfigSource);
 builder.Services.AddSingleton<IHostedService>(sp =>
     new Foundry.Core.Services.Settings.AppSettingsConfigReloadBinder(
         appSettingsConfigSource, sp.GetRequiredService<IServiceScopeFactory>()));
-builder.Services.AddHostedService<Foundry.Core.Services.Settings.SettingsSeeder>();
+// NOTE: the factory-default settings seed (SettingsSeeder.ApplySeedAsync) runs INLINE in the startup
+// scope right after Migrate (below), not as a hosted service — it must complete BEFORE the eagerly-built
+// payment pools and the background workers bind their options.
 
 // ---- First-run setup: readiness checks + setup-state authority + hard gate ----
 // ReadinessChecks is SCOPED (Identity + secret resolver). SetupStateService is a SINGLETON so the gate's
@@ -609,6 +611,18 @@ using (var scope = app.Services.CreateScope())
         app.Services.GetRequiredService<Foundry.Core.Services.Notifications.NotificationDispatcher>()
             .OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Stack, "database migration / WAL setup failed at startup", ex);
     }
+}
+
+// Seed the DB-backed settings from the committed seed-data files (absent-only), then reload the overlay.
+// Runs in its OWN scope, DECOUPLED from the migration block above — a pending-migration warning must not
+// skip the seed on an existing DB — but BEFORE the eager payment-pool resolve below and before any
+// hosted/background consumer binds its options, so the seeded values are already visible.
+using (var seedScope = app.Services.CreateScope())
+{
+    var seedLogger = seedScope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var seedDb = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await Foundry.Core.Services.Settings.SettingsSeeder.ApplySeedAsync(
+        seedDb, app.Environment, appSettingsConfigSource, seedLogger);
 }
 
 // Eagerly construct the payment pools + explorer factory at startup so the per-coin pool-load

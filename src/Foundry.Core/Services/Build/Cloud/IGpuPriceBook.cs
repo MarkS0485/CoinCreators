@@ -46,7 +46,7 @@ public sealed class HyperstackGpuPriceBook(
     IOptionsMonitor<HyperstackOptions> options,
     ISecretResolver secrets,
     TimeProvider clock,
-    ILogger<HyperstackGpuPriceBook> logger) : IFlavorPriceBook
+    ILogger<HyperstackGpuPriceBook> logger) : IFlavorPriceBook, IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -58,6 +58,9 @@ public sealed class HyperstackGpuPriceBook(
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Dictionary<string, decimal>? _cache;
     private DateTimeOffset _cacheUntil = DateTimeOffset.MinValue;
+
+    /// <summary>Disposes the concurrency gate (the DI container disposes this singleton at shutdown).</summary>
+    public void Dispose() => _gate.Dispose();
 
     public async Task<decimal> PricePerGpuHourAsync(string gpu, CancellationToken ct)
     {

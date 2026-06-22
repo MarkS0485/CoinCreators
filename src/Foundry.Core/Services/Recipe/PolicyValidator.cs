@@ -52,9 +52,6 @@ public sealed record PolicyValidationResult(IReadOnlyList<PolicyError> Errors, i
 /// </summary>
 public sealed class PolicyValidator
 {
-    // Masternode-family base on which the engine actually patches the reward split today.
-    private const string DashBase = "Dash";
-
     // The Dash default reward split (20 / 20 / 60). An unchanged default is "use the base default":
     // it is allowed and is NOT emitted into the recipe nor counted as unsafe.
     private const int DefaultMinerPercent = 20;

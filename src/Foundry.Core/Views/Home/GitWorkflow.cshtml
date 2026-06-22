@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "How we use Git";
+    ViewData["MetaDescription"] = "How CoinCreators uses Git - every coin gets a private repo with an original-coinbase branch and a changelog branch, rebuilt on your cadence and only when it builds, then forked into your own hands.";
 }
 @*
     GitWorkflow page (WS2) — "how we use Git": private per-order repo, original-coinbase +
@@ -19,16 +20,15 @@
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
-        <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">The repository</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[640px] mx-auto">A private repo, named for your order</h2>
-            <p data-ns-animate data-delay="0.3" class="lg:max-w-[660px] mx-auto">
-                We create a private repository in our org named
-                <code>{OrderNumber}-{CoinName}</code> &mdash; for example
-                <code class="text-secondary dark:text-accent">1042-Acorn</code> &mdash; so it is unambiguous
-                which build it belongs to.
-            </p>
-        </div>
+        <p data-ns-animate data-delay="0.1" class="text-secondary/80 dark:text-accent/80 max-w-[720px] mb-10">
+            Every coin gets a private repository in our GitHub org named
+            <code>{OrderNumber}-{CoinName}</code> &mdash; for example
+            <code class="text-secondary dark:text-accent">1042-Acorn</code> &mdash; so it is unambiguous
+            which build it belongs to and the order it ships against. The repo is a complete fork of the
+            proven upstream base with your changes patched in by exact anchors, plus the genesis data, so it
+            is fully self-contained and reproducible. It is laid out as two long-lived branches with very
+            different jobs:
+        </p>
         <div class="grid grid-cols-12 gap-6 items-stretch">
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
@@ -53,6 +53,19 @@
                 </p>
             </div>
         </div>
+
+        <div data-ns-animate data-delay="0.3" class="mt-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+            <h3 class="text-heading-6 text-secondary dark:text-accent">Why the split matters</h3>
+            <p class="text-secondary/80 dark:text-accent/80">
+                Keeping <code>original-coinbase</code> frozen and never rewriting it gives every rebuild a
+                fixed, authoritative starting point: the engine always replays your recipe from the exact
+                spec you bought, not from wherever the changelog happens to have drifted to. That is what
+                makes refreshes deterministic and lets you re-derive the coin you purchased at any time. The
+                <code>changelog</code> branch is then free to accumulate forward history without ever
+                endangering the reference. The two are a matched pair &mdash; one is the source of truth, the
+                other is the moving edge.
+            </p>
+        </div>
     </div>
 </section>
 
@@ -74,15 +87,16 @@
                 <span class="badge badge-green">Step 1</span>
                 <h3 class="text-heading-5 text-secondary dark:text-accent">Pull your original settings</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    We take the exact spec from <code>original-coinbase</code> and the latest upstream
-                    chain code.
+                    We take the exact spec from <code>original-coinbase</code> &mdash; the frozen reference
+                    &mdash; and check out the latest upstream chain code as the new base to patch onto.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 xl:col-span-3 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <span class="badge badge-green">Step 2</span>
-                <h3 class="text-heading-5 text-secondary dark:text-accent">Rebuild</h3>
+                <h3 class="text-heading-5 text-secondary dark:text-accent">Re-apply &amp; rebuild</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    We regenerate and recompile your coin against the updated code, to the same strict,
+                    We re-apply your changes by exact anchors &mdash; so they land cleanly or fail loudly on a
+                    moved anchor &mdash; then recompile every platform client to the same strict,
                     deterministic rules as the original build.
                 </p>
             </div>
@@ -98,8 +112,49 @@
                 <span class="badge badge-green">Step 4</span>
                 <h3 class="text-heading-5 text-secondary dark:text-accent">Update the repo</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    When it passes, the new build lands on <code>changelog</code> with fresh, rebuilt
-                    clients attached &mdash; ready for you to take.
+                    When it passes, the new build lands on <code>changelog</code> as a described commit with
+                    fresh, rebuilt clients attached. Blocked on upstream? We retry later without advancing
+                    your schedule &mdash; ready for you to take when it&rsquo;s good.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     Access & permissions
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <p data-ns-animate data-delay="0.1" class="text-secondary/80 dark:text-accent/80 max-w-[720px] mb-10">
+            The repo is private and starts out under our control, but it exists for you. Here is who can see
+            what, and how it ends up in your hands.
+        </p>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Private by default</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Nobody else sees it</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    <code>{OrderNumber}-{CoinName}</code> lives privately in our org. It isn&rsquo;t listed,
+                    indexed or shared with anyone but you &mdash; your coin&rsquo;s source isn&rsquo;t public
+                    until you choose to make it so.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Shared with the owner</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">You get access</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    We grant you, the coin owner, access to the private repo and send clone instructions, so
+                    you can pull both branches and inspect every line we shipped from day one.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Handed over</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">You control downstream</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Once you fork into your own repo, you decide what&rsquo;s public, who collaborates and how
+                    it&rsquo;s branded. Our refreshes keep flowing to the private repo; you take them on your
+                    terms.
                 </p>
             </div>
         </div>
@@ -109,7 +164,7 @@
 <!-- =========================
      How you take updates
 ========================== -->
-<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+<section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
             <div class="col-span-12 lg:col-span-6 space-y-4">
@@ -127,15 +182,25 @@
                 <div class="space-y-3">
                     <h3 class="text-heading-6 text-secondary dark:text-accent">If you haven't changed the code</h3>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        Run <code>git pull</code> and you're current. In the best case all our changes
-                        simply merge.
+                        Track <code>changelog</code> and run <code>git pull</code> &mdash; you&rsquo;re
+                        current. Because each refresh is a clean commit on a branch you haven&rsquo;t touched,
+                        in the best case all our changes simply fast-forward with nothing to resolve.
                     </p>
                 </div>
                 <div class="border-t border-stroke-1 dark:border-stroke-8 pt-4 space-y-3">
                     <h3 class="text-heading-6 text-secondary dark:text-accent">If you've made it your own</h3>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        Generate a patch set from the source and apply the parts you want. It's more or
-                        less painless, and every checkpoint stays available on GitHub.
+                        Generate a patch set from the source between two checkpoints and apply only the parts
+                        you want onto your fork &mdash; the upstream security and feature changes, while
+                        leaving your own divergence intact. It&rsquo;s more or less painless, and every
+                        checkpoint stays available on GitHub to diff against or roll back to.
+                    </p>
+                </div>
+                <div class="border-t border-stroke-1 dark:border-stroke-8 pt-4 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">Either way, clients are built for you</h3>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        You never have to compile to get usable wallets &mdash; the rebuilt Windows, Linux and
+                        macOS clients from the verified tree come with every successful refresh.
                     </p>
                 </div>
             </div>
@@ -146,7 +211,7 @@
 <!-- =========================
      Fork it / CI (dark feature card)
 ========================== -->
-<section class="lg:py-[100px] py-[50px]">
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
         <div class="grid grid-cols-12 gap-6 items-stretch">
             <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
@@ -156,8 +221,10 @@
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     We share the private repo with you, the coin owner, and you fork it into your own
-                    public repository. From that point you decide what's public, who has access, and how
-                    you brand it. Our updates flow into your fork on your terms.
+                    public repository. From that point you decide what&rsquo;s public, who has access, and how
+                    you brand it. Our refreshes keep landing on the private repo&rsquo;s <code>changelog</code>,
+                    and you pull or cherry-pick them into your fork on your terms &mdash; nothing is forced on
+                    you, and you can stay on a checkpoint indefinitely.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
@@ -168,7 +235,10 @@
                 <p class="text-accent/80">
                     We make extensive use of CI already, so wiring up your own continuous integration is
                     a breeze &mdash; point your runners at the repo and you get automated builds of every
-                    platform client straight out of your fork.
+                    platform client straight out of your fork. The build is deterministic and self-contained,
+                    so there&rsquo;s no hidden state to reproduce: the same recipe that we run on a refresh is
+                    the one your pipeline runs, and it produces Windows, Linux and macOS artifacts the same
+                    way every time.
                 </p>
             </div>
         </div>

@@ -81,7 +81,7 @@
             {
                 @* Fall back to a single synthesised line so the document is never empty. *@
                 <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                    <td class="py-2 text-secondary dark:text-accent">@o.ProductCode.Humanize()@(o.ProductCode == ProductCode.Custom ? $" ({o.ModificationCount} modification(s))" : "")</td>
+                    <td class="py-2 text-secondary dark:text-accent">@ProductDisplay.Name(o.ProductCode)@(o.ProductCode == ProductCode.Custom ? $" ({o.ModificationCount} modification(s))" : "")</td>
                     <td class="py-2 text-center text-secondary dark:text-accent">1</td>
                     <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>
                     <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>

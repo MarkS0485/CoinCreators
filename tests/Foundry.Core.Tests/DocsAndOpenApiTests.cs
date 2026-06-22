@@ -10,9 +10,12 @@ namespace Foundry.Core.Tests;
 /// route wiring directly rather than over HTTP (the live 200s were verified manually). They lock in
 /// that every docs page action exists + returns a view, and that the Swagger routes are at /docs/api.
 /// </summary>
-public sealed class DocsAndOpenApiTests
+public sealed class DocsAndOpenApiTests : IDisposable
 {
     private readonly DocsController _docs = new();
+
+    // DocsController is a Controller (IDisposable); xunit disposes the fixture after each test.
+    public void Dispose() => _docs.Dispose();
 
     [Fact]
     public void Index_returns_a_view()

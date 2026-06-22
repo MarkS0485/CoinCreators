@@ -1,14 +1,15 @@
 @{
     ViewData["Title"] = "Security";
+    ViewData["MetaDescription"] = "CoinCreators security: a receive-only design holding no private keys, private-repo source delivery, no self-termination of paid builds, and HMAC-signed API access.";
 }
 @*
     Docs: Security — no self-termination on paid builds, private repo delivery, the app holds no
     private keys (receive-only), key handling. Mirrors appsettings Payments/GitHub + WhiteLabel HMAC.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Security</span>
             <h1 data-ns-animate data-delay="0.2">How we keep your build and your money safe</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">

@@ -1,0 +1,274 @@
+{
+  "_comment": "FACTORY DEFAULTS — committed, the single seed source for the DB-backed settings. Seeded into the AppSettings table (absent-only) on first boot by SettingsSeeder, after which the DB is authoritative. NO SECRETS here (SMTP token, PATs, API keys, signing key resolve from env / App_Data/dev-secrets.json). Keys are either dotted scalar leaves (one AppSetting row each) or whole-section JSON objects (one JSON-blob row each, re-flattened by AppSettingsConfigurationProvider). A blob MUST omit any key that is also a scalar leaf below (e.g. *:Enabled, Payments:PaymentWindowMinutes) or the two rows collide. Bootstrap (ConnectionStrings, Logging, Serilog, AllowedHosts, BuildIntake, BuildOutput, DataProtection) stays in appsettings.json — it is read before the DB exists.",
+
+  "_businessComment": "Business identity (invoices, receipts, Contact-form destination).",
+  "Business:Name": "CoinCreators",
+  "Business:Email": "support@coincreators.co.uk",
+  "Business:Url": "https://coincreators.co.uk/foundry",
+  "Business:Tagline": "Bespoke cryptocurrency builds",
+
+  "_emailComment": "SMTP sender. Password is a secret (env Email__Password / wizard); LogOnly logs instead of sending until a real token is set.",
+  "Email:Host": "smtp.protonmail.ch",
+  "Email:Port": 587,
+  "Email:UseStartTls": true,
+  "Email:FromAddress": "support@coincreators.co.uk",
+  "Email:FromName": "CoinCreators",
+  "Email:Username": "support@coincreators.co.uk",
+  "Email:LogOnly": true,
+
+  "_paymentsScalarComment": "Operator-editable payment scalars (the rest of Payments is the blob below). Address pools load from the payment-pools/*.json files referenced by the Payments blob.",
+  "Payments:PaymentWindowMinutes": 30,
+  "Payments:MinConfirmations": 0,
+
+  "_githubComment": "Post-build GitHub repo automation. Token resolves from the GH_TOKEN env var (GitHub:Token secret override via the wizard/admin, never committed).",
+  "GitHub:Enabled": true,
+  "GitHub:Org": "CoinCreators",
+  "GitHub:Private": true,
+  "GitHub:TokenEnvVar": "GH_TOKEN",
+  "GitHub:Visibility": "pull",
+  "GitHub:IncludeDemo": false,
+  "GitHub:CommandTimeoutSeconds": 300,
+
+  "_discordComment": "User-facing per-order Discord. Disabled by default in production. BotToken/ClientSecret are secrets (env DISCORD_BOT_TOKEN / DISCORD_CLIENT_SECRET).",
+  "Discord:Enabled": false,
+  "Discord:ClientId": "",
+  "Discord:GuildId": "",
+  "Discord:RedirectUri": "https://coincreators.co.uk/discord/callback",
+  "Discord:BotTokenEnvVar": "DISCORD_BOT_TOKEN",
+  "Discord:ClientSecretEnvVar": "DISCORD_CLIENT_SECRET",
+  "Discord:OpsChannelsEnabled": false,
+  "Discord:DevRoleName": "CoinCreatorsDev",
+  "Discord:CategoryId": "",
+  "Discord:InviteChannelId": "",
+
+  "_notificationsComment": "Ops emission policy: ErrorsOnly (errors + a small success allowlist) or Firehose.",
+  "Notifications:Mode": "ErrorsOnly",
+
+  "_featureToggleComment": "Feature on/off flags (scalar leaves; the matching tuning lives in each section blob below, which OMITS Enabled to avoid a collision).",
+  "Compile:Enabled": false,
+  "CoinUpdate:Enabled": false,
+  "AutoScaling:Enabled": false,
+  "Reaper:Enabled": true,
+  "Backfill:Enabled": false,
+  "Planner:Enabled": false,
+  "Maintenance:Enabled": false,
+  "Hyperstack:Enabled": false,
+
+  "_buildEngineComment": "In-app coin generation. Relative WorkDir / BaseTrees[*].Path resolve against the content root at startup. 22 build-proven bases; AutoClone shallow-clones each upstream on first build of that family.",
+  "BuildEngine": {
+    "AutoClone": true,
+    "WorkDir": "App_Data/_work",
+    "AgentWorkDir": "",
+    "MaxConcurrent": 1,
+    "CoresPerSlot": 8,
+    "RamGbPerSlot": 8,
+    "PollIntervalSeconds": 15,
+    "RetryStuckBuildsAfterMinutes": 30,
+    "MaxAttempts": 3,
+    "DailySweep": true,
+    "BaseTrees": {
+      "Bitcoin":     { "Path": "App_Data/_bases/bitcoin-v29.1",     "Repo": "https://github.com/bitcoin/bitcoin.git",              "Tag": "v29.1",        "Commit": "fd784f277427aea7b25a8cdcd328b18a9fa64c0d" },
+      "Dash":        { "Path": "App_Data/_bases/dash-v23.1.3",      "Repo": "https://github.com/dashpay/dash.git",                 "Tag": "v23.1.3",      "Commit": "8f06d39897babc4c4d28598af9426f483e3c5596" },
+      "Pivx":        { "Path": "App_Data/_bases/pivx-v5.6.1",       "Repo": "https://github.com/PIVX-Project/PIVX.git",            "Tag": "v5.6.1",       "Commit": "af60f19642c6356061049df253e8036e81879f4e" },
+      "Ravencoin":   { "Path": "App_Data/_bases/ravencoin-v4.6.1",  "Repo": "https://github.com/RavenProject/Ravencoin.git",       "Tag": "v4.6.1",       "Commit": "7864c39c2bbc85eadcc36cdf5b789d5f551ede7d" },
+      "Litecoin":    { "Path": "App_Data/_bases/litecoin-v0.21.5.5","Repo": "https://github.com/litecoin-project/litecoin.git",    "Tag": "v0.21.5.5",    "Commit": "d8c8adc0b46cf96cc713455ba4aeb135efabac86" },
+      "Monacoin":    { "Path": "App_Data/_bases/monacoin-v25.0.1",  "Repo": "https://github.com/monacoin-core/monacoin.git",       "Tag": "v25.0.1",      "Commit": "0f6f9ac0fd8d55bf211589d8cc381a25152d5e20" },
+      "Groestlcoin": { "Path": "App_Data/_bases/groestlcoin-v29.0", "Repo": "https://github.com/Groestlcoin/groestlcoin.git",      "Tag": "v29.0",        "Commit": "9131c967e3e9b15c9a0cd51490c871da920c745a" },
+      "Namecoin":    { "Path": "App_Data/_bases/namecoin-nc29.1",   "Repo": "https://github.com/namecoin/namecoin-core.git",       "Tag": "nc29.1",       "Commit": "fed4a26fd64bf38adda80f11b8f7fdfade523e46" },
+      "DigiByte":    { "Path": "App_Data/_bases/digibyte-v8.26.2",  "Repo": "https://github.com/DigiByte-Core/digibyte.git",       "Tag": "v8.26.2",      "Commit": "4942d9637681e178f4bc94b0b6d1c99ddd0b48d1" },
+      "Vertcoin":    { "Path": "App_Data/_bases/vertcoin-v23.2",    "Repo": "https://github.com/vertcoin-project/vertcoin-core.git","Tag": "v23.2",        "Commit": "51c919838e8a65bb4949a07cf9af216b23b2fc92" },
+      "Dogecoin":    { "Path": "App_Data/_bases/dogecoin-v1.14.9",  "Repo": "https://github.com/dogecoin/dogecoin.git",            "Tag": "v1.14.9",      "Commit": "e0a1c157791544e818c901bd9341896965afbf9d" },
+      "eCash":       { "Path": "App_Data/_bases/ecash-v0.29.2",     "Repo": "https://github.com/Bitcoin-ABC/bitcoin-abc.git",      "Tag": "v0.29.2",      "Commit": "31613d0953d4e4a8703037c60c68911bdfdd4158" },
+      "BitcoinGold": { "Path": "App_Data/_bases/bitcoingold-v0.17.3","Repo": "https://github.com/BTCGPU/BTCGPU.git",               "Tag": "v0.17.3",      "Commit": "130c139fea94e2053aca3d588f5aa1d169a6de4a" },
+      "Feathercoin": { "Path": "App_Data/_bases/feathercoin-d091d80","Repo": "https://github.com/FeatherCoin/Feathercoin.git",                            "Commit": "d091d80b8b8eb0ac8cf9f8915b85d5b2eaf2aaca" },
+      "Verge":       { "Path": "App_Data/_bases/verge-b6d20b4",     "Repo": "https://github.com/vergecurrency/verge.git",                                "Commit": "b6d20b42ab40eab25cc34f486ed5037dfe8efe82" },
+      "Pepecoin":    { "Path": "App_Data/_bases/pepecoin-v1.0.1",   "Repo": "https://github.com/pepecoinppc/pepecoin.git",         "Tag": "v1.0.1",       "Commit": "9d6c83bde30f38649c7e8047d6bf5f1b37289093" },
+      "Florincoin":  { "Path": "App_Data/_bases/florincoin-8708d4b","Repo": "https://github.com/floblockchain/flo.git",                                  "Commit": "8708d4bc17b6493f92d972cb3f04305212b44cd1" },
+      "Komodo":      { "Path": "App_Data/_bases/komodo-b0f6b33",    "Repo": "https://github.com/KomodoPlatform/komodo.git",                              "Commit": "b0f6b335efa26cbe94669100cd3f1989f17422fa" },
+      "Myriadcoin":  { "Path": "App_Data/_bases/myriadcoin-d80a7c6","Repo": "https://github.com/myriadcoin/myriadcoin.git",                              "Commit": "d80a7c64e581fd9d5fe2e274e03e4530a127e55c" },
+      "Syscoin":     { "Path": "App_Data/_bases/syscoin-v4.4.0",   "Repo": "https://github.com/syscoin/syscoin.git",              "Tag": "v4.4.0",       "Commit": "2d2fd54e3fd4425b66c91ebccb43395105837642" },
+      "Particl":     { "Path": "App_Data/_bases/particl-v27.2.3.0", "Repo": "https://github.com/particl/particl-core.git",        "Tag": "v27.2.3.0",    "Commit": "203c05ec82ad8efc94aceaab6d4f985ad20bd978" },
+      "Peercoin":    { "Path": "App_Data/_bases/peercoin-1af7509",  "Repo": "https://github.com/peercoin/peercoin.git",                                  "Commit": "1af7509666a7ce68b2c6102c772ac803d214fda1" }
+    }
+  },
+
+  "_whiteLabelComment": "Reseller programme: token volume price table, build rate limits, default discount, HMAC request-signing window.",
+  "WhiteLabel": {
+    "DefaultDiscountPercent": 30,
+    "MinTokens": 10,
+    "MaxTokens": 120,
+    "MaxBuildsPerWindow": 3,
+    "BuildWindowHours": 12,
+    "TokenTiers": [
+      { "MinQty": 10, "UnitPriceGbp": 20 },
+      { "MinQty": 20, "UnitPriceGbp": 18 },
+      { "MinQty": 50, "UnitPriceGbp": 16 },
+      { "MinQty": 100, "UnitPriceGbp": 14 }
+    ],
+    "Hmac": { "SkewSeconds": 90, "NonceTtlSeconds": 180 }
+  },
+
+  "_compileComment": "Post-build wallet compilation (Enabled is the scalar leaf above). Mode local|ssh; Ssh box config for remote builds.",
+  "Compile": {
+    "Mode": "ssh",
+    "Jobs": 4,
+    "Targets": [ "linux", "windows", "macos" ],
+    "CommandTimeoutSeconds": 7200,
+    "Ssh": { "Host": "", "User": "ubuntu", "Port": 22, "KeyPath": "", "RemoteWorkDir": "/home/ubuntu/cc-web", "RemoteBuildCommand": null }
+  },
+
+  "_coinUpdateComment": "Scheduled continuous-update jobs (Enabled is the scalar leaf above).",
+  "CoinUpdate": {
+    "ScanIntervalSeconds": 300,
+    "ClaimTimeoutMinutes": 60,
+    "BlockedRetryDays": 1,
+    "FailedRetryHours": 6,
+    "JobTimeoutSeconds": 1800
+  },
+
+  "_autoScalingComment": "FarmScaler autoscaling tuning (Enabled is the scalar leaf above; gated also by Hyperstack:Enabled).",
+  "AutoScaling": {
+    "PollIntervalSeconds": 45,
+    "MinLifetimeMinutes": 60,
+    "MaxBoxes": 2,
+    "TierOrder": [ "small", "medium", "large" ]
+  },
+
+  "_reaperComment": "Independent reaper + cost guard tuning (Enabled is the scalar leaf above).",
+  "Reaper": {
+    "ReapOrphans": true,
+    "ReapOrphansInDev": false,
+    "PollIntervalSeconds": 120,
+    "OrphanGraceMinutes": 15,
+    "MaxLifetimeMinutes": 360,
+    "HourlySpendCeiling": 4.00
+  },
+
+  "_backfillComment": "Opportunistic backfill scheduler tuning (Enabled is the scalar leaf above).",
+  "Backfill": {
+    "PollIntervalSeconds": 60,
+    "WindowMarginMinutes": 10,
+    "MaxConcurrent": 1,
+    "AllowPortalSideWhenIdle": false,
+    "ArtifactsDirectory": "App_Data/artifacts",
+    "BaseBundleName": "base-bundle/all"
+  },
+
+  "_plannerComment": "Day-ahead capacity planner tuning (Enabled is the scalar leaf above).",
+  "Planner": {
+    "PollIntervalMinutes": 30,
+    "LookAheadHours": 24,
+    "MaxPullForwardPerCycle": 5,
+    "UseSpotForPulledForward": true
+  },
+
+  "_maintenanceComment": "Maintenance-fallback guard tuning (Enabled is the scalar leaf above).",
+  "Maintenance": {
+    "CheckIntervalMinutes": 60,
+    "StalenessThresholdHours": 36,
+    "ProvisionWhenBusyMinutes": 0,
+    "MaxFallbackBoxes": 1
+  },
+
+  "_hyperstackComment": "On-demand cloud build farm topology (Enabled is the scalar leaf above; ApiKey is a secret via HYPERSTACK_API_KEY). The GPU/CPU tier matrix, region defaults, fallback prices and budget caps.",
+  "Hyperstack": {
+    "ApiKeyEnvVar": "HYPERSTACK_API_KEY",
+    "BaseUrl": "https://infrahub-api.nexgencloud.com/v1/",
+    "EnvironmentName": "",
+    "ImageName": "Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker",
+    "KeyName": "",
+    "AssignFloatingIp": false,
+    "BreakGlassSsh": { "Enabled": false, "AllowedCidr": "", "AllowAnySshSource": false },
+    "PortalWssUrl": "",
+    "PortalPublicBaseUrl": "",
+    "BaseBundleName": "base-bundle/all",
+    "BalanceGuard": { "ManualBalance": null, "LowBalanceThreshold": 0, "CandidateEndpoints": [], "CacheSeconds": 300 },
+    "RegionDefaults": {
+      "NORWAY-1": { "EnvironmentName": "default-NORWAY-1", "KeyName": "Norway" },
+      "CANADA-1": { "EnvironmentName": "default-CANADA-1", "KeyName": "canada" }
+    },
+    "PriceBookCacheSeconds": 300,
+    "FallbackGpuPrices": { "RTX-A4000": 0.15, "RTX-A6000": 0.50, "RTX-A6000-spot": 0.40 },
+    "FallbackCpuOnlyRates": { "VCpu": 0.05, "RamGb": 0.025, "DiskGb": 0.000483871 },
+    "BudgetCapsPerHour": { "Paid": 2.00, "Testing": 0.50 },
+    "Tiers": {
+      "small": {
+        "Capacity": 2,
+        "Candidates": [
+          { "FlavorName": "n3-RTX-A4000x1", "Region": "NORWAY-1", "Gpu": "RTX-A4000", "GpuCount": 1, "Cores": 4, "RamGb": 16 },
+          { "FlavorName": "n1-cpu-small", "Region": "NORWAY-1", "GpuCount": 0, "Cores": 4, "RamGb": 4, "DiskGb": 100 },
+          { "FlavorName": "n3-RTX-A6000x1", "Region": "CANADA-1", "Gpu": "RTX-A6000", "GpuCount": 1, "Cores": 28, "RamGb": 112 }
+        ]
+      },
+      "medium": {
+        "Capacity": 6,
+        "Candidates": [
+          { "FlavorName": "n3-RTX-A4000x2", "Region": "NORWAY-1", "Gpu": "RTX-A4000", "GpuCount": 2, "Cores": 8, "RamGb": 32 },
+          { "FlavorName": "n3-RTX-A6000x1", "Region": "CANADA-1", "Gpu": "RTX-A6000", "GpuCount": 1, "Cores": 28, "RamGb": 112 },
+          { "FlavorName": "n1-cpu-medium", "Region": "NORWAY-1", "GpuCount": 0, "Cores": 8, "RamGb": 8, "DiskGb": 100 }
+        ]
+      },
+      "large": {
+        "Capacity": 12,
+        "Candidates": [
+          { "FlavorName": "n3-RTX-A6000x2", "Region": "CANADA-1", "Gpu": "RTX-A6000", "GpuCount": 2, "Cores": 60, "RamGb": 240 },
+          { "FlavorName": "n3-RTX-A6000x1", "Region": "CANADA-1", "Gpu": "RTX-A6000", "GpuCount": 1, "Cores": 28, "RamGb": 112 },
+          { "FlavorName": "n3-RTX-A4000x4", "Region": "NORWAY-1", "Gpu": "RTX-A4000", "GpuCount": 4, "Cores": 16, "RamGb": 64 },
+          { "FlavorName": "n1-cpu-xlarge", "Region": "CANADA-1", "GpuCount": 0, "Cores": 16, "RamGb": 32, "DiskGb": 100 }
+        ]
+      },
+      "cpu": {
+        "Capacity": 2,
+        "Candidates": [
+          { "FlavorName": "n3-RTX-A6000x1-spot", "Region": "CANADA-1", "Gpu": "RTX-A6000-spot", "GpuCount": 1, "Cores": 28, "RamGb": 112 },
+          { "FlavorName": "n3-RTX-A4000x1", "Region": "NORWAY-1", "Gpu": "RTX-A4000", "GpuCount": 1, "Cores": 4, "RamGb": 16 },
+          { "FlavorName": "n1-cpu-small", "Region": "NORWAY-1", "GpuCount": 0, "Cores": 4, "RamGb": 4, "DiskGb": 100 },
+          { "FlavorName": "n3-RTX-A6000x1", "Region": "CANADA-1", "Gpu": "RTX-A6000", "GpuCount": 1, "Cores": 28, "RamGb": 112 }
+        ]
+      }
+    }
+  },
+
+  "_artifactsComment": "Build-farm artifact serving. SigningKey is a secret via FORGE_ARTIFACT_SIGNING_KEY (env). Directory is relative to the content root.",
+  "Artifacts": {
+    "Directory": "App_Data/artifacts",
+    "SigningKeyEnvVar": "FORGE_ARTIFACT_SIGNING_KEY",
+    "TtlMinutes": 15
+  },
+
+  "_pricingComment": "Live GBP/crypto rate sources (keyless) for dynamic per-order pricing; GBP product prices live in Models/Pricing.cs.",
+  "Pricing": {
+    "RateRefreshMinutes": 5,
+    "LitecoinFallbackGbp": 60,
+    "Sources": [
+      { "Name": "CoinGecko", "Kind": "coingecko", "Url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,litecoin&vs_currencies=gbp" },
+      { "Name": "Coinbase", "Kind": "coinbase", "Url": "https://api.coinbase.com/v2/exchange-rates?currency=BTC" },
+      { "Name": "Blockchain.info", "Kind": "blockchain", "Url": "https://blockchain.info/ticker" },
+      { "Name": "Coinbase-LTC", "Kind": "coinbase-ltc", "Url": "https://api.coinbase.com/v2/exchange-rates?currency=LTC" }
+    ]
+  },
+
+  "_paymentsComment": "Receive-only multi-coin pools. PaymentWindowMinutes/MinConfirmations are scalar leaves above. Address pools load from the AddressesFile JSON files (public addresses only; the app holds no keys).",
+  "Payments": {
+    "PollIntervalSeconds": 60,
+    "FreshTxGraceSeconds": 120,
+    "Coins": {
+      "Bitcoin": {
+        "Enabled": true,
+        "AddressesFile": "payment-pools/bitcoin-addresses.json",
+        "Explorers": [
+          { "Name": "mempool.space", "BaseUrl": "https://mempool.space/api" },
+          { "Name": "blockstream", "BaseUrl": "https://blockstream.info/api" },
+          { "Name": "mempool.emzy.de", "BaseUrl": "https://mempool.emzy.de/api" }
+        ]
+      },
+      "Litecoin": {
+        "Enabled": true,
+        "AddressesFile": "payment-pools/litecoin-addresses.json",
+        "Explorers": [
+          { "Name": "litecoinspace", "BaseUrl": "https://litecoinspace.org/api" }
+        ]
+      }
+    }
+  }
+}

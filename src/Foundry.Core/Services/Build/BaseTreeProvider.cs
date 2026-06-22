@@ -80,12 +80,15 @@ public sealed class BaseTreeProvider(
         try
         {
             // Clean a stale/partial directory so the clone target is empty.
+            // CA3003: 'path' is an admin-configured base-tree location (BaseTreeOptions), never raw client input.
+#pragma warning disable CA3003
             if (Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any())
             {
                 log.AppendLine($"Base '{baseName}': clearing non-empty target {path} before clone.");
                 Directory.Delete(path, recursive: true);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? path);
+#pragma warning restore CA3003
 
             if (!string.IsNullOrWhiteSpace(bt.Tag))
             {
@@ -240,10 +243,13 @@ public sealed class BaseTreeProvider(
     /// (<c>src/chainparams.cpp</c> etc.) and the build fails with a confusing missing-path error.
     /// Returning false for a <c>.git</c>-only stub lets AutoClone clear it and re-clone it properly.
     /// </summary>
+    // CA3003: 'path' is a system/admin-configured base-tree location, never raw client input.
+#pragma warning disable CA3003
     private static bool IsPopulatedTree(string path)
         => Directory.Exists(path)
            && Directory.EnumerateFileSystemEntries(path)
                .Any(e => !string.Equals(Path.GetFileName(e), ".git", StringComparison.OrdinalIgnoreCase));
+#pragma warning restore CA3003
 
     private static async Task<(int Code, string Output)> RunGitAsync(
         IReadOnlyList<string> args, string? workingDir, CancellationToken ct)

@@ -1108,12 +1108,6 @@ namespace Foundry.Core.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("BalanceGbp")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("BalancePaid")
-                        .HasColumnType("INTEGER");
-
                     b.Property<decimal>("BtcGbpRateUsed")
                         .HasColumnType("TEXT");
 
@@ -1135,18 +1129,6 @@ namespace Foundry.Core.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("DepositGbp")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("DepositIntentId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("DepositPaid")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime?>("ExpectedDeliveryUtc")
-                        .HasColumnType("TEXT");
-
                     b.Property<long>("ExpectedSatoshis")
                         .HasColumnType("INTEGER");
 
@@ -1159,9 +1141,6 @@ namespace Foundry.Core.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsCustom")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsPreOrder")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("LastUpdateBaseRef")
@@ -1178,9 +1157,6 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<string>("LinesJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
-
-                    b.Property<int?>("LinkedCoinOrderId")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("MaintenancePlan")
                         .IsRequired()

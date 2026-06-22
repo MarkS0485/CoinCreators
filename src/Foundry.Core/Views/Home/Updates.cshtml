@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "How updates work";
+    ViewData["MetaDescription"] = "How CoinCreators keeps your coin current - it lives in a private GitHub repo and is rebuilt from your original settings on the cadence you choose, with freshly rebuilt clients always included.";
 }
 @*
     "How updates work" page (WS2) — GitHub-based build/rebuild model in Mark's words.
@@ -19,22 +20,32 @@
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
+        <p data-ns-animate data-delay="0.1" class="text-secondary/80 dark:text-accent/80 max-w-[720px] mb-10">
+            A coin you build with us is a fork of a proven upstream base with your changes patched in by
+            exact anchors &mdash; not a hand-edited snapshot. That single design decision is what makes
+            updates safe: we can take the same recipe, point it at newer upstream code, and reapply your
+            changes deterministically. The whole lifecycle is just four moving parts.
+        </p>
         <div class="grid grid-cols-12 gap-6">
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <span class="badge badge-green">Step 1</span>
                 <h3 class="text-secondary dark:text-accent">We build and push</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    We build your coin and push it to a private repo &mdash; a branch holding your
-                    original coinbase, plus a changelog branch. You get access instructions so you can
-                    clone it straight away.
+                    We build your coin and commit it to a private repository in our GitHub org, named
+                    <code>{OrderNumber}-{CoinName}</code>. It carries two branches: an
+                    <code>original-coinbase</code> branch holding your coin exactly as built &mdash; genesis
+                    data, coinbase and the precise settings you submitted &mdash; and a <code>changelog</code>
+                    branch that moves forward. You get access instructions and can clone it straight away.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <span class="badge badge-green">Step 2</span>
                 <h3 class="text-secondary dark:text-accent">You pick a cadence</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Choose how often you want a rebuild &mdash; daily, weekly or monthly. Monthly refresh
-                    builds are included; weekly and daily are the paid cadence tiers.
+                    Choose how often we attempt a rebuild &mdash; daily, weekly or monthly. Monthly refresh
+                    builds are included with every paid build; weekly and daily are the paid cadence tiers.
+                    The schedule advances by whole cadences from the paid time, never &ldquo;now + cadence&rdquo;,
+                    so each attempt lands at the same point in every period.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
@@ -50,8 +61,10 @@
                 <span class="badge badge-green">Step 4</span>
                 <h3 class="text-secondary dark:text-accent">You pull, or take a patch set</h3>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Stay current with a simple <code>git pull</code>, or generate a patch set from the
-                    source. Either way, updated clients are always included.
+                    If you haven&rsquo;t diverged, a simple <code>git pull</code> on <code>changelog</code>
+                    brings you current and our changes merge. If you&rsquo;ve made the code your own,
+                    generate a patch set from the source and apply the parts you want. Either way the
+                    freshly rebuilt clients are always included, and every checkpoint stays on GitHub.
                 </p>
             </div>
         </div>
@@ -93,14 +106,96 @@
         <p data-ns-animate data-delay="0.2" class="mt-8 text-center text-tagline-2 text-secondary/60 dark:text-accent/60">
             @Pricing.MaintenanceCaveat
         </p>
+
+        <!-- Choosing a cadence -->
+        <div class="mt-12 grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">What every tier has in common</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The tiers differ only in <em>how often</em> we attempt a rebuild &mdash; the work each
+                    attempt does is identical. Every successful refresh re-runs your recipe against newer
+                    upstream, passes the same verification gate, and ships rebuilt Windows, Linux and macOS
+                    clients. A higher cadence simply means you sit on top of upstream sooner and your
+                    <code>changelog</code> history is finer-grained.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Which one is right for you</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    <span class="text-secondary dark:text-accent font-medium">Monthly</span> suits most coins
+                    that track a stable upstream and aren&rsquo;t under active development.
+                    <span class="text-secondary dark:text-accent font-medium">Weekly</span> fits projects you
+                    actively maintain, want security fixes from upstream promptly, or resell.
+                    <span class="text-secondary dark:text-accent font-medium">Daily</span> is for exchanges,
+                    pools and teams that need to be on the very latest upstream as fast as it&rsquo;s proven
+                    to build. You can move up a tier at any time.
+                </p>
+            </div>
+        </div>
     </div>
 </section>
 
 <!-- =========================
-     What's in an update
+     What a rebuild actually does
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
+        <div class="grid grid-cols-12 gap-x-8 gap-y-8 items-start">
+            <div class="col-span-12 lg:col-span-4 space-y-4">
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Under the hood</span>
+                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">What a rebuild actually does</h2>
+                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
+                    A refresh is not a hand-merge. It is the original build recipe replayed against newer
+                    upstream code, step for step, under the same deterministic rules &mdash; so the only
+                    variable is upstream.
+                </p>
+            </div>
+            <div class="col-span-12 lg:col-span-8 grid grid-cols-12 gap-6 items-stretch">
+                <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">1. Pull the original spec</h3>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        We read your exact settings from <code>original-coinbase</code> &mdash; the pristine,
+                        never-rewritten reference &mdash; and the latest upstream chain code.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">2. Re-apply by exact anchors</h3>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        Your changes are re-applied at exact anchors rather than as a brittle line diff, so
+                        each one either lands cleanly or fails loudly on a moved anchor &mdash; never silently
+                        in the wrong place.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">3. Recompile &amp; verify</h3>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        We compile every platform client and then start the daemon to confirm the on-disk
+                        chain is accepted &mdash; it has to build <em>and</em> run, not just compile.
+                    </p>
+                </div>
+                <div data-ns-animate data-delay="0.4" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">4. Republish or hold</h3>
+                    <p class="text-secondary/80 dark:text-accent/80">
+                        On success the source, the patch as a changelog commit and freshly compiled wallets
+                        are published. If it&rsquo;s blocked on upstream we retry later without advancing your
+                        schedule or burning a slot &mdash; your last good version stays put.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     The verification gate
+========================== -->
+<section class="lg:py-[100px] py-[50px]">
+    <div class="main-container">
+        <p data-ns-animate data-delay="0.1" class="text-secondary/80 dark:text-accent/80 max-w-[720px] mb-10">
+            The reason updates are safe to take blind is the quality gate every rebuild has to pass before
+            it ever reaches your repo. Nothing is published on a hope &mdash; an attempt that doesn&rsquo;t
+            satisfy the gate simply doesn&rsquo;t land.
+        </p>
         <div class="grid grid-cols-12 gap-6 items-stretch">
             <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
                 <h3 class="text-heading-5 text-secondary dark:text-accent">A rebuild only lands if it works</h3>
@@ -111,14 +206,64 @@
                     if anything fails the check, nothing changes, your last good version stays put, and we tell
                     you. You never get pushed a broken tree.
                 </p>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Because your changes ride on exact anchors rather than line numbers, a coin&rsquo;s
+                    buildability depends only on upstream. If an attempt is blocked because upstream moved an
+                    anchor or won&rsquo;t compile, we retry later without advancing your schedule or burning a
+                    slot &mdash; you&rsquo;re never penalised for an upstream hiccup.
+                </p>
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
                 <h3 class="text-heading-5 text-secondary dark:text-accent">Clients come with it</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    Updated clients are always included &mdash; freshly rebuilt Windows (CLI + Qt), Linux
-                    (GUI + Qt) and macOS wallets &mdash; not just a source diff. You stay current with a plain
-                    <code>git pull</code>, or generate a patch set from the source if you'd rather apply
-                    changes selectively to a fork you've already taken your own way.
+                    A clean update is more than a source diff. It recompiles and republishes the source, the
+                    patch as a <code>changelog</code> commit, <em>and</em> freshly rebuilt clients &mdash;
+                    Windows (CLI + Qt), Linux (GUI + Qt) and macOS wallets &mdash; all from the same verified
+                    tree, so what you ship is exactly what we tested.
+                </p>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    You stay current with a plain <code>git pull</code>, or generate a patch set from the
+                    source if you&rsquo;d rather apply changes selectively to a fork you&rsquo;ve already
+                    taken your own way. Every checkpoint remains available on GitHub if you need to roll back
+                    or diff two points.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     What's included in every rebuild
+========================== -->
+<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
+    <div class="main-container">
+        <p data-ns-animate data-delay="0.1" class="text-secondary/80 dark:text-accent/80 max-w-[720px] mb-10">
+            Whatever cadence you&rsquo;re on, a successful refresh delivers the same complete set &mdash;
+            not a patch you then have to compile yourself.
+        </p>
+        <div class="grid grid-cols-12 gap-6 items-stretch">
+            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Source</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Recompiled source tree</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Your recipe re-applied to newer upstream, committed to <code>changelog</code> as a clean,
+                    described commit you can read as a plain history.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Changelog</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">The patch as a changelog</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    The exact set of changes from the refresh, so you can see what moved, when, and diff any
+                    two checkpoints &mdash; or cherry-pick into a divergent fork.
+                </p>
+            </div>
+            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                <span class="badge badge-green">Clients</span>
+                <h3 class="text-heading-6 text-secondary dark:text-accent">Rebuilt platform wallets</h3>
+                <p class="text-secondary/80 dark:text-accent/80">
+                    Freshly compiled Windows, Linux and macOS clients from the verified tree &mdash; ready to
+                    distribute without a build step of your own.
                 </p>
             </div>
         </div>

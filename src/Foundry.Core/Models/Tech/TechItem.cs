@@ -22,7 +22,7 @@ public enum TechStatus
 /// refine copy in exactly one place. A single detail-view template renders any item.
 /// </summary>
 /// <param name="Id">URL slug, lower-case (e.g. <c>"coingenerators"</c>). Used in the route.</param>
-/// <param name="Name">Public product name (e.g. <c>"CoinGenerators"</c>).</param>
+/// <param name="Name">Public product name (e.g. <c>"CoinCreators"</c>).</param>
 /// <param name="Codename">Engineering codename (e.g. <c>"Foundry.Core"</c>); may be empty.</param>
 /// <param name="Group">Which part of the platform this belongs to (e.g. "The foundry").</param>
 /// <param name="Status">Lifecycle status — drives the badge.</param>

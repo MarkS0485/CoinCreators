@@ -1,16 +1,17 @@
 @using Foundry.Core.Models
 @{
     ViewData["Title"] = "Pricing & billing";
+    ViewData["MetaDescription"] = "CoinCreators pricing and billing: Free Sample, Customise My Coin and Fully Custom SKUs, maintenance plans, reseller discounts and how crypto checkout works.";
 }
 @*
-    Docs: Pricing & billing — demo/mirror/by-modifications/bespoke/full-suite SKUs, maintenance,
+    Docs: Pricing & billing — Free Sample/Customise My Coin/by-modifications/Fully Custom/full-suite SKUs, maintenance,
     white-label, and how crypto checkout + the marketing GBP rate work. Figures render FROM
     Models/Pricing.cs so they can never be hard-coded wrong.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Pricing &amp; billing</span>
             <h1 data-ns-animate data-delay="0.2">What it costs, and how you pay</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
@@ -41,10 +42,10 @@
                                 <tr><th class="py-2 pr-4 font-medium">Product</th><th class="py-2 pr-4 font-medium">Price</th><th class="py-2 font-medium">What it is</th></tr>
                             </thead>
                             <tbody class="text-secondary/70 dark:text-accent/70 align-top">
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Demo</td><td class="py-2 pr-4">Free</td><td class="py-2">A straight clone — nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Base coin</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A clone of an existing coin's native spec (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline (linear).</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Wallet (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A proper bespoke coin — new algorithm, custom consensus, not a clone — dev-built, with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
-                                <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Custom Full Suite (bespoke)</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates across the full source tree.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Free Sample</td><td class="py-2 pr-4">Free</td><td class="py-2">A straight clone — nothing configurable, no settings. Windows <em>or</em> Linux Qt wallet + source only. Expires after @Pricing.DemoExpiryDays days; up to @Pricing.DemoLimitPerYear per account per year.</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Customise My Coin</td><td class="py-2 pr-4">from @Pricing.Gbp(Pricing.MirrorGbp)</td><td class="py-2">A clone of an existing coin (same algorithm and consensus) that you configure: @Pricing.Gbp(Pricing.MirrorGbp) base + @Pricing.Gbp(Pricing.ModificationGroupGbp) per modification group you deviate from the baseline (linear).</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4 text-secondary dark:text-accent">Fully Custom Wallet</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomWalletGbp)</td><td class="py-2">A proper bespoke coin — new algorithm, custom consensus, not a clone — dev-built, with @Pricing.CustomWalletUpdateSessions monthly update sessions over @Pricing.CustomSupportDays days.</td></tr>
+                                <tr><td class="py-2 pr-4 text-secondary dark:text-accent">Fully Custom Full Suite</td><td class="py-2 pr-4">@Pricing.Gbp(Pricing.CustomFullSuiteGbp)</td><td class="py-2">The Custom Wallet plus annual software updates across the full source tree.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -52,9 +53,9 @@
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Base coin — modification groups</h2>
+                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Customise My Coin — modification groups</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-2 text-tagline-2">
-                        A base coin is @Pricing.Gbp(Pricing.MirrorGbp) (the clone), plus a flat @Pricing.Gbp(Pricing.ModificationGroupGbp)
+                        Customise My Coin is @Pricing.Gbp(Pricing.MirrorGbp) (the clone), plus a flat @Pricing.Gbp(Pricing.ModificationGroupGbp)
                         for each modification group you deviate from the baseline — linear and unbounded.
                     </p>
                     <div class="overflow-x-auto mt-4">

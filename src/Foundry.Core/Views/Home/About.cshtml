@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "About";
+    ViewData["MetaDescription"] = "The story behind CoinCreators, a deterministic, fully automated coin generator built by an engineer for the love of it - and the proof: a test suite that built dozens of coins back to back with zero failures.";
 }
 @*
     About page — adapted from CoinGenTheme/pos-system-about.html (intro + origin story).
@@ -10,16 +11,16 @@
 <!-- =========================
      Intro
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 md:pb-16 lg:pb-[88px] xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 md:pb-12 lg:pb-[64px] xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
         <div class="mx-auto max-w-[780px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">About CoinGenerators</span>
+                <span data-ns-animate data-delay="0.1" class="badge badge-cyan">About CoinCreators</span>
                 <span data-ns-animate data-delay="0.15" class="badge badge-gray">@SiteInfo.VersionLabel &middot; powered by Forge</span>
             </div>
             <h1 data-ns-animate data-delay="0.2">An agnostic, deterministic coin generator</h1>
             <p data-ns-animate data-delay="0.3">
-                CoinGenerators is an agnostic, deterministic, programmatic, fully automated cryptocurrency
+                CoinCreators is an agnostic, deterministic, programmatic, fully automated cryptocurrency
                 coin generator, powered by the Forge engine. Pick a base, customise it, and the generator produces a complete,
                 forkable coin &mdash; wallets, source, and a private repo &mdash; the same way every time.
             </p>
@@ -68,7 +69,7 @@
                 <div data-ns-animate data-delay="0.4" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                     <h3 class="text-secondary dark:text-accent">Proven</h3>
                     <p class="text-secondary/80 dark:text-accent/80">
-                        The test suite deployed 62 random coins in 4 hours with zero build or generation
+                        The test suite deployed @SiteInfo.TestSuiteCoinCount random coins in @SiteInfo.TestSuiteHours hours with zero build or generation
                         issues.
                     </p>
                 </div>
@@ -174,11 +175,14 @@
                 </div>
                 <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">Honest about where we are</h2>
                 <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                    We'd rather be straight with you than oversell. CoinGenerators is at
-                    <strong class="text-secondary dark:text-accent">@SiteInfo.VersionLabel, powered by Forge</strong>.
-                    The engine works and the proof is real: the test suite deployed 62 random coins in 4
-                    hours with zero build or generation issues, and @SiteInfo.BaseCount coin bases are buildable today. The
-                    additional software around it &mdash; web wallet, staking, exchange, prediction market
+                    We'd rather be straight with you than oversell. CoinCreators is at
+                    <strong class="text-secondary dark:text-accent">@SiteInfo.VersionLabel, powered by Forge</strong>, and it got here the slow way.
+                    We've run <strong class="text-secondary dark:text-accent">more than @SiteInfo.BuildsToDate builds</strong> to date &mdash; and early on
+                    barely one in ten compiled. Today the foundry holds <strong class="text-secondary dark:text-accent">@SiteInfo.BuildSuccessPercent% success across @SiteInfo.BuildSampleCount builds</strong>,
+                    with @SiteInfo.BaseCount coin bases buildable. Progress has been steady, not electric &mdash; and honestly, that's how we wanted it.
+                </p>
+                <p data-ns-animate data-delay="0.35" class="text-secondary/80 dark:text-accent/80">
+                    The additional software around the foundry &mdash; web wallet, staking, block explorer, white-label tooling
                     &mdash; is on the <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
                 </p>
                 <p data-ns-animate data-delay="0.4" class="text-secondary/80 dark:text-accent/80">
@@ -189,11 +193,12 @@
             </div>
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <span class="badge badge-green">Proven</span>
-                <h3 class="text-accent">62 coins in 4 hours</h3>
+                <h3 class="text-accent">@SiteInfo.BuildSuccessPercent% across @SiteInfo.BuildSampleCount builds</h3>
                 <p class="text-accent/80">
-                    Our test suite generated and built 62 random coins back to back in four hours with
-                    zero build or generation failures. That's the bar the foundry holds itself to &mdash;
-                    every coin it emits is one it has proven it can build.
+                    Across more than @SiteInfo.BuildsToDate builds we climbed from roughly one in ten compiling to a
+                    @SiteInfo.BuildSuccessPercent% success rate over the last @SiteInfo.BuildSampleCount &mdash; and the test suite still deploys
+                    @SiteInfo.TestSuiteCoinCount random coins back to back in @SiteInfo.TestSuiteHours hours with zero failures.
+                    Every coin the foundry emits is one it has proven it can build.
                 </p>
             </div>
         </div>
@@ -221,7 +226,7 @@
             <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-4">
                 <h3 class="text-secondary dark:text-accent">Built by the Forge foundry</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    CoinGenerators is the public face of the Forge foundry &mdash; a from-scratch engine
+                    CoinCreators is the public face of the Forge foundry &mdash; a from-scratch engine
                     that emits complete, forkable coin daemons across proof-of-work, proof-of-stake,
                     masternode, token and contract families.
                 </p>
@@ -249,7 +254,7 @@
                 deterministic and correct. These days I'm semi-retired and write software to keep busy.
             </p>
             <p data-ns-animate data-delay="0.4" class="text-secondary/80 dark:text-accent/80">
-                CoinGenerators is one of those projects: the same engineering discipline I spent a career on,
+                CoinCreators is one of those projects: the same engineering discipline I spent a career on,
                 pointed at making coin generation reproducible, automated and boring &mdash; in the best
                 possible way.
             </p>

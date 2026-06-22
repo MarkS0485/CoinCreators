@@ -260,14 +260,18 @@ public sealed class BuildsApiController(
             return Problem(404, "build.no-artifact", "No artifact recorded for this build.");
         }
 
+        // CA3003: the path is resolved from a DB-stored artifact record scoped to this reseller's own
+        // build (filtered by OwnerUserId above) — never raw client-supplied path text.
+#pragma warning disable CA3003
         var fullPath = handoff.ResolveOutputPath(artifact.RelativePath);
         if (!System.IO.File.Exists(fullPath))
         {
             return Problem(404, "build.artifact-missing", "The artifact is no longer available on disk.");
         }
 
-        var stream = System.IO.File.OpenRead(fullPath);
-        return File(stream, "application/octet-stream", artifact.FileName);
+        // PhysicalFile owns its own stream lifetime (no CA2000) and supports range requests.
+        return PhysicalFile(fullPath, "application/octet-stream", artifact.FileName);
+#pragma warning restore CA3003
     }
 
     private static object ToDto(CoinRequest r) => new

@@ -1,6 +1,7 @@
 @model Foundry.Core.Controllers.ContactFormModel
 @{
     ViewData["Title"] = "Contact";
+    ViewData["MetaDescription"] = "Get in touch with CoinCreators about a base chain, coin family, the paid and white-label tiers, or maintenance. Send a message and we usually reply within a couple of working days.";
 }
 @*
     Contact page — adapted from CoinGenTheme/pos-system-contact.html (info cards + form).
@@ -8,7 +9,7 @@
     which emails the configured Business address via the MailKit sender.
 *@
 
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]" aria-label="Contact Information and Form">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]" aria-label="Contact Information and Form">
     <div class="main-container">
         <div class="space-y-[70px]">
             <!-- heading -->
@@ -26,25 +27,30 @@
                 <!-- contact info cards -->
                 <div data-ns-animate data-delay="0.4" class="flex w-full flex-col gap-6 md:flex-row lg:w-auto lg:flex-col">
                     <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
-                        <p class="text-heading-6 text-accent">Email us</p>
+                        <p class="text-heading-6 text-accent">Pre-sales questions</p>
                         <p class="text-accent/60">
-                            Use the form &mdash; your message reaches us directly, no inbox to dig up. We keep
-                            things lean, so this is the one front door for questions.
+                            Unsure which base chain or tier fits your idea, or whether a particular
+                            customisation will build? Use the form and tell us what you're planning &mdash;
+                            we'll point you the right way before you pay.
                         </p>
                     </div>
                     <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
-                        <p class="text-heading-6 text-accent">Support</p>
+                        <p class="text-heading-6 text-accent">Existing-order support</p>
                         <p class="text-accent/60">
-                            We aim to reply within a couple of working days. Already a customer with a build
-                            issue? Raise a ticket from your order so it lands with the right context.
+                            Already a customer with a build, payment or delivery issue? Raise a ticket from
+                            your order so it lands with the full build context attached &mdash; that's faster
+                            than the form. We aim to reply within a couple of working days.
                         </p>
                     </div>
                     <div class="bg-secondary dark:bg-background-6 w-full space-y-2.5 rounded-[20px] p-8 text-center md:max-w-[371px]">
-                        <p class="text-heading-6 text-accent">Build instead</p>
+                        <p class="text-heading-6 text-accent">Answer it yourself</p>
                         <p class="text-accent/60">
-                            Ready to go? You don't need to ask first &mdash;
+                            Many questions are already covered &mdash; see the
+                            <a asp-controller="Home" asp-action="Faq" class="underline">FAQ</a> or the
+                            <a href="/docs" class="underline">documentation</a>. Ready to go? You don't need
+                            to ask first &mdash;
                             <a asp-controller="Coins" asp-action="Submit" class="underline">submit a coin spec</a>
-                            and start with a free demo coin.
+                            and start with a free sample.
                         </p>
                     </div>
                 </div>
@@ -74,6 +80,18 @@
                                        class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
                                 <span asp-validation-for="Email" class="text-red-500 text-tagline-3"></span>
                             </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label asp-for="EnquiryType" class="text-tagline-2 text-secondary dark:text-accent block font-medium"></label>
+                            <select asp-for="EnquiryType"
+                                    class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 focus:border-secondary dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none">
+                                <option value="Sales">Sales</option>
+                                <option value="Support">Support</option>
+                                <option value="Press">Press</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="EnquiryType" class="text-red-500 text-tagline-3"></span>
                         </div>
 
                         <div class="space-y-2">
@@ -113,7 +131,7 @@
                     <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
                         <li><strong class="text-secondary dark:text-accent">General questions</strong> &mdash; use the form here.</li>
                         <li><strong class="text-secondary dark:text-accent">A build that went wrong</strong> &mdash; raise a ticket from your order so it lands with the build context attached.</li>
-                        <li><strong class="text-secondary dark:text-accent">Just want to start</strong> &mdash; you don't need to ask first; submit a spec and try a free demo.</li>
+                        <li><strong class="text-secondary dark:text-accent">Just want to start</strong> &mdash; you don't need to ask first; submit a spec and try a free sample.</li>
                     </ul>
                 </div>
                 <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
@@ -126,7 +144,7 @@
                         this you can give us up front, the faster we can give you a real answer:
                     </p>
                     <ul class="space-y-2 text-secondary/80 dark:text-accent/80">
-                        <li><strong class="text-secondary dark:text-accent">Which tier</strong> &mdash; demo, a per-modification custom, full suite, or white-label.</li>
+                        <li><strong class="text-secondary dark:text-accent">Which tier</strong> &mdash; free sample, Customise My Coin, Fully Custom, or white-label.</li>
                         <li><strong class="text-secondary dark:text-accent">Your base &amp; changes</strong> &mdash; the base chain you're after and the customisations you have in mind.</li>
                         <li><strong class="text-secondary dark:text-accent">If it's a build issue</strong> &mdash; your order reference and what you saw, so we can match it to the build.</li>
                         <li><strong class="text-secondary dark:text-accent">A way to reach you</strong> &mdash; the email you'd like the reply to go to.</li>

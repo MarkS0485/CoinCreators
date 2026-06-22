@@ -1,8 +1,10 @@
 @{
     ViewData["Title"] = "Roadmap";
+    ViewData["MetaDescription"] = "The CoinCreators timeline — what's live today, what's in the pipeline toward v1.0.0, and the turn-key, end-to-end vision: everything you need to launch a coin and to run the base services around it, delivered one update at a time.";
 }
 @*
-    Roadmap page — where CoinGenerators (powered by Forge) is at SiteInfo.Version and what's next.
+    Roadmap page — a time-ordered timeline for CoinCreators (powered by Forge).
+    Phases: Now (shipped) → Next (pipeline toward v1.0.0) → The Vision (v1.0 and beyond).
     Forward-looking companion to the Changelog (which records shipped versions). Content view
     only; header/footer/scripts live in _Layout. Theme classes per THEME-CONVENTIONS.md.
 *@
@@ -10,146 +12,277 @@
 <!-- =========================
      Hero
 ========================== -->
-<section class="pt-32 pb-14 sm:pt-36 md:pt-42 xl:pt-[180px] xl:pb-[100px]">
+<section class="pt-28 pb-10 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-[64px]">
     <div class="main-container">
-        <div class="mx-auto max-w-[780px] space-y-4 text-center">
+        <div class="mx-auto max-w-[820px] space-y-4 text-center">
             <div class="flex flex-wrap items-center justify-center gap-3">
                 <span data-ns-animate data-delay="0.1" class="badge badge-primary">@SiteInfo.VersionLabel</span>
                 <span data-ns-animate data-delay="0.15" class="badge badge-gray">powered by Forge</span>
+                <span data-ns-animate data-delay="0.2" class="badge badge-cyan">on the road to v1.0.0</span>
             </div>
-            <h1 data-ns-animate data-delay="0.2">Roadmap</h1>
+            <h1 data-ns-animate data-delay="0.25">Roadmap</h1>
             <p data-ns-animate data-delay="0.3">
-                Where CoinGenerators is today and where it's heading. The foundry is live and proven; the
-                plan from here is more coin bases, the surrounding software, and the v1.0 launch gate.
+                A timeline, not a wish list. The foundry is live and proven today, and CoinCreators is fast
+                becoming a complete turn-key, end-to-end provider — everything you need to launch a coin
+                <em>and</em> to run the base services around it — delivered one update at a time toward v1.0.0.
             </p>
         </div>
     </div>
 </section>
 
 <!-- =========================
-     Now — current release
+     Timeline — Now / Next / Vision
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
-        <div class="flex flex-wrap items-center gap-3 mb-2" data-ns-animate data-delay="0.1">
-            <span class="badge badge-green">Now</span>
-            <span class="badge badge-primary">@SiteInfo.VersionLabel</span>
-        </div>
-        <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Live today</h2>
-        <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-[50px]">
-            Self-serve, deterministic coin generation over the Forge library, with end-to-end crypto
-            commerce, a white-label reseller API and an operator console behind it.
-        </p>
-        <div class="grid grid-cols-12 gap-6 items-stretch">
-            <div data-ns-animate data-delay="0.05" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-5 text-secondary dark:text-accent">Just shipped in @SiteInfo.VersionLabel</h3>
-                    <span class="badge badge-green">New</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Role-gated, per-order Discord channels with the full order lifecycle posted to your private
-                    channel and a permanent invite; all-HTML branded emails and order receipts; an interactive
-                    API explorer at <code>/docs/api</code> alongside a new <code>/docs</code> documentation
-                    section; admin on-demand cloud build-server provisioning; and the coincreators.co.uk domain
-                    with a @SiteInfo.SupportEmail support address. See the
-                    <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
-                </p>
-            </div>
-            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">@SiteInfo.BaseCount build-proven bases</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Sixteen proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte,
-                    Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo
-                    and Myriadcoin), two masternode (Dash, Syscoin), three proof-of-stake (PIVX, Particl,
-                    Peercoin) and a token base (Ravencoin) — each compiled, self-mined and regtest-checked.
-                </p>
-            </div>
-            <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <h3 class="text-heading-5 text-secondary dark:text-accent">The whole pipeline</h3>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Full coin-spec form, live recipe validation, background build worker with genesis mining,
-                    multi-platform wallet compiles, crypto checkout, reseller API and the admin console — all
-                    shipped. See the <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
-                </p>
-            </div>
-        </div>
-    </div>
-</section>
 
-<!-- =========================
-     Next
-========================== -->
-<section class="lg:py-[100px] py-[50px]">
-    <div class="main-container">
-        <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Next</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[640px] mx-auto">What's coming</h2>
-            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
-                The same engineering discipline, pointed at breadth and reach.
-            </p>
-        </div>
-        <div class="grid grid-cols-12 gap-6 items-stretch">
-            <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-6 text-secondary dark:text-accent">Tracking upstream</h3>
-                    <span class="badge badge-yellow">In progress</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    With all @SiteInfo.BaseCount bases build-proven, the focus is keeping coins current: an update re-runs your
-                    recipe against the newer upstream base and patches by exact anchors, then republishes
-                    source, the patch as a changelog and rebuilt wallets. See how
-                    <a asp-controller="Home" asp-action="Updates" class="footer-link-v2 text-secondary dark:text-accent">updates work</a>.
-                </p>
+        <!-- Phase legend / journey strip -->
+        <div data-ns-animate data-delay="0.1" class="grid grid-cols-12 gap-4 mb-[50px]">
+            <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 flex items-center gap-4">
+                <span class="badge badge-green shrink-0">Now</span>
+                <span class="text-secondary/80 dark:text-accent/80 text-sm">Shipped and live today</span>
             </div>
-            <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-heading-6 text-secondary dark:text-accent">Automation &amp; demos</h3>
-                    <span class="badge badge-gray">Soon</span>
-                </div>
-                <p class="text-secondary/80 dark:text-accent/80">
-                    Post-build GitHub repo provisioning and per-platform wallet compilation are built and ship
-                    disabled — switched on as we scale.
-                </p>
+            <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 flex items-center gap-4">
+                <span class="badge badge-cyan shrink-0">Next</span>
+                <span class="text-secondary/80 dark:text-accent/80 text-sm">In the pipeline toward v1.0.0</span>
+            </div>
+            <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 flex items-center gap-4">
+                <span class="badge badge-primary shrink-0">v1.0</span>
+                <span class="text-secondary/80 dark:text-accent/80 text-sm">Turn-key, end-to-end</span>
             </div>
         </div>
-    </div>
-</section>
 
-<!-- =========================
-     v1.0 gate
-========================== -->
-<section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
-    <div class="main-container">
-        <div class="grid grid-cols-12 gap-x-8 gap-y-10 items-center">
-            <div class="col-span-12 lg:col-span-6 space-y-4">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span data-ns-animate data-delay="0.1" class="badge badge-primary">The v1.0 gate</span>
-                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">1 July 2026</span>
+        <!-- The rail -->
+        <div class="relative">
+            <!-- vertical rail line -->
+            <div class="hidden md:block absolute left-[15px] top-2 bottom-2 w-px border-l-2 border-dashed border-secondary/15 dark:border-accent/15" aria-hidden="true"></div>
+
+            <!-- ============ PHASE 1 — NOW ============ -->
+            <div class="relative md:pl-14 mb-12 lg:mb-16">
+                <span class="hidden md:flex absolute left-0 top-1 w-8 h-8 rounded-full bg-background-1 dark:bg-background-6 border-2 border-green-500/60 items-center justify-center" aria-hidden="true">
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                </span>
+                <div data-ns-animate data-delay="0.1" class="flex flex-wrap items-center gap-3 mb-2">
+                    <span class="badge badge-green">Now</span>
+                    <span class="badge badge-primary">@SiteInfo.VersionLabel</span>
+                    <span class="badge badge-gray">live today</span>
                 </div>
-                <h2 data-ns-animate data-delay="0.2" class="text-secondary dark:text-accent">The path to v1.0</h2>
-                <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                    We're holding the v1.0 label until the foundry earns it. The launch is planned for
-                    <strong class="text-secondary dark:text-accent">1 July 2026</strong>, gated on a successful
-                    run of <strong class="text-secondary dark:text-accent">at least 10 builds</strong> back to
-                    back. Clear that gate and @SiteInfo.VersionLabel becomes v1.0; if it doesn't, we hold and fix rather than ship.
+                <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">Shipped — the foundry is live</h2>
+                <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-8">
+                    Self-serve, deterministic coin generation over the Forge library, with end-to-end crypto
+                    commerce, a white-label reseller API and an operator console behind it — proven across
+                    <strong class="text-secondary dark:text-accent">@SiteInfo.BuildSuccessPercent% build success</strong>
+                    over <strong class="text-secondary dark:text-accent">@SiteInfo.BuildSampleCount builds</strong>.
                 </p>
+
+                <!-- proof stat band -->
+                <div data-ns-animate data-delay="0.25" class="grid grid-cols-12 gap-4 mb-8">
+                    <div class="col-span-12 sm:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-6 text-center">
+                        <div class="text-heading-3 text-accent">@SiteInfo.BaseCount</div>
+                        <div class="text-accent/80 text-sm">build-proven bases</div>
+                    </div>
+                    <div class="col-span-12 sm:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-6 text-center">
+                        <div class="text-heading-3 text-accent">@SiteInfo.BuildSuccessPercent%</div>
+                        <div class="text-accent/80 text-sm">build success rate</div>
+                    </div>
+                    <div class="col-span-12 sm:col-span-4 bg-secondary dark:bg-background-8 rounded-[20px] p-6 text-center">
+                        <div class="text-heading-3 text-accent">@SiteInfo.BuildSampleCount</div>
+                        <div class="text-accent/80 text-sm">builds sampled</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-12 gap-6 items-stretch">
+                    <div data-ns-animate data-delay="0.05" class="col-span-12 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-5 text-secondary dark:text-accent">Just shipped in @SiteInfo.VersionLabel</h3>
+                            <span class="badge badge-green">New</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Role-gated, per-order Discord channels with the full order lifecycle posted to your private
+                            channel and a permanent invite; all-HTML branded emails and order receipts; an interactive
+                            API explorer at <code>/docs/api</code> alongside a new <code>/docs</code> documentation
+                            section; admin on-demand cloud build-server provisioning; and the coincreators.co.uk domain
+                            with a @SiteInfo.SupportEmail support address. See the
+                            <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <h3 class="text-heading-5 text-secondary dark:text-accent">@SiteInfo.BaseCount build-proven bases</h3>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Sixteen proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte,
+                            Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo
+                            and Myriadcoin), two masternode (Dash, Syscoin), three proof-of-stake (PIVX, Particl,
+                            Peercoin) and a token base (Ravencoin) — each compiled, self-mined and regtest-checked.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.2" class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <h3 class="text-heading-5 text-secondary dark:text-accent">The whole launch pipeline</h3>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Full coin-spec form, live recipe validation, background build worker with genesis mining,
+                            multi-platform wallet compiles, crypto checkout, reseller API and the admin console — all
+                            shipped. See the <a asp-controller="Home" asp-action="Changelog" class="footer-link-v2 text-secondary dark:text-accent">changelog</a>.
+                        </p>
+                    </div>
+                </div>
             </div>
-            <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-6 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
-                <span class="badge badge-green">The v1.0 gate</span>
-                <h3 class="text-accent">&ge;10 builds, zero failures</h3>
-                <p class="text-accent/80">
-                    A clean run of at least 10 builds is the bar for v1.0 — the same way the 62-coin suite
-                    proved the engine, but as the final pre-launch gate.
+
+            <!-- ============ PHASE 2 — NEXT ============ -->
+            <div class="relative md:pl-14 mb-12 lg:mb-16">
+                <span class="hidden md:flex absolute left-0 top-1 w-8 h-8 rounded-full bg-background-1 dark:bg-background-6 border-2 border-cyan-500/60 items-center justify-center" aria-hidden="true">
+                    <span class="w-3 h-3 rounded-full bg-cyan-500"></span>
+                </span>
+                <div data-ns-animate data-delay="0.1" class="flex flex-wrap items-center gap-3 mb-2">
+                    <span class="badge badge-cyan">Next</span>
+                    <span class="badge badge-gray">in the pipeline</span>
+                    <span class="badge badge-primary">toward v1.0.0</span>
+                </div>
+                <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">In the pipeline</h2>
+                <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[760px] mb-8">
+                    The same engineering discipline, now pointed at depth at the protocol level and at the base
+                    services that surround a coin. Each one lands as its own update on the way to v1.0.0.
                 </p>
+
+                <div class="grid grid-cols-12 gap-6 items-stretch">
+                    <!-- Protocol-level -->
+                    <div data-ns-animate data-delay="0.05" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Custom consensus for masternodes</h3>
+                            <span class="badge badge-yellow">Planned</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Tailored masternode consensus and reward rules per recipe — collateral, tiers and
+                            governance shaped to your coin rather than inherited wholesale from the base.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Custom PoW algorithm changes</h3>
+                            <span class="badge badge-yellow">Planned</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Algo changes — swap or tune the proof-of-work algorithm so your chain isn't pinned to
+                            its base's hash function, opening up distinct mining and ASIC-resistance profiles.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.15" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Automatic monthly checkpointing</h3>
+                            <span class="badge badge-yellow">Planned</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Hands-off chain hardening — checkpoints published automatically every month to protect
+                            young, low-hashrate chains against deep reorgs.
+                        </p>
+                    </div>
+
+                    <!-- Base services -->
+                    <div data-ns-animate data-delay="0.05" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">White-label reseller platform</h3>
+                            <span class="badge badge-gray">In design</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            A full reseller platform on top of the existing API — run the foundry under your own
+                            brand and pricing, with the whole order and build flow behind your storefront.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Web wallet software</h3>
+                            <span class="badge badge-gray">In design</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            A hosted, branded web wallet for your coin — so holders can transact from a browser
+                            without running a full node, as a base service you can offer out of the box.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.15" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">White-label stake-pool software</h3>
+                            <span class="badge badge-gray">In design</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Turn-key staking pools you can brand and operate — snapshot-weighted, pro-rata payouts
+                            with a configurable pool fee, ready to run alongside a proof-of-stake coin.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Block explorer</h3>
+                            <span class="badge badge-gray">In design</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            A hosted block explorer per coin — blocks, transactions, addresses and rich-list views,
+                            so every chain ships with the public window users expect from day one.
+                        </p>
+                    </div>
+
+                    <!-- Continuity -->
+                    <div data-ns-animate data-delay="0.15" class="col-span-12 md:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-heading-6 text-secondary dark:text-accent">Tracking upstream</h3>
+                            <span class="badge badge-yellow">In progress</span>
+                        </div>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            With all @SiteInfo.BaseCount bases build-proven, an update re-runs your recipe against the newer
+                            upstream base and patches by exact anchors, then republishes source, the patch as a
+                            changelog and rebuilt wallets. See how
+                            <a asp-controller="Home" asp-action="Updates" class="footer-link-v2 text-secondary dark:text-accent">updates work</a>.
+                        </p>
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="mt-12 text-center flex items-center justify-center gap-3 flex-col sm:flex-row" data-ns-animate data-delay="0.4">
-            <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
-                <span>Build a coin</span>
-            </a>
-            <a asp-controller="Home" asp-action="Changelog" class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
-                <span>Read the changelog</span>
-            </a>
+
+            <!-- ============ PHASE 3 — THE VISION / v1.0 ============ -->
+            <div class="relative md:pl-14">
+                <span class="hidden md:flex absolute left-0 top-1 w-8 h-8 rounded-full bg-background-1 dark:bg-background-6 border-2 border-primary-500/60 items-center justify-center" aria-hidden="true">
+                    <span class="w-3 h-3 rounded-full bg-primary-500"></span>
+                </span>
+                <div data-ns-animate data-delay="0.1" class="flex flex-wrap items-center gap-3 mb-2">
+                    <span class="badge badge-primary">v1.0 and beyond</span>
+                    <span class="badge badge-gray">the vision</span>
+                </div>
+                <h2 data-ns-animate data-delay="0.15" class="text-secondary dark:text-accent mb-3">The turn-key, end-to-end provider</h2>
+                <p data-ns-animate data-delay="0.2" class="text-secondary/80 dark:text-accent/80 max-w-[820px] mb-8">
+                    The destination is simple to state: CoinCreators becomes a
+                    <strong class="text-secondary dark:text-accent">turn-key, end-to-end provider</strong> —
+                    everything needed to launch a coin, plus everything needed to run the base services around it
+                    (web wallet, block explorer, staking and more). Each shipped item above closes one more gap,
+                    so the foundry grows into a complete turn-key package one update at a time.
+                </p>
+
+                <div class="grid grid-cols-12 gap-6 items-stretch">
+                    <div data-ns-animate data-delay="0.1" class="col-span-12 lg:col-span-7 bg-secondary dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-4">
+                        <span class="badge badge-primary">The v1.0 gate</span>
+                        <h3 class="text-accent">v1.0.0 — earned, not announced</h3>
+                        <p class="text-accent/80">
+                            We're holding the v1.0.0 label until the foundry earns it. The gate is a clean run of
+                            <strong class="text-accent">at least 10 builds back to back</strong> — the same way the
+                            @SiteInfo.TestSuiteCoinCount-coin suite proved the engine, but as the final pre-launch
+                            bar. Clear it and @SiteInfo.VersionLabel becomes v1.0.0; if it doesn't, we hold and fix
+                            rather than ship.
+                        </p>
+                    </div>
+                    <div data-ns-animate data-delay="0.2" class="col-span-12 lg:col-span-5 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">One launch, everything around it</h3>
+                        <p class="text-secondary/80 dark:text-accent/80">
+                            Launch the chain, then offer your holders a wallet, an explorer and staking — all from
+                            the same provider. That is the turn-key promise: a complete package you can stand up and
+                            run, delivered steadily as each piece ships.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-10 text-center flex items-center justify-center gap-3 flex-col sm:flex-row" data-ns-animate data-delay="0.3">
+                    <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Build a coin</span>
+                    </a>
+                    <a asp-controller="Home" asp-action="Changelog" class="btn btn-secondary dark:btn-accent btn-lg sm:w-auto w-full">
+                        <span>Read the changelog</span>
+                    </a>
+                </div>
+            </div>
+
         </div>
     </div>
 </section>

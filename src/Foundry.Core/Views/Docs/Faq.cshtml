@@ -2,15 +2,16 @@
 @using Foundry.Core.Models
 @{
     ViewData["Title"] = "Troubleshooting & FAQ";
+    ViewData["MetaDescription"] = "CoinCreators troubleshooting and FAQ: build delivery time, when a Free Sample expires, confirming a crypto payment, getting private-repo access, and login help.";
 }
 @*
-    Docs: Troubleshooting / FAQ — common issues (delivery time, demo expiry, confirming payment,
+    Docs: Troubleshooting / FAQ — common issues (delivery time, Free Sample expiry, confirming payment,
     private-repo access, first-run/login). Facts drawn from Pricing.cs + appsettings.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Troubleshooting &amp; FAQ</span>
             <h1 data-ns-animate data-delay="0.2">Common questions, answered</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
@@ -40,11 +41,11 @@
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
-                    <h3 class="text-heading-6 text-secondary dark:text-accent">When does a demo expire?</h3>
+                    <h3 class="text-heading-6 text-secondary dark:text-accent">When does a Free Sample expire?</h3>
                     <p class="text-secondary/70 dark:text-accent/70">
-                        A demo build expires @Pricing.DemoExpiryDays days after it's created, and each account can run
-                        up to @Pricing.DemoLimitPerYear demos per year. A demo is for evaluating what the foundry
-                        produces — upgrade to a paid tier (Mirror or Custom) for a maintained coin and a private
+                        A Free Sample build expires @Pricing.DemoExpiryDays days after it's created, and each account can run
+                        up to @Pricing.DemoLimitPerYear samples per year. A Free Sample is for evaluating what the foundry
+                        produces — upgrade to a paid tier (Customise My Coin or Fully Custom) for a maintained coin and a private
                         repo. See <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>.
                     </p>
                 </div>

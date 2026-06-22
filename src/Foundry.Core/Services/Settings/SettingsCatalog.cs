@@ -61,11 +61,12 @@ public static class SettingsCatalog
     public const string GroupCloud = "Cloud (Hyperstack)";
     public const string GroupNotifications = "Notifications";
     public const string GroupFeatures = "Features";
+    public const string GroupInfra = "Advanced / Infrastructure";
 
     public static readonly IReadOnlyList<SettingDefinition> Definitions =
     [
         // --- Business identity (invoices, receipts, Contact-form destination) ---
-        new("Business:Name",    "Trading name",  GroupBusiness, IsSecret: false, "CoinGenerators"),
+        new("Business:Name",    "Trading name",  GroupBusiness, IsSecret: false, "CoinCreators"),
         new("Business:Email",   "Contact email", GroupBusiness, IsSecret: false, "support@example.com",
             HelpText: "Where the Contact form delivers and what appears on document footers."),
         new("Business:Url",     "Website URL",   GroupBusiness, IsSecret: false, "https://example.com"),
@@ -155,6 +156,35 @@ public static class SettingsCatalog
         new("Maintenance:Enabled", "Maintenance fallback guard", GroupFeatures, IsSecret: false, Kind: SettingKind.Bool),
         new("Artifacts:SigningKey", "Artifact signing key", GroupFeatures, IsSecret: true,
             HelpText: "Leave blank to use the FORGE_ARTIFACT_SIGNING_KEY environment variable."),
+
+        // --- Advanced / Infrastructure: whole sections edited as one JSON blob. The DB overlay flattens
+        //     each blob back into config paths, so these bind exactly like the old appsettings sections.
+        //     IMPORTANT: a blob must NOT contain a key that is also a scalar leaf above (e.g. *:Enabled,
+        //     Payments:PaymentWindowMinutes, the secret keys) or the two rows collide in the overlay. ---
+        new("BuildEngine", "Build engine + base trees (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Whole BuildEngine section incl. the BaseTrees clone matrix. Relative paths resolve against the content root."),
+        new("Hyperstack", "Cloud build-farm topology (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Tier matrix, region defaults, fallback prices, budget caps. Excludes the Enabled toggle (above) and the API key (a secret)."),
+        new("WhiteLabel", "Reseller tiers + HMAC (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json),
+        new("Pricing", "Live rate sources (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json),
+        new("Payments", "Payment topology — pools + explorers (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "PollIntervalSeconds, FreshTxGraceSeconds and per-coin pools/explorers. Excludes the payment window, confirmations and addresses (edited above)."),
+        new("Compile", "Wallet compile / SSH box (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("CoinUpdate", "Scheduled-update tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("AutoScaling", "Autoscaling tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("Reaper", "Reaper / cost-guard tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("Backfill", "Backfill tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("Planner", "Day-ahead planner tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("Maintenance", "Maintenance-guard tuning (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Excludes the Enabled toggle (above)."),
+        new("Artifacts", "Artifact serving (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+            HelpText: "Directory, signing-key env-var name and TTL. Excludes the signing key itself (a secret)."),
     ];
 
     /// <summary>The set of keys flagged as secrets (excluded from plaintext config; resolved via ISecretResolver).</summary>

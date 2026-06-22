@@ -103,8 +103,12 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
             return new ProcessResult(true, -1, stdout.ToString(), stderr.ToString());
         }
 
-        // Drain any buffered async output.
+        // Drain any buffered async output. The process has already exited (WaitForExitAsync above), so
+        // this parameterless WaitForExit is a non-blocking flush of the async output handlers — there is
+        // no async equivalent for that final drain.
+#pragma warning disable CA1849
         process.WaitForExit();
+#pragma warning restore CA1849
         return new ProcessResult(true, process.ExitCode, stdout.ToString(), stderr.ToString());
     }
 

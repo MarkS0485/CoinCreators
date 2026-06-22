@@ -42,10 +42,15 @@ public sealed class ForgeAgentRegistry : IForgeAgentRegistry
     /// </summary>
     internal ForgeAgentConnection Register(ForgeAgentConnection connection)
     {
+        // CA2000: 'prior' is an existing live connection pulled from the map, not created here. It is
+        // disposed below ONLY when it is a different instance (a genuine reconnect); disposing the same
+        // instance we are re-registering would kill the live socket. Ownership is deliberate.
+#pragma warning disable CA2000
         if (_live.TryRemove(connection.AgentId, out var prior) && !ReferenceEquals(prior, connection))
         {
             prior.Dispose();
         }
+#pragma warning restore CA2000
 
         _live[connection.AgentId] = connection;
         _seen[connection.AgentId] = ToSnapshot(connection, connected: true);

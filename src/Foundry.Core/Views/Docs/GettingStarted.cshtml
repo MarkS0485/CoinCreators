@@ -1,13 +1,14 @@
 @{
     ViewData["Title"] = "Getting started";
+    ViewData["MetaDescription"] = "Get started with CoinCreators: create an account, describe your coin in the submit wizard, run the free sample build, then pay in crypto for your first coin.";
 }
 @*
-    Docs: Getting started — what the foundry does, sign up, build your first coin (the demo path).
+    Docs: Getting started — what the foundry does, sign up, build your first coin (the Free Sample path).
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] space-y-4 text-center">
+        <div class="max-w-[760px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Getting started</span>
             <h1 data-ns-animate data-delay="0.2">Build your first coin</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
@@ -27,16 +28,13 @@
             </aside>
 
             <div class="col-span-12 lg:col-span-9 space-y-6">
-                <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
-                    <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">What the foundry does</h2>
-                    <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        You pick a proven base (a battle-tested coin codebase), set your coin's identity
-                        and parameters, and our engine re-derives a fresh daemon from that base with your
-                        changes applied by exact anchors. You get the full C++ source, a genesis block,
-                        and compiled wallets — not a template you have to finish yourself. There are
-                        currently @SiteInfo.BaseCount coin bases live.
-                    </p>
-                </div>
+                <p class="text-secondary/80 dark:text-accent/80 text-tagline-1">
+                    You pick a proven base (a battle-tested coin codebase), set your coin's identity
+                    and parameters, and our engine re-derives a fresh daemon from that base with your
+                    changes applied by exact anchors. You get the full C++ source, a genesis block,
+                    and compiled wallets — not a template you have to finish yourself. There are
+                    currently @SiteInfo.BaseCount coin bases live.
+                </p>
 
                 <div class="grid grid-cols-12 gap-6">
                     <div class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-7 space-y-3">
@@ -72,20 +70,20 @@
                         <li><strong>Open the submit wizard.</strong> Go to <a asp-controller="Coins" asp-action="Submit" class="underline text-secondary dark:text-accent">build a coin</a>. Pick a family and a base — see <a asp-controller="Docs" asp-action="CoinBases" class="underline text-secondary dark:text-accent">coin bases</a>.</li>
                         <li><strong>Set identity and parameters.</strong> Name, ticker, the genesis "psz" message, supply, block timing and the knobs your base exposes. The form gates fields live from the <a asp-controller="Docs" asp-action="PolicyMatrix" class="underline text-secondary dark:text-accent">policy matrix</a>.</li>
                         <li><strong>Validate.</strong> Your recipe is checked against the real build engine before anything queues — a malformed or contradictory spec is rejected with a clear reason, no charge.</li>
-                        <li><strong>Choose a tier and pay.</strong> Demo is free; paid tiers are billed in BTC or LTC (see <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments</a> and <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>).</li>
+                        <li><strong>Choose a tier and pay.</strong> The Free Sample is free; paid tiers are billed in BTC or LTC (see <a asp-controller="Docs" asp-action="Payments" class="underline text-secondary dark:text-accent">payments</a> and <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a>).</li>
                         <li><strong>Build &amp; download.</strong> We queue the build, mine the genesis block, compile the wallets and zip the artifacts. When the order reaches Ready it appears on your coins page. Paid builds are typically delivered within @Foundry.Core.Models.Pricing.DeliveryHours hours.</li>
                     </ol>
                 </div>
 
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
-                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Try the demo first</h2>
+                    <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Try the Free Sample first</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Not ready to pay? You can validate a recipe and run a demo build to see exactly
-                        what the foundry produces before committing to a paid, maintained coin. A demo
+                        Not ready to pay? You can validate a recipe and run a Free Sample build to see exactly
+                        what the foundry produces before committing to a paid, maintained coin. A Free Sample
                         expires after @Foundry.Core.Models.Pricing.DemoExpiryDays days, and each account can run up to
-                        @Foundry.Core.Models.Pricing.DemoLimitPerYear demos per year. See
+                        @Foundry.Core.Models.Pricing.DemoLimitPerYear samples per year. See
                         <a asp-controller="Home" asp-action="Pricing" class="underline text-secondary dark:text-accent">pricing</a> for what's
-                        included in demo, mirror and full custom builds, or read the full
+                        included in the Free Sample, Customise My Coin and Fully Custom builds, or read the full
                         <a asp-controller="Docs" asp-action="PricingBilling" class="underline text-secondary dark:text-accent">pricing &amp; billing</a> guide.
                     </p>
                     <div class="mt-5 flex flex-wrap gap-3">

@@ -22,7 +22,7 @@ public class OrdersController(
     IOptions<BusinessOptions> businessOptions,
     ILogger<OrdersController> logger) : Controller
 {
-    private const int PageSize = 25;
+    private const int PageSize = 10;
 
     private readonly BusinessOptions _business = businessOptions.Value;
 
@@ -332,7 +332,8 @@ public class OrdersController(
         }
 
         logger.LogInformation("Admin downloaded artifact {ArtifactId} for order {OrderId}", artifact.Id, artifact.CoinRequestId);
-        var stream = System.IO.File.OpenRead(fullPath);
-        return File(stream, "application/octet-stream", artifact.FileName);
+        // PhysicalFile owns its own stream lifetime (no CA2000) and supports range requests; the path is
+        // system-generated and resolved + existence-checked above (admin-only action).
+        return PhysicalFile(fullPath, "application/octet-stream", artifact.FileName);
     }
 }

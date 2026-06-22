@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "API guide";
+    ViewData["MetaDescription"] = "The CoinCreators build API guide: submit builds, track status and download artifacts over HTTP, with a step-by-step HMAC-SHA256 request signing walk-through.";
     // Keep the signing-string field order verbatim in sync with HmacCanonicalRequest.Build.
 }
 @*
@@ -8,9 +9,9 @@
     The HMAC detail mirrors Services/Api/Hmac/* and ApiHmacAuthenticationHandler exactly.
 *@
 
-<section class="pt-32 pb-10 sm:pt-36 md:pt-42 xl:pt-[170px] xl:pb-[50px]">
+<section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
     <div class="main-container">
-        <div class="mx-auto max-w-[820px] space-y-4 text-center">
+        <div class="max-w-[820px] space-y-4">
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Developers</span>
             <h1 data-ns-animate data-delay="0.2">The @SiteInfo.Brand build API</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">

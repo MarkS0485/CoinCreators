@@ -1,99 +1,26 @@
 {
-  "_README": "COPY this file to appsettings.Production.json (which is gitignored) and fill in the real values, OR supply the same keys via environment variables / dotnet user-secrets. Anything set here overrides appsettings.json in the Production environment. NEVER commit appsettings.Production.json — it holds the SMTP token.",
+  "_README": "COPY this file to appsettings.Production.json (gitignored) and fill in the BOOTSTRAP values below, OR supply them via environment variables. Most configuration is NO LONGER set here: business identity, email/SMTP, payments, GitHub/Discord/Slack, the cloud build-farm topology, feature toggles and tuning are all DB-BACKED now — seeded from seed-data/settings.json on first boot and then collected/edited through the first-run /setup wizard and /Admin/Settings. SECRETS (SMTP token, GitHub PAT, Discord bot token/secret, Slack token, Hyperstack API key, artifact signing key) are supplied via ENVIRONMENT VARIABLES (the names are configured in settings), never in this file. This file only carries values read BEFORE the database exists.",
 
   "_AllowedHostsNote": "The real public hostname(s) for this deployment (semicolon-separated). Do NOT use '*' in production.",
-  "AllowedHosts": "coingen.example.co.uk",
+  "AllowedHosts": "coincreators.example.co.uk",
 
   "ConnectionStrings": {
     "_note": "SQLite file path. Point this at a persistent, writable data directory on the server (NOT the deploy folder, which a re-deploy may wipe).",
     "DefaultConnection": "Data Source=/var/lib/foundry/foundry.db;Cache=Shared"
   },
 
-  "_AdminNote": "Register the operator account first, then list its email here so it is granted the Admin role on the next restart.",
-  "Admin": {
-    "Emails": [
-      "you@yourdomain.co.uk"
-    ]
+  "_BuildFoldersNote": "Build intake/output folders (read at startup, before the DB overlay). Use persistent, writable absolute paths in production.",
+  "BuildIntake": { "Path": "/var/lib/foundry/intake" },
+  "BuildOutput": { "Path": "/var/lib/foundry/output" },
+
+  "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
+  "Serilog": {
+    "LogDir": "/var/log/foundry"
   },
 
-  "_EmailNote": "Real ProtonMail SMTP. Password is an SMTP TOKEN generated in Proton settings (NOT your login password). Set LogOnly:false to actually send. This is the secret that must never be committed.",
-  "Email": {
-    "Host": "smtp.protonmail.ch",
-    "Port": 587,
-    "UseStartTls": true,
-    "FromAddress": "noreply@twinscrollgridbalancer.co.uk",
-    "FromName": "CoinGenerators",
-    "Username": "noreply@twinscrollgridbalancer.co.uk",
-    "Password": "REPLACE_WITH_PROTON_SMTP_TOKEN",
-    "LogOnly": false
-  },
+  "_DataProtectionNote": "CRITICAL for production: the ASP.NET DataProtection key ring encrypts the DB-stored secrets (SMTP token, PATs, API keys) and auth cookies. It MUST be PERSISTED (e.g. PersistKeysToFileSystem on a backed-up, restricted directory, or a shared key store) — with the default ephemeral ring, every restart re-keys and the encrypted settings become undecryptable and must be re-entered.",
 
-  "_BusinessNote": "Business identity printed on invoices/receipts and the Contact-form destination.",
-  "Business": {
-    "Name": "CoinGenerators",
-    "Email": "mark@twinscrollgridbalancer.co.uk",
-    "Url": "https://coingen.twinscrollgridbalancer.co.uk",
-    "Tagline": "Bespoke cryptocurrency builds"
-  },
-
-  "_BuildEngineNote": "Absolute paths to a persistent scratch dir and the base source trees. AutoClone shallow-clones a missing Bitcoin tree into BaseTrees.Bitcoin.Path on first build (needs git on PATH). Use a fast, persistent volume.",
-  "BuildEngine": {
-    "AutoClone": true,
-    "WorkDir": "/var/lib/foundry/_work",
-    "BaseTrees": {
-      "Bitcoin": {
-        "Path": "/var/lib/foundry/_bases/bitcoin-v29.1",
-        "Repo": "https://github.com/bitcoin/bitcoin.git",
-        "Tag": "v29.1",
-        "Commit": "fd784f277427aea7b25a8cdcd328b18a9fa64c0d"
-      }
-    }
-  },
-
-  "_WhiteLabelNote": "White-label reseller programme. Override the token price tiers / default discount / HMAC window here if they differ from appsettings.json. Reseller API SECRETS are NOT config — they are issued once in the admin UI and stored DataProtection-encrypted in the DB. IMPORTANT: for those encrypted secrets (and auth cookies) to survive restarts/scale-out, the ASP.NET DataProtection key ring must be PERSISTED (e.g. PersistKeysToFileSystem on a backed-up, restricted directory, or a shared key store). With the default ephemeral key ring, issued reseller secrets become unverifiable after a key-ring reset and must be rotated.",
-  "WhiteLabel": {
-    "DefaultDiscountPercent": 30,
-    "MinTokens": 10,
-    "MaxTokens": 120,
-    "MaxBuildsPerWindow": 3,
-    "BuildWindowHours": 12,
-    "TokenTiers": [
-      { "MinQty": 10, "UnitPriceGbp": 20 },
-      { "MinQty": 20, "UnitPriceGbp": 18 },
-      { "MinQty": 50, "UnitPriceGbp": 16 },
-      { "MinQty": 100, "UnitPriceGbp": 14 }
-    ],
-    "Hmac": { "SkewSeconds": 90, "NonceTtlSeconds": 180 }
-  },
-
-  "_GitHubNote": "Post-build GitHub repo automation (WS6a). Turn on by setting Enabled=true and Org to your real org; export the PAT as the GH_TOKEN environment variable (NEVER put the token in this file) and ensure the 'gh' CLI + 'git' are installed on PATH. On each successful paid build a PRIVATE repo {OrderNumber}-{CoinName} is created, the source is pushed on 'original-coinbase' + 'changelog', and the customer is added as a collaborator (Visibility permission) when their GitHub username is known. REQUIRED TOKEN SCOPE (least privilege): a classic PAT with the 'repo' scope ONLY — do NOT add delete_repo, admin:*, or workflow. classic 'repo' allows create/update/push but NOT deletion. The app validates the token's scopes at startup and shows a read-only status card on the Admin Dashboard; the token is never stored, logged, or displayed.",
-  "GitHub": {
-    "Enabled": false,
-    "Org": "REPLACE_WITH_ORG",
-    "Private": true,
-    "TokenEnvVar": "GH_TOKEN",
-    "Visibility": "pull",
-    "IncludeDemo": false
-  },
-
-  "_CompileNote": "Post-build wallet compilation (WS6b). Turn on by setting Enabled=true and Mode. 'ssh' is the primary route for full multi-platform wallets: fill in Ssh.Host/User/KeyPath/RemoteWorkDir, ensure ssh+scp are on PATH, and (for Windows/macOS) point Ssh.RemoteBuildCommand at your box-build script which builds $SRC for $TARGET into $OUT/$PKG honouring $JOBS (e.g. the Forge _scripts/box-build-*.sh recipe). 'local' runs cmake/make on this box for the host platform only. Jobs is the parallelism (e.g. 128 on a big box). It degrades gracefully and never fails a build.",
-  "Compile": {
-    "Enabled": false,
-    "Mode": "ssh",
-    "Jobs": 128,
-    "Targets": [ "linux", "windows", "macos" ],
-    "CommandTimeoutSeconds": 7200,
-    "Ssh": {
-      "Host": "buildbox.example.co.uk",
-      "User": "ubuntu",
-      "Port": 22,
-      "KeyPath": "/var/lib/foundry/.ssh/buildbox_ed25519",
-      "RemoteWorkDir": "/home/ubuntu/cc-web",
-      "RemoteBuildCommand": null
-    }
-  },
-
-  "_ForgeAgentsNote": "Forge command channel (WebSocket + HMAC transport to remote build agents). DISABLED by default: leave Enabled=false / Agents=[] and the /forge/agent endpoint accepts nothing. The agent dials OUT to the portal over WSS (TLS mandatory). Each agent's shared secret (>= 32 bytes, one per agent) is provisioned OUT-OF-BAND in the environment variable named by SecretEnvVar — the secret itself is NEVER put in this file, on a command line, or in logs. Scope each agent's authority with AllowedVerbs (Build/Update/Patchset/Publish/Status) and AllowedBaseIds (catalog base names, or a single \"*\" for any Available base).",
+  "_ForgeAgentsNote": "The one operator setting still supplied here (or via env) rather than the DB: remote build-agent topology. Each agent's shared secret (>= 32 bytes) is provisioned OUT-OF-BAND in the env var named by SecretEnvVar — never in this file. Leave Enabled=false / Agents=[] to accept no agents. Scope each agent with AllowedVerbs and AllowedBaseIds (catalog base names, or a single \"*\").",
   "ForgeAgents": {
     "Enabled": false,
     "ReplayWindowSeconds": 300,
@@ -106,10 +33,5 @@
         "AllowedBaseIds": [ "*" ]
       }
     ]
-  },
-
-  "_SerilogNote": "Daily rolling logs. Point LogDir at a persistent, writable directory.",
-  "Serilog": {
-    "LogDir": "/var/log/foundry"
   }
 }

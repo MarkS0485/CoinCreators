@@ -100,8 +100,9 @@ public sealed class CoinUpdateScheduler(
 
     /// <summary>
     /// Atomically claim the oldest-due scheduled-update order: Paid, plan schedules updates,
-    /// <see cref="Order.NextUpdateDueUtc"/> ≤ now, and not already claimed. The claim is the optimistic
-    /// write of <see cref="Order.UpdateClaimedUtc"/> — a concurrency conflict means another scan won it.
+    /// <see cref="Order.NextUpdateDueUtc"/> ≤ now, and not already claimed. The claim is a single
+    /// WHERE-guarded <c>ExecuteUpdateAsync</c> on <see cref="Order.UpdateClaimedUtc"/> whose affected-row
+    /// count decides the winner — so two scans (or instances) can never both claim the same order.
     /// Returns the claimed order id, or null when nothing is due.
     /// </summary>
     private async Task<int?> ClaimNextDueAsync(CancellationToken ct)
@@ -110,35 +111,41 @@ public sealed class CoinUpdateScheduler(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var now = DateTime.UtcNow;
 
-        // EF can't translate the MaintenancePlan.SchedulesUpdates() extension, so exclude None explicitly.
-        var next = await db.Orders
-            .Where(o => o.Status == OrderStatus.Paid
-                        && o.MaintenancePlan != MaintenancePlan.None
-                        && o.NextUpdateDueUtc != null
-                        && o.NextUpdateDueUtc <= now
-                        && o.UpdateClaimedUtc == null
-                        && o.CoinRequestId != null)
-            .OrderBy(o => o.NextUpdateDueUtc)
-            .FirstOrDefaultAsync(ct);
-
-        if (next is null)
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            return null;
+            // EF can't translate the MaintenancePlan.SchedulesUpdates() extension, so exclude None explicitly.
+            var candidate = await db.Orders
+                .Where(o => o.Status == OrderStatus.Paid
+                            && o.MaintenancePlan != MaintenancePlan.None
+                            && o.NextUpdateDueUtc != null
+                            && o.NextUpdateDueUtc <= now
+                            && o.UpdateClaimedUtc == null
+                            && o.CoinRequestId != null)
+                .OrderBy(o => o.NextUpdateDueUtc)
+                .Select(o => new { o.Id, o.OrderNumber, o.MaintenancePlan })
+                .FirstOrDefaultAsync(ct);
+
+            if (candidate is null)
+            {
+                return null; // nothing due
+            }
+
+            // Atomic claim: only the scan whose UPDATE flips UpdateClaimedUtc from null wins.
+            var claimed = await db.Orders
+                .Where(o => o.Id == candidate.Id && o.UpdateClaimedUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.UpdateClaimedUtc, now), ct);
+
+            if (claimed == 0)
+            {
+                continue; // another scan claimed it first — try the next due order
+            }
+
+            logger.LogInformation("Claimed order {OrderNumber} (#{OrderId}) for a scheduled {Plan} update",
+                candidate.OrderNumber, candidate.Id, candidate.MaintenancePlan);
+            return candidate.Id;
         }
 
-        next.UpdateClaimedUtc = now;
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return null; // another scan claimed it first
-        }
-
-        logger.LogInformation("Claimed order {OrderNumber} (#{OrderId}) for a scheduled {Plan} update",
-            next.OrderNumber, next.Id, next.MaintenancePlan);
-        return next.Id;
+        return null;
     }
 
     /// <summary>

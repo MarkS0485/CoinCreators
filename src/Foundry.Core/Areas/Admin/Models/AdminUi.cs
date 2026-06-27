@@ -65,6 +65,23 @@ public static class AdminUi
         _ => "btn-white dark:btn-accent"
     };
 
+    /// <summary>
+    /// Background utility for a small status "dot" (the <c>&lt;span class="size-2 rounded-full …"&gt;</c>
+    /// health indicators on FarmTelemetry / WorkerHealth / Notifications). Single source of truth so
+    /// those views stop hand-rolling their own green/yellow/red <c>Health()</c> mapping.
+    /// </summary>
+    public static string HealthDot(UiIntent intent) => intent switch
+    {
+        UiIntent.Success => "bg-green-500",
+        UiIntent.Danger => "bg-red-500",
+        UiIntent.Warning => "bg-yellow-500",
+        UiIntent.Info => "bg-primary-500",
+        _ => "bg-secondary/40 dark:bg-accent/40"
+    };
+
+    /// <summary>Classify a status enum and return its health-dot background utility in one call.</summary>
+    public static string HealthDot(Enum value) => HealthDot(IntentOf(value));
+
     /// <summary>"AwaitingCustomer" → "Awaiting customer"; "UpToDate" → "Up to date".</summary>
     public static string Humanize(this Enum value) => HumanizeName(value.ToString());
 

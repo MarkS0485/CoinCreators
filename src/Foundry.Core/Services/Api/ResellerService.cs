@@ -185,7 +185,7 @@ public sealed class ResellerService(
         }
 
         reseller.TokenBalance -= quantity;
-        db.CreditLedgerEntries.Add(new CreditLedgerEntry
+        var entry = new CreditLedgerEntry
         {
             ResellerId = resellerId,
             Delta = -quantity,
@@ -194,8 +194,21 @@ public sealed class ResellerService(
             RelatedOrderId = orderId,
             Notes = notes ?? $"Order {orderNumber} ({quantity} tokens)",
             CreatedUtc = DateTime.UtcNow,
-        });
-        await db.SaveChangesAsync(ct);
+        };
+        db.CreditLedgerEntries.Add(entry);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            // A concurrent confirm already deducted for this order (unique (ResellerId, Kind,
+            // RelatedOrderId) guard). Revert our optimistic deduction and report already-spent.
+            db.Entry(entry).State = EntityState.Detached;
+            await db.Entry(reseller).ReloadAsync(ct);
+            logger.LogInformation("Token spend for order {OrderNumber} lost the race; already spent.", orderNumber);
+            return SpendOutcome.AlreadySpent;
+        }
 
         logger.LogInformation("Spent {Qty} tokens for reseller {ResellerId} on order {OrderNumber} (balance {Balance})",
             quantity, resellerId, orderNumber, reseller.TokenBalance);
@@ -226,7 +239,7 @@ public sealed class ResellerService(
         }
 
         reseller.TokenBalance += quantity;
-        db.CreditLedgerEntries.Add(new CreditLedgerEntry
+        var entry = new CreditLedgerEntry
         {
             ResellerId = resellerId,
             Delta = quantity,
@@ -235,8 +248,22 @@ public sealed class ResellerService(
             RelatedOrderId = orderId,
             Notes = $"Credit-pack order {orderNumber}",
             CreatedUtc = DateTime.UtcNow,
-        });
-        await db.SaveChangesAsync(ct);
+        };
+        db.CreditLedgerEntries.Add(entry);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            // A concurrent settlement granted this order first (unique (ResellerId, Kind,
+            // RelatedOrderId) guard). Revert our optimistic edits and report it as already granted —
+            // the DB constraint, not the earlier Any() check, is the real double-grant guarantee.
+            db.Entry(entry).State = EntityState.Detached;
+            await db.Entry(reseller).ReloadAsync(ct);
+            logger.LogInformation("Token grant for order {OrderNumber} lost the race; already granted.", orderNumber);
+            return false;
+        }
 
         logger.LogInformation("Granted {Qty} tokens to reseller {ResellerId} for order {OrderNumber} (balance {Balance})",
             quantity, resellerId, orderNumber, reseller.TokenBalance);

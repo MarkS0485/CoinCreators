@@ -11,7 +11,9 @@ namespace Foundry.Core.Services.Payments;
 /// Hosted service that watches every <see cref="PaymentStatus.AwaitingDeposit"/> intent.
 /// Each cycle: expire past-window intents (freeing their address), then for the rest query
 /// the rotating explorer, sum FRESH deposits meeting the confirmation policy, and credit /
-/// queue the build when the expected amount is reached. Receive-only — it never spends.
+/// queue the build once the received amount clears the expected amount within the configured
+/// underpayment tolerance (see <see cref="PaymentsOptions.MinAcceptableSatoshis"/>). The observed
+/// amount is recorded so over/under-payments are visible. Receive-only — it never spends.
 ///
 /// In the Development environment the on-chain poll is short-circuited: there is no real chain to
 /// watch while debugging, so payments are driven forward by the admin "approve payment" action
@@ -90,32 +92,94 @@ public sealed class PaymentMonitor(
 
         foreach (var intent in intents)
         {
-            // 1) Expire first — frees the address even if the explorer is down.
-            if (intent.ExpiresUtc <= now)
-            {
-                intent.Status = PaymentStatus.Expired;
-                logger.LogInformation("Intent {IntentId} expired (request {RequestId})",
-                    intent.Id, intent.CoinRequestId);
-                continue;
-            }
-
-            // 1b) AUTO-SETTLE (test): no chain to watch — treat the intent as fully funded and settle
-            //     it now down the same path a real deposit would take.
-            if (_opts.AutoSettle)
-            {
-                intent.ReceivedSatoshis = intent.ExpectedSatoshis;
-                var auto = sp.GetRequiredService<PaymentSettlementService>();
-                await auto.SettleAsync(intent, "AUTO-SETTLE", now, ct);
-                continue;
-            }
-
-            // 2) Watch the address using THIS intent's coin's explorer set. One address/explorer
-            //    failure must not kill the loop.
-            AddressDeposits deposits;
+            // Each intent is processed and PERSISTED independently: a failure (explorer error,
+            // settlement throw) on one intent must not roll back the expiries/credits already
+            // decided for the others in this cycle. On error we reload the entity to drop any
+            // half-applied in-memory edit so it can't leak into the next intent's save.
             try
             {
-                var explorer = explorers.For(intent.Coin);
-                deposits = await explorer.GetDepositsAsync(intent.Address, ct);
+                // 1) Expire first — frees the address even if the explorer is down.
+                if (intent.ExpiresUtc <= now)
+                {
+                    intent.Status = PaymentStatus.Expired;
+                    logger.LogInformation("Intent {IntentId} expired (request {RequestId})",
+                        intent.Id, intent.CoinRequestId);
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
+
+                // 1b) AUTO-SETTLE (test): no chain to watch — treat the intent as fully funded and
+                //     settle it now down the same path a real deposit would take.
+                if (_opts.AutoSettle)
+                {
+                    intent.ReceivedSatoshis = intent.ExpectedSatoshis;
+                    var auto = sp.GetRequiredService<PaymentSettlementService>();
+                    await auto.SettleAsync(intent, "AUTO-SETTLE", now, ct);
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
+
+                // 2) Watch the address using THIS intent's coin's explorer set.
+                AddressDeposits deposits;
+                try
+                {
+                    var explorer = explorers.For(intent.Coin);
+                    deposits = await explorer.GetDepositsAsync(intent.Address, ct);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // Transient/expected: explorer down or rate-limited. Skip this intent this cycle.
+                    logger.LogWarning(ex, "Could not query deposits for intent {IntentId} ({Address})",
+                        intent.Id, intent.Address);
+                    continue;
+                }
+
+                // 3) Sum only FRESH deposits meeting the confirmation policy. The freshness window
+                //    guards against a recycled address crediting a previous order's payment.
+                var freshSince = intent.CreatedUtc.AddSeconds(-_opts.FreshTxGraceSeconds);
+                long received = 0;
+                string? lastTxId = null;
+                foreach (var tx in deposits.Transactions)
+                {
+                    if (tx.SeenUtc < freshSince)
+                    {
+                        continue;
+                    }
+                    if (tx.Confirmations < _opts.MinConfirmations)
+                    {
+                        continue;
+                    }
+                    received += tx.ValueSatoshis;
+                    lastTxId = tx.TxId;
+                }
+
+                // Record what ACTUALLY arrived (observed), not the expected amount — refunds and
+                // receipts are denominated off this, and overpayments are visible to the operator.
+                if (received != intent.ReceivedSatoshis)
+                {
+                    intent.ReceivedSatoshis = received;
+                }
+
+                // Settle once the received amount clears the expected amount MINUS the configured
+                // underpayment tolerance (so a deposit a few units short — common from exchange
+                // withdrawals — still completes the order). Overpayments clear too.
+                if (received > 0 && received >= _opts.MinAcceptableSatoshis(intent.ExpectedSatoshis))
+                {
+                    if (received < intent.ExpectedSatoshis)
+                    {
+                        logger.LogInformation(
+                            "Intent {IntentId} settling on a tolerated underpayment: received {Received} of {Expected} sat (short {Short}).",
+                            intent.Id, received, intent.ExpectedSatoshis, intent.ExpectedSatoshis - received);
+                    }
+                    var settlement = sp.GetRequiredService<PaymentSettlementService>();
+                    await settlement.SettleAsync(intent, lastTxId, now, ct);
+                }
+
+                await db.SaveChangesAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -123,42 +187,11 @@ public sealed class PaymentMonitor(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Could not query deposits for intent {IntentId} ({Address})",
-                    intent.Id, intent.Address);
-                continue;
-            }
-
-            // 3) Sum only FRESH deposits meeting the confirmation policy. The freshness window
-            //    guards against a recycled address crediting a previous order's payment.
-            var freshSince = intent.CreatedUtc.AddSeconds(-_opts.FreshTxGraceSeconds);
-            long received = 0;
-            string? lastTxId = null;
-            foreach (var tx in deposits.Transactions)
-            {
-                if (tx.SeenUtc < freshSince)
-                {
-                    continue;
-                }
-                if (tx.Confirmations < _opts.MinConfirmations)
-                {
-                    continue;
-                }
-                received += tx.ValueSatoshis;
-                lastTxId = tx.TxId;
-            }
-
-            if (received != intent.ReceivedSatoshis)
-            {
-                intent.ReceivedSatoshis = received;
-            }
-
-            if (received >= intent.ExpectedSatoshis)
-            {
-                var settlement = sp.GetRequiredService<PaymentSettlementService>();
-                await settlement.SettleAsync(intent, lastTxId, now, ct);
+                logger.LogError(ex, "Processing payment intent {IntentId} failed; other intents continue",
+                    intent.Id);
+                // Discard any half-applied edit to this intent so it can't be flushed by a later save.
+                try { await db.Entry(intent).ReloadAsync(ct); } catch { /* entity may be gone; ignore */ }
             }
         }
-
-        await db.SaveChangesAsync(ct);
     }
 }

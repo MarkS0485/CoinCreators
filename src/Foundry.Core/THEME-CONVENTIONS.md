@@ -148,6 +148,76 @@ floating `#theme-toggle` button (wired in `main.js`, persisted to `localStorage`
 
 ---
 
+## 3b. Design scales — pick from these, don't invent values
+
+The theme tokens give a scale for everything; the drift problem was views reaching for one-off
+arbitrary values (`pt-28`, `px-[18px]`, `/55`, `text-heading-4` vs `-5` for the same role). Pick
+from the scales below so the same role always looks the same.
+
+### Spacing
+
+| Role | Use | Don't |
+|------|-----|-------|
+| Page section padding | `<section class="lg:py-[100px] py-[50px]">` | one-off `py-[80px]` etc. |
+| Card padding (public) | `p-8` (large hero cards: `p-8 lg:p-10`) | `p-6`, `p-7`, `px-[18px]` |
+| Card padding (admin)  | `p-6` | `p-5`, `p-4` |
+| Grid / flex gaps | `gap-2` tight · `gap-4` default · `gap-6` between sections · `gap-8` major | `gap-3`, `gap-5` |
+| Stack rhythm inside a card | `space-y-3` (or `space-y-4` for prose-heavy cards) | mixed per card |
+
+Prefer the **`<ui-card>` / `<admin-card>`** components (see §3c) so padding/radius come from one place.
+
+### Emphasis (text opacity) — one value per role
+
+| Role | Use |
+|------|-----|
+| Primary text / headings | `text-secondary dark:text-accent` (full) |
+| Body copy | `text-secondary/80 dark:text-accent/80` |
+| Muted / meta / captions | `text-secondary/60 dark:text-accent/60` |
+| Faint hint / footnote | `text-secondary/50 dark:text-accent/50` |
+
+Use **only** `/80`, `/60`, `/50` for de-emphasis — not `/55`, `/70`-on-some-pages, `/40`-elsewhere.
+(`/40` is reserved for the admin sidebar group labels.)
+
+### Heading hierarchy — one `<h1>` per page, then descend
+
+| Level | Role | Class |
+|-------|------|-------|
+| `h1` | Page title — exactly once per page | hero via `_PageHero`; admin via `_AdminPageHeader` (`text-heading-4`) |
+| `h2` | Section heading | `_SectionHeader` (or a plain `<h2>`) |
+| `h3` | Card / sub-section title | `text-heading-5` |
+| `h4` | Detail within a card | `text-heading-6` |
+
+Admin page titles are **always `text-heading-4`** (use `_AdminPageHeader`), never `-5`.
+
+---
+
+## 3c. Shared components — reuse these instead of re-deriving
+
+The whole point of this doc (§intro) is to port pages **without re-deriving** the theme. These
+shared pieces exist so common shapes are written once. Reach for them before hand-rolling markup.
+
+| Component | What it is | Where |
+|-----------|------------|-------|
+| `_PageHero` (partial) | Once-per-page `h1` hero: badge + title + lead | `Views/Shared`, model `ViewModels.PageHero` |
+| `_SectionHeader` (partial) | Repeatable in-page `h2` section intro: badge + title + lead | `Views/Shared`, model `ViewModels.SectionHeader` |
+| `<ui-card>` (tag helper) | The public card surface (`bg-background-1 dark:bg-background-6 rounded-[20px] p-8`); `alt` = muted surface, `pad="…"` to override, extra classes (col-span/spacing) pass through | `TagHelpers/UiCardTagHelper` |
+| `_EmptyState` (partial) | "You have no X yet → do Y" card | `Views/Shared`, model `ViewModels.EmptyState` |
+| `_FieldTip` (partial) | Inline ⓘ help bubble next to a form label | `Views/Coins/Sections/_FieldTip` |
+| `_AdminPageHeader` (partial) | Admin page title (+ optional back link) at one fixed size | `Areas/Admin/Views/Shared`, model `Admin.Models.AdminPageHeader` |
+| `<admin-card>` (tag helper) | The admin card surface; `title="…"` adds the standard header bar, else padded surface | `TagHelpers/AdminCardTagHelper` |
+| `AdminUi` (static) | Single source of truth for status → badge/button colour, `HealthDot`, and `Humanize` | `Areas/Admin/Models/AdminUi` |
+
+Tag helpers are registered globally via `@addTagHelper *, Foundry.Core` in both
+`Views/_ViewImports.cshtml` and `Areas/Admin/Views/_ViewImports.cshtml`.
+
+> **Next consolidation (not done yet):** a shared form-field (label + `_FieldTip` + input +
+> validation) for the `Coins/Submit` sections and the admin Setup/Settings forms, which still
+> hand-build fieldsets and repeat inline `input`/`label`/`area` class strings at inconsistent
+> heights. Deferred from the first cleanup pass because it touches form binding/validation; do it as
+> a `ModelExpression`-based tag helper so `asp-for`/`asp-validation-for` stay intact.
+
+---
+
 ## 4. Animations & interactive hooks (gotchas)
 
 - **Scroll/entrance animations:** the theme animates elements that carry `data-ns-animate`
@@ -165,6 +235,12 @@ floating `#theme-toggle` button (wired in `main.js`, persisted to `localStorage`
   under the header. (The layout's TempData alerts use `pt-28` for this reason.)
 - Counters animate via `[data-counter]`; marquees, swipers, leaflet maps, stack-cards etc.
   each have their own theme markup — copy from the matching source page if a section needs them.
+- **Cross-area links in `_Layout` must be area-qualified.** `_Layout` is *also* the layout for the
+  Identity Razor Pages (`Areas/Identity/Pages/_ViewStart.cshtml`). A link that omits `asp-area`
+  inherits the *ambient* area, so on an Identity page a bare `<a asp-controller="Home" …>` resolves
+  to `/Identity/Home/Index` and traps the user inside `/Identity`. Every public (default-area) link
+  in the header/footer therefore carries **`asp-area=""`**; Identity links use `asp-area="Identity"`
+  and admin links `asp-area="Admin"`. When you add a nav/footer link, set `asp-area` explicitly.
 
 ---
 

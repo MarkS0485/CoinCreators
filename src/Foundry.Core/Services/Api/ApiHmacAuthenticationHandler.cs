@@ -36,8 +36,14 @@ public sealed class ApiHmacAuthenticationHandler(
     {
         var req = Request;
 
-        // Require HTTPS for any signed API call (signatures over plaintext defeat the purpose).
-        if (!req.IsHttps && !Context.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+        // Require HTTPS for any signed API call (signatures over plaintext defeat the purpose). Allow
+        // plain HTTP ONLY from a genuine loopback connection (local dev / same-host probe) — never based
+        // on the client-controllable Host header, which an attacker on a cleartext path could set to
+        // "localhost" to strip the TLS requirement. Behind the reverse proxy X-Forwarded-Proto makes
+        // IsHttps true for real clients (see UseForwardedHeaders), so this only ever admits true locals.
+        var isLoopback = System.Net.IPAddress.IsLoopback(
+            Context.Connection.RemoteIpAddress ?? System.Net.IPAddress.None);
+        if (!req.IsHttps && !isLoopback)
         {
             return Fail(HmacError.MissingHeaders, "API requests must be made over HTTPS.");
         }

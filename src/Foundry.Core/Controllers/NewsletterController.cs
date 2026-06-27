@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Foundry.Core.Data;
 using Foundry.Core.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Controllers;
@@ -15,6 +16,7 @@ public class NewsletterController(AppDbContext db, ILogger<NewsletterController>
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("contact")]
     public async Task<IActionResult> Subscribe(string? email, string? returnUrl, CancellationToken ct)
     {
         var normalised = (email ?? string.Empty).Trim().ToLowerInvariant();

@@ -54,6 +54,13 @@ public static class PatchApplier
         {
             return new FileApply(fp.NewPath, false, 0, fp.Hunks.Count, "path escapes the target root");
         }
+        // GetFullPath normalises ".."/absolute but does NOT resolve symlinks, so a contained path could
+        // still traverse a reparse point that points outside the root. Reject any write whose target (or
+        // an existing directory between it and the root) is a symlink.
+        if (writeFiles && TraversesReparsePoint(root, targetPath))
+        {
+            return new FileApply(fp.NewPath, false, 0, fp.Hunks.Count, "path traverses a symlink (reparse point)");
+        }
 
         if (fp.IsNew)
         {
@@ -107,6 +114,41 @@ public static class PatchApplier
         }
 
         return new FileApply(fp.NewPath, ok, applied, rejected, ok ? null : firstReason);
+    }
+
+    /// <summary>
+    /// True if <paramref name="targetPath"/>, or any existing directory between it and
+    /// <paramref name="root"/>, is a reparse point (symlink/junction). <c>GetFullPath</c> does not
+    /// resolve these, so a textually-contained path could still escape the root through one. Fails safe
+    /// (treats an un-inspectable path as an escape).
+    /// </summary>
+    private static bool TraversesReparsePoint(string root, string targetPath)
+    {
+        try
+        {
+            var current = targetPath;
+            while (!string.IsNullOrEmpty(current)
+                   && current.Length > root.Length
+                   && current.StartsWith(root, StringComparison.Ordinal))
+            {
+                if ((File.Exists(current) || Directory.Exists(current))
+                    && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                {
+                    return true;
+                }
+                var parent = Path.GetDirectoryName(current);
+                if (string.IsNullOrEmpty(parent) || parent == current)
+                {
+                    break;
+                }
+                current = parent;
+            }
+            return false;
+        }
+        catch
+        {
+            return true; // can't verify → treat as escape
+        }
     }
 
     /// <summary>Finds <paramref name="from"/> as a contiguous block in <paramref name="target"/>, searching outward from <paramref name="expected"/>.</summary>

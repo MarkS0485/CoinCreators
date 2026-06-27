@@ -17,35 +17,36 @@
     };
 }
 
-<h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-6">Dashboard</h1>
+@*
+    Dashboard, reorganized into three labelled bands — "At a glance" (KPIs), "Trends" (charts), and
+    "Recent activity" (tables) — so the operator's entry point scans top-to-bottom instead of being a
+    wall. The exact by-status / by-tier / intents counts (which the charts already plot) are kept, but
+    tucked into a "Show exact counts" expander under Trends rather than shown a second time inline.
+    Visual only — same view model, same chart data, same links.
+*@
+<partial name="_AdminPageHeader" model='new AdminPageHeader { Title = "Dashboard" }' />
 
-<div class="grid grid-cols-12 gap-4 mb-6">
-    <div class="col-span-6 md:col-span-3">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total orders</div>
-            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalOrders</div>
-        </div>
-    </div>
-    <div class="col-span-6 md:col-span-3">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Payment intents</div>
-            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalIntents</div>
-        </div>
-    </div>
-    <div class="col-span-6 md:col-span-3">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Revenue (Paid)</div>
-            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(Model.RevenueSatoshis) BTC</div>
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(Model.RevenueSatoshis) sats</div>
-        </div>
-    </div>
-    <div class="col-span-6 md:col-span-3">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Wallet slots</div>
-            <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.WalletSlotsFree <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">free</span></div>
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Model.WalletSlotsInUse in use / @Model.WalletSlotsTotal total</div>
-        </div>
-    </div>
+@* ---- Band: At a glance ---- *@
+<h2 class="text-tagline-2 font-semibold uppercase tracking-wider text-secondary/40 dark:text-accent/40 mb-3">At a glance</h2>
+<div class="grid grid-cols-12 gap-4 mb-8">
+    <admin-card class="col-span-6 md:col-span-3 h-full">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total orders</div>
+        <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalOrders</div>
+    </admin-card>
+    <admin-card class="col-span-6 md:col-span-3 h-full">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Payment intents</div>
+        <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.TotalIntents</div>
+    </admin-card>
+    <admin-card class="col-span-6 md:col-span-3 h-full">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Revenue (Paid)</div>
+        <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(Model.RevenueSatoshis) BTC</div>
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(Model.RevenueSatoshis) sats</div>
+    </admin-card>
+    <admin-card class="col-span-6 md:col-span-3 h-full">
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Wallet slots</div>
+        <div class="text-heading-4 font-semibold text-secondary dark:text-accent mt-1">@Model.WalletSlotsFree <span class="text-tagline-2 text-secondary/60 dark:text-accent/60">free</span></div>
+        <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Model.WalletSlotsInUse in use / @Model.WalletSlotsTotal total</div>
+    </admin-card>
 </div>
 
 @{
@@ -64,34 +65,84 @@
     var tierData = Enum.GetValues<CoinTier>().Select(t => Model.OrdersByTier.GetValueOrDefault(t, 0)).ToArray();
 }
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+@* ---- Band: Trends ---- *@
+<h2 class="text-tagline-2 font-semibold uppercase tracking-wider text-secondary/40 dark:text-accent/40 mb-3">Trends</h2>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
+    <admin-card>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h3>
         <div id="dash-revenue-gbp" class="admin-chart"></div>
         <div id="dash-revenue-btc" class="admin-chart mt-2"></div>
-    </div>
-    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h2>
+    </admin-card>
+    <admin-card>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h3>
         <div id="dash-status" class="admin-chart"></div>
-    </div>
-    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h2>
+    </admin-card>
+    <admin-card>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h3>
         <div id="dash-tier" class="admin-chart"></div>
-    </div>
-    <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed — last 30 days</h2>
+    </admin-card>
+    <admin-card>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed — last 30 days</h3>
         <div id="dash-builds" class="admin-chart"></div>
-    </div>
+    </admin-card>
 </div>
+
+@* Exact counts behind a disclosure — the charts above already plot orders-by-status and -by-tier;
+   these tables are the precise numbers (plus payment-intents-by-status, which has no chart), kept
+   for when an operator needs the figure but no longer shown a second time by default. *@
+<details class="group mb-8">
+    <summary class="cursor-pointer select-none text-tagline-2 font-medium text-secondary/70 dark:text-accent/70 hover:text-secondary dark:hover:text-accent inline-flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4 transition-transform duration-200 group-open:rotate-90" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+        <span>Show exact counts</span>
+    </summary>
+    <div class="grid grid-cols-12 gap-4 mt-4">
+        <admin-card class="col-span-12 md:col-span-4 h-full">
+            <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h3>
+            <ul class="space-y-2">
+                @foreach (var s in Enum.GetValues<CoinRequestStatus>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@s.Humanize()</span>
+                        <span class="badge badge-gray">@(Model.OrdersByStatus.GetValueOrDefault(s, 0))</span>
+                    </li>
+                }
+            </ul>
+        </admin-card>
+        <admin-card class="col-span-12 md:col-span-4 h-full">
+            <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h3>
+            <ul class="space-y-2">
+                @foreach (var t in Enum.GetValues<CoinTier>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@ProductDisplay.Name(t)</span>
+                        <span class="badge badge-gray">@(Model.OrdersByTier.GetValueOrDefault(t, 0))</span>
+                    </li>
+                }
+            </ul>
+        </admin-card>
+        <admin-card class="col-span-12 md:col-span-4 h-full">
+            <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Payment intents by status</h3>
+            <ul class="space-y-2">
+                @foreach (var s in Enum.GetValues<PaymentStatus>())
+                {
+                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
+                        <span>@s.Humanize()</span>
+                        <span class="badge badge-gray">@(Model.IntentsByStatus.GetValueOrDefault(s, 0))</span>
+                    </li>
+                }
+            </ul>
+        </admin-card>
+    </div>
+</details>
 
 @if (Model.GitHubToken is { } gh)
 {
     var (ghBadge, ghLabel) = GitHubBadge(gh.Classification);
-    <div class="grid grid-cols-12 gap-4 mb-6">
-        <div class="col-span-12">
-            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
+    @* ---- Band: System ---- *@
+    <h2 class="text-tagline-2 font-semibold uppercase tracking-wider text-secondary/40 dark:text-accent/40 mb-3">System</h2>
+    <admin-card class="mb-8">
                 <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent">GitHub repo token (operator PAT)</h2>
+                    <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent">GitHub repo token (operator PAT)</h3>
                     <span class="badge @ghBadge">@ghLabel</span>
                 </div>
                 <p class="text-tagline-2 text-secondary/80 dark:text-accent/80 mb-4">@gh.Guidance</p>
@@ -130,59 +181,14 @@
                     </div>
                 </div>
                 <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-4">Required: a classic PAT with the <code>repo</code> scope only — do NOT add <code>delete_repo</code>, <code>admin:*</code>, or <code>workflow</code>. The token is read from the environment and is never stored, logged, or displayed.</p>
-            </div>
-        </div>
-    </div>
+    </admin-card>
 }
 
-<div class="grid grid-cols-12 gap-4 mb-6">
-    <div class="col-span-12 md:col-span-4">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by status</h2>
-            <ul class="space-y-2">
-                @foreach (var s in Enum.GetValues<CoinRequestStatus>())
-                {
-                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@s.Humanize()</span>
-                        <span class="badge badge-gray">@(Model.OrdersByStatus.GetValueOrDefault(s, 0))</span>
-                    </li>
-                }
-            </ul>
-        </div>
-    </div>
-    <div class="col-span-12 md:col-span-4">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Orders by tier</h2>
-            <ul class="space-y-2">
-                @foreach (var t in Enum.GetValues<CoinTier>())
-                {
-                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@ProductDisplay.Name(t)</span>
-                        <span class="badge badge-gray">@(Model.OrdersByTier.GetValueOrDefault(t, 0))</span>
-                    </li>
-                }
-            </ul>
-        </div>
-    </div>
-    <div class="col-span-12 md:col-span-4">
-        <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
-            <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Payment intents by status</h2>
-            <ul class="space-y-2">
-                @foreach (var s in Enum.GetValues<PaymentStatus>())
-                {
-                    <li class="flex justify-between items-center text-tagline-2 text-secondary dark:text-accent">
-                        <span>@s.Humanize()</span>
-                        <span class="badge badge-gray">@(Model.IntentsByStatus.GetValueOrDefault(s, 0))</span>
-                    </li>
-                }
-            </ul>
-        </div>
-    </div>
-</div>
-
+@* ---- Band: Recent activity ---- *@
+<h2 class="text-tagline-2 font-semibold uppercase tracking-wider text-secondary/40 dark:text-accent/40 mb-3">Recent activity</h2>
 <div class="grid grid-cols-12 gap-4">
     <div class="col-span-12 lg:col-span-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent orders</h2>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent orders</h3>
         <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
             <table data-admin-table data-order-col="5" data-order-dir="desc" data-empty="No orders yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
                 <thead class="text-secondary/60 dark:text-accent/60">
@@ -211,7 +217,7 @@
         </div>
     </div>
     <div class="col-span-12 lg:col-span-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent payments</h2>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Recent payments</h3>
         <div class="dt-admin w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
             <table data-admin-table data-order-col="4" data-order-dir="desc" data-empty="No payments yet." class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
                 <thead class="text-secondary/60 dark:text-accent/60">

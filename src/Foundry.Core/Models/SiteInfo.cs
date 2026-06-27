@@ -38,13 +38,13 @@ public static class SiteInfo
     /// <summary>Total coin builds run across the platform's lifetime (the honest "we got here the slow way" number).</summary>
     public const int BuildsToDate = 1200;
 
-    /// <summary>Displayed release version, e.g. "0.9.99 Alpha 2" — sourced from the assembly (csproj is the only bump point).</summary>
+    /// <summary>Displayed release version, e.g. "1.0.0 RC1" — sourced from the assembly (csproj is the only bump point).</summary>
     public static string Version { get; } =
         (Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-         ?? "0.9.99 Alpha 2")
+         ?? "1.0.0 RC1")
         .Split('+')[0].Trim();
 
-    /// <summary>Version with a leading "v", e.g. "v0.9.99 Alpha 2".</summary>
+    /// <summary>Version with a leading "v", e.g. "v1.0.0 RC1".</summary>
     public static string VersionLabel => "v" + Version;
 }

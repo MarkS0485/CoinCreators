@@ -157,6 +157,13 @@ public sealed class GitHubProvisioner(
             ["GCM_INTERACTIVE"] = "never",
         };
 
+        // git can echo the authenticated remote (token and all) in its stderr — e.g. on a failed push.
+        // Redact the secret from anything we append to the (admin-visible, persisted) BuildLog.
+        string Scrub(string? s) => string.IsNullOrEmpty(s)
+            ? string.Empty
+            : s.Replace(token, "***", StringComparison.Ordinal)
+               .Replace(authUrl, repoUrl, StringComparison.Ordinal);
+
         async Task<bool> Git(params string[] args)
         {
             var r = await runner.RunAsync("git", args, workingDir: sourceDir, extraEnv: gitEnv, timeoutSeconds: t, ct: ct);
@@ -167,7 +174,7 @@ public sealed class GitHubProvisioner(
             }
             if (!r.Success)
             {
-                log.AppendLine($"GitHub: git {args[0]} failed ({r.Summary}): {Tail(r.StdErr)}");
+                log.AppendLine($"GitHub: git {args[0]} failed ({r.Summary}): {Scrub(Tail(r.StdErr))}");
             }
             return r.Success;
         }

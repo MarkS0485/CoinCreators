@@ -89,6 +89,40 @@ public sealed class BuildScheduler(
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
+#if FORGE_LIB
+    /// <summary>
+    /// On host shutdown, give in-flight remote dispatches a brief window to finish so a build isn't
+    /// abandoned mid-flight (otherwise it's only recovered later by the stuck-build reclaim). Bounded by
+    /// the shutdown token; best-effort and never throws.
+    /// </summary>
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+
+        var inflight = _dispatches.Keys.ToArray();
+        if (inflight.Length == 0)
+        {
+            return;
+        }
+
+        logger.LogInformation("BuildScheduler draining {Count} in-flight remote dispatch(es) on shutdown…", inflight.Length);
+        try
+        {
+            // Each dispatch owns its scope and already swallows its own faults, so WhenAll won't throw;
+            // WaitAsync just bounds the drain to the host's shutdown deadline.
+            await Task.WhenAll(inflight).WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogWarning("Shutdown deadline hit with remote dispatches still running; they'll be recovered by stuck-build reclaim.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Draining remote dispatches on shutdown faulted (non-fatal).");
+        }
+    }
+#endif
+
     /// <summary>Assign as many oldest-first Queued+unassigned requests to free server slots as fit this cycle.</summary>
     private async Task RunCycleAsync(CancellationToken ct)
     {

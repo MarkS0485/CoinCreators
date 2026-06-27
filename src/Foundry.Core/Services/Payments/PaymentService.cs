@@ -102,31 +102,27 @@ public sealed class PaymentService(
             return new AllocationResult(AllocationOutcome.Allocated, existing);
         }
 
-        var address = await PickFreeAddressAsync(coin, now, ct);
-        if (address is null)
-        {
-            return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
-        }
-
-        var intent = new PaymentIntent
+        var intent = await InsertIntentWithFreshAddressAsync(coin, now, addr => new PaymentIntent
         {
             CoinRequestId = request.Id,
             OrderId = order?.Id,
             OwnerUserId = request.OwnerUserId,
             Coin = coin,
-            Address = address,
+            Address = addr,
             ExpectedSatoshis = expected,
             ReceivedSatoshis = 0,
             Status = PaymentStatus.AwaitingDeposit,
             CreatedUtc = now,
             ExpiresUtc = now.AddMinutes(_opts.PaymentWindowMinutes),
-        };
+        }, ct);
 
-        db.PaymentIntents.Add(intent);
-        await db.SaveChangesAsync(ct);
+        if (intent is null)
+        {
+            return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
+        }
 
         logger.LogInformation("Allocated {Coin} address {Address} to request {RequestId} (intent {IntentId})",
-            coin, address, request.Id, intent.Id);
+            coin, intent.Address, request.Id, intent.Id);
 
         return new AllocationResult(AllocationOutcome.Allocated, intent);
     }
@@ -168,31 +164,27 @@ public sealed class PaymentService(
             return new AllocationResult(AllocationOutcome.Allocated, existing);
         }
 
-        var address = await PickFreeAddressAsync(coin, now, ct);
-        if (address is null)
-        {
-            return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
-        }
-
-        var intent = new PaymentIntent
+        var intent = await InsertIntentWithFreshAddressAsync(coin, now, addr => new PaymentIntent
         {
             CoinRequestId = null,
             OrderId = order.Id,
             OwnerUserId = order.OwnerUserId,
             Coin = coin,
-            Address = address,
+            Address = addr,
             ExpectedSatoshis = expected,
             ReceivedSatoshis = 0,
             Status = PaymentStatus.AwaitingDeposit,
             CreatedUtc = now,
             ExpiresUtc = now.AddMinutes(_opts.PaymentWindowMinutes),
-        };
+        }, ct);
 
-        db.PaymentIntents.Add(intent);
-        await db.SaveChangesAsync(ct);
+        if (intent is null)
+        {
+            return new AllocationResult(AllocationOutcome.NoAddressAvailable, null);
+        }
 
         logger.LogInformation("Allocated {Coin} address {Address} to credit-pack order {OrderId} (intent {IntentId})",
-            coin, address, order.Id, intent.Id);
+            coin, intent.Address, order.Id, intent.Id);
 
         return new AllocationResult(AllocationOutcome.Allocated, intent);
     }
@@ -234,6 +226,45 @@ public sealed class PaymentService(
             .Where(i => i.CoinRequestId == coinRequestId && i.Status == PaymentStatus.AwaitingDeposit)
             .OrderByDescending(i => i.CreatedUtc)
             .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Picks a free pool address and inserts a new AwaitingDeposit intent built by <paramref name="build"/>.
+    /// A unique filtered index (one active intent per address) makes this race-safe: if a concurrent
+    /// checkout grabbed the same address between our pick and the insert, the save throws a unique
+    /// violation, so we detach the conflicting row and re-pick a different free address. Returns the
+    /// persisted intent, or null when none is free after a few attempts.
+    /// </summary>
+    private async Task<PaymentIntent?> InsertIntentWithFreshAddressAsync(
+        PaymentCoin coin, DateTime now, Func<string, PaymentIntent> build, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var address = await PickFreeAddressAsync(coin, now, ct);
+            if (address is null)
+            {
+                return null;
+            }
+
+            var intent = build(address);
+            db.PaymentIntents.Add(intent);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return intent;
+            }
+            catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+            {
+                // Another checkout locked this address between the pick and the insert. Detach the
+                // failed row so the shared context stays clean, then try a different free address.
+                db.Entry(intent).State = EntityState.Detached;
+                logger.LogWarning("Payment address {Address} ({Coin}) was taken concurrently; re-picking (attempt {Attempt}).",
+                    address, coin, attempt + 1);
+            }
+        }
+
+        logger.LogWarning("Could not allocate a free {Coin} address after retries (high contention).", coin);
+        return null;
+    }
 
     private async Task<string?> PickFreeAddressAsync(PaymentCoin coin, DateTime now, CancellationToken ct)
     {

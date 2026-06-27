@@ -1,0 +1,36 @@
+@model Foundry.Core.Models.ViewModels.SectionHeader
+@*
+    Shared section-header block — the "badge + h2 + lead paragraph" that introduces a section on
+    almost every marketing/docs page. One width and spacing scale everywhere, so a page reads as a
+    series of clearly-headed bands instead of a wall. Pair it with <ui-card> for the section body.
+
+    Usage:
+        <partial name="_SectionHeader" model='new SectionHeader {
+            Badge = "Every option, explained", Title = "What each setting does",
+            Description = "..." }' />
+*@
+@{
+    var wrapClass = Model.AlignLeft
+        ? "max-w-[760px] space-y-4 mb-10"
+        : "mx-auto max-w-[760px] text-center space-y-4 mb-[50px]";
+}
+<div class="@wrapClass">
+    @if (!string.IsNullOrEmpty(Model.Badge))
+    {
+        <span data-ns-animate data-delay="0.1" class="badge @Model.BadgeClass">@Model.Badge</span>
+    }
+    <h2 data-ns-animate data-delay="0.2" class="@(Model.AlignLeft ? "" : "lg:max-w-[680px] mx-auto")">@Model.Title</h2>
+    @if (!string.IsNullOrEmpty(Model.Description))
+    {
+        <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80 @(Model.AlignLeft ? "" : "lg:max-w-[700px] mx-auto")">
+            @if (Model.IsHtmlDescription)
+            {
+                @Html.Raw(Model.Description)
+            }
+            else
+            {
+                @Model.Description
+            }
+        </p>
+    }
+</div>

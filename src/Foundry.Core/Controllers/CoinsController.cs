@@ -5,11 +5,13 @@ using Foundry.Core.Models;
 using Foundry.Core.Models.Recipe;
 using Foundry.Core.Services;
 using Foundry.Core.Services.Build;
+using Foundry.Core.Services.Build.Icons;
 using Foundry.Core.Services.Notifications;
 using Foundry.Core.Services.Payments;
 using Foundry.Core.Services.Recipe;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foundry.Core.Controllers;
@@ -22,6 +24,7 @@ public class CoinsController(
     RecipeAssembler recipeAssembler,
     PolicyValidator policyValidator,
     IRecipeValidationService recipeValidation,
+    Foundry.Core.Services.Build.Icons.CoinIconStore iconStore,
     NotificationDispatcher notifications,
     Foundry.Core.Services.Pricing.OrderNumberService orderNumbers,
     IConfiguration config,
@@ -161,7 +164,8 @@ public class CoinsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit(CoinRecipeForm form)
+    [EnableRateLimiting("public")]
+    public async Task<IActionResult> Submit(CoinRecipeForm form, IconUploadModel icons)
     {
         if (!ModelState.IsValid)
         {
@@ -208,6 +212,19 @@ public class CoinsController(
             return View(form);
         }
 
+        // Optional custom wallet icons — PAID tier only (free/demo and custom-enquiry never reach here
+        // with icons). Validate every supplied PNG up front so a bad image is rejected before we save.
+        Dictionary<int, byte[]>? validatedIcons = null;
+        if (form.Tier == CoinTier.Paid && icons.Any)
+        {
+            validatedIcons = await ValidateIconsAsync(icons);
+            if (validatedIcons is null)
+            {
+                LogModelStateErrors("IconUpload");
+                return View(form); // ModelState carries the per-file errors
+            }
+        }
+
         var request = new CoinRequest
         {
             OwnerUserId = UserId,
@@ -229,6 +246,18 @@ public class CoinsController(
         db.CoinRequests.Add(request);
         await db.SaveChangesAsync();
 
+        // Persist the validated wallet icons now that the request id exists, and flag the build so the
+        // IconInjector brands the generated source tree at build time.
+        if (validatedIcons is { Count: > 0 })
+        {
+            foreach (var (size, bytes) in validatedIcons)
+            {
+                await iconStore.SaveAsync(request.Id, size, bytes);
+            }
+            request.HasCustomIcons = true;
+            await db.SaveChangesAsync();
+        }
+
         // Best-effort: open/seed the owner's per-coin Discord channel (only fires once they've linked Discord).
         notifications.EnqueueDiscord(request.Id, DiscordEvent.CoinCreated,
             $"🆕 New coin spec received: **{request.Name}** ({request.Ticker}). This channel will carry every update for it.");
@@ -246,6 +275,52 @@ public class CoinsController(
 
         // The spec is saved; pricing/product selection happens at checkout (the order pipeline).
         return RedirectToAction("Checkout", "Orders", new { coinRequestId = request.Id });
+    }
+
+    /// <summary>
+    /// Validates the uploaded wallet icons: each must be a PNG of its exact square size, and opting into
+    /// custom icons requires at least the essential small sizes (16/32). Adds per-file ModelState errors
+    /// and returns null on any failure; otherwise returns size→PNG bytes ready to store.
+    /// </summary>
+    private async Task<Dictionary<int, byte[]>?> ValidateIconsAsync(IconUploadModel icons)
+    {
+        var result = new Dictionary<int, byte[]>();
+        foreach (var (size, file) in icons.Provided())
+        {
+            if (file.Length <= 0 || file.Length > IconSpec.MaxBytesPerFile)
+            {
+                ModelState.AddModelError($"icons.Png{size}",
+                    $"The {size}×{size} icon is empty or too large (max {IconSpec.MaxBytesPerFile / 1024} KB).");
+                continue;
+            }
+
+            byte[] bytes;
+            using (var buffer = new MemoryStream())
+            {
+                await file.CopyToAsync(buffer);
+                bytes = buffer.ToArray();
+            }
+
+            var error = IconValidation.ValidatePng(bytes, size);
+            if (error is not null)
+            {
+                ModelState.AddModelError($"icons.Png{size}", $"The {size}×{size} icon: {error}");
+                continue;
+            }
+            result[size] = bytes;
+        }
+
+        // If the customer supplied any icon, require the essential small sizes for a usable wallet brand.
+        foreach (var required in IconSpec.RequiredSizes)
+        {
+            if (!result.ContainsKey(required))
+            {
+                ModelState.AddModelError($"icons.Png{required}",
+                    $"A {required}×{required} icon is required when you upload custom wallet icons.");
+            }
+        }
+
+        return ModelState.IsValid ? result : null;
     }
 
     /// <summary>A fresh form seeded with catalog defaults for the default coin family.</summary>

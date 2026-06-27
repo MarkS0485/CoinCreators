@@ -51,6 +51,42 @@ public sealed class PaymentsOptions
     public int FreshTxGraceSeconds { get; set; } = 120;
 
     /// <summary>
+    /// Absolute underpayment tolerance, in the coin's smallest unit (satoshis / litoshi). A deposit
+    /// settles the order when the received amount is at least the expected amount MINUS the larger of
+    /// this floor and <see cref="UnderpaymentTolerancePercent"/>. This is the "acceptable loss" that
+    /// lets exchange withdrawals (which often shave a few units, or deduct a network fee from the sent
+    /// amount) still clear instead of being rejected for being marginally short. Overpayments always
+    /// settle and can be refunded on request. Default 2000 (0.00002 BTC ≈ a couple of pence).
+    /// </summary>
+    public long UnderpaymentToleranceSatoshis { get; set; } = 2000;
+
+    /// <summary>
+    /// Percentage underpayment tolerance, e.g. <c>1.0</c> = 1% of the expected amount. Combined with
+    /// <see cref="UnderpaymentToleranceSatoshis"/> via MAX, so larger orders also tolerate a small
+    /// proportional shortfall rather than a fixed pittance. Default 1.0 (1%). Set both to 0 to require
+    /// the exact expected amount.
+    /// </summary>
+    public decimal UnderpaymentTolerancePercent { get; set; } = 1.0m;
+
+    /// <summary>
+    /// The minimum received amount (smallest units) that settles an intent expecting
+    /// <paramref name="expectedSatoshis"/>: the expected amount minus
+    /// <c>max(UnderpaymentToleranceSatoshis, UnderpaymentTolerancePercent% of expected)</c>, floored
+    /// at zero. A deposit at or above this clears the order (overpayments included).
+    /// </summary>
+    public long MinAcceptableSatoshis(long expectedSatoshis)
+    {
+        if (expectedSatoshis <= 0) return 0;
+        var absFloor = Math.Max(0, UnderpaymentToleranceSatoshis);
+        var pct = UnderpaymentTolerancePercent <= 0
+            ? 0
+            : (long)Math.Ceiling(expectedSatoshis * (UnderpaymentTolerancePercent / 100m));
+        var tolerance = Math.Max(absFloor, pct);
+        var min = expectedSatoshis - tolerance;
+        return min < 0 ? 0 : min;
+    }
+
+    /// <summary>
     /// TEST / INTERNAL boxes only. When true the payment processor is bypassed end-to-end: checkout
     /// succeeds even with no coin address pool configured (a synthetic placeholder address is handed
     /// out), and the <see cref="PaymentMonitor"/> immediately settles every awaiting intent as fully

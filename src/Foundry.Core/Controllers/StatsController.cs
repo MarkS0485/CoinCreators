@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 using Foundry.Core.Data;
@@ -21,6 +22,7 @@ namespace Foundry.Core.Controllers;
 /// </summary>
 [AllowAnonymous]
 [Route("stats")]
+[EnableRateLimiting("public")]
 public class StatsController(AppDbContext db) : Controller
 {
     // The internal in-process build library is always credited, even with no remote agents online.

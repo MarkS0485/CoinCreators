@@ -121,7 +121,7 @@
             @* `wizard-nojs` is rendered by the server and REMOVED by submit-wizard.js on load. With
                JS disabled it stays, and the fallback CSS below reveals every step + the Submit button
                so the long form is fully usable (progressive enhancement). *@
-            <form id="submit-form" asp-action="Submit" method="post" class="wizard-nojs grid grid-cols-12 gap-6 lg:gap-8 items-start">
+            <form id="submit-form" asp-action="Submit" method="post" enctype="multipart/form-data" class="wizard-nojs grid grid-cols-12 gap-6 lg:gap-8 items-start">
                 <div asp-validation-summary="ModelOnly" class="col-span-12 text-red-500 text-tagline-2 mb-1" role="alert"></div>
 
                 @* =========================== LEFT: the stepped form =========================== *@
@@ -216,6 +216,40 @@
                                 </div>
                             </div>
                         </div>
+                        @* Wallet icons — PAID tier only. Optional; we build the uploaded PNGs into the
+                           wallet (Windows .ico, macOS .icns, Linux pixmaps). Free samples keep default art. *@
+                        @if (!isFree)
+                        {
+                            <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 sm:p-8 mt-6">
+                                <div class="flex flex-wrap items-center gap-3 mb-2">
+                                    <h2 class="text-secondary dark:text-accent">Wallet icons</h2>
+                                    <span class="badge badge-cyan">Optional</span>
+                                </div>
+                                <p class="text-secondary/70 dark:text-accent/70 mb-5">
+                                    Upload square <strong>PNG</strong> icons and we build them straight into your wallet — the
+                                    taskbar &amp; window icon, the macOS dock icon, the Windows installer and the Linux launcher.
+                                    Provide at least <strong>16×16</strong> and <strong>32×32</strong>; add the larger sizes for crisp
+                                    hi-DPI and dock icons. Leave them blank to keep the base coin's default art.
+                                </p>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                                    @foreach (var (size, required) in new[] { (16, true), (32, true), (64, false), (128, false), (256, false) })
+                                    {
+                                        <fieldset class="space-y-2">
+                                            <label class="@LblCls" for="icon-png-@size">@size×@size@(required ? " *" : "")</label>
+                                            <input id="icon-png-@size" type="file" name="icons.Png@(size)" accept="image/png,.png"
+                                                   class="block w-full text-tagline-3 text-secondary/70 dark:text-accent/70
+                                                          file:mr-3 file:rounded-full file:border-0 file:bg-primary-500 file:text-white
+                                                          file:px-3 file:py-1.5 file:text-tagline-3 file:font-medium file:cursor-pointer" />
+                                            @Html.ValidationMessage($"icons.Png{size}", new { @class = "text-red-500 text-tagline-3 block" })
+                                        </fieldset>
+                                    }
+                                </div>
+                                <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 mt-3">
+                                    PNG only · square · exact pixel size · max 512&nbsp;KB each. Functional toolbar glyphs stay as
+                                    the base coin's; only your brand icon is replaced.
+                                </p>
+                            </div>
+                        }
                     </div>
 
                     @* ----------------------------- STEP 3: Genesis key ----------------------------- *@

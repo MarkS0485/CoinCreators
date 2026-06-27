@@ -107,6 +107,20 @@ public sealed class SetupController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Admin(SetupAdminModel form, CancellationToken ct)
     {
+        // Backstop against anonymous takeover: once ANY admin exists, this step may only be driven by an
+        // already-signed-in admin. The GET redirects away and OnActionExecutionAsync gates later steps,
+        // but the first-admin POST must refuse too — otherwise a mis-reported "setup incomplete" flag
+        // (cache bug, settings rollback, fresh DB on a live box) would reopen anonymous admin creation.
+        if (await setupState.AnyAdminExistsAsync(ct))
+        {
+            var alreadyAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole(AdminOptions.RoleName);
+            if (!alreadyAdmin)
+            {
+                return Redirect($"/Identity/Account/Login?returnUrl={Uri.EscapeDataString("/Setup/Admin")}");
+            }
+            return RedirectToAction(nameof(Business)); // existing admin re-running the step: nothing to create
+        }
+
         if (!ModelState.IsValid)
         {
             return View(form);

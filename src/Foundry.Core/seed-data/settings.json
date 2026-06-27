@@ -19,6 +19,8 @@
   "_paymentsScalarComment": "Operator-editable payment scalars (the rest of Payments is the blob below). Address pools load from the payment-pools/*.json files referenced by the Payments blob.",
   "Payments:PaymentWindowMinutes": 30,
   "Payments:MinConfirmations": 0,
+  "Payments:UnderpaymentToleranceSatoshis": 2000,
+  "Payments:UnderpaymentTolerancePercent": 1,
 
   "_githubComment": "Post-build GitHub repo automation. Token resolves from the GH_TOKEN env var (GitHub:Token secret override via the wizard/admin, never committed).",
   "GitHub:Enabled": true,
@@ -48,7 +50,7 @@
   "Compile:Enabled": false,
   "CoinUpdate:Enabled": false,
   "AutoScaling:Enabled": false,
-  "Reaper:Enabled": true,
+  "Reaper:Enabled": false,
   "Backfill:Enabled": false,
   "Planner:Enabled": false,
   "Maintenance:Enabled": false,

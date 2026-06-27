@@ -971,6 +971,9 @@ namespace Foundry.Core.Data.Migrations
                     b.Property<long?>("GenesisRewardSatoshis")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("HasCustomIcons")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsPriority")
                         .HasColumnType("INTEGER");
 
@@ -1304,7 +1307,10 @@ namespace Foundry.Core.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Address");
+                    b.HasIndex("Address")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentIntents_ActiveAddress")
+                        .HasFilter("\"Status\" = 'AwaitingDeposit'");
 
                     b.HasIndex("CoinRequestId");
 
@@ -1523,6 +1529,11 @@ namespace Foundry.Core.Data.Migrations
                     b.HasIndex("CreatedUtc");
 
                     b.HasIndex("ResellerId");
+
+                    b.HasIndex("ResellerId", "Kind", "RelatedOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CreditLedger_ResellerKindOrder")
+                        .HasFilter("\"RelatedOrderId\" IS NOT NULL");
 
                     b.ToTable("CreditLedgerEntries");
                 });

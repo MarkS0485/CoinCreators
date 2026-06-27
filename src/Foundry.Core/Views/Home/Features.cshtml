@@ -105,14 +105,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
-        <div class="mx-auto max-w-[760px] text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-green">Supported coin bases</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[680px] mx-auto">We can do them all, at scale</h2>
-            <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                What sets us apart? Just look at the supported coin bases, we can do them all, at scale, fully
-                automated, without human input.
-            </p>
-        </div>
+        <partial name="_SectionHeader" model='new SectionHeader { Badge = "Supported coin bases", BadgeClass = "badge-green", Title = "We can do them all, at scale", Description = "What sets us apart? Just look at the supported coin bases — we can do them all, at scale, fully automated, without human input." }' />
 
         <!-- Available now — grouped by consensus family, with a filter so the list isn't one long wall -->
         @{
@@ -149,7 +142,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                     <div class="grid grid-cols-12 gap-6 items-stretch">
                         @foreach (var b in g)
                         {
-                            <div class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-6 lg:p-8 space-y-3">
+                            <ui-card pad="p-6 lg:p-8" class="col-span-12 sm:col-span-6 lg:col-span-4 space-y-3">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
                                     <span class="badge badge-green">Available now</span>
@@ -160,7 +153,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                                     <span class="badge badge-gray">@b.BaseVersion</span>
                                 </div>
                                 <p class="text-secondary/80 dark:text-accent/80">@b.UniqueHook</p>
-                            </div>
+                            </ui-card>
                         }
                     </div>
                 </div>
@@ -201,7 +194,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                 <div class="grid grid-cols-12 gap-6 items-stretch">
                     @foreach (var b in comingSoonBases)
                     {
-                        <div data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 bg-background-3 dark:bg-background-8 rounded-[20px] p-6 lg:p-8 space-y-3">
+                        <ui-card alt pad="p-6 lg:p-8" data-ns-animate data-delay="0.1" class="col-span-12 sm:col-span-6 lg:col-span-4 space-y-3">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h4 class="text-heading-6 text-secondary dark:text-accent">@b.Name</h4>
                                 <span class="badge badge-yellow">Soon</span>
@@ -211,7 +204,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                                 <span class="badge badge-gray">@b.Algorithm</span>
                             </div>
                             <p class="text-secondary/70 dark:text-accent/70">@b.UniqueHook</p>
-                        </div>
+                        </ui-card>
                     }
                 </div>
             </div>
@@ -219,7 +212,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
         else
         {
             <!-- Every base is build-proven — the focus is keeping coins current -->
-            <div class="bg-background-3 dark:bg-background-8 rounded-[20px] p-8 lg:p-10 space-y-3">
+            <ui-card alt pad="p-8 lg:p-10" class="space-y-3">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 data-ns-animate data-delay="0.1" class="text-heading-5 text-secondary dark:text-accent">Kept current with upstream</h3>
                     <span class="badge badge-green">Build-proven</span>
@@ -232,7 +225,7 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
                     we recompile and republish &mdash; source, the patch as a changelog, and rebuilt wallets.
                     See <a asp-controller="Home" asp-action="Updates" class="underline text-secondary dark:text-accent">how updates work</a>.
                 </p>
-            </div>
+            </ui-card>
         }
     </div>
 </section>
@@ -311,15 +304,19 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
-        <div class="text-center space-y-4 mb-[50px]">
-            <span data-ns-animate data-delay="0.1" class="badge badge-cyan">Every option, explained</span>
-            <h2 data-ns-animate data-delay="0.2" class="lg:max-w-[680px] mx-auto">What each setting does &mdash; and why you'd change it</h2>
-            <p data-ns-animate data-delay="0.3" class="lg:max-w-[700px] mx-auto text-secondary/80 dark:text-accent/80">
-                You pick a base, then change as much or as little as you like. Anything you don't set keeps
-                your base chain's proven default. Here, in plain English, is what every knob actually does.
-                The list keeps growing &mdash; this is what's configurable today.
-            </p>
-        </div>
+        @{ var optionsHeader = new SectionHeader { Badge = "Every option, explained", Title = "What each setting does — and why you'd change it", Description = "You pick a base, then change as much or as little as you like. Anything you don't set keeps your base chain's proven default. Below, in plain English, is what every knob actually does — open it when you want the detail." }; }
+        <partial name="_SectionHeader" model="optionsHeader" />
+
+        @* Progressive disclosure: the full plain-English reference for every knob is long, so it's
+           collapsed by default and the page stays scannable. The toggle script below force-reveals the
+           cards on first open — their data-ns-animate scroll-reveal can't fire while display:none, so
+           we kill those triggers/tweens and clear the props so nothing is stuck invisible. *@
+        <details id="optionsDisclosure" class="group">
+            <summary class="cursor-pointer select-none mx-auto mb-10 flex w-fit items-center gap-2 rounded-full border border-stroke-1 dark:border-stroke-8 px-5 py-2.5 text-tagline-2 font-medium text-secondary dark:text-accent hover:bg-background-1 dark:hover:bg-background-6 transition-colors duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4 transition-transform duration-200 group-open:rotate-90" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                <span class="group-open:hidden">See every option explained</span>
+                <span class="hidden group-open:inline">Hide the detailed list</span>
+            </summary>
 
         <!-- Group: The base -->
         <div class="mb-10">
@@ -543,11 +540,37 @@ for (ulong i = startNonce; i &lt;= uint.MaxValue; i++)
             </div>
         </div>
 
+        </details>
+
         <p data-ns-animate data-delay="0.2" class="mt-10 text-center text-tagline-2 text-secondary/60 dark:text-accent/60">
             This is what's configurable today &mdash; the list is growing fast, and the generator tells you up
             front if a combination won't build.
         </p>
     </div>
+
+    <script>
+        // Reveal the collapsed option cards reliably on first open: their data-ns-animate scroll
+        // animation can't fire while the <details> is display:none, so kill any trigger/tween bound
+        // to them and clear the inline props GSAP set, leaving them plainly visible.
+        (function () {
+            var d = document.getElementById('optionsDisclosure');
+            if (!d) return;
+            d.addEventListener('toggle', function () {
+                if (!d.open) return;
+                d.querySelectorAll('[data-ns-animate]').forEach(function (el) {
+                    try {
+                        if (window.ScrollTrigger) {
+                            window.ScrollTrigger.getAll().forEach(function (st) { if (st.trigger === el) st.kill(); });
+                        }
+                        if (window.gsap) { window.gsap.killTweensOf(el); window.gsap.set(el, { clearProps: 'all' }); }
+                    } catch (e) { /* best-effort */ }
+                    el.style.opacity = '1';
+                    el.style.filter = 'none';
+                    el.style.transform = 'none';
+                });
+            }, { once: true });
+        })();
+    </script>
 </section>
 
 <!-- =========================

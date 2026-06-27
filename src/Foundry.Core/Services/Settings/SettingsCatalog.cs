@@ -100,6 +100,10 @@ public static class SettingsCatalog
         new("Payments:PaymentWindowMinutes", "Payment window (minutes)", GroupPayments, IsSecret: false, "30", Kind: SettingKind.Int),
         new("Payments:MinConfirmations",     "Confirmations to credit",  GroupPayments, IsSecret: false, "0",  Kind: SettingKind.Int,
             HelpText: "0 credits at mempool/0-conf; raise for slower-but-safer settlement."),
+        new("Payments:UnderpaymentToleranceSatoshis", "Underpayment tolerance (sats)", GroupPayments, IsSecret: false, "2000", Kind: SettingKind.Int,
+            HelpText: "Accept a deposit up to this many smallest-units short of the exact amount — exchange withdrawals often shave a few. The larger of this and the % below applies. 0 = exact."),
+        new("Payments:UnderpaymentTolerancePercent", "Underpayment tolerance (%)", GroupPayments, IsSecret: false, "1", Kind: SettingKind.Int,
+            HelpText: "Also accept a deposit up to this percent short of the expected amount (whole percent). The more generous of sats/percent wins. 0 = require exact amount."),
 
         // --- GitHub repo provisioning ---
         new("GitHub:Enabled",    "GitHub provisioning enabled", GroupGitHub, IsSecret: false, Kind: SettingKind.Bool),

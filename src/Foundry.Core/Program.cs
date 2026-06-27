@@ -12,6 +12,7 @@ using Foundry.Core.Services.Api.Docs;
 using Foundry.Core.Services.Api.Hmac;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Foundry.Core.Services.Build;
 using Foundry.Core.Services.Catalog;
 using Foundry.Core.Services.Email;
@@ -67,7 +68,10 @@ var appSettingsConfigSource = new Foundry.Core.Services.Settings.AppSettingsConf
 ((IConfigurationBuilder)builder.Configuration).Add(appSettingsConfigSource);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseSqlite(connectionString)
+        // Per-connection PRAGMAs (busy_timeout) so concurrent background writers wait briefly for the
+        // single SQLite writer instead of throwing SQLITE_BUSY. WAL is enabled once below at startup.
+        .AddInterceptors(new Foundry.Core.Data.SqlitePragmaInterceptor()));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // ---- Identity (individual user accounts) + roles for the Admin area ----
@@ -87,7 +91,10 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddSignInManager<Foundry.Core.Services.Analytics.AnalyticsSignInManager>();
 // The analytics SignInManager + service need the current HttpContext.
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    // Belt-and-braces: every Admin-area controller requires the Admin role even if one forgets the
+    // attribute (the area fails closed). Scoped to the Admin area — the public site stays anonymous.
+    options.Conventions.Add(new AdminAreaAuthorizeConvention()));
 builder.Services.AddRazorPages();
 
 // ---- OpenAPI / Swagger for the /api/v1 reseller surface (interactive UI at /docs/api) ----
@@ -123,21 +130,62 @@ builder.Services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<MailKitE
 // ---- Business identity (invoices, receipts, Contact-form destination). ----
 builder.Services.Configure<BusinessOptions>(builder.Configuration.GetSection(BusinessOptions.SectionName));
 
-// ---- Rate limiting: fixed-window throttle on the auth endpoints (login/register/forgot). ----
-// Applied per-endpoint via the "auth" policy below; named so Identity pages can opt in by route.
+// ---- Reverse-proxy awareness ----
+// In production the app runs over plain HTTP behind nginx/caddy, so honour X-Forwarded-For/Proto to
+// recover the real client IP (rate-limit partitioning) and scheme (HTTPS redirect / HSTS / Secure
+// cookies / the API HTTPS check). Trust ONLY known proxies so the headers can't be spoofed: loopback
+// by default (the proxy runs on the same host) plus any extra IPs in ForwardedHeaders:KnownProxies.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    o.KnownProxies.Add(System.Net.IPAddress.Loopback);
+    o.KnownProxies.Add(System.Net.IPAddress.IPv6Loopback);
+    foreach (var ip in (builder.Configuration["ForwardedHeaders:KnownProxies"] ?? string.Empty)
+                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        if (System.Net.IPAddress.TryParse(ip, out var addr)) o.KnownProxies.Add(addr);
+    }
+});
+
+// ---- Rate limiting ----
+// "auth"    — the Identity endpoints (login/register/forgot), applied by route below.
+// "public"  — anonymous, cheap-to-spam reads/writes (the live /stats probe, coin Submit).
+// "contact" — endpoints that send mail / write rows from anonymous input (contact form, newsletter).
+// All partition on the real client IP (correct now that UseForwardedHeaders runs first).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1),
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                QueueLimit = 0,
-            }));
+    static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    options.AddPolicy("auth", c =>
+        RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+        }));
+
+    options.AddPolicy("public", c =>
+        RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+        }));
+
+    options.AddPolicy("contact", c =>
+        RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+        }));
 });
 
 // ---- Admin allowlist + role seeder (config-seeded, idempotent) ----
@@ -167,6 +215,18 @@ builder.Services.AddMemoryCache();
 var dataProtectionKeysDir = builder.Configuration["DataProtection:KeysDir"];
 if (string.IsNullOrWhiteSpace(dataProtectionKeysDir))
 {
+    // In Production this MUST be set to a stable directory outside the app folder. Falling back to the
+    // in-app App_Data/keys would let a publish/redeploy replace the key ring and make every encrypted
+    // setting (Slack/Discord/GitHub tokens) permanently undecryptable — so fail fast instead of
+    // silently re-keying. Dev keeps the convenient in-app fallback.
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "DataProtection:KeysDir must be set in Production to a STABLE path outside the app directory " +
+            "(e.g. /home/ubuntu/foundry/data/dpkeys). Without it the key ring lands in App_Data/keys, which a " +
+            "redeploy replaces — re-keying the app and orphaning every encrypted setting. Set the " +
+            "DataProtection__KeysDir environment variable and restart.");
+    }
     dataProtectionKeysDir = ResolvePath(builder, "App_Data/keys");
 }
 Directory.CreateDirectory(dataProtectionKeysDir);
@@ -281,6 +341,11 @@ builder.Services.AddHostedService<Foundry.Core.Services.Diagnostics.HostMetricsR
 // ---- Service seams (default implementations; swap via DI when real providers land) ----
 builder.Services.AddScoped<IPaymentProvider, FreeDemoPaymentProvider>();
 builder.Services.AddSingleton<RecipeAssembler>();
+
+// Custom wallet icons (paid tier): on-disk store + the build-time injector that brands the generated
+// source tree. Both are stateless (singleton-safe).
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Icons.CoinIconStore>();
+builder.Services.AddSingleton<Foundry.Core.Services.Build.Icons.IconInjector>();
 builder.Services.AddSingleton<PolicyValidator>();
 builder.Services.AddSingleton<IRecipeValidationService, RecipeValidationService>();
 // FolderBuildHandoff still writes the recipe into the intake folder as an audit artifact and
@@ -631,6 +696,12 @@ _ = app.Services.GetRequiredService<PaymentPoolProvider>();
 _ = app.Services.GetRequiredService<IExplorerClientFactory>();
 
 // Configure the HTTP request pipeline.
+
+// MUST be first: apply X-Forwarded-* (from trusted proxies only) so every downstream middleware sees
+// the real client IP and scheme. Without this, HTTPS redirect/HSTS/Secure-cookies misfire behind the
+// proxy and the rate limiter collapses every client into the proxy's single IP bucket.
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();

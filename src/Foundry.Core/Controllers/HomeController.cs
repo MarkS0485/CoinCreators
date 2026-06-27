@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Foundry.Core.Models;
 using Foundry.Core.Models.Business;
@@ -46,6 +47,7 @@ public class HomeController(
     // a success/error message. Replaces the old static mailto: form.
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("contact")]
     public async Task<IActionResult> Contact(ContactFormModel form, CancellationToken ct)
     {
         if (!ModelState.IsValid)
@@ -123,7 +125,7 @@ public class HomeController(
         return View();
     }
 
-    // Public release notes / changelog — versioned entries, current version = 0.9.99 Alpha 2.
+    // Public release notes / changelog — versioned entries, current version = 1.0.0 RC1.
     public IActionResult Changelog()
     {
         return View();

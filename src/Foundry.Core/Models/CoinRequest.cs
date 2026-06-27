@@ -37,6 +37,14 @@ public class CoinRequest
     [Display(Name = "Tier")]
     public CoinTier Tier { get; set; } = CoinTier.Demo;
 
+    /// <summary>
+    /// True when the customer uploaded custom wallet icons for this build (paid tier only). The icon
+    /// files live on disk under the per-request uploads folder (see <c>CoinIconStore</c>); at build
+    /// time the <c>IconInjector</c> writes them into the generated source tree so the compiled wallet
+    /// carries the customer's brand. Free/demo and custom-enquiry builds never set this.
+    /// </summary>
+    public bool HasCustomIcons { get; set; }
+
     // ---- Configurable economics & consensus ----
 
     [Display(Name = "Proof-of-work / hash algorithm")]

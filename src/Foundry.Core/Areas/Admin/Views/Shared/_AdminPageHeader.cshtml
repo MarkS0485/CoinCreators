@@ -1,0 +1,26 @@
+@model Foundry.Core.Areas.Admin.Models.AdminPageHeader
+@*
+    Shared admin page header — one title size (text-heading-4) and one back-link convention for
+    every admin screen, replacing the per-view heading-4/heading-5 drift. Index pages pass just a
+    Title; detail pages add BackLabel + BackAction (+ BackController) for the "← All X" link.
+
+    Usage:
+        <partial name="_AdminPageHeader" model='new AdminPageHeader { Title = "Orders" }' />
+        <partial name="_AdminPageHeader" model='new AdminPageHeader {
+            Title = "Order #123", BackLabel = "All orders", BackAction = "Index" }' />
+*@
+<div class="mb-6">
+    @if (!string.IsNullOrEmpty(Model.BackAction))
+    {
+        <a asp-area="Admin" asp-controller="@Model.BackController" asp-action="@Model.BackAction"
+           class="inline-flex items-center gap-1.5 text-tagline-2 text-secondary/60 hover:text-secondary dark:text-accent/60 dark:hover:text-accent mb-2 transition-colors duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+            <span>@(string.IsNullOrEmpty(Model.BackLabel) ? "Back" : Model.BackLabel)</span>
+        </a>
+    }
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">@Model.Title</h1>
+    @if (!string.IsNullOrEmpty(Model.Caption))
+    {
+        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 mt-1">@Model.Caption</p>
+    }
+</div>

@@ -347,6 +347,11 @@ public sealed class BuildWorker(
     /// internal builds: the additive <see cref="BuildScheduler"/> assigns Remote builds to other rows
     /// (and dispatches them itself), so the worker never picks those up. With zero remote servers / no
     /// scheduler, every request is unassigned and runs internally exactly as before.
+    ///
+    /// The claim is a single WHERE-guarded <c>ExecuteUpdateAsync</c> (server-side UPDATE) whose
+    /// affected-row count decides the winner — so two workers (or instances) can NEVER both claim the
+    /// same row, with no read-modify-write window. The in-process <c>ClaimGate</c> semaphore is only a
+    /// throughput optimisation, not the correctness mechanism.
     /// </summary>
     private async Task<int?> ClaimNextAsync(CancellationToken ct)
     {
@@ -359,41 +364,48 @@ public sealed class BuildWorker(
             .Select(s => (int?)s.Id)
             .FirstOrDefaultAsync(ct);
 
-        // Priority (reseller/API) builds jump the queue ahead of retail, then oldest-first. Only claim
-        // requests this worker owns: unassigned, or explicitly assigned to the Internal box.
-        var next = await db.CoinRequests
-            .Where(r => r.Status == CoinRequestStatus.Queued
-                        && (r.AssignedServerId == null
-                            || (internalId != null && r.AssignedServerId == internalId)))
-            .OrderByDescending(r => r.IsPriority)
-            .ThenBy(r => r.CreatedUtc)
-            .FirstOrDefaultAsync(ct);
-
-        if (next is null)
+        // Between selecting the oldest candidate and atomically claiming it, another worker may win;
+        // walk to the next candidate a few times rather than giving up the whole cycle.
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            return null;
+            // Priority (reseller/API) builds jump the queue ahead of retail, then oldest-first. Only
+            // claim requests this worker owns: unassigned, or explicitly assigned to the Internal box.
+            var candidate = await db.CoinRequests
+                .Where(r => r.Status == CoinRequestStatus.Queued
+                            && (r.AssignedServerId == null
+                                || (internalId != null && r.AssignedServerId == internalId)))
+                .OrderByDescending(r => r.IsPriority)
+                .ThenBy(r => r.CreatedUtc)
+                .Select(r => new { r.Id, r.Name, r.Ticker })
+                .FirstOrDefaultAsync(ct);
+
+            if (candidate is null)
+            {
+                return null; // queue empty
+            }
+
+            var now = DateTime.UtcNow;
+            var claimed = await db.CoinRequests
+                .Where(r => r.Id == candidate.Id && r.Status == CoinRequestStatus.Queued)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, CoinRequestStatus.Building)
+                    .SetProperty(r => r.BuildStartedUtc, now)
+                    .SetProperty(r => r.BuildFinishedUtc, (DateTime?)null)
+                    .SetProperty(r => r.LastBuildError, (string?)null)
+                    .SetProperty(r => r.BuildAttempts, r => r.BuildAttempts + 1), ct);
+
+            if (claimed == 0)
+            {
+                continue; // another worker won this row between the read and the update — try the next
+            }
+
+            logger.LogInformation("Claimed request {RequestId} for build", candidate.Id);
+            notifications.EnqueueDiscord(candidate.Id, DiscordEvent.BuildStarted,
+                $"🔨 Build started for **{candidate.Name}** ({candidate.Ticker})…");
+            return candidate.Id;
         }
 
-        next.Status = CoinRequestStatus.Building;
-        next.BuildStartedUtc = DateTime.UtcNow;
-        next.BuildFinishedUtc = null;
-        next.LastBuildError = null;
-        next.BuildAttempts += 1;
-
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Another worker grabbed it; skip.
-            return null;
-        }
-
-        logger.LogInformation("Claimed request {RequestId} for build (attempt {Attempt})", next.Id, next.BuildAttempts);
-        notifications.EnqueueDiscord(next.Id, DiscordEvent.BuildStarted,
-            $"🔨 Build started for **{next.Name}** ({next.Ticker})…");
-        return next.Id;
+        return null;
     }
 
     /// <summary>Full per-job pipeline. One job failing never throws out of the loop.</summary>
@@ -490,6 +502,14 @@ public sealed class BuildWorker(
                 TryDelete(workTree);
                 await db.SaveChangesAsync(ct);
                 return;
+            }
+
+            // 4b) Brand the wallet with the customer's uploaded icons (PAID tier only), BEFORE zipping so
+            //     BOTH the delivered source and the compiled wallets carry their icons. Best-effort.
+            if (request.Tier == CoinTier.Paid && request.HasCustomIcons)
+            {
+                var iconInjector = scope.ServiceProvider.GetRequiredService<Foundry.Core.Services.Build.Icons.IconInjector>();
+                iconInjector.Inject(request.Id, form.CoinType?.Base, outcome.OutputDirectory, log);
             }
 
             // 5) Zip the generated tree as the downloadable artifact.

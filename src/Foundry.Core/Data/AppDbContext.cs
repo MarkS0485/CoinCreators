@@ -131,7 +131,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(p => p.Coin).HasConversion<string>();
             e.HasIndex(p => p.CoinRequestId);
             e.HasIndex(p => p.Status);
-            e.HasIndex(p => p.Address);
+            // At most ONE active (AwaitingDeposit) intent may hold a given receive address. This
+            // unique FILTERED index is the real guard against the allocation race (two checkouts being
+            // handed the same address); settled/expired/cancelled rows are excluded so an address can be
+            // reused once freed. (Status is stored as its string name via the conversion above.)
+            e.HasIndex(p => p.Address)
+                .HasDatabaseName("UX_PaymentIntents_ActiveAddress")
+                .IsUnique()
+                .HasFilter("\"Status\" = 'AwaitingDeposit'");
             e.HasIndex(p => p.OrderId);
             e.HasOne(p => p.CoinRequest)
                 .WithMany()
@@ -198,6 +205,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(l => l.Kind).HasConversion<string>();
             e.HasIndex(l => l.ResellerId);
             e.HasIndex(l => l.CreatedUtc);
+            // One ledger entry of a given Kind per related order — the durable double-grant / double-
+            // spend guard for credit-pack settlement. Filtered to order-linked rows so manual
+            // adjustments (RelatedOrderId NULL) are unconstrained.
+            e.HasIndex(l => new { l.ResellerId, l.Kind, l.RelatedOrderId })
+                .HasDatabaseName("UX_CreditLedger_ResellerKindOrder")
+                .IsUnique()
+                .HasFilter("\"RelatedOrderId\" IS NOT NULL");
         });
 
         builder.Entity<ApiIdempotencyRecord>(e =>

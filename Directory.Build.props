@@ -37,10 +37,10 @@
     <Authors>CoinCreators</Authors>
     <Copyright>Copyright (C) 2026 CoinCreators</Copyright>
     <!-- Release versioning (all projects inherit this unless they override it). -->
-    <Version>0.9.99-alpha2</Version>
-    <AssemblyVersion>0.9.99.0</AssemblyVersion>
-    <FileVersion>0.9.99.0</FileVersion>
-    <InformationalVersion>0.9.99 Alpha 2</InformationalVersion>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0 RC1</InformationalVersion>
   </PropertyGroup>
 
 </Project>

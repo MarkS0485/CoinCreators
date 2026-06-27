@@ -137,7 +137,7 @@
     <header
         class="header-five lp:!max-w-[1290px] fixed top-6 left-1/2 z-50 mx-auto flex w-full max-w-[350px] -translate-x-1/2 items-center justify-between rounded-full px-4 py-2.5 min-[425px]:max-w-[360px] min-[500px]:max-w-[450px] sm:max-w-[540px] md:max-w-[720px] lg:max-w-[960px] xl:max-w-[1180px] xl:py-2">
         <div class="flex items-center gap-2">
-            <a asp-controller="Home" asp-action="Index" class="flex items-center gap-2">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="flex items-center gap-2">
                 <span class="sr-only">CoinCreators home</span>
                 <span class="text-heading-5 font-semibold text-secondary dark:text-accent">CoinCreators</span>
             </a>
@@ -165,7 +165,7 @@
         <nav class="hidden items-center xl:flex">
             <ul class="flex items-center">
                 <li class="nav-item py-2.5">
-                    <a asp-controller="Home" asp-action="Index" class="@navLink">Home</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="@navLink">Home</a>
                 </li>
 
                 <!-- Coins / Products mega-menu -->
@@ -186,35 +186,35 @@
                                 <ul class="space-y-1">
                                     <li class="@ddHead">Explore</li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="Features" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="Features" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 1.667l2.575 5.217 5.758.837-4.166 4.061.983 5.735L10 14.82l-5.15 2.708.983-5.735L1.667 7.72l5.758-.836L10 1.667z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">Coin options</p><p class="@ddDesc">Bases, consensus and the full feature set</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Matrix" asp-action="Index" class="@ddItem">
+                                        <a asp-area="" asp-controller="Matrix" asp-action="Index" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3.333 3.333h13.334v13.334H3.333V3.333zM3.333 8.333h13.334M3.333 12.5h13.334M8.333 3.333v13.334" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">What's editable</p><p class="@ddDesc">Per-coin matrix: editable, locked &amp; forbidden</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="Pricing" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="Pricing" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 1.667v16.666M13.75 4.583H8.125a2.292 2.292 0 000 4.584h3.75a2.292 2.292 0 010 4.583H5.417" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">Pricing</p><p class="@ddDesc">Demo, mirror and custom-build pricing</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="Updates" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="Updates" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M17.5 3.333v5h-5M2.5 16.667v-5h5M4.59 7.5a6.667 6.667 0 0111.01-2.49l1.9 1.657M2.5 11.667l1.9 1.657A6.667 6.667 0 0015.41 12.5" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">How updates work</p><p class="@ddDesc">Rebuild cadence and fresh clients</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="Changelog" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="Changelog" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5.833 2.5h8.334a1.667 1.667 0 011.666 1.667v11.666a1.667 1.667 0 01-1.666 1.667H5.833a1.667 1.667 0 01-1.666-1.667V4.167A1.667 1.667 0 015.833 2.5zM7.5 6.667h5M7.5 10h5M7.5 13.333h3.333" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">Changelog</p><p class="@ddDesc">Release notes &mdash; @Foundry.Core.Models.SiteInfo.VersionLabel</p></div>
@@ -224,21 +224,21 @@
                                 <ul class="space-y-1">
                                     <li class="@ddHead">How we work</li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="GitWorkflow" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="GitWorkflow" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 13.333a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM5 8.333V5m0 8.333V15M15 6.667a2.5 2.5 0 100-5 2.5 2.5 0 000 5zm0 0v3.75a2.5 2.5 0 01-2.5 2.5H10" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">How we use Git</p><p class="@ddDesc">Your source, your repository, your control</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Home" asp-action="Software" class="@ddItem">
+                                        <a asp-area="" asp-controller="Home" asp-action="Software" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M2.5 5l5-3.333L12.5 5v8.333L7.5 16.667 2.5 13.333V5zm5-3.333v15M12.5 5l5-3.333v8.333l-5 3.334m0-11.334v11.334" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">Software</p><p class="@ddDesc">The stack behind the platform</p></div>
                                         </a>
                                     </li>
                                     <li>
-                                        <a asp-controller="Docs" asp-action="Index" class="@ddItem">
+                                        <a asp-area="" asp-controller="Docs" asp-action="Index" class="@ddItem">
                                             <div class="@ddOverlay"></div>
                                             <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5.833 2.5h8.334a1.667 1.667 0 011.666 1.667v11.666a1.667 1.667 0 01-1.666 1.667H5.833a1.667 1.667 0 01-1.666-1.667V4.167A1.667 1.667 0 015.833 2.5zM7.5 6.667h5M7.5 10h5M7.5 13.333h3.333" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                             <div class="relative z-10"><p class="@ddTitle">Docs &amp; API</p><p class="@ddDesc">Guides, how-tos and the developer API</p></div>
@@ -247,7 +247,7 @@
                                     @if (isSignedIn)
                                     {
                                         <li>
-                                            <a asp-controller="Custom" asp-action="Index" class="@ddItem">
+                                            <a asp-area="" asp-controller="Custom" asp-action="Index" class="@ddItem">
                                                 <div class="@ddOverlay"></div>
                                                 <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M16.667 5.833a2.5 2.5 0 11-3.535-3.535 2.5 2.5 0 013.535 3.535zm0 0L7.5 15H4.167v-3.333L13.333 2.5M2.5 17.5h15" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                                 <div class="relative z-10"><p class="@ddTitle">Custom coin</p><p class="@ddDesc">A coin built bespoke to your spec</p></div>
@@ -263,13 +263,13 @@
                                 <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mt-2 font-normal">Describe what you want and our foundry produces a complete, forkable daemon — source and all.</p>
                                 @if (isSignedIn)
                                 {
-                                    <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm mt-4 w-full"><span>Start a build</span></a>
-                                    <a asp-controller="Coins" asp-action="Index" class="text-tagline-2 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent mt-3 block text-center font-medium">View my coins</a>
+                                    <a asp-area="" asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm mt-4 w-full"><span>Start a build</span></a>
+                                    <a asp-area="" asp-controller="Coins" asp-action="Index" class="text-tagline-2 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent mt-3 block text-center font-medium">View my coins</a>
                                 }
                                 else
                                 {
                                     <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm mt-4 w-full"><span>Sign up to build</span></a>
-                                    <a asp-controller="Home" asp-action="Security" class="text-tagline-2 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent mt-3 block text-center font-medium">How we keep it safe</a>
+                                    <a asp-area="" asp-controller="Home" asp-action="Security" class="text-tagline-2 text-secondary/70 hover:text-secondary dark:text-accent/70 dark:hover:text-accent mt-3 block text-center font-medium">How we keep it safe</a>
                                 }
                             </div>
                         </div>
@@ -277,21 +277,21 @@
                 </li>
 
                 <li class="nav-item py-2.5">
-                    <a asp-controller="Technology" asp-action="Index" class="@navLink">Technology</a>
+                    <a asp-area="" asp-controller="Technology" asp-action="Index" class="@navLink">Technology</a>
                 </li>
 
                 <li class="nav-item py-2.5">
-                    <a asp-controller="Docs" asp-action="Index" class="@navLink">Docs</a>
+                    <a asp-area="" asp-controller="Docs" asp-action="Index" class="@navLink">Docs</a>
                 </li>
 
                 <li class="nav-item py-2.5">
-                    <a asp-controller="Home" asp-action="Pricing" class="@navLink">Pricing</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Pricing" class="@navLink">Pricing</a>
                 </li>
 
                 @if (User.IsInRole("Whitelabel"))
                 {
                     <li class="nav-item py-2.5">
-                        <a asp-controller="Reseller" asp-action="Index" class="@navLink font-medium">Reseller</a>
+                        <a asp-area="" asp-controller="Reseller" asp-action="Index" class="@navLink font-medium">Reseller</a>
                     </li>
                 }
                 @if (User.IsInRole("Admin"))
@@ -334,28 +334,28 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a asp-controller="Coins" asp-action="Index" class="@ddItem">
+                                    <a asp-area="" asp-controller="Coins" asp-action="Index" class="@ddItem">
                                         <div class="@ddOverlay"></div>
                                         <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 18.333a8.333 8.333 0 100-16.666 8.333 8.333 0 000 16.666zM7.5 10a2.5 2.5 0 105 0 2.5 2.5 0 00-5 0z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                         <div class="relative z-10"><p class="@ddTitle">My coins</p><p class="@ddDesc">Your builds and downloads</p></div>
                                     </a>
                                 </li>
                                 <li>
-                                    <a asp-controller="Orders" asp-action="Index" class="@ddItem">
+                                    <a asp-area="" asp-controller="Orders" asp-action="Index" class="@ddItem">
                                         <div class="@ddOverlay"></div>
                                         <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M6.667 6.667V5a3.333 3.333 0 016.666 0v1.667M4.167 6.667h11.666l-.833 9.166a1.667 1.667 0 01-1.667 1.5H6.667a1.667 1.667 0 01-1.667-1.5L4.167 6.667z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                         <div class="relative z-10"><p class="@ddTitle">My orders</p><p class="@ddDesc">Invoices and payments</p></div>
                                     </a>
                                 </li>
                                 <li>
-                                    <a asp-controller="Custom" asp-action="Index" class="@ddItem">
+                                    <a asp-area="" asp-controller="Custom" asp-action="Index" class="@ddItem">
                                         <div class="@ddOverlay"></div>
                                         <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M16.667 5.833a2.5 2.5 0 11-3.535-3.535 2.5 2.5 0 013.535 3.535zm0 0L7.5 15H4.167v-3.333L13.333 2.5M2.5 17.5h15" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                         <div class="relative z-10"><p class="@ddTitle">Custom coin</p><p class="@ddDesc">Your bespoke build</p></div>
                                     </a>
                                 </li>
                                 <li>
-                                    <a asp-controller="Support" asp-action="Index" class="@ddItem">
+                                    <a asp-area="" asp-controller="Support" asp-action="Index" class="@ddItem">
                                         <div class="@ddOverlay"></div>
                                         <span class="@ddIcon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M16.667 11.667A1.667 1.667 0 0115 13.333h-10L1.667 16.667V3.333A1.667 1.667 0 013.333 1.667H15a1.667 1.667 0 011.667 1.666v8.334z" class="@ic" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
                                         <div class="relative z-10"><p class="@ddTitle">Support</p><p class="@ddDesc">Tickets and help</p></div>
@@ -410,7 +410,7 @@
             }
             <div class="max-h-[70vh] overflow-y-auto">
                 <ul class="space-y-1">
-                    <li><a asp-controller="Home" asp-action="Index" class="@mLink">Home</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Index" class="@mLink">Home</a></li>
 
                     <li class="space-y-1">
                         <button type="button" class="@mToggle" data-menu="m-coins">
@@ -422,22 +422,22 @@
                         @* Mirrors the desktop "Coins" mega-menu (Explore + How we work). Technology,
                            Pricing and Docs are top-level mobile items, so they're not repeated here. *@
                         <ul class="mobile-submenu hidden" data-submenu="m-coins">
-                            <li><a asp-controller="Home" asp-action="Features" class="@mSub">Coin options</a></li>
-                            <li><a asp-controller="Matrix" asp-action="Index" class="@mSub">What's editable</a></li>
-                            <li><a asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
-                            <li><a asp-controller="Home" asp-action="GitWorkflow" class="@mSub">How we use Git</a></li>
-                            <li><a asp-controller="Home" asp-action="Changelog" class="@mSub">Changelog</a></li>
-                            <li><a asp-controller="Home" asp-action="Software" class="@mSub">Software</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Features" class="@mSub">Coin options</a></li>
+                            <li><a asp-area="" asp-controller="Matrix" asp-action="Index" class="@mSub">What's editable</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Updates" class="@mSub">How updates work</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="GitWorkflow" class="@mSub">How we use Git</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Changelog" class="@mSub">Changelog</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Software" class="@mSub">Software</a></li>
                             @if (isSignedIn)
                             {
-                                <li><a asp-controller="Coins" asp-action="Submit" class="@mSub">Build a coin</a></li>
-                                <li><a asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
+                                <li><a asp-area="" asp-controller="Coins" asp-action="Submit" class="@mSub">Build a coin</a></li>
+                                <li><a asp-area="" asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
                             }
                         </ul>
                     </li>
 
-                    <li><a asp-controller="Technology" asp-action="Index" class="@mLink">Technology</a></li>
-                    <li><a asp-controller="Docs" asp-action="Index" class="@mLink">Docs</a></li>
+                    <li><a asp-area="" asp-controller="Technology" asp-action="Index" class="@mLink">Technology</a></li>
+                    <li><a asp-area="" asp-controller="Docs" asp-action="Index" class="@mLink">Docs</a></li>
 
                     <li class="space-y-1">
                         <button type="button" class="@mToggle" data-menu="m-company">
@@ -447,18 +447,18 @@
                             </span>
                         </button>
                         <ul class="mobile-submenu hidden" data-submenu="m-company">
-                            <li><a asp-controller="Home" asp-action="About" class="@mSub">About</a></li>
-                            <li><a asp-controller="Home" asp-action="Security" class="@mSub">Security</a></li>
-                            <li><a asp-controller="Home" asp-action="Faq" class="@mSub">FAQ</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="About" class="@mSub">About</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Security" class="@mSub">Security</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Faq" class="@mSub">FAQ</a></li>
                             @if (isSignedIn)
                             {
-                                <li><a asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
+                                <li><a asp-area="" asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
                             }
-                            <li><a asp-controller="Home" asp-action="Contact" class="@mSub">Contact</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Contact" class="@mSub">Contact</a></li>
                         </ul>
                     </li>
 
-                    <li><a asp-controller="Home" asp-action="Pricing" class="@mLink">Pricing</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Pricing" class="@mLink">Pricing</a></li>
 
                     @if (isSignedIn)
                     {
@@ -471,17 +471,17 @@
                             </button>
                             <ul class="mobile-submenu hidden" data-submenu="m-account">
                                 <li><a asp-area="Identity" asp-page="/Account/Manage/Index" class="@mSub">Manage account</a></li>
-                                <li><a asp-controller="Coins" asp-action="Index" class="@mSub">My coins</a></li>
-                                <li><a asp-controller="Orders" asp-action="Index" class="@mSub">My orders</a></li>
-                                <li><a asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
-                                <li><a asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
+                                <li><a asp-area="" asp-controller="Coins" asp-action="Index" class="@mSub">My coins</a></li>
+                                <li><a asp-area="" asp-controller="Orders" asp-action="Index" class="@mSub">My orders</a></li>
+                                <li><a asp-area="" asp-controller="Custom" asp-action="Index" class="@mSub">Custom coin</a></li>
+                                <li><a asp-area="" asp-controller="Support" asp-action="Index" class="@mSub">Support</a></li>
                             </ul>
                         </li>
                     }
 
                     @if (User.IsInRole("Whitelabel"))
                     {
-                        <li><a asp-controller="Reseller" asp-action="Index" class="@mLink font-medium">Reseller</a></li>
+                        <li><a asp-area="" asp-controller="Reseller" asp-action="Index" class="@mLink font-medium">Reseller</a></li>
                     }
                     @if (User.IsInRole("Admin"))
                     {
@@ -502,7 +502,7 @@
                 </button>
                 @if (isSignedIn)
                 {
-                    <a asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full"><span>Build a Coin</span></a>
+                    <a asp-area="" asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md w-full"><span>Build a Coin</span></a>
                     <form asp-area="Identity" asp-page="/Account/Logout"
                           asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
                         <button type="submit" class="btn btn-secondary dark:btn-accent btn-md w-full"><span>Logout</span></button>
@@ -585,7 +585,7 @@
                         cryptocurrency daemon — source and all.
                     </p>
                     <!-- Build status -->
-                    <a asp-controller="Home" asp-action="Roadmap" class="border-stroke-1 dark:border-white/10 inline-flex items-center gap-2 rounded-full border bg-background-2 dark:bg-background-7 px-4 py-2">
+                    <a asp-area="" asp-controller="Home" asp-action="Roadmap" class="border-stroke-1 dark:border-white/10 inline-flex items-center gap-2 rounded-full border bg-background-2 dark:bg-background-7 px-4 py-2">
                         <span class="relative flex size-2.5">
                             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500/60"></span>
                             <span class="relative inline-flex size-2.5 rounded-full bg-green-500"></span>
@@ -596,7 +596,7 @@
                     <!-- Newsletter sign-up (posts to NewsletterController.Subscribe) -->
                     <div class="mt-8 max-w-[306px]">
                         <p class="text-tagline-1 mb-3 font-medium text-secondary dark:text-accent">Stay in the loop</p>
-                        <form asp-controller="Newsletter" asp-action="Subscribe" method="post"
+                        <form asp-area="" asp-controller="Newsletter" asp-action="Subscribe" method="post"
                               asp-route-returnUrl="@Context.Request.Path" class="flex flex-col gap-3 sm:flex-row">
                             <input type="email" name="email" required placeholder="Enter your email" autocomplete="email" aria-label="Email address"
                                    class="dark:border-stroke-7 dark:bg-background-6 border-stroke-3 bg-background-1 text-tagline-2 placeholder:text-secondary/60 focus:border-secondary dark:placeholder:text-accent/60 dark:text-accent h-[48px] w-full rounded-full border px-[18px] py-3 font-normal focus:outline-none" />
@@ -613,39 +613,39 @@
                 <div class="col-span-6 lg:col-span-2">
                     <p class="@footHead">Product</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="Features" class="@footLink">Coin options</a></li>
-                        <li><a asp-controller="Matrix" asp-action="Index" class="@footLink">What's editable</a></li>
-                        <li><a asp-controller="Home" asp-action="Pricing" class="@footLink">Pricing</a></li>
-                        <li><a asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Features" class="@footLink">Coin options</a></li>
+                        <li><a asp-area="" asp-controller="Matrix" asp-action="Index" class="@footLink">What's editable</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Pricing" class="@footLink">Pricing</a></li>
+                        <li><a asp-area="" asp-controller="Technology" asp-action="Index" class="@footLink">Technology</a></li>
                         <li><button type="button" data-build-modal-open class="@footLink text-left cursor-pointer">Build a coin</button></li>
                     </ul>
 
                     <p class="@footHead mt-8">Developers</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Docs" asp-action="Index" class="@footLink">Docs &amp; API</a></li>
-                        <li><a asp-controller="Docs" asp-action="BuildingACoin" class="@footLink">Building a coin</a></li>
+                        <li><a asp-area="" asp-controller="Docs" asp-action="Index" class="@footLink">Docs &amp; API</a></li>
+                        <li><a asp-area="" asp-controller="Docs" asp-action="BuildingACoin" class="@footLink">Building a coin</a></li>
                         <li><a href="/docs/api" class="@footLink">API reference</a></li>
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
                     <p class="@footHead">Resources</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="Updates" class="@footLink">How updates work</a></li>
-                        <li><a asp-controller="Home" asp-action="GitWorkflow" class="@footLink">How we use Git</a></li>
-                        <li><a asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
-                        <li><a asp-controller="Home" asp-action="Roadmap" class="@footLink">Roadmap</a></li>
-                        <li><a asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Updates" class="@footLink">How updates work</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="GitWorkflow" class="@footLink">How we use Git</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Changelog" class="@footLink">Changelog</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Roadmap" class="@footLink">Roadmap</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Software" class="@footLink">Software</a></li>
                     </ul>
                 </div>
                 <div class="col-span-6 lg:col-span-2">
                     <p class="@footHead">Company</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="About" class="@footLink">About</a></li>
-                        <li><a asp-controller="Home" asp-action="Contact" class="@footLink">Contact</a></li>
-                        <li><a asp-controller="Home" asp-action="Faq" class="@footLink">FAQ</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About" class="@footLink">About</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Contact" class="@footLink">Contact</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Faq" class="@footLink">FAQ</a></li>
                         @if (User.IsInRole("Whitelabel"))
                         {
-                            <li><a asp-controller="Reseller" asp-action="Index" class="@footLink">Reseller</a></li>
+                            <li><a asp-area="" asp-controller="Reseller" asp-action="Index" class="@footLink">Reseller</a></li>
                         }
                     </ul>
                 </div>
@@ -654,13 +654,13 @@
                     <ul class="space-y-3">
                         @if (isSignedIn)
                         {
-                            <li><a asp-controller="Support" asp-action="Index" class="@footLink">Support</a></li>
+                            <li><a asp-area="" asp-controller="Support" asp-action="Index" class="@footLink">Support</a></li>
                         }
                         else
                         {
-                            <li><a asp-controller="Home" asp-action="Contact" class="@footLink">Support</a></li>
+                            <li><a asp-area="" asp-controller="Home" asp-action="Contact" class="@footLink">Support</a></li>
                         }
-                        <li><a asp-controller="Home" asp-action="Security" class="@footLink">Security</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Security" class="@footLink">Security</a></li>
                         @if (DiscordInvite.HasInvite)
                         {
                             <li><a href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer" class="@footLink">Join our Discord</a></li>
@@ -669,8 +669,8 @@
 
                     <p class="@footHead mt-8">Legal</p>
                     <ul class="space-y-3">
-                        <li><a asp-controller="Home" asp-action="Privacy" class="@footLink">Privacy Policy</a></li>
-                        <li><a asp-controller="Home" asp-action="Terms" class="@footLink">Terms &amp; Conditions</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy" class="@footLink">Privacy Policy</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Terms" class="@footLink">Terms &amp; Conditions</a></li>
                     </ul>
                 </div>
             </div>
@@ -894,7 +894,7 @@
         </div>
         <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-5">Pick how you want to build &mdash; you can change your mind at any step.</p>
         <div class="space-y-3">
-            <a asp-controller="Coins" asp-action="Submit" asp-route-product="free"
+            <a asp-area="" asp-controller="Coins" asp-action="Submit" asp-route-product="free"
                class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
                 <span class="flex items-center justify-between gap-3">
                     <span class="font-medium text-secondary dark:text-accent">Free Sample</span>
@@ -902,7 +902,7 @@
                 </span>
                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Brand any base. Windows + Linux Qt wallets &amp; daemons, no source, @Pricing.DemoExpiryDays-day expiry.</span>
             </a>
-            <a asp-controller="Coins" asp-action="Submit" asp-route-product="customise"
+            <a asp-area="" asp-controller="Coins" asp-action="Submit" asp-route-product="customise"
                class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
                 <span class="flex items-center justify-between gap-3">
                     <span class="font-medium text-secondary dark:text-accent">Customise My Coin</span>
@@ -910,7 +910,7 @@
                 </span>
                 <span class="block text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">Fork a proven base and tune it &mdash; @Pricing.Gbp(Pricing.ModificationGroupGbp) per changed block. All source, no expiry.</span>
             </a>
-            <a asp-controller="Custom" asp-action="Index"
+            <a asp-area="" asp-controller="Custom" asp-action="Index"
                class="block rounded-[16px] border border-stroke-1 dark:border-stroke-8 hover:border-primary-500 p-4 transition-all duration-200">
                 <span class="flex items-center justify-between gap-3">
                     <span class="font-medium text-secondary dark:text-accent">Fully Custom</span>

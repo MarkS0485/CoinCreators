@@ -43,4 +43,14 @@
     <InformationalVersion>1.0.0 RC1</InformationalVersion>
   </PropertyGroup>
 
+  <!-- Accepted (un-fixable-for-now) advisory suppression. NuGetAudit stays ON and warnings-as-errors,
+       so any NEW vulnerable package still breaks the build; this suppresses ONLY the one advisory below.
+       GHSA-2m69-gcr7-jv3q flags SQLitePCLRaw.lib.e_sqlite3 2.1.11, pulled transitively by
+       Microsoft.EntityFrameworkCore.Sqlite 10.0.7. 2.1.11 is the NEWEST release on nuget.org — there is
+       no patched SQLitePCLRaw yet — so there is nothing to upgrade to. Revisit and remove this when EF
+       Core or SQLitePCLRaw ships a fixed version. -->
+  <ItemGroup>
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
+  </ItemGroup>
+
 </Project>

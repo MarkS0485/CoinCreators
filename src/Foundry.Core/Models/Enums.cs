@@ -62,7 +62,7 @@ public enum CoinTier
 /// </summary>
 public enum ProductCode
 {
-    /// <summary>Free demo coin (£0). Limited to <see cref="Pricing.DemoLimitPerYear"/> per user per rolling year.</summary>
+    /// <summary>Free demo coin (GBP0). Limited to <see cref="Pricing.DemoLimitPerYear"/> per user per rolling year.</summary>
     Demo,
 
     /// <summary>Faithful clone of an existing coin's native spec. Flat <see cref="Pricing.MirrorGbp"/>.</summary>
@@ -78,13 +78,13 @@ public enum ProductCode
     CreditPack,
 
     /// <summary>
-    /// Custom Wallet (£1000): a bespoke coin with 90 days of updates (3 monthly update sessions).
+    /// Custom Wallet (GBP1000): a bespoke coin with 90 days of updates (3 monthly update sessions).
     /// Priced from <see cref="Pricing.CustomWalletGbp"/>. The guided request flow is a later wave.
     /// </summary>
     CustomWallet,
 
     /// <summary>
-    /// Custom Full Suite (£2000): a bespoke coin with 90 days of wallet updates plus annual software
+    /// Custom Full Suite (GBP2000): a bespoke coin with 90 days of wallet updates plus annual software
     /// updates. Priced from <see cref="Pricing.CustomFullSuiteGbp"/>. Request flow is a later wave.
     /// </summary>
     CustomFullSuite,
@@ -96,19 +96,19 @@ public enum MaintenancePlan
     /// <summary>No paid maintenance line.</summary>
     None,
 
-    /// <summary>Monthly updates — included/£0 with every paid build.</summary>
+    /// <summary>Monthly updates  -  included/GBP0 with every paid build.</summary>
     Monthly,
 
-    /// <summary>Weekly updates — £100/year.</summary>
+    /// <summary>Weekly updates  -  GBP100/year.</summary>
     Weekly,
 
-    /// <summary>Daily updates — £400/year.</summary>
+    /// <summary>Daily updates  -  GBP400/year.</summary>
     Daily,
 }
 
 /// <summary>
 /// Cadence helpers for the <see cref="MaintenancePlan"/> the continuous-update scheduler runs on.
-/// Mapping: Monthly → 1 calendar month, Weekly → 7 days, Daily → 1 day, None → never.
+/// Mapping: Monthly -> 1 calendar month, Weekly -> 7 days, Daily -> 1 day, None -> never.
 /// </summary>
 public static class MaintenancePlanExtensions
 {
@@ -116,7 +116,7 @@ public static class MaintenancePlanExtensions
     public static bool SchedulesUpdates(this MaintenancePlan plan) => plan != MaintenancePlan.None;
 
     /// <summary>
-    /// Advance <paramref name="from"/> by exactly one cadence period for this plan — a calendar month
+    /// Advance <paramref name="from"/> by exactly one cadence period for this plan  -  a calendar month
     /// for Monthly (so the same day-of-month/time recurs), 7 days for Weekly, 1 day for Daily. Returns
     /// <paramref name="from"/> unchanged for <see cref="MaintenancePlan.None"/>. Used to step
     /// <c>NextUpdateDueUtc</c> to the next clockwork slot (advance the slot, never "now + cadence").
@@ -142,14 +142,14 @@ public static class MaintenancePlanExtensions
 /// <summary>
 /// The cryptocurrency a customer settles a paid order in. Both use 1e8 smallest-units
 /// (Bitcoin = satoshis, Litecoin = litoshi) and native-segwit (bech32) receive addresses
-/// (<c>bc1…</c> / <c>ltc1…</c>). The server holds NO private keys — only public addresses.
+/// (<c>bc1...</c> / <c>ltc1...</c>). The server holds NO private keys  -  only public addresses.
 /// </summary>
 public enum PaymentCoin
 {
-    /// <summary>Bitcoin. Smallest unit: satoshi (1 BTC = 100,000,000 sat). Addresses: <c>bc1…</c>.</summary>
+    /// <summary>Bitcoin. Smallest unit: satoshi (1 BTC = 100,000,000 sat). Addresses: <c>bc1...</c>.</summary>
     Bitcoin,
 
-    /// <summary>Litecoin. Smallest unit: litoshi (1 LTC = 100,000,000 litoshi). Addresses: <c>ltc1…</c>.</summary>
+    /// <summary>Litecoin. Smallest unit: litoshi (1 LTC = 100,000,000 litoshi). Addresses: <c>ltc1...</c>.</summary>
     Litecoin,
 }
 
@@ -188,7 +188,7 @@ public enum OrderStatus
     /// <summary>Finalised paid order waiting for the Bitcoin deposit to clear.</summary>
     AwaitingPayment,
 
-    /// <summary>Settled — free £0 demo, or a cleared BTC payment.</summary>
+    /// <summary>Settled  -  free GBP0 demo, or a cleared BTC payment.</summary>
     Paid,
 
     /// <summary>Abandoned/cancelled before payment.</summary>
@@ -225,9 +225,9 @@ public enum CustomFlavour
     /// <summary>Not a custom build (the default).</summary>
     None,
 
-    /// <summary>Custom Wallet (£1000): 90 days of updates (3 monthly update sessions).</summary>
+    /// <summary>Custom Wallet (GBP1000): 90 days of updates (3 monthly update sessions).</summary>
     WalletOnly,
 
-    /// <summary>Custom Full Suite (£2000): 90 days wallet + annual software updates.</summary>
+    /// <summary>Custom Full Suite (GBP2000): 90 days wallet + annual software updates.</summary>
     FullSuite,
 }

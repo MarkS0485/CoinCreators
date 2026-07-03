@@ -4,16 +4,16 @@ namespace Foundry.Core.Services.Build.Icons;
 
 /// <summary>
 /// Writes a paid customer's uploaded wallet icons into a freshly-generated coin source tree so the
-/// compiled wallet — and the delivered source — carry their brand. Modelled on Bitcoin Core's asset
-/// layout (<c>src/qt/res/icons/&lt;stem&gt;.{png,ico,icns}</c> + <c>share/pixmaps/&lt;stem&gt;{16…256}.png</c>).
+/// compiled wallet  -  and the delivered source  -  carry their brand. Modelled on Bitcoin Core's asset
+/// layout (<c>src/qt/res/icons/&lt;stem&gt;.{png,ico,icns}</c> + <c>share/pixmaps/&lt;stem&gt;{16...256}.png</c>).
 /// The generator does not rename icon files, so the brand stem stays the upstream one
-/// (bitcoin/litecoin/dash/…). REPLACE-ONLY: it overwrites assets the base already ships and never
-/// creates new files, so an unmapped base simply gets nothing changed. Best-effort and never throws —
+/// (bitcoin/litecoin/dash/...). REPLACE-ONLY: it overwrites assets the base already ships and never
+/// creates new files, so an unmapped base simply gets nothing changed. Best-effort and never throws  -
 /// an icon problem must not fail an otherwise-good build; it just falls back to the default art.
 /// </summary>
 public sealed class IconInjector(CoinIconStore store, ILogger<IconInjector> logger)
 {
-    /// <summary>BaseChain name → the icon-file stem used in that upstream tree.</summary>
+    /// <summary>BaseChain name -> the icon-file stem used in that upstream tree.</summary>
     private static readonly Dictionary<string, string> BrandStem = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Bitcoin"] = "bitcoin",
@@ -55,7 +55,7 @@ public sealed class IconInjector(CoinIconStore store, ILogger<IconInjector> logg
 
             var written = 0;
 
-            // 1) Linux desktop pixmaps — share/pixmaps/<stem>{16,32,64,128,256}.png (replace existing only;
+            // 1) Linux desktop pixmaps  -  share/pixmaps/<stem>{16,32,64,128,256}.png (replace existing only;
             //    a slot the user didn't upload gets the nearest larger size so branding stays consistent).
             var pixmaps = Path.Combine(sourceDir, "share", "pixmaps");
             if (Directory.Exists(pixmaps))
@@ -66,7 +66,7 @@ public sealed class IconInjector(CoinIconStore store, ILogger<IconInjector> logg
                 }
             }
 
-            // 2) Qt in-app brand icon + 3) Windows .ico + 4) macOS .icns — src/qt/res/icons/<stem>.*
+            // 2) Qt in-app brand icon + 3) Windows .ico + 4) macOS .icns  -  src/qt/res/icons/<stem>.*
             var qtIcons = Path.Combine(sourceDir, "src", "qt", "res", "icons");
             if (Directory.Exists(qtIcons))
             {

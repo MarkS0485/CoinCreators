@@ -87,7 +87,7 @@ public class CoinRequest
     /// The complete submitted coin recipe, serialized as one JSON blob (a
     /// <see cref="Models.Recipe.CoinRecipeForm"/>). This is the single source of truth for the
     /// rich Submit form: feature sections persist here without touching EF or migrations. The
-    /// scalar summary columns above (Name/Ticker/Tier/Algorithm/…) are still set for the My Coins list.
+    /// scalar summary columns above (Name/Ticker/Tier/Algorithm/...) are still set for the My Coins list.
     /// </summary>
     public string? RecipeJson { get; set; }
 
@@ -96,7 +96,7 @@ public class CoinRequest
     /// <summary>
     /// The server-recomputed count of "unsafe" knob values: capable numeric economics/difficulty/
     /// checkpointing knobs set outside their policy safe range. This is the AUTHORITATIVE figure the
-    /// checkout uses to price the £10-per-override "Unsafe value override" line — never the client's.
+    /// checkout uses to price the GBP10-per-override "Unsafe value override" line  -  never the client's.
     /// </summary>
     public int UnsafeValueCount { get; set; }
 
@@ -166,7 +166,7 @@ public class CoinRequest
 
     // ---- In-app build job telemetry (populated by BuildWorker) ----
 
-    /// <summary>Full step-by-step log of the most recent build run (assemble → validate → base tree → generate → zip), including mined genesis hashes.</summary>
+    /// <summary>Full step-by-step log of the most recent build run (assemble -> validate -> base tree -> generate -> zip), including mined genesis hashes.</summary>
     public string? BuildLog { get; set; }
 
     /// <summary>The error that caused the last build to fail, if any.</summary>

@@ -124,10 +124,10 @@ public class EmailTemplateTests
         Assert.Contains("RCP-2026-0007", rendered.Html);
         Assert.Contains("Custom coin build", rendered.Html);
         Assert.Contains("Maintenance (monthly)", rendered.Html);
-        Assert.Contains("1,500", rendered.Html);           // total paid, formatted like the on-site receipt (£ is HTML-encoded)
+        Assert.Contains("1,500", rendered.Html);           // total paid, formatted like the on-site receipt (GBP is HTML-encoded)
         Assert.Contains("buyer@example.test", rendered.Html);
         Assert.Contains("deadbeefcafe", rendered.Html);    // settlement tx
-        Assert.Contains("£1,500", rendered.Text);          // plaintext keeps the literal £
+        Assert.Contains("GBP1,500", rendered.Text);          // plaintext keeps the literal GBP
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class EmailTemplateTests
         var rendered = EmailTemplate.Render(OrderEmail.Receipt(order, "demo@example.test"), Business());
 
         Assert.Contains("0", rendered.Text);
-        Assert.Contains("£0", rendered.Text);
+        Assert.Contains("GBP0", rendered.Text);
         Assert.Contains("no Bitcoin payment was required", rendered.Html);
     }
 
@@ -171,8 +171,8 @@ public class EmailTemplateTests
             OrderEmail.Invoice(order, "buyer@example.test", "bc1qexampleaddress"), Business());
 
         Assert.Contains("INV-2026-0008", rendered.Html);
-        Assert.Contains("1,500", rendered.Html); // £ is HTML-encoded in the HTML body
-        Assert.Contains("£1,500", rendered.Text);
+        Assert.Contains("1,500", rendered.Html); // GBP is HTML-encoded in the HTML body
+        Assert.Contains("GBP1,500", rendered.Text);
         Assert.Contains("bc1qexampleaddress", rendered.Html);
         Assert.Contains("0.03", rendered.Html); // 3,000,000 sat = 0.03 BTC
     }

@@ -95,7 +95,7 @@ public class DiscordChannelInitializerTests
     {
         var discord = new FakeDiscord();
         var ops = new DiscordOpsChannels();
-        // Ops off AND no InviteChannelId AND no standing server channel ⇒ no ensure/post/invite.
+        // Ops off AND no InviteChannelId AND no standing server channel => no ensure/post/invite.
         var init = Make(discord, ops, new DiscordOptions { Enabled = true, OpsChannelsEnabled = false });
 
         await init.StartAsync(CancellationToken.None);
@@ -113,7 +113,7 @@ public class DiscordChannelInitializerTests
         var discord = new FakeDiscord();
         var ops = new DiscordOpsChannels();
         var invite = new DiscordInvite();
-        // Ops off, but an explicit InviteChannelId ⇒ the invite is minted independently of ops channels.
+        // Ops off, but an explicit InviteChannelId => the invite is minted independently of ops channels.
         var init = Make(discord, ops,
             new DiscordOptions { Enabled = true, OpsChannelsEnabled = false, InviteChannelId = "welcome-1" }, invite);
 

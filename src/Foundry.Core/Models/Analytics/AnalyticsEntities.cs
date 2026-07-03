@@ -58,7 +58,7 @@ public class AnalyticsSession
     public bool IsBot           { get; set; }
 }
 
-/// <summary>Every server-side HTTP request — method, path, status, timing, user, IP.</summary>
+/// <summary>Every server-side HTTP request  -  method, path, status, timing, user, IP.</summary>
 public class AnalyticsRequest
 {
     public long Id { get; set; }
@@ -112,7 +112,7 @@ public class AnalyticsPageView
 }
 
 /// <summary>
-/// Generic time-stamped client event — used both for the activity timeline
+/// Generic time-stamped client event  -  used both for the activity timeline
 /// (clicks, scrolls, focus, visibility) and for the session replay stream.
 /// </summary>
 public class AnalyticsEvent
@@ -137,7 +137,7 @@ public class AnalyticsEvent
     public string? Data { get; set; }
 }
 
-/// <summary>Performance timing — Web Vitals + Navigation Timing API.</summary>
+/// <summary>Performance timing  -  Web Vitals + Navigation Timing API.</summary>
 public class AnalyticsPerformance
 {
     public long Id { get; set; }

@@ -83,14 +83,14 @@ public class HomeController(
                 plainText: rendered.Text,
                 ct: ct);
 
-            TempData["ContactSuccess"] = "Thanks — your message has been sent. We'll get back to you shortly.";
+            TempData["ContactSuccess"] = "Thanks  -  your message has been sent. We'll get back to you shortly.";
             return RedirectToAction(nameof(Contact));
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Contact form send failed for {Email}", form.Email);
             ModelState.AddModelError(string.Empty,
-                "Sorry — we couldn't send your message right now. Please try again later or email us directly.");
+                "Sorry  -  we couldn't send your message right now. Please try again later or email us directly.");
             return View(form);
         }
     }
@@ -125,19 +125,19 @@ public class HomeController(
         return View();
     }
 
-    // Public release notes / changelog — versioned entries, current version = 1.0.0 RC1.
+    // Public release notes / changelog  -  versioned entries, current version = 1.0.0 RC1.
     public IActionResult Changelog()
     {
         return View();
     }
 
-    // Forward-looking roadmap — where CoinCreators (powered by Forge) is now and what's next.
+    // Forward-looking roadmap  -  where CoinCreators (powered by Forge) is now and what's next.
     public IActionResult Roadmap()
     {
         return View();
     }
 
-    // "How we use Git" — the private-repo build/rebuild workflow, forking, and CI.
+    // "How we use Git"  -  the private-repo build/rebuild workflow, forking, and CI.
     public IActionResult GitWorkflow()
     {
         return View();

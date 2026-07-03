@@ -10,8 +10,8 @@
 </div>
 
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-6 max-w-3xl">
-    Operator configuration, stored encrypted in the database and applied live — no redeploy or restart.
-    Secrets show <code>••••</code> when set; leave a secret field blank to keep the current value, or tick
+    Operator configuration, stored encrypted in the database and applied live  -  no redeploy or restart.
+    Secrets show <code>----</code> when set; leave a secret field blank to keep the current value, or tick
     <em>Clear</em> to remove it. Unset values fall back to <code>appsettings</code> / environment variables.
 </p>
 
@@ -33,7 +33,7 @@
                             @if (!item.IsSecret && item.Kind == SettingKind.Bool)
                             {
                                 @* On/off toggle. The checkbox ("true") is rendered FIRST so that when ticked it is
-                                   the FIRST posted value for this key — the string binder takes the first value, so
+                                   the FIRST posted value for this key  -  the string binder takes the first value, so
                                    the trailing hidden "false" only wins when the box is unticked. (Hidden-first was
                                    the bug: it made every ticked box still bind "false".) *@
                                 <label class="inline-flex items-center gap-2 text-tagline-3 font-medium text-secondary/70 dark:text-accent/70">
@@ -57,7 +57,7 @@
                                 {
                                     <input type="password" autocomplete="new-password"
                                            name="Items[@idx].NewValue"
-                                           placeholder="@(item.HasValue ? "•••• (leave blank to keep)" : (item.Placeholder ?? "Enter a value"))"
+                                           placeholder="@(item.HasValue ? "---- (leave blank to keep)" : (item.Placeholder ?? "Enter a value"))"
                                            class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-10 text-tagline-2 text-secondary dark:text-accent" />
                                     @if (item.HasValue)
                                     {
@@ -79,7 +79,7 @@
                                 }
                                 else if (item.Kind == SettingKind.MultilineList || item.Kind == SettingKind.Json)
                                 {
-                                    @* Newline-separated list / JSON blob — a textarea. The provider explodes a
+                                    @* Newline-separated list / JSON blob  -  a textarea. The provider explodes a
                                        multiline list into an indexed array, or flattens a JSON object into paths. *@
                                     <textarea name="Items[@idx].NewValue" rows="5"
                                               placeholder="@item.Placeholder"

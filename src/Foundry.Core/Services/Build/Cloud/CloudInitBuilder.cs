@@ -9,7 +9,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// layer has no dependency on the build engine's manifest type.
 /// </summary>
 /// <param name="Name">The base name (for logging in the script).</param>
-/// <param name="Repo">Upstream git repo URL (public — no credentials are ever baked in).</param>
+/// <param name="Repo">Upstream git repo URL (public  -  no credentials are ever baked in).</param>
 /// <param name="Tag">Tag to shallow-clone, or null when pinned by commit only.</param>
 /// <param name="Commit">Pinned commit (best-effort checkout), or null.</param>
 /// <param name="TargetSubdir">Folder under <c>FORGE_BASES</c> to clone into.</param>
@@ -27,7 +27,7 @@ public sealed record CloudInitBaseEntry(string Name, string Repo, string? Tag, s
 /// </summary>
 public sealed class CloudInitBuilder
 {
-    /// <summary>Builds the <c>#cloud-config</c> YAML for one box. Deterministic: same inputs ⇒ same output.</summary>
+    /// <summary>Builds the <c>#cloud-config</c> YAML for one box. Deterministic: same inputs => same output.</summary>
     public string Build(CloudInitInputs inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
@@ -86,7 +86,7 @@ public sealed class CloudInitBuilder
         // clone-bases.sh: get ALL bases onto the box so it can build ANY order. FIRST try the signed
         // base-bundle fast-path (one tarball with every base in the right subdir); on any failure FALL BACK
         // to cloning each manifest base individually. Idempotent, retried, and continues past a bad repo so
-        // one failure never aborts the rest. These are PUBLIC upstream repos — no credentials are baked in.
+        // one failure never aborts the rest. These are PUBLIC upstream repos  -  no credentials are baked in.
         var cloneBases = BuildCloneBasesScript(inputs, basesDir);
 
         var sb = new StringBuilder();
@@ -234,7 +234,7 @@ public sealed class CloudInitBuilder
         }
     }
 
-    /// <summary>Single-quote a value for safe use as a shell argument (POSIX: wrap in '…', escape embedded ').</summary>
+    /// <summary>Single-quote a value for safe use as a shell argument (POSIX: wrap in '...', escape embedded ').</summary>
     private static string Sq(string? value)
     {
         var v = value ?? string.Empty;
@@ -244,7 +244,7 @@ public sealed class CloudInitBuilder
     /// <summary>
     /// Quote a value for the RHS of an <c>env-file</c> line. docker's <c>--env-file</c> takes the value
     /// VERBATIM (no quote stripping, no expansion), so the safe form is the raw value with any newlines
-    /// stripped — a secret/URL/path never legitimately contains one.
+    /// stripped  -  a secret/URL/path never legitimately contains one.
     /// </summary>
     private static string ShellEnvValue(string? value)
         => (value ?? string.Empty)
@@ -258,19 +258,19 @@ public sealed class CloudInitBuilder
 /// base64 of the per-box HMAC secret the portal minted and registered in <c>ICloudAgentSecretStore</c>.
 /// </summary>
 /// <param name="AgentId">The agent id the box presents in its Forge Hello (also its VM/box name).</param>
-/// <param name="HmacSecretBase64">Base64 of the per-box HMAC secret (≥ 32 bytes), goes only in user_data.</param>
+/// <param name="HmacSecretBase64">Base64 of the per-box HMAC secret (>= 32 bytes), goes only in user_data.</param>
 /// <param name="PortalWssUrl">The portal's Forge agent WSS endpoint the box dials (<c>FORGE_PORTAL_URL</c>).</param>
 /// <param name="AgentArtifactUrl">Short-lived signed URL for the self-contained Forge.Agent binary.</param>
 /// <param name="BaseBundleUrl">Short-lived signed URL for the base-tree bundle tarball.</param>
 /// <param name="AgentArtifactToken">Short-lived bearer token presented when fetching <see cref="AgentArtifactUrl"/>.</param>
 /// <param name="BaseBundleToken">Short-lived bearer token presented when fetching <see cref="BaseBundleUrl"/>.</param>
-/// <param name="BasesDir">On-box base-tree mount (default <c>/var/forge/bases</c>) — <c>FORGE_BASES</c>.</param>
-/// <param name="WorkDir">On-box scratch/work mount (default <c>/var/forge/work</c>) — <c>FORGE_WORK</c>.</param>
+/// <param name="BasesDir">On-box base-tree mount (default <c>/var/forge/bases</c>)  -  <c>FORGE_BASES</c>.</param>
+/// <param name="WorkDir">On-box scratch/work mount (default <c>/var/forge/work</c>)  -  <c>FORGE_WORK</c>.</param>
 /// <param name="DockerImageTag">Local tag for the built toolchain image (default <c>forge-agent:local</c>).</param>
 /// <param name="Bases">
 /// The full base-repo manifest. Every provisioned box gets ALL bases so it can build any order, not just the
 /// triggering one: the boot script first tries the signed base-bundle, then falls back to cloning each entry
-/// here into its subdir under <c>FORGE_BASES</c>. Empty ⇒ no fallback clones (bundle-only).
+/// here into its subdir under <c>FORGE_BASES</c>. Empty => no fallback clones (bundle-only).
 /// </param>
 public sealed record CloudInitInputs(
     string AgentId,

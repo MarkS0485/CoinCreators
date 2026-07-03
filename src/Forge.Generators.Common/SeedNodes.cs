@@ -3,7 +3,7 @@ using System.Text;
 namespace Forge.Generators.Common;
 
 /// <summary>
-/// Builds the C++ that replaces a base chain's compiled-in <c>vFixedSeeds = …;</c> assignment with
+/// Builds the C++ that replaces a base chain's compiled-in <c>vFixedSeeds = ...;</c> assignment with
 /// the recipe's configured seed nodes. Used by the Dash / PIVX / Ravencoin generators (the Bitcoin
 /// generator inlines the same shape). When a network configures no seeds the generators leave the
 /// base seeds untouched and never call this.
@@ -11,7 +11,7 @@ namespace Forge.Generators.Common;
 public static class SeedNodes
 {
     /// <summary>
-    /// Returns the replacement for a <c>vFixedSeeds = …;</c> line: clear the compiled fixed seeds,
+    /// Returns the replacement for a <c>vFixedSeeds = ...;</c> line: clear the compiled fixed seeds,
     /// clear the base DNS seeds, then emplace each configured seed. A seed string is emitted verbatim
     /// (the recipe validator restricts it to an IPv4/DNS charset, so it is injection-safe). Bitcoin
     /// resolves each <c>vSeeds</c> entry through the system resolver, so a literal IP resolves to

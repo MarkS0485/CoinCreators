@@ -6,10 +6,10 @@
         : "text-secondary/70 hover:text-secondary hover:bg-background-3 dark:text-accent/70 dark:hover:text-accent dark:hover:bg-background-7";
 }
 @*
-    CoinGen themed Admin layout — mirrors the public Views/Shared/_Layout.cshtml theme
+    CoinGen themed Admin layout  -  mirrors the public Views/Shared/_Layout.cshtml theme
     (Inter Tight, bg-background-* with dark: pairs, theme assets, floating dark-mode
     toggle, mobile menu hooks) but lays out a left sidebar for the admin console.
-    See THEME-CONVENTIONS.md. Visual only — every action link / role gate is unchanged.
+    See THEME-CONVENTIONS.md. Visual only  -  every action link / role gate is unchanged.
 *@
 <!DOCTYPE html>
 <html lang="en">
@@ -69,14 +69,14 @@
     </div>
 
     <div class="flex min-h-screen">
-        @* Sidebar — off-canvas on mobile, fixed on lg+ *@
+        @* Sidebar  -  off-canvas on mobile, fixed on lg+ *@
         <aside id="admin-sidebar"
                class="admin-sidebar fixed inset-y-0 left-0 z-50 w-72 -translate-x-full transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto bg-background-1 dark:bg-background-6 border-r border-stroke-1 dark:border-stroke-8 flex flex-col">
             <div class="flex items-center justify-between px-6 py-6">
                 <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="admin-brand-text text-heading-6 font-semibold text-secondary dark:text-accent">
                     CoinCreators <span class="text-primary-500">Admin</span>
                 </a>
-                @* Focus/wide toggle — collapses the sidebar to an icon rail on desktop (nav never disappears) *@
+                @* Focus/wide toggle  -  collapses the sidebar to an icon rail on desktop (nav never disappears) *@
                 <button type="button" id="admin-focus-toggle" aria-label="Toggle focus mode"
                         title="Collapse / expand navigation"
                         class="hidden lg:flex bg-background-4 dark:bg-background-9 size-9 cursor-pointer items-center justify-center rounded-full text-secondary dark:text-accent">
@@ -123,7 +123,7 @@
 
         @* ============ Main content ============ *@
         <main role="main" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 pt-20 lg:pt-10 pb-16">
-            @* Persistent top-right escape out of the admin area — visible on desktop without scrolling the
+            @* Persistent top-right escape out of the admin area  -  visible on desktop without scrolling the
                sidebar (the mobile bar above already carries one below lg). The owner kept losing his way back. *@
             <div class="hidden lg:flex items-center justify-end mb-6">
                 <a asp-area="" asp-controller="Home" asp-action="Index" title="View the public site"
@@ -159,7 +159,7 @@
         </span>
     </button>
 
-    @* ============ Theme vendor scripts + main.js (order matters — keep as-is) ============ *@
+    @* ============ Theme vendor scripts + main.js (order matters  -  keep as-is) ============ *@
     <script src="~/vendor/swiper.min.js"></script>
     <script src="~/vendor/leaflet.min.js"></script>
     <script src="~/vendor/vanilla-infinite-marquee.min.js"></script>
@@ -174,7 +174,7 @@
     <script src="~/vendor/stack-card.min.js"></script>
     <script src="~/assets/main.js"></script>
 
-    @* ===== Shared admin libs: jQuery → DataTables → Highcharts → admin helpers =====
+    @* ===== Shared admin libs: jQuery -> DataTables -> Highcharts -> admin helpers =====
          Loaded once here so every admin page gets sortable/responsive tables and
          theme-aware charts without per-view boilerplate. Order matters. *@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -199,7 +199,7 @@
             document.querySelectorAll('.admin-nav-close').forEach(function (b) { b.addEventListener('click', close); });
             if (backdrop) backdrop.addEventListener('click', close);
 
-            // Focus/wide mode — collapse sidebar to an icon rail (persisted). Nav stays visible.
+            // Focus/wide mode  -  collapse sidebar to an icon rail (persisted). Nav stays visible.
             var focusBtn = document.getElementById('admin-focus-toggle');
             try { if (localStorage.getItem('admin-focus') === '1') document.body.classList.add('admin-focus'); } catch (e) {}
             if (focusBtn) {

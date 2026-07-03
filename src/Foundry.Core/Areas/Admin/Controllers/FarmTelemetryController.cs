@@ -12,14 +12,14 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 
 /// <summary>
 /// LIVE farm-telemetry board: every build box (the in-app Internal library, static Forge boxes, and on-demand
-/// cloud boxes) with its live heartbeat, hardware, current load (InFlight), and — for cloud boxes — the captured
+/// cloud boxes) with its live heartbeat, hardware, current load (InFlight), and  -  for cloud boxes  -  the captured
 /// hourly rate and accrued lifetime spend from the COGS ledger. Plus the rolled-up fleet $/hr and a 30-day spend
 /// figure. This intentionally overlaps the RemoteServers management page: that one is CRUD, this one is live cost
 /// telemetry.
 ///
 /// The Terminate action for a cloud box reuses the EXISTING teardown path: it forwards to
 /// <see cref="RemoteServersController.CancelCloud"/>, which performs the provider delete then
-/// <c>RemoteServerService.MarkCloudBoxTerminatedAsync</c> (closing the cost line) — no teardown logic is
+/// <c>RemoteServerService.MarkCloudBoxTerminatedAsync</c> (closing the cost line)  -  no teardown logic is
 /// duplicated here.
 /// </summary>
 [Area("Admin")]
@@ -36,14 +36,14 @@ public class FarmTelemetryController(
         var all = await servers.ListAsync(ct);
 
         // Overlay the live per-frame heartbeat (the persisted RemoteServer.LastHeartbeatUtc only updates on
-        // connect/disconnect — a steady-state agent's stored value goes stale). Mirrors RemoteServersController.
+        // connect/disconnect  -  a steady-state agent's stored value goes stale). Mirrors RemoteServersController.
         var liveSeen = forgeAgents.Snapshot()
             .Where(a => !string.IsNullOrWhiteSpace(a.AgentId))
             .GroupBy(a => a.AgentId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Max(a => a.LastSeenUtc), StringComparer.Ordinal);
 
         // Per-box accrued spend from the COGS ledger, keyed by CloudBoxId. A closed line contributes its
-        // ComputedCost; a still-open line accrues HourlyRate × hours(Started → now). One box can have multiple
+        // ComputedCost; a still-open line accrues HourlyRate x hours(Started -> now). One box can have multiple
         // historical lines (re-provisioned under the same id is rare, but sum to be safe).
         var now = DateTime.UtcNow;
         var costRows = await db.BoxCostEntries.AsNoTracking().ToListAsync(ct);
@@ -103,7 +103,7 @@ public class FarmTelemetryController(
     /// <summary>
     /// Terminate a cloud box: ask the provider to delete it, then finalise the row + close the cost line via the
     /// EXISTING <c>RemoteServerService.MarkCloudBoxTerminatedAsync</c> (the same choke point CancelCloud / the
-    /// FleetReaper use — no teardown logic is reinvented here). Guards non-cloud rows and is resilient: a still-
+    /// FleetReaper use  -  no teardown logic is reinvented here). Guards non-cloud rows and is resilient: a still-
     /// provisioning box returns a transient warning, and a provisioning error surfaces as TempData, never a 500.
     /// </summary>
     [HttpPost]
@@ -117,7 +117,7 @@ public class FarmTelemetryController(
         }
         if (string.IsNullOrWhiteSpace(server.CloudBoxId))
         {
-            TempData["Error"] = $"'{server.Name}' is not a cloud box — only on-demand cloud boxes can be terminated.";
+            TempData["Error"] = $"'{server.Name}' is not a cloud box  -  only on-demand cloud boxes can be terminated.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -136,7 +136,7 @@ public class FarmTelemetryController(
 
                 case DeleteOutcome.NotYetDeletable:
                     TempData["Error"] =
-                        $"'{server.Name}' is still provisioning and cannot be terminated yet — try again shortly.";
+                        $"'{server.Name}' is still provisioning and cannot be terminated yet  -  try again shortly.";
                     break;
             }
         }

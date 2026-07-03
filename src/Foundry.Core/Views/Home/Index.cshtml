@@ -3,7 +3,7 @@
     ViewData["MetaDescription"] = "CoinCreators is an agnostic, deterministic, fully automated cryptocurrency generator. Pick a base, customise it, pay in crypto, and collect Windows, Linux and macOS wallets plus a private repo.";
 }
 @*
-    Home page — adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
+    Home page  -  adapted from CoinGenTheme/pos-system.html (hero + feature + pricing teaser).
     Header/footer/scripts live in _Layout. Theme animation hooks (data-ns-animate) preserved.
     Copy from Mark's Forge spec (WS2): agnostic / deterministic / programmatic / fully
     automated coin generator. Prices that exist in Models/Pricing.cs are rendered from it.
@@ -25,7 +25,7 @@
             <div class="text-center space-y-5 md:mb-14 sm:mb-10 mb-8 relative z-10">
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <span data-ns-animate data-delay="0.1" class="badge badge-green">Fully automated, deterministic builds</span>
-                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">@SiteInfo.VersionLabel · powered by Forge</span>
+                    <span data-ns-animate data-delay="0.15" class="badge badge-gray">@SiteInfo.VersionLabel . powered by Forge</span>
                 </div>
                 <div class="space-y-3">
                     <h1 data-ns-animate data-delay="0.2" class="xl:max-w-[902px] md:max-w-[600px] sm:max-w-[450px] max-w-[350px] mx-auto">
@@ -34,7 +34,7 @@
                     <p data-ns-animate data-delay="0.3" class="xl:max-w-[640px] sm:max-w-[500px] max-w-[350px] mx-auto">
                         CoinCreators is an agnostic, deterministic, programmatic, fully automated
                         cryptocurrency coin generator, powered by the Forge engine. Pick a base, customise it, pay, and within a day
-                        — usually hours — you get Windows, Linux and macOS wallets plus your own private
+                         -  usually hours  -  you get Windows, Linux and macOS wallets plus your own private
                         GitHub repo. No tickets, no waiting on a human.
                     </p>
                 </div>
@@ -50,10 +50,10 @@
                 </a>
             </div>
             <p class="text-center text-tagline-1 text-secondary/60 dark:text-accent/60 relative z-10" data-ns-animate data-delay="0.5">
-                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed @SiteInfo.TestSuiteCoinCount random coins in @SiteInfo.TestSuiteHours hours — zero build or generation issues.
+                <span class="badge badge-green">Proven</span>&nbsp; Our test suite deployed @SiteInfo.TestSuiteCoinCount random coins in @SiteInfo.TestSuiteHours hours  -  zero build or generation issues.
             </p>
             <p class="text-center text-tagline-2 text-secondary/60 dark:text-accent/60 relative z-10 mt-2" data-ns-animate data-delay="0.6">
-                @SiteInfo.Brand @SiteInfo.VersionLabel, powered by Forge — @SiteInfo.BaseCount coin bases buildable today, across every family, with more on the
+                @SiteInfo.Brand @SiteInfo.VersionLabel, powered by Forge  -  @SiteInfo.BaseCount coin bases buildable today, across every family, with more on the
                 <a asp-controller="Home" asp-action="Roadmap" class="footer-link-v2 text-secondary dark:text-accent">roadmap</a>.
             </p>
 
@@ -85,8 +85,8 @@
                 Pick a base, then make it yours
             </h2>
             <p data-ns-animate data-delay="0.2" class="lg:max-w-[658px] max-w-[470px] mx-auto">
-                Start from a proven base — pick Bitcoin and you get a SHA-256 base clone with the same
-                everything — then customise the economics and consensus. The generator does the rest,
+                Start from a proven base  -  pick Bitcoin and you get a SHA-256 base clone with the same
+                everything  -  then customise the economics and consensus. The generator does the rest,
                 the same way every time.
             </p>
         </div>
@@ -94,7 +94,7 @@
             <div data-ns-animate data-delay="0.3" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <h3 class="text-secondary dark:text-accent">Customise the essentials</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    Max coinbase, blocks, halvings, seed nodes, dynamic block rewards and lotto blocks —
+                    Max coinbase, blocks, halvings, seed nodes, dynamic block rewards and lotto blocks  -
                     a vast range of combinations, and the feature list is growing fast.
                 </p>
             </div>
@@ -102,14 +102,14 @@
                 <h3 class="text-secondary dark:text-accent">Wallets for every platform</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
                     After you pay you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt) and a
-                    macOS wallet — usually within hours, and never more than a day.
+                    macOS wallet  -  usually within hours, and never more than a day.
                 </p>
             </div>
             <div data-ns-animate data-delay="0.5" class="col-span-12 md:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-3">
                 <h3 class="text-secondary dark:text-accent">Your own private repo</h3>
                 <p class="text-secondary/80 dark:text-accent/80">
                     We push your coin to a private GitHub repo and send you access. Choose a rebuild
-                    cadence and updated clients are always included — you just <code>git pull</code>.
+                    cadence and updated clients are always included  -  you just <code>git pull</code>.
                 </p>
             </div>
         </div>
@@ -128,7 +128,7 @@
                     <span class="badge badge-green">Available now</span>
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
-                    A free, fully-built sample to try the generator — almost the complete source.
+                    A free, fully-built sample to try the generator  -  almost the complete source.
                     Free samples stop launching @Pricing.DemoExpiryDays days after the build, and you get
                     @Pricing.DemoLimitPerYear a year. Customise My Coin from any proven base for
                     @Pricing.Gbp(Pricing.MirrorGbp).
@@ -144,7 +144,7 @@
                 </div>
                 <p class="text-secondary/80 dark:text-accent/80">
                     A fully custom coin built to your spec with monthly bug-fix sessions and fresh, rebuilt
-                    clients. Full source, no self-termination — yours to fork and run. White-label build
+                    clients. Full source, no self-termination  -  yours to fork and run. White-label build
                     tokens are available too if you resell.
                 </p>
                 <a asp-controller="Home" asp-action="Pricing" class="btn btn-secondary dark:btn-accent btn-md">
@@ -169,7 +169,7 @@
                     </h2>
                     <p data-ns-animate data-delay="0.3" class="text-accent/80 max-w-[520px] mx-auto">
                         Describe it, pay, and collect Windows, Linux and macOS wallets plus your private
-                        repo — usually within hours.
+                        repo  -  usually within hours.
                     </p>
                 </div>
                 <div class="flex items-center justify-center gap-3 flex-col sm:flex-row pt-2" data-ns-animate data-delay="0.4">

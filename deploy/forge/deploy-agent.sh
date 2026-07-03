@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# deploy-agent.sh — turn a provisioned build-box into a running Forge build AGENT.
+# deploy-agent.sh  -  turn a provisioned build-box into a running Forge build AGENT.
 #
 # Run ON the build box AFTER its cloud-init (server-setup.sh) has installed the
 # toolchain + Docker + coin-build:focal image + the forge hooks. Idempotent.

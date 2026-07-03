@@ -9,7 +9,7 @@ namespace Foundry.Core.Services.Discord;
 /// see every order channel via a single role.
 ///
 /// Every method is BEST-EFFORT: when the integration is disabled (or a call fails) it returns a
-/// null/false sentinel and logs — it never throws into the caller (the notification writer / OAuth callback),
+/// null/false sentinel and logs  -  it never throws into the caller (the notification writer / OAuth callback),
 /// so a Discord outage can never break a build or a payment. All HTTP is raw <c>HttpClient</c> +
 /// System.Text.Json (no SDK), matching the rest of the codebase.
 ///
@@ -20,12 +20,12 @@ namespace Foundry.Core.Services.Discord;
 /// </summary>
 public interface IDiscordClient
 {
-    /// <summary>True when <c>Discord:Enabled</c> is set and a bot token resolves — i.e. calls will do real HTTP.</summary>
+    /// <summary>True when <c>Discord:Enabled</c> is set and a bot token resolves  -  i.e. calls will do real HTTP.</summary>
     bool Enabled { get; }
 
     /// <summary>
     /// Create a Discord ROLE named <paramref name="roleName"/> for an order (permissions 0, not hoisted, not
-    /// mentionable) — the unit of access for that order's private channel. Returns the new role snowflake, or
+    /// mentionable)  -  the unit of access for that order's private channel. Returns the new role snowflake, or
     /// null when disabled / on failure. Needs the bot's MANAGE_ROLES (and the bot role above the new role).
     /// </summary>
     Task<string?> CreateRoleAsync(string roleName, CancellationToken ct);
@@ -39,7 +39,7 @@ public interface IDiscordClient
 
     /// <summary>
     /// Create a private text channel named <paramref name="channelName"/> hidden from <c>@everyone</c> and
-    /// visible to <paramref name="orderRoleId"/> (the order's role) and the staff/dev role(s) — the deny/allow
+    /// visible to <paramref name="orderRoleId"/> (the order's role) and the staff/dev role(s)  -  the deny/allow
     /// overwrites are sent IN the create call so the channel is never briefly public. Access is granted by
     /// putting users INTO <paramref name="orderRoleId"/>, not by per-user overwrites. Returns the new channel
     /// snowflake, or null when disabled / on failure.
@@ -47,7 +47,7 @@ public interface IDiscordClient
     Task<string?> CreateCoinChannelAsync(string channelName, string? orderRoleId, CancellationToken ct);
 
     /// <summary>
-    /// Find-or-create a STANDING (non-coin) text channel by name in the guild — used for the ops channels that
+    /// Find-or-create a STANDING (non-coin) text channel by name in the guild  -  used for the ops channels that
     /// mirror Slack. Lists the guild's channels and returns the existing channel's id if one already has this
     /// name (idempotent across restarts), otherwise creates it. Hidden from <c>@everyone</c> and visible to the
     /// staff role when one is configured. Returns the channel snowflake, or null when disabled / on failure.
@@ -62,7 +62,7 @@ public interface IDiscordClient
     Task<bool> AddMemberRoleAsync(string discordUserId, string roleId, CancellationToken ct);
 
     /// <summary>
-    /// Remove a role from a guild member (DELETE /guilds/{guild}/members/{user}/roles/{role}) — used on
+    /// Remove a role from a guild member (DELETE /guilds/{guild}/members/{user}/roles/{role})  -  used on
     /// disconnect to revoke a user's order-channel access. Idempotent: true when removed OR not held. False
     /// when disabled / on failure.
     /// </summary>
@@ -70,7 +70,7 @@ public interface IDiscordClient
 
     /// <summary>
     /// Create a PERMANENT, unlimited public invite to a channel (max_age 0, max_uses 0, not temporary) and
-    /// return the full <c>https://discord.gg/{code}</c> URL — used for the server-invite link surfaced on the
+    /// return the full <c>https://discord.gg/{code}</c> URL  -  used for the server-invite link surfaced on the
     /// site. Returns null when disabled / on failure. Needs the bot's CREATE_INSTANT_INVITE on the channel.
     /// </summary>
     Task<string?> CreatePermanentInviteAsync(string channelId, CancellationToken ct);

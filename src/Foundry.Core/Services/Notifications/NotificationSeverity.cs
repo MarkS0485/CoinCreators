@@ -6,10 +6,10 @@ namespace Foundry.Core.Services.Notifications;
 /// <see cref="NotificationMode"/>.
 ///
 /// <list type="bullet">
-/// <item><b>Error</b> — a failure/exception an operator (or the error-poller) must see. Always emitted.</item>
-/// <item><b>Success</b> — a happy-path milestone we deliberately keep visible (order placed, payment
+/// <item><b>Error</b>  -  a failure/exception an operator (or the error-poller) must see. Always emitted.</item>
+/// <item><b>Success</b>  -  a happy-path milestone we deliberately keep visible (order placed, payment
 /// complete, processing started/finished). Emitted, but kept OUT of the Slack error channels.</item>
-/// <item><b>Info</b> — lifecycle/audit/heartbeat/ops chatter. Suppressed in <see cref="NotificationMode.ErrorsOnly"/>.</item>
+/// <item><b>Info</b>  -  lifecycle/audit/heartbeat/ops chatter. Suppressed in <see cref="NotificationMode.ErrorsOnly"/>.</item>
 /// </list>
 /// </summary>
 public enum NotificationSeverity

@@ -9,24 +9,24 @@ namespace Forge.Agent;
 /// <summary>
 /// The box-side Slack alert sink for the build agent. It surfaces both <b>failures</b> (generation, build,
 /// regtest-genesis) and <b>successes</b> (coin generated, daemon built, regtest genesis accepted) plus the
-/// infra signals only the box can see — a portal that is unreachable, a bad startup configuration, and a
+/// infra signals only the box can see  -  a portal that is unreachable, a bad startup configuration, and a
 /// job that fails/times out locally.
 ///
 /// Messages are routed by <see cref="SlackChannelKind"/> to the SAME channels Foundry.Core's notifier uses
 /// (<c>forge-errors</c> / <c>stack-errors</c> / <c>systems-monitor</c> / <c>server-messages</c>), so the
 /// agent's box-side posts sit alongside the portal's forwards. All agent posts are prefixed
-/// <c>[forge-agent …]</c> to distinguish them from the portal's <c>[portal]</c> forwards.
+/// <c>[forge-agent ...]</c> to distinguish them from the portal's <c>[portal]</c> forwards.
 ///
 /// BCL-only (no DI, no packages), off by default. Two transports, chosen by environment:
 /// <list type="bullet">
-/// <item><b>Web API token</b> (preferred, matches Foundry) — <c>FORGE_SLACK_TOKEN</c> holds a
+/// <item><b>Web API token</b> (preferred, matches Foundry)  -  <c>FORGE_SLACK_TOKEN</c> holds a
 ///   <c>xoxb-</c>/<c>xoxp-</c> token; the sink resolves each channel name to an id once on startup and posts
 ///   via <c>chat.postMessage</c>, so per-concern routing actually lands in the right channel.</item>
-/// <item><b>Incoming webhook</b> (legacy fallback) — <c>FORGE_SLACK_WEBHOOK_URL</c> holds a single
+/// <item><b>Incoming webhook</b> (legacy fallback)  -  <c>FORGE_SLACK_WEBHOOK_URL</c> holds a single
 ///   incoming-webhook URL. A webhook is bound to ONE channel, so every kind collapses to that one channel
 ///   (the per-kind prefix still tells ops which concern it was).</item>
 /// </list>
-/// With neither set every call is a no-op (no HTTP). All sends are best-effort — a Slack hiccup never
+/// With neither set every call is a no-op (no HTTP). All sends are best-effort  -  a Slack hiccup never
 /// affects the agent. See <c>Trust/README.md</c> for the full list of <c>FORGE_SLACK_*</c> settings.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001",
@@ -45,7 +45,7 @@ public sealed class SlackSink
     /// <summary>Env var overriding the Slack Web API base (trailing-slash tolerant). For tests only.</summary>
     public const string ApiBaseEnvVar = "FORGE_SLACK_API_BASE";
 
-    /// <summary>Env var: when set truthy, the sink auto-creates any missing channel (conversations.create). Default off — Foundry owns creation.</summary>
+    /// <summary>Env var: when set truthy, the sink auto-creates any missing channel (conversations.create). Default off  -  Foundry owns creation.</summary>
     public const string AutoCreateEnvVar = "FORGE_SLACK_AUTOCREATE";
 
     private const string DefaultApiBase = "https://slack.com/api/";
@@ -72,7 +72,7 @@ public sealed class SlackSink
 
     /// <summary>
     /// Full constructor. <paramref name="channels"/> supplies the channel names; <paramref name="postOverride"/>,
-    /// when non-null, replaces the real Slack HTTP with a (channel-name, text, threadTs?, ct) → ok delegate so
+    /// when non-null, replaces the real Slack HTTP with a (channel-name, text, threadTs?, ct) -> ok delegate so
     /// tests can assert routing without a network. With an override the sink is considered enabled and skips the
     /// token/webhook transport entirely.
     /// </summary>
@@ -92,7 +92,7 @@ public sealed class SlackSink
         _autoCreate = IsTruthy(Environment.GetEnvironmentVariable(AutoCreateEnvVar));
     }
 
-    /// <summary>True when a transport is configured — i.e. reports will do real work.</summary>
+    /// <summary>True when a transport is configured  -  i.e. reports will do real work.</summary>
     public bool Enabled => _postOverride is not null || _token is not null || _webhook is not null;
 
     /// <summary>True when the per-channel Web API token transport is in use (the only one that routes per concern).</summary>
@@ -109,7 +109,7 @@ public sealed class SlackSink
         if (!Enabled)
         {
             Console.Error.WriteLine(
-                $"forge-agent: Slack disabled — set {TokenEnvVar} (xoxb-… token, per-channel routing) or " +
+                $"forge-agent: Slack disabled  -  set {TokenEnvVar} (xoxb-... token, per-channel routing) or " +
                 $"{WebhookEnvVar} (single-channel webhook) to enable ops alerts.");
             return SlackInitResult.Disabled;
         }
@@ -118,7 +118,7 @@ public sealed class SlackSink
         {
             // Webhook transport: one channel, nothing to resolve. State it clearly so ops know routing is collapsed.
             Console.WriteLine(
-                $"forge-agent: Slack enabled via webhook ({WebhookEnvVar}) — all concerns post to the webhook's " +
+                $"forge-agent: Slack enabled via webhook ({WebhookEnvVar})  -  all concerns post to the webhook's " +
                 "single channel; set " + TokenEnvVar + " for per-channel (forge/systems/server) routing.");
             return new SlackInitResult(Enabled: true, UsesWebApi: false, Resolved: 0, Total: 0, Missing: []);
         }
@@ -150,14 +150,14 @@ public sealed class SlackSink
             int resolved = _channelIds.Count;
             if (missing.Count == 0)
             {
-                Console.WriteLine($"forge-agent: Slack initialized — {resolved}/{routes.Count} channels resolved ({string.Join(", ", routes.Select(r => r.Name))}).");
+                Console.WriteLine($"forge-agent: Slack initialized  -  {resolved}/{routes.Count} channels resolved ({string.Join(", ", routes.Select(r => r.Name))}).");
             }
             else
             {
                 // Loud, non-fatal: name the channels that did not resolve so the operator can create them /
                 // grant the bot scope. Posts to a missing channel are dropped (and warned) until then.
                 Console.Error.WriteLine(
-                    $"forge-agent: Slack initialized with MISSING channels — {resolved}/{routes.Count} resolved; " +
+                    $"forge-agent: Slack initialized with MISSING channels  -  {resolved}/{routes.Count} resolved; " +
                     $"could not resolve: {string.Join(", ", missing)}. Create them in the workspace (or grant the " +
                     $"bot channels:read / channels:manage, or set {AutoCreateEnvVar}=1). Alerts to those concerns will be dropped.");
             }
@@ -172,17 +172,17 @@ public sealed class SlackSink
 
     // ---- structured event API (errors + successes) -------------------------------------------------
 
-    /// <summary>Generation (recipe → source) failed. Routes the diagnostics to the forge-errors channel.</summary>
+    /// <summary>Generation (recipe -> source) failed. Routes the diagnostics to the forge-errors channel.</summary>
     public void GenerationFailed(string jobId, string coin, string diagnostics) =>
-        Report(SlackChannelKind.Forge, $":x: generation FAILED — {coin} (job {jobId}): {Trim(diagnostics)}");
+        Report(SlackChannelKind.Forge, $":x: generation FAILED  -  {coin} (job {jobId}): {Trim(diagnostics)}");
 
     /// <summary>Coin source generated successfully. Routes a success line to the server firehose.</summary>
     public void Generated(string jobId, string coin, int fileCount) =>
-        Report(SlackChannelKind.Server, $":white_check_mark: generated *{coin}* — {fileCount} files (job {jobId}).");
+        Report(SlackChannelKind.Server, $":white_check_mark: generated *{coin}*  -  {fileCount} files (job {jobId}).");
 
     /// <summary>The compile/build hook failed. Routes the exit code + diagnostics to the forge-errors channel.</summary>
     public void BuildFailed(string jobId, string coin, int exitCode, string diagnostics) =>
-        Report(SlackChannelKind.Forge, $":x: build FAILED — {coin} (job {jobId}, exit {exitCode}): {Trim(diagnostics)}");
+        Report(SlackChannelKind.Forge, $":x: build FAILED  -  {coin} (job {jobId}, exit {exitCode}): {Trim(diagnostics)}");
 
     /// <summary>The daemon built successfully. Routes a success line to the server firehose.</summary>
     public void Built(string jobId, string coin) =>
@@ -190,13 +190,13 @@ public sealed class SlackSink
 
     /// <summary>Regtest genesis mining/acceptance failed. Routes to the forge-errors channel.</summary>
     public void RegtestFailed(string jobId, string coin, string diagnostics) =>
-        Report(SlackChannelKind.Forge, $":x: regtest genesis FAILED — {coin} (job {jobId}): {Trim(diagnostics)}");
+        Report(SlackChannelKind.Forge, $":x: regtest genesis FAILED  -  {coin} (job {jobId}): {Trim(diagnostics)}");
 
     /// <summary>Regtest genesis accepted by the freshly-built daemon. Routes a success line to the server firehose.</summary>
     public void RegtestAccepted(string jobId, string coin, string? genesisHash) =>
         Report(SlackChannelKind.Server, genesisHash is null
-            ? $":white_check_mark: regtest genesis accepted — *{coin}* (job {jobId})."
-            : $":white_check_mark: regtest genesis accepted — *{coin}* (job {jobId}); genesis `{Trim(genesisHash, 80)}`.");
+            ? $":white_check_mark: regtest genesis accepted  -  *{coin}* (job {jobId})."
+            : $":white_check_mark: regtest genesis accepted  -  *{coin}* (job {jobId}); genesis `{Trim(genesisHash, 80)}`.");
 
     /// <summary>A job ended in a non-success terminal state (covers verbs without a more specific event). forge-errors.</summary>
     public void JobFailed(string jobId, string verb, string status, int exitCode, string? message) =>
@@ -204,15 +204,15 @@ public sealed class SlackSink
 
     /// <summary>A startup-config abort (bad/missing env): the agent will exit before connecting. systems-monitor.</summary>
     public Task StartupAbortedAsync(string reason, CancellationToken ct = default) =>
-        ReportAsync(SlackChannelKind.Systems, $":warning: startup aborted — {Trim(reason)}", ct);
+        ReportAsync(SlackChannelKind.Systems, $":warning: startup aborted  -  {Trim(reason)}", ct);
 
     /// <summary>The portal is unreachable (so it cannot forward this itself). systems-monitor.</summary>
     public Task PortalUnreachableAsync(string detail, CancellationToken ct = default) =>
-        ReportAsync(SlackChannelKind.Systems, $":warning: portal unreachable — {Trim(detail)}", ct);
+        ReportAsync(SlackChannelKind.Systems, $":warning: portal unreachable  -  {Trim(detail)}", ct);
 
     /// <summary>The agent has connected and is serving. A boot banner to the server firehose.</summary>
     public Task BootBannerAsync(string detail, CancellationToken ct = default) =>
-        ReportAsync(SlackChannelKind.Server, $":robot_face: agent online — {Trim(detail)}", ct);
+        ReportAsync(SlackChannelKind.Server, $":robot_face: agent online  -  {Trim(detail)}", ct);
 
     // ---- transport ---------------------------------------------------------------------------------
 
@@ -301,7 +301,7 @@ public sealed class SlackSink
             {
                 Console.Error.WriteLine($"forge-agent: Slack conversations.create '{normalized}' failed: {error}");
             }
-            // name_taken ⇒ it exists; fall through to lookup.
+            // name_taken => it exists; fall through to lookup.
         }
 
         return await LookupChannelAsync(normalized, ct).ConfigureAwait(false);
@@ -342,7 +342,7 @@ public sealed class SlackSink
             }
         }
 
-        Console.Error.WriteLine($"forge-agent: Slack channel '{name}' not found (not created — set {AutoCreateEnvVar}=1 or create it in the workspace).");
+        Console.Error.WriteLine($"forge-agent: Slack channel '{name}' not found (not created  -  set {AutoCreateEnvVar}=1 or create it in the workspace).");
         return null;
     }
 
@@ -385,9 +385,9 @@ public sealed class SlackSink
             || v.Equals("yes", StringComparison.OrdinalIgnoreCase));
 
     private static string Trim(string s, int max = 600) =>
-        s.Length <= max ? s : string.Concat(s.AsSpan(0, max), " …");
+        s.Length <= max ? s : string.Concat(s.AsSpan(0, max), " ...");
 
-    /// <summary>Slack channel names: lower-case, ≤80 chars, no spaces/periods; hyphenate the rest. Mirrors Foundry.</summary>
+    /// <summary>Slack channel names: lower-case, <=80 chars, no spaces/periods; hyphenate the rest. Mirrors Foundry.</summary>
     private static string SanitizeChannelName(string name)
     {
         string lowered = (name ?? string.Empty).Trim().ToLowerInvariant();

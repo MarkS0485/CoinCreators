@@ -5,7 +5,7 @@ namespace Forge.Protocol;
 
 /// <summary>
 /// The fixed, allow-listed set of operations the command channel accepts. The wire NEVER carries a raw
-/// shell command — only one of these typed verbs with validated parameters. This is the primary control
+/// shell command  -  only one of these typed verbs with validated parameters. This is the primary control
 /// on a channel that can trigger arbitrary system work on the build box.
 /// </summary>
 public enum JobVerb
@@ -80,16 +80,16 @@ public sealed record LogFrame
 /// <summary>The kind of frame carried inside a <see cref="SignedEnvelope"/>'s payload.</summary>
 public enum FrameKind
 {
-    /// <summary>An agent → portal authentication hello (capabilities + agent id).</summary>
+    /// <summary>An agent -> portal authentication hello (capabilities + agent id).</summary>
     Hello,
 
-    /// <summary>A portal → agent job request.</summary>
+    /// <summary>A portal -> agent job request.</summary>
     Job,
 
-    /// <summary>An agent → portal streamed log line.</summary>
+    /// <summary>An agent -> portal streamed log line.</summary>
     Log,
 
-    /// <summary>An agent → portal terminal result.</summary>
+    /// <summary>An agent -> portal terminal result.</summary>
     Result,
 }
 
@@ -105,8 +105,8 @@ public static class ProtocolJson
         {
             // camelCase + case-insensitive so payload types WITHOUT explicit [JsonPropertyName] (e.g. the
             // agent's HelloPayload) serialize to the same wire names the attributed portal types expect
-            // (ForgeHello → "agentId"). Without this the agent emitted "AgentId" and the portal's
-            // case-sensitive lookup for "agentId" read null → "Hello rejected: unknown agentId 'null'".
+            // (ForgeHello -> "agentId"). Without this the agent emitted "AgentId" and the portal's
+            // case-sensitive lookup for "agentId" read null -> "Hello rejected: unknown agentId 'null'".
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

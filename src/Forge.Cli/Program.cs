@@ -67,7 +67,7 @@ internal static class Program
 
         // Emit build-hints (forge-build.json) into the generated tree so the build box knows whether
         // post-compile auto-anchoring was requested. Written here (not per-generator) so it is
-        // base-agnostic — every base's output gets the same hints file. Absent/false directive still
+        // base-agnostic  -  every base's output gets the same hints file. Absent/false directive still
         // writes the file with autoAnchor=false so the build script has a single, predictable contract.
         WriteBuildHints(spec, outPath);
 
@@ -247,7 +247,7 @@ internal static class Program
     }
 
     /// <summary>
-    /// Writes <c>forge-build.json</c> into the generated tree — a small machine-readable hints file the
+    /// Writes <c>forge-build.json</c> into the generated tree  -  a small machine-readable hints file the
     /// remote build box reads to decide whether to run the (opt-in) post-compile auto-anchor step.
     /// </summary>
     /// <remarks>
@@ -261,7 +261,7 @@ internal static class Program
     /// </code>
     /// It is ALWAYS written (autoAnchor=false when not requested) so the build script has a single,
     /// predictable file to read rather than having to branch on its presence. Mining the chain to capture
-    /// real hashes happens on the real daemon on the build box — never in C# — so this file only carries
+    /// real hashes happens on the real daemon on the build box  -  never in C#  -  so this file only carries
     /// the directive; it does not contain any (yet-unknown) checkpoint hashes.
     /// </remarks>
     private static void WriteBuildHints(CoinSpec spec, string outPath)
@@ -311,7 +311,7 @@ internal static class Program
             new ChaincoinMasternodeGenerator(),
             new RaptoreumMasternodeGenerator(),
             new SyscoinMasternodeGenerator(),
-            // Masternode expansion (2026-06) — tier 1 (DIP3/LLMQ+BLS), tier 2 (legacy Dash 0.12),
+            // Masternode expansion (2026-06)  -  tier 1 (DIP3/LLMQ+BLS), tier 2 (legacy Dash 0.12),
             // tier 3 (PIVX PoS+MN). Generators authored from real chainparams anchors; box-pending.
             new GoByteMasternodeGenerator(),
             new StakeCubeMasternodeGenerator(),
@@ -375,7 +375,7 @@ internal static class Program
     private static int Usage()
     {
         Console.WriteLine("""
-            forge — a from-scratch coin foundry
+            forge  -  a from-scratch coin foundry
 
             Usage:
               forge new --recipe <recipe.json> --base <source-tree> --out <dir> [--patchset <file>]
@@ -384,7 +384,7 @@ internal static class Program
               forge apply --patch <file> --onto <upstream-tree>
               forge validate --recipe <recipe.json>
               forge algos
-              forge address-prefix <char>   (e.g. M — solves the base58 version byte)
+              forge address-prefix <char>   (e.g. M  -  solves the base58 version byte)
             """);
         return 0;
     }

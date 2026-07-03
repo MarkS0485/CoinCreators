@@ -13,8 +13,8 @@ namespace Foundry.Core.Tests;
 /// <summary>
 /// Regression for the "link to the server" Slack signal: a Forge build server connecting/disconnecting
 /// must surface to <see cref="SlackChannelKind.Systems"/> (#systems-monitor), mirroring the cloud-box
-/// provisioned/torn-down signals. The emission fires only on a genuine status transition — once on
-/// Offline→Online (re)connect (not on steady-state heartbeat re-upserts) and once on Online→Offline.
+/// provisioned/torn-down signals. The emission fires only on a genuine status transition  -  once on
+/// Offline->Online (re)connect (not on steady-state heartbeat re-upserts) and once on Online->Offline.
 /// </summary>
 public class RemoteServerLinkSlackTests : IDisposable
 {
@@ -32,7 +32,7 @@ public class RemoteServerLinkSlackTests : IDisposable
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_conn));
         services.AddScoped<ICostLedger, CostLedger>();
         services.Configure<SlackOptions>(_ => { });
-        // Link/unlink are Info-severity lifecycle signals — assert them under Firehose (this test covers
+        // Link/unlink are Info-severity lifecycle signals  -  assert them under Firehose (this test covers
         // the transition logic, not the errors-only policy).
         services.Configure<NotificationOptions>(o => o.Mode = NotificationMode.Firehose);
         services.AddSingleton<NotificationDispatcher>();
@@ -85,7 +85,7 @@ public class RemoteServerLinkSlackTests : IDisposable
         await UpsertAsync("forge-norway-1");
         DrainSlack(); // discard the initial link message
 
-        // Steady-state heartbeat re-upsert: row is already Online → no new Slack noise.
+        // Steady-state heartbeat re-upsert: row is already Online -> no new Slack noise.
         await UpsertAsync("forge-norway-1");
 
         Assert.Empty(DrainSlack());
@@ -113,7 +113,7 @@ public class RemoteServerLinkSlackTests : IDisposable
         await MarkOfflineAsync("forge-norway-1");
         DrainSlack();
 
-        // Already Offline → a second disconnect is a no-op signal.
+        // Already Offline -> a second disconnect is a no-op signal.
         await MarkOfflineAsync("forge-norway-1");
 
         Assert.Empty(DrainSlack());
@@ -126,7 +126,7 @@ public class RemoteServerLinkSlackTests : IDisposable
         await MarkOfflineAsync("forge-norway-1");
         DrainSlack();
 
-        // Offline → Online again is a genuine reconnect → one more link message.
+        // Offline -> Online again is a genuine reconnect -> one more link message.
         await UpsertAsync("forge-norway-1");
 
         var msgs = DrainSlack();

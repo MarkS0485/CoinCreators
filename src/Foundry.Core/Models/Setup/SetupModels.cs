@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Foundry.Core.Models.Setup;
 
-/// <summary>Step 2 — the first Admin account the wizard creates and signs in.</summary>
+/// <summary>Step 2  -  the first Admin account the wizard creates and signs in.</summary>
 public sealed class SetupAdminModel
 {
     [Required, EmailAddress]
@@ -19,7 +19,7 @@ public sealed class SetupAdminModel
     public string? ConfirmPassword { get; set; }
 }
 
-/// <summary>Step 3 — business identity (invoices, receipts, Contact-form destination).</summary>
+/// <summary>Step 3  -  business identity (invoices, receipts, Contact-form destination).</summary>
 public sealed class SetupBusinessModel
 {
     [Required]
@@ -38,7 +38,7 @@ public sealed class SetupBusinessModel
     public string? Tagline { get; set; }
 }
 
-/// <summary>Step 4 — SMTP sender. The password is a secret; "skip" keeps LogOnly.</summary>
+/// <summary>Step 4  -  SMTP sender. The password is a secret; "skip" keeps LogOnly.</summary>
 public sealed class SetupEmailModel
 {
     [Display(Name = "SMTP host")]
@@ -68,7 +68,7 @@ public sealed class SetupEmailModel
     public bool LogOnly { get; set; }
 }
 
-/// <summary>Step 5 — the public receive-address pools (newline-separated, validated on save).</summary>
+/// <summary>Step 5  -  the public receive-address pools (newline-separated, validated on save).</summary>
 public sealed class SetupPaymentsModel
 {
     [Display(Name = "Bitcoin receive addresses")]
@@ -78,7 +78,7 @@ public sealed class SetupPaymentsModel
     public string? LitecoinAddresses { get; set; }
 }
 
-/// <summary>Step 6 — optional integrations. Each card is saved independently (the posted <c>card</c> selects it).</summary>
+/// <summary>Step 6  -  optional integrations. Each card is saved independently (the posted <c>card</c> selects it).</summary>
 public sealed class SetupIntegrationsModel
 {
     // GitHub
@@ -131,7 +131,7 @@ public sealed class SetupIntegrationsModel
     public string? HyperstackApiKey { get; set; }
 }
 
-/// <summary>Step 7 — the platform feature toggles.</summary>
+/// <summary>Step 7  -  the platform feature toggles.</summary>
 public sealed class SetupFeaturesModel
 {
     [Display(Name = "GitHub repo provisioning")]

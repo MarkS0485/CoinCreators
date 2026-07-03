@@ -5,7 +5,7 @@ namespace Forge.Genesis;
 /// the genesis block hash and merkle root (in display / big-endian hex, as they appear in the
 /// <c>assert(...)</c> lines and <c>consensus.hashGenesisBlock</c>), plus the header fields.
 /// </summary>
-/// <param name="BlockHashHex">Genesis block identifier hash — always SHA-256d of the header — in display order.</param>
+/// <param name="BlockHashHex">Genesis block identifier hash  -  always SHA-256d of the header  -  in display order.</param>
 /// <param name="MerkleRootHex">Genesis merkle root (single coinbase tx) in display order.</param>
 /// <param name="Nonce">The <c>nNonce</c> that satisfies the PoW target.</param>
 /// <param name="Time">Block <c>nTime</c>.</param>

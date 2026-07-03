@@ -122,7 +122,7 @@ public sealed class VeilPosGeneratorTests : IDisposable
 
         string mk = File.ReadAllText(Path.Combine(_outDir, "src", "Makefile.am"));
 
-        // bin_PROGRAMS entries rebranded — cli + tx share one += line.
+        // bin_PROGRAMS entries rebranded  -  cli + tx share one += line.
         Assert.Contains("bin_PROGRAMS += moonveild", mk, StringComparison.Ordinal);
         Assert.Contains("bin_PROGRAMS += moonveil-cli moonveil-tx", mk, StringComparison.Ordinal);
 

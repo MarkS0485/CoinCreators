@@ -270,7 +270,7 @@ public sealed class RemoteServersCloudControllerTests : IDisposable
         Assert.True(cloud.DeleteCalled);
         Assert.NotNull(controller.TempData["Error"]); // "try again shortly"
 
-        // The row remains live (still Enabled — the box is still being created).
+        // The row remains live (still Enabled  -  the box is still being created).
         using var verify = _provider.CreateScope();
         var after = await verify.ServiceProvider.GetRequiredService<RemoteServerService>().GetAsync(id);
         Assert.NotNull(after);

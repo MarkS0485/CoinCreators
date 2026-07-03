@@ -12,10 +12,10 @@ public sealed record ApplyResult(bool Success, IReadOnlyList<FileApply> Files)
 
 /// <summary>
 /// Applies a unified patch produced by <see cref="UnifiedDiff"/> / <see cref="TreePatchSet"/> onto a
-/// target tree — typically a <i>fresh upstream checkout</i>, so a coin's identity changes are re-applied
+/// target tree  -  typically a <i>fresh upstream checkout</i>, so a coin's identity changes are re-applied
 /// to a newer base. Hunks are located by their context with an <b>offset search</b>, so the patch still
 /// applies when upstream has inserted/removed unrelated lines above the change. A hunk whose context can
-/// no longer be found is <b>rejected</b> (not forced) and reported — that is the signal to wait for
+/// no longer be found is <b>rejected</b> (not forced) and reported  -  that is the signal to wait for
 /// upstream. New-file hunks (<c>--- /dev/null</c>) are written verbatim.
 /// </summary>
 public static class PatchApplier
@@ -41,13 +41,13 @@ public static class PatchApplier
         return new ApplyResult(results.All(r => r.Applied), results);
     }
 
-    /// <summary>Hard cap on how far the offset search may roam when locating a hunk (bounds adversarial O(n²) apply work).</summary>
+    /// <summary>Hard cap on how far the offset search may roam when locating a hunk (bounds adversarial O(n^2) apply work).</summary>
     private const int MaxLocateWindow = 50_000;
 
     private static FileApply ApplyFile(FilePatch fp, string targetRoot, bool writeFiles)
     {
         // SECURITY: the patch's target path is attacker-influenceable. Contain every write strictly
-        // under the target root — a "+++ b/../../etc/cron.d/x" or absolute path must NOT escape.
+        // under the target root  -  a "+++ b/../../etc/cron.d/x" or absolute path must NOT escape.
         string root = Path.GetFullPath(targetRoot);
         string targetPath = Path.GetFullPath(Path.Combine(root, fp.NewPath.Replace('/', Path.DirectorySeparatorChar)));
         if (targetPath != root && !targetPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
@@ -147,7 +147,7 @@ public static class PatchApplier
         }
         catch
         {
-            return true; // can't verify → treat as escape
+            return true; // can't verify -> treat as escape
         }
     }
 

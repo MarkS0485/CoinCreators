@@ -2133,43 +2133,43 @@ const tabFilter = {
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
       }
-      
+
       [data-filter-item][aria-hidden="true"] {
         opacity: 0;
         transform: scale(0.95);
         filter: blur(4px);
         pointer-events: none;
       }
-      
+
       [data-filter-item][aria-hidden="false"] {
         opacity: 1;
         transform: scale(1);
         filter: blur(0px);
         pointer-events: auto;
       }
-      
+
       /* Smooth transitions for tab bar */
       [data-tab-button] {
         transition: color 0.3s ease, background-color 0.3s ease;
       }
-      
+
       /* Mobile filter button styles */
       [data-mobile-tab-button] {
         transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         position: relative;
         overflow: hidden;
       }
-      
+
       [data-mobile-tab-button]:hover {
         transform: translateY(-1px);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       }
-      
+
       /* Active tab bar transition */
       [data-active-tab-bar] {
         transition: left 0.3s ease, width 0.3s ease;
       }
-      
+
       /* Reduce motion for users who prefer it */
       @media (prefers-reduced-motion: reduce) {
         [data-filter-item],

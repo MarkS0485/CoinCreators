@@ -6,12 +6,12 @@
     var label = "block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1";
     var card = "border border-stroke-3 dark:border-stroke-7 rounded-[16px] p-5";
     var saveBtn = "btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent";
-    var ghToken = Model.GitHubHasToken ? "•••• (leave blank to keep)" : "ghp_… (leave blank to use the GH_TOKEN env var)";
+    var ghToken = Model.GitHubHasToken ? "---- (leave blank to keep)" : "ghp_... (leave blank to use the GH_TOKEN env var)";
 }
 
 <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Integrations (optional)</h1>
 <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
-    All optional — each card saves on its own. Secrets are stored encrypted; leave a secret field blank to keep
+    All optional  -  each card saves on its own. Secrets are stored encrypted; leave a secret field blank to keep
     the current value (or fall back to the matching environment variable).
 </p>
 

@@ -5,7 +5,7 @@ using Foundry.Core.Models.Recipe;
 namespace Foundry.Core.Models.Matrix;
 
 /// <summary>
-/// The state of a single matrix cell — what a customer may do with one knob/feature on one base.
+/// The state of a single matrix cell  -  what a customer may do with one knob/feature on one base.
 /// Mirrors the four states the matrix page legend explains. Derived purely from
 /// <see cref="PolicyCatalog"/>; the page never re-derives policy.
 /// </summary>
@@ -38,7 +38,7 @@ public enum MatrixCellState
 public sealed record MatrixColumn(string Key, string Label, string Group, bool IsFeature = false);
 
 /// <summary>
-/// One resolved cell: the state plus the human-readable detail rendered in/under the tick — a safe
+/// One resolved cell: the state plus the human-readable detail rendered in/under the tick  -  a safe
 /// range for editable numeric knobs ("15&ndash;1200 s"), a forbidden/advisory reason for features, or
 /// null when there is nothing extra to show.
 /// </summary>
@@ -77,7 +77,7 @@ public sealed record MatrixFamilyGroup(
 /// </summary>
 public sealed class PolicyMatrixViewModel
 {
-    /// <summary>The columns, in display order (Economics → Difficulty → Checkpointing → Rewards → Masternode).</summary>
+    /// <summary>The columns, in display order (Economics -> Difficulty -> Checkpointing -> Rewards -> Masternode).</summary>
     public IReadOnlyList<MatrixColumn> Columns { get; init; } = new List<MatrixColumn>();
 
     /// <summary>Base rows grouped by family, in the order PoW, Masternode, PoS, Token.</summary>

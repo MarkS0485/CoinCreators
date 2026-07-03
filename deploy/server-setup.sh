@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
-# server-setup.sh — provision any Linux box as a Foundry coin-build node.
+# server-setup.sh  -  provision any Linux box as a Foundry coin-build node.
 #
 # Idempotent and distro-generic. Run it on a fresh box (as a sudo-capable user)
 # and it installs everything the Foundry compile pipeline needs:
 #
-#   • HOST toolchain  — for modern cmake bases (Bitcoin v28+/Namecoin nc29 era):
+#   - HOST toolchain   -  for modern cmake bases (Bitcoin v28+/Namecoin nc29 era):
 #                       cmake, gcc/g++, make, pkg-config, git, python3, and the
 #                       mingw-w64 cross toolchain for Windows `depends` builds.
-#   • Docker          — used to compile OLD autotools forks (Litecoin/Monacoin/…)
+#   - Docker           -  used to compile OLD autotools forks (Litecoin/Monacoin/...)
 #                       inside an Ubuntu 20.04 image that carries the boost-1.71 /
 #                       OpenSSL-1.1 / BDB-5.3 toolchain the modern host lacks.
-#   • coin-build:focal2 image — the autotools build container, built here from a
+#   - coin-build:focal2 image  -  the autotools build container, built here from a
 #                       real Dockerfile (no more `docker commit` drift).
 #
 # This script is the single source of truth for box provisioning. Once it is
@@ -65,8 +65,8 @@ apt_wait() {
   [ "$PM" = "apt-get" ] || return 0
   local i=0
   while $SUDO fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock >/dev/null 2>&1; do
-    [ "$i" -eq 0 ] && log "waiting for another apt/dpkg process (unattended-upgrades?) to finish…"
-    i=$((i+1)); [ "$i" -gt 180 ] && { warn "apt lock still held after 6min — proceeding anyway"; break; }
+    [ "$i" -eq 0 ] && log "waiting for another apt/dpkg process (unattended-upgrades?) to finish..."
+    i=$((i+1)); [ "$i" -gt 180 ] && { warn "apt lock still held after 6min  -  proceeding anyway"; break; }
     sleep 2
   done
 }
@@ -106,7 +106,7 @@ install_host_toolchain() {
       g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
     # ninja: some `depends` sub-packages (native_protobuf, libmultiprocess) build with cmake+Ninja.
     # bison/flex/gperf/xutils-dev: the Linux Qt GUI depends build (libxkbcommon needs yacc, xcb needs
-    #   the xorg-macros from xutils-dev, fontconfig needs gperf) — without them `depends HOST=…linux-gnu`
+    #   the xorg-macros from xutils-dev, fontconfig needs gperf)  -  without them `depends HOST=...linux-gnu`
     #   dies and only the Windows wallet is produced.
     # Bitcoin's depends/cmake builds require the POSIX threading variant of mingw
     # (std::thread). Switch the alternatives if both variants are installed.
@@ -121,14 +121,14 @@ install_host_toolchain() {
     # still build inside the Ubuntu container, so full parity does not need host libs.
     pm_install ca-certificates curl wget git gcc gcc-c++ make cmake pkgconf \
                autoconf automake libtool python3 zip unzip xz bzip2 || \
-      warn "some host packages may be named differently on $PM — install cmake/gcc/mingw manually if a build fails"
+      warn "some host packages may be named differently on $PM  -  install cmake/gcc/mingw manually if a build fails"
     warn "mingw-w64 cross toolchain not auto-installed on $PM; Windows cross-builds for cmake bases need it"
   fi
   log "host toolchain: $(cmake --version 2>/dev/null | head -1), $(gcc --version 2>/dev/null | head -1)"
 }
 
 # Python 3.12 removed the stdlib `imp` module, but automake's legacy `py-compile` (shipped inside the
-# Qt `depends` sub-package xcb_proto 1.14.1) still does `import imp` during `make install` — without the
+# Qt `depends` sub-package xcb_proto 1.14.1) still does `import imp` during `make install`  -  without the
 # shim the whole Linux Qt depends build dies "ModuleNotFoundError: No module named 'imp'" and only the
 # Windows wallet (or nothing) is produced. The shim is purely additive (imp no longer ships) and maps the
 # used API onto importlib. Idempotent: only writes when `import imp` currently fails.
@@ -181,18 +181,18 @@ IMPSHIM
 
 # The portal re-derives each finished coin's source and publishes it to the customer's GitHub repo via the
 # `gh` CLI (auth'd by the GH_TOKEN env var). Without `gh` on PATH, GitHubProvisioner logs "gh CLI not
-# installed — skipping repo provisioning" and NOTHING is published (the build still succeeds). gh is not in
+# installed  -  skipping repo provisioning" and NOTHING is published (the build still succeeds). gh is not in
 # the default Ubuntu repos, so add the official GitHub CLI apt source. Idempotent.
 install_gh_cli() {
   if have gh; then log "gh CLI present: $(gh --version | head -1)"; return 0; fi
-  log "installing GitHub CLI (gh) — required for repo publishing on the portal box"
+  log "installing GitHub CLI (gh)  -  required for repo publishing on the portal box"
   $SUDO mkdir -p -m 755 /etc/apt/keyrings
   wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg | $SUDO tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
   $SUDO chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
     | $SUDO tee /etc/apt/sources.list.d/github-cli.list >/dev/null
   pm_refresh
-  pm_install gh && log "gh CLI: $(gh --version | head -1)" || warn "gh CLI install failed — repo publishing will be skipped until installed"
+  pm_install gh && log "gh CLI: $(gh --version | head -1)" || warn "gh CLI install failed  -  repo publishing will be skipped until installed"
 }
 
 # =============================================================================
@@ -218,13 +218,13 @@ install_docker() {
 }
 
 # =============================================================================
-# 3) coin-build:focal2  — autotools build container (Ubuntu 20.04)
+# 3) coin-build:focal2   -  autotools build container (Ubuntu 20.04)
 #    Carries the boost-1.71 / OpenSSL-1.1 / BDB-5.3 / mingw-9.3-posix toolchain
 #    that old Bitcoin forks need and a modern host (24.04 / OpenSSL 3) cannot give.
 # =============================================================================
 build_autotools_image() {
   if ! have docker && ! $SUDO docker version >/dev/null 2>&1; then
-    warn "docker unavailable — skipping $IMAGE_TAG build"; return 0
+    warn "docker unavailable  -  skipping $IMAGE_TAG build"; return 0
   fi
   local D="$SUDO docker"; have docker && D="docker"
   # sudo fallback if the group membership hasn't taken effect in this session yet
@@ -236,10 +236,10 @@ build_autotools_image() {
     return 0
   fi
 
-  log "building $IMAGE_TAG (Ubuntu 20.04 autotools + mingw toolchain)…"
+  log "building $IMAGE_TAG (Ubuntu 20.04 autotools + mingw toolchain)..."
   local ctx; ctx="$(mktemp -d)"; trap 'rm -rf "$ctx"' RETURN
   cat > "$ctx/Dockerfile" <<'DOCKERFILE'
-# Foundry autotools coin-build image — old Bitcoin forks (boost1.71 / OpenSSL 1.1 / BDB 5.3).
+# Foundry autotools coin-build image  -  old Bitcoin forks (boost1.71 / OpenSSL 1.1 / BDB 5.3).
 FROM ubuntu:20.04
 ENV DEBIAN_FRONTEND=noninteractive TZ=UTC
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -258,20 +258,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 # Newer forks (e.g. Particl) need a C++20 compiler; Ubuntu 20.04's default g++-9 is too old
 # ("configure: error: a compiler with support for C++20 ... is required"). Make g++-10/gcc-10 the
-# default native compiler (still builds the older forks fine — gnu++14 default is unchanged).
+# default native compiler (still builds the older forks fine  -  gnu++14 default is unchanged).
 RUN update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-10 100 \
  && update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-10 100 \
  && update-alternatives --set gcc /usr/bin/gcc-10 \
  && update-alternatives --set g++ /usr/bin/g++-10
-# cmake — modern forks' configure + the Bitcoin `depends` system build several packages (e.g. libfmt)
+# cmake  -  modern forks' configure + the Bitcoin `depends` system build several packages (e.g. libfmt)
 #         with cmake; without it the cross-build dies "env: 'cmake': No such file or directory".
-# libfmt-dev — newer Litecoin/Bitcoin forks' native ./configure requires the {fmt} library
+# libfmt-dev  -  newer Litecoin/Bitcoin forks' native ./configure requires the {fmt} library
 #         ("configure: error: libfmt missing").
-# Old forks link std::thread → require the POSIX mingw threading model.
+# Old forks link std::thread -> require the POSIX mingw threading model.
 RUN update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix \
  && update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
 # Berkeley DB 4.8 from source for forks that REQUIRE libdb_cxx 4.8 (e.g. Komodo: "libdb_cxx headers
-# missing" — the distro libdb++-dev is 5.3 and their configure rejects it). Classic db-4.8.30.NC build
+# missing"  -  the distro libdb++-dev is 5.3 and their configure rejects it). Classic db-4.8.30.NC build
 # with the well-known atomic.h gcc fix; installed to /opt/db4.8 so it doesn't shadow the system BDB.
 RUN cd /tmp && wget -q https://download.oracle.com/berkeley-db/db-4.8.30.NC.tar.gz \
  && tar -xzf db-4.8.30.NC.tar.gz \

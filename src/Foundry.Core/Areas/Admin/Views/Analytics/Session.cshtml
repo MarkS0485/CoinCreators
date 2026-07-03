@@ -94,7 +94,7 @@
             @foreach (var e in Model.Errors)
             {
                 <div class="border-l-2 border-ns-red/70 pl-2 mb-2 text-tagline-3">
-                    <div class="text-secondary/60 dark:text-accent/60">@e.OccurredUtc.ToString("HH:mm:ss") · @e.Source · @e.Path</div>
+                    <div class="text-secondary/60 dark:text-accent/60">@e.OccurredUtc.ToString("HH:mm:ss") . @e.Source . @e.Path</div>
                     <div class="font-semibold text-ns-red">@e.Message</div>
                     @if (!string.IsNullOrEmpty(e.Stack))
                     {

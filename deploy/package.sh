@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-# package.sh — produce a PRODUCTION, self-contained, hardened+stripped build of
+# package.sh  -  produce a PRODUCTION, self-contained, hardened+stripped build of
 # the Foundry (CoinGenerators) web app, ready to ship to a server.
 #
-#   • self-contained linux-x64  (no .NET runtime needed on the box)
-#   • ReadyToRun (R2R) AOT precompile → faster cold start
-#   • DebugType=none + DebugSymbols=false → no PDBs shipped (stripped)
-#   • NOT trimmed — trimming is unsupported for ASP.NET Core (Razor/MVC/EF use
+#   - self-contained linux-x64  (no .NET runtime needed on the box)
+#   - ReadyToRun (R2R) AOT precompile -> faster cold start
+#   - DebugType=none + DebugSymbols=false -> no PDBs shipped (stripped)
+#   - NOT trimmed  -  trimming is unsupported for ASP.NET Core (Razor/MVC/EF use
 #     reflection); trimming a web app silently breaks views/model-binding/EF.
-#   • single-file is intentionally NOT used — the app has a content root with
+#   - single-file is intentionally NOT used  -  the app has a content root with
 #     static assets, payment pools and the catalogue that must sit on disk.
 #
 # Output: ./artifacts/foundry-<version>-linux-x64.tar.gz  (+ a sha256).
@@ -45,4 +45,4 @@ tar -C "$PUB" -czf "$TARBALL" .
 echo "==> Done: $TARBALL ($(du -h "$TARBALL" | cut -f1))"
 echo "    sha256: $(cut -d' ' -f1 "$TARBALL.sha256")"
 echo "    Deploy: scp to the box, extract into ~/foundry/app, (re)start the foundry systemd service."
-echo "    NOTE: run this on a Linux build box (or where the app isn't running) — a running app locks the DLLs."
+echo "    NOTE: run this on a Linux build box (or where the app isn't running)  -  a running app locks the DLLs."

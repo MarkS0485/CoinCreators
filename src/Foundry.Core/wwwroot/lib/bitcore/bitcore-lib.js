@@ -2115,7 +2115,6 @@ function notDeepStrictEqual(actual, expected, message) {
   }
 }
 
-
 // 9. The strict equality assertion tests strict equality, as determined by ===.
 // assert.strictEqual(actual, expected, message_opt);
 
@@ -2335,7 +2334,6 @@ exports.format = function(f) {
   return str;
 };
 
-
 // Mark that a method should not be used.
 // Returns a modified function which warns once by default.
 // If --no-deprecation is set, then it is a no-op.
@@ -2369,7 +2367,6 @@ exports.deprecate = function(fn, msg) {
   return deprecated;
 };
 
-
 var debugs = {};
 var debugEnviron;
 exports.debuglog = function(set) {
@@ -2389,7 +2386,6 @@ exports.debuglog = function(set) {
   }
   return debugs[set];
 };
-
 
 /**
  * Echos the value of a value. Trys to print the value out
@@ -2425,7 +2421,6 @@ function inspect(obj, opts) {
 }
 exports.inspect = inspect;
 
-
 // http://en.wikipedia.org/wiki/ANSI_escape_code#graphics
 inspect.colors = {
   'bold' : [1, 22],
@@ -2456,7 +2451,6 @@ inspect.styles = {
   'regexp': 'red'
 };
 
-
 function stylizeWithColor(str, styleType) {
   var style = inspect.styles[styleType];
 
@@ -2468,11 +2462,9 @@ function stylizeWithColor(str, styleType) {
   }
 }
 
-
 function stylizeNoColor(str, styleType) {
   return str;
 }
-
 
 function arrayToHash(array) {
   var hash = {};
@@ -2483,7 +2475,6 @@ function arrayToHash(array) {
 
   return hash;
 }
-
 
 function formatValue(ctx, value, recurseTimes) {
   // Provide a hook for user-specified inspect functions.
@@ -2597,7 +2588,6 @@ function formatValue(ctx, value, recurseTimes) {
   return reduceToSingleString(output, base, braces);
 }
 
-
 function formatPrimitive(ctx, value) {
   if (isUndefined(value))
     return ctx.stylize('undefined', 'undefined');
@@ -2616,11 +2606,9 @@ function formatPrimitive(ctx, value) {
     return ctx.stylize('null', 'null');
 }
 
-
 function formatError(value) {
   return '[' + Error.prototype.toString.call(value) + ']';
 }
-
 
 function formatArray(ctx, value, recurseTimes, visibleKeys, keys) {
   var output = [];
@@ -2640,7 +2628,6 @@ function formatArray(ctx, value, recurseTimes, visibleKeys, keys) {
   });
   return output;
 }
-
 
 function formatProperty(ctx, value, recurseTimes, visibleKeys, key, array) {
   var name, str, desc;
@@ -2700,7 +2687,6 @@ function formatProperty(ctx, value, recurseTimes, visibleKeys, key, array) {
   return name + ': ' + str;
 }
 
-
 function reduceToSingleString(output, base, braces) {
   var numLinesEst = 0;
   var length = output.reduce(function(prev, cur) {
@@ -2720,7 +2706,6 @@ function reduceToSingleString(output, base, braces) {
 
   return braces[0] + base + ' ' + output.join(', ') + ' ' + braces[1];
 }
-
 
 // NOTE: These type checking functions intentionally don't use `instanceof`
 // because it is fragile and can be easily faked with `Object.create()`.
@@ -2806,11 +2791,9 @@ function objectToString(o) {
   return Object.prototype.toString.call(o);
 }
 
-
 function pad(n) {
   return n < 10 ? '0' + n.toString(10) : n.toString(10);
 }
-
 
 var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep',
               'Oct', 'Nov', 'Dec'];
@@ -2824,12 +2807,10 @@ function timestamp() {
   return [d.getDate(), months[d.getMonth()], time].join(' ');
 }
 
-
 // log is just a thin wrapper to console.log that prepends a timestamp
 exports.log = function() {
   console.log('%s - %s', timestamp(), exports.format.apply(exports, arguments));
 };
-
 
 /**
  * Inherit the prototype methods from one constructor into another.
@@ -7150,7 +7131,7 @@ function GHASH (key) {
 }
 
 // from http://bitwiseshiftleft.github.io/sjcl/doc/symbols/src/core_gcm.js.html
-// by Juho Vähä-Herttua
+// by Juho Vh-Herttua
 GHASH.prototype.ghash = function (block) {
   var i = -1
   while (++i < block.length) {
@@ -16178,7 +16159,6 @@ function intFromLE(bytes) {
 }
 utils.intFromLE = intFromLE;
 
-
 },{"bn.js":20,"minimalistic-assert":109,"minimalistic-crypto-utils":110}],86:[function(require,module,exports){
 module.exports={
   "_args": [
@@ -17363,7 +17343,6 @@ SHA224.prototype._digest = function digest(enc) {
   else
     return utils.split32(this.h.slice(0, 7), 'big');
 };
-
 
 },{"../utils":101,"./256":97}],97:[function(require,module,exports){
 'use strict';
@@ -19540,7 +19519,6 @@ function nextTick(fn, arg1, arg2, arg3) {
   }
 }
 
-
 }).call(this,require('_process'))
 },{"_process":123}],123:[function(require,module,exports){
 // shim for using process in browser
@@ -19603,7 +19581,6 @@ function runTimeout(fun) {
         }
     }
 
-
 }
 function runClearTimeout(marker) {
     if (cachedClearTimeout === clearTimeout) {
@@ -19628,8 +19605,6 @@ function runClearTimeout(marker) {
             return cachedClearTimeout.call(this, marker);
         }
     }
-
-
 
 }
 var queue = [];
@@ -21405,8 +21380,6 @@ Stream.PassThrough = require('readable-stream/passthrough.js');
 // Backwards-compat with node 0.4.x
 Stream.Stream = Stream;
 
-
-
 // old-style streams.  Note that the pipe method (the only relevant
 // part of this class) is overridden in the Readable class.
 
@@ -21449,7 +21422,6 @@ Stream.prototype.pipe = function(dest, options) {
 
     dest.end();
   }
-
 
   function onclose() {
     if (didOnEnd) return;
@@ -24557,7 +24529,6 @@ Url.prototype.parse = function(url, parseQueryString, slashesDenoteHost) {
     }
   }
 
-
   // chop off from the tail first.
   var hash = rest.indexOf('#');
   if (hash !== -1) {
@@ -25108,13 +25079,13 @@ Script.prototype.runInContext = function (context) {
     if (!(context instanceof Context)) {
         throw new TypeError("needs a 'context' argument.");
     }
-    
+
     var iframe = document.createElement('iframe');
     if (!iframe.style) iframe.style = {};
     iframe.style.display = 'none';
-    
+
     document.body.appendChild(iframe);
-    
+
     var win = iframe.contentWindow;
     var wEval = win.eval, wExecScript = win.execScript;
 
@@ -25123,7 +25094,7 @@ Script.prototype.runInContext = function (context) {
         wExecScript.call(win, 'null');
         wEval = win.eval;
     }
-    
+
     forEach(Object_keys(context), function (key) {
         win[key] = context[key];
     });
@@ -25132,11 +25103,11 @@ Script.prototype.runInContext = function (context) {
             win[key] = context[key];
         }
     });
-    
+
     var winKeys = Object_keys(win);
 
     var res = wEval.call(win, this.code);
-    
+
     forEach(Object_keys(win), function (key) {
         // Avoid copying circular objects like `top` and `window` by only
         // updating existing context properties or new properties in the `win`
@@ -25151,9 +25122,9 @@ Script.prototype.runInContext = function (context) {
             defineProp(context, key, win[key]);
         }
     });
-    
+
     document.body.removeChild(iframe);
-    
+
     return res;
 };
 
@@ -26830,7 +26801,6 @@ BN.fromSM = function(buf, opts) {
   return ret;
 };
 
-
 BN.prototype.toNumber = function() {
   return parseInt(this.toString(10), 10);
 };
@@ -27031,7 +27001,6 @@ ECDSA.prototype.randomK = function() {
   this.k = k;
   return this;
 };
-
 
 // https://tools.ietf.org/html/rfc6979#section-3.2
 ECDSA.prototype.deterministicK = function(badrs) {
@@ -27473,7 +27442,6 @@ Point.prototype.validate = function validate() {
     throw new Error('Invalid y value for curve.');
   }
 
-
   //todo: needs test case
   if (!(this.mul(Point.getN()).isInfinity())) {
     throw new Error('Point times N must be infinity');
@@ -27649,7 +27617,6 @@ Signature.fromString = function(str) {
   return Signature.fromDER(buf);
 };
 
-
 /**
  * In order to mimic the non-strict DER encoding of OpenSSL, set strict = false.
  */
@@ -27706,7 +27673,6 @@ Signature.parseDER = function(buf, strict) {
 
   return obj;
 };
-
 
 Signature.prototype.toCompact = function(i, compressed) {
   i = typeof i === 'number' ? i : this.i;
@@ -28098,7 +28064,7 @@ var decode = function(str) {
  * Encode using BECH32 encoding
  * @param {String} prefix bech32 prefix
  * @param {Number} version
- * @param {String|Buffer} data 
+ * @param {String|Buffer} data
  * @param {String|Number} encoding (optional, default=bech32) Valid encodings are 'bech32', 'bech32m', 0, and 1.
  * @returns {String} encoded string
  */
@@ -28116,7 +28082,7 @@ var encode = function(prefix, version, data, encoding) {
   if (encoding && !(encoding == encodings.BECH32 || encoding == encodings.BECH32M)) {
     throw new Error('Invalid encoding specified');
   }
-  
+
   let b32Variety = encoding == encodings.BECH32M ? bech32.bech32m : bech32.bech32;
   let words = b32Variety.toWords(data);
 
@@ -28617,7 +28583,6 @@ var traverseRoot = function(parent, errorsDefinition) {
   return parent;
 };
 
-
 var bitcore = {};
 bitcore.Error = function() {
   this.message = 'Internal error';
@@ -28625,7 +28590,6 @@ bitcore.Error = function() {
 };
 bitcore.Error.prototype = Object.create(Error.prototype);
 bitcore.Error.prototype.name = 'bitcore.Error';
-
 
 var data = require('./spec');
 traverseRoot(bitcore.Error, data);
@@ -28833,7 +28797,6 @@ module.exports = [{
 (function (Buffer){
 'use strict';
 
-
 var assert = require('assert');
 var buffer = require('buffer');
 var _ = require('lodash');
@@ -28856,7 +28819,6 @@ var JSUtil = require('./util/js');
 var MINIMUM_ENTROPY_BITS = 128;
 var BITS_TO_BYTES = 1 / 8;
 var MAXIMUM_ENTROPY_BITS = 512;
-
 
 /**
  * Represents an instance of an hierarchically derived private key.
@@ -29261,8 +29223,6 @@ HDPrivateKey.fromSeed = function(hexa, network) {
     chainCode: hash.slice(32, 64)
   });
 };
-
-
 
 HDPrivateKey.prototype._calcHDPublicKey = function() {
   if (!this._hdPublicKey) {
@@ -31486,7 +31446,6 @@ PublicKey.prototype.inspect = function() {
     (this.compressed ? '' : ', uncompressed') + '>';
 };
 
-
 module.exports = PublicKey;
 
 }).call(this,require("buffer").Buffer)
@@ -31608,8 +31567,6 @@ Interpreter.prototype.verifyWitnessProgram = function(version, program, witness,
 
   return true;
 };
-
-
 
 /**
  * Verifies a Script by executing it and returns true if it is valid.
@@ -31883,7 +31840,6 @@ Interpreter.SCRIPT_VERIFY_MINIMALDATA = (1 << 6);
 // executed, e.g.  within an unexecuted IF ENDIF block, are *not* rejected.
 Interpreter.SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS = (1 << 7);
 
-
 // Require that only a single stack element remains after evaluation. This
 // changes the success criterion from "At least one stack element must
 // remain, and when interpreted as a boolean, it must be true" to "Exactly
@@ -31909,7 +31865,6 @@ Interpreter.SCRIPT_VERIFY_CHECKSEQUENCEVERIFY = (1 << 10);
 //
 Interpreter.SCRIPT_VERIFY_MINIMALIF = (1 << 13);
 
-
 // Signature(s) must be empty vector if an CHECK(MULTI)SIG operation failed
 //
 Interpreter.SCRIPT_VERIFY_NULLFAIL = (1 << 14);
@@ -31930,8 +31885,6 @@ Interpreter.SCRIPT_ENABLE_REPLAY_PROTECTION = (1 << 17);
 //
 Interpreter.SCRIPT_ENABLE_MONOLITH_OPCODES = (1 << 18);
 
-
-
 /* Below flags apply in the context of BIP 68*/
 /**
  * If this flag set, CTxIn::nSequence is NOT interpreted as a relative
@@ -31951,7 +31904,6 @@ Interpreter.SEQUENCE_LOCKTIME_TYPE_FLAG = (1 << 22);
  * extract that lock-time from the sequence field.
  */
 Interpreter.SEQUENCE_LOCKTIME_MASK = 0x0000ffff;
-
 
 Interpreter.castToBool = function(buf) {
   for (var i = 0; i < buf.length; i++) {
@@ -32100,12 +32052,11 @@ Interpreter.prototype.checkLockTime = function(nLockTime) {
   return true;
 }
 
-
 /**
  * Checks a sequence parameter with the transaction's sequence.
  * @param {BN} nSequence the sequence read from the script
  * @return {boolean} true if the transaction's sequence is less than or equal to
- *                   the transaction's sequence 
+ *                   the transaction's sequence
  */
 Interpreter.prototype.checkSequence = function(nSequence) {
 
@@ -32142,7 +32093,7 @@ Interpreter.prototype.checkSequence = function(nSequence) {
     // of nSequenceMasked being tested is the same as the nSequenceMasked in the
     // transaction.
     var SEQUENCE_LOCKTIME_TYPE_FLAG_BN = new BN(Interpreter.SEQUENCE_LOCKTIME_TYPE_FLAG);
-    
+
     if (!((txToSequenceMasked.lt(SEQUENCE_LOCKTIME_TYPE_FLAG_BN)  &&
            nSequenceMasked.lt(SEQUENCE_LOCKTIME_TYPE_FLAG_BN)) ||
           (txToSequenceMasked.gte(SEQUENCE_LOCKTIME_TYPE_FLAG_BN) &&
@@ -32158,7 +32109,7 @@ Interpreter.prototype.checkSequence = function(nSequence) {
     return true;
   }
 
-/** 
+/**
  * Based on the inner loop of bitcoind's EvalScript function
  * bitcoind commit: b5d1b1092998bc95313856d535c632ea5a8f9104
  */
@@ -32189,7 +32140,6 @@ Interpreter.prototype.step = function() {
     this.errstr = 'SCRIPT_ERR_OP_COUNT';
     return false;
   }
-
 
   if (opcodenum === Opcode.OP_CAT ||
     opcodenum === Opcode.OP_SUBSTR ||
@@ -32252,7 +32202,6 @@ Interpreter.prototype.step = function() {
           // they push, so no need for a CheckMinimalPush here.
         }
         break;
-
 
         //
         // Control
@@ -32325,13 +32274,11 @@ Interpreter.prototype.step = function() {
           return false;
         }
 
-
         // nSequence, like nLockTime, is a 32-bit unsigned
         // integer field. See the comment in CHECKLOCKTIMEVERIFY
         // regarding 5-byte numeric operands.
 
         var nSequence = BN.fromScriptNumBuffer(this.stack[this.stack.length - 1], fRequireMinimal, 5);
-
 
         // In the rare event that the argument may be < 0 due to
         // some arithmetic being done first, you can always use
@@ -32355,8 +32302,6 @@ Interpreter.prototype.step = function() {
           return false;
         }
         break;
-
-
 
       case Opcode.OP_NOP1:
       case Opcode.OP_NOP4:
@@ -32454,7 +32399,6 @@ Interpreter.prototype.step = function() {
           return false;
         }
         break;
-
 
         //
         // Stack ops
@@ -32696,7 +32640,6 @@ Interpreter.prototype.step = function() {
         }
         break;
 
-
       case Opcode.OP_SIZE:
         {
           // (in -- in size)
@@ -32708,7 +32651,6 @@ Interpreter.prototype.step = function() {
           this.stack.push(bn.toScriptNumBuffer());
         }
         break;
-
 
         //
         // Bitwise logic
@@ -32738,7 +32680,6 @@ Interpreter.prototype.step = function() {
           }
         }
         break;
-
 
         //
         // Numeric
@@ -32895,7 +32836,6 @@ Interpreter.prototype.step = function() {
           this.stack.push(fValue ? Interpreter.true : Interpreter.false);
         }
         break;
-
 
         //
         // Crypto
@@ -33089,7 +33029,6 @@ Interpreter.prototype.step = function() {
             }
           }
 
-
           // Clean up stack of actual arguments
           while (i-- > 1) {
             if (!fSuccess && (this.flags & Interpreter.SCRIPT_VERIFY_NULLFAIL) &&
@@ -33144,7 +33083,6 @@ Interpreter.prototype.step = function() {
   return true;
 };
 
-
 }).call(this,require("buffer").Buffer)
 },{"../crypto/bn":172,"../crypto/hash":174,"../crypto/signature":177,"../opcode":190,"../publickey":192,"../transaction":196,"./script":195,"buffer":52,"lodash":269}],195:[function(require,module,exports){
 (function (Buffer){
@@ -33194,7 +33132,6 @@ var Script = function Script(from) {
 };
 
 Script.VERIFY_TAPROOT = (1 << 17);
-
 
 Script.prototype.set = function(obj) {
   $.checkArgument(_.isObject(obj));
@@ -33653,7 +33590,6 @@ Script.prototype.isMultisigOut = function() {
     this.chunks[this.chunks.length - 1].opcodenum === Opcode.OP_CHECKMULTISIG);
 };
 
-
 /**
  * @returns {boolean} if this is a multisig input script
  */
@@ -33709,7 +33645,6 @@ Script.prototype.isPushOnly = function() {
     return chunk.opcodenum <= Opcode.OP_16;
   });
 };
-
 
 Script.types = {};
 Script.types.UNKNOWN = 'Unknown';
@@ -33779,7 +33714,6 @@ Script.prototype.classifyInput = function() {
   return Script.types.UNKNOWN;
 };
 
-
 /**
  * @returns {boolean} if script is one of the known types
  */
@@ -33787,7 +33721,6 @@ Script.prototype.isStandard = function() {
   // TODO: Add BIP62 compliance
   return this.classify() !== Script.types.UNKNOWN;
 };
-
 
 // Script construction methods
 
@@ -34403,8 +34336,7 @@ const SEQUENCE_LOCKTIME_DISABLE_FLAG =  Math.pow(2,31); // (1 << 31);
 const SEQUENCE_LOCKTIME_TYPE_FLAG = Math.pow(2,22); // (1 << 22);
 const SEQUENCE_LOCKTIME_MASK = 0xffff;
 const SEQUENCE_LOCKTIME_GRANULARITY = 512; // 512 seconds
-const SEQUENCE_BLOCKDIFF_LIMIT = Math.pow(2,16)-1; // 16 bits 
-
+const SEQUENCE_BLOCKDIFF_LIMIT = Math.pow(2,16)-1; // 16 bits
 
 function Input(params) {
   if (!(this instanceof Input)) {
@@ -34551,7 +34483,6 @@ Input.prototype.getSatoshisBuffer = function() {
   return new BufferWriter().writeUInt64LEBN(this.output._satoshisBN).toBuffer();
 };
 
-
 Input.prototype.isFullySigned = function() {
   throw new errors.AbstractMethodInvoked('Input#isFullySigned');
 };
@@ -34609,7 +34540,6 @@ Input.prototype._estimateSize = function() {
   return this.toBufferWriter().toBuffer().length;
 };
 
-
 /**
  * Sets sequence number so that transaction is not valid until the desired seconds
  *  since the transaction is mined
@@ -34624,7 +34554,7 @@ Input.prototype.lockForSeconds = function(seconds) {
   }
   seconds = parseInt(Math.floor(seconds / SEQUENCE_LOCKTIME_GRANULARITY));
 
-  // SEQUENCE_LOCKTIME_DISABLE_FLAG = 1 
+  // SEQUENCE_LOCKTIME_DISABLE_FLAG = 1
   this.sequenceNumber = seconds | SEQUENCE_LOCKTIME_TYPE_FLAG ;
   return this;
 };
@@ -34646,7 +34576,6 @@ Input.prototype.lockUntilBlockHeight = function(heightDiff) {
   return this;
 };
 
-
 /**
  *  Returns a semantic version of the input's sequence nLockTime.
  *  @return {Number|Date}
@@ -34667,9 +34596,6 @@ Input.prototype.getLockTime = function() {
     return blockHeight;
   }
 };
-
-
-
 
 module.exports = Input;
 
@@ -35140,7 +35066,7 @@ MultiSigScriptHashInput.prototype.isValidSignature = function(transaction, signa
       signature.signature,
       signature.publicKey,
       signature.inputIndex,
-      this.redeemScript, 
+      this.redeemScript,
       signingMethod
     );
   }
@@ -35445,7 +35371,6 @@ PublicKeyHashInput.prototype.isValidSignature = function(transaction, signature,
   }
 };
 
-
 PublicKeyHashInput.SCRIPT_MAX_SIZE = 73 + 34; // sigsize (1 + 72) + pubkey (1 + 33)
 PublicKeyHashInput.REDEEM_SCRIPT_SIZE = 22; // OP_0 (1) pubkeyhash (1 + 20)
 
@@ -35743,7 +35668,7 @@ function sign(transaction, privateKey, sighashType, inputIndex, subscript, signi
   signingMethod = signingMethod || 'ecdsa';
 
   let hashbuf = sighash(transaction, sighashType, inputIndex, subscript);
-  let sig; 
+  let sig;
   switch (signingMethod) {
     case 'ecdsa':
       sig = ECDSA.sign(hashbuf, privateKey, 'little').set({ nhashtype: sighashType });
@@ -35751,7 +35676,7 @@ function sign(transaction, privateKey, sighashType, inputIndex, subscript, signi
     case 'schnorr':
       sig = schnorr.sign(privateKey.toString(), hashbuf);
       break;
-    default: 
+    default:
       throw new Error("signingMethod not supported ", signingMethod);
   }
   return sig;
@@ -36450,7 +36375,6 @@ Transaction.prototype.fromBufferReader = function(reader) {
   return this;
 };
 
-
 Transaction.prototype.toObject = Transaction.prototype.toJSON = function toObject() {
   var inputs = [];
   this.inputs.forEach(function(input) {
@@ -36587,7 +36511,6 @@ Transaction.prototype.lockUntilBlockHeight = function(height) {
     }
   }
 
-
   this.nLockTime = height;
   return this;
 };
@@ -36717,7 +36640,6 @@ Transaction.prototype.associateInputs = function(utxos, pubkeys, threshold, opts
   return indexes;
 }
 
-
 Transaction.prototype._selectInputType = function(utxo, pubkeys, threshold) {
   var clazz;
   utxo = new UnspentOutput(utxo);
@@ -36736,7 +36658,6 @@ Transaction.prototype._selectInputType = function(utxo, pubkeys, threshold) {
   }
   return clazz;
 }
-
 
 Transaction.prototype._getInputFrom = function(utxo, pubkeys, threshold, opts) {
   utxo = new UnspentOutput(utxo);
@@ -36883,7 +36804,6 @@ Transaction.prototype.change = function(address) {
   return this;
 };
 
-
 /**
  * @return {Output} change output, if it exists
  */
@@ -36948,7 +36868,6 @@ Transaction.prototype.addData = function(value) {
   return this;
 };
 
-
 /**
  * Add an output to the transaction.
  *
@@ -36961,7 +36880,6 @@ Transaction.prototype.addOutput = function(output) {
   this._updateChangeOutput();
   return this;
 };
-
 
 /**
  * Remove all outputs from the transaction.
@@ -36977,12 +36895,10 @@ Transaction.prototype.clearOutputs = function() {
   return this;
 };
 
-
 Transaction.prototype._addOutput = function(output) {
   this.outputs.push(output);
   this._outputAmount = undefined;
 };
-
 
 /**
  * Calculates or gets the total output amount in satoshis
@@ -36999,7 +36915,6 @@ Transaction.prototype._getOutputAmount = function() {
   }
   return this._outputAmount;
 };
-
 
 /**
  * Calculates or gets the total input amount in satoshis
@@ -37456,8 +37371,6 @@ Transaction.prototype.setVersion = function(version) {
   this.version = version;
   return this;
 };
-
-
 
 module.exports = Transaction;
 
@@ -40965,7 +40878,6 @@ module.exports = function(a, b) {
   if (y < x) return 1
   return 0
 }
-
 
 },{}],232:[function(require,module,exports){
 var assert = require('assert')
@@ -56438,7 +56350,7 @@ arguments[4][16][0].apply(exports,arguments)
      * @returns {string} Returns the deburred string.
      * @example
      *
-     * _.deburr('déjà vu');
+     * _.deburr('dj vu');
      * // => 'deja vu'
      */
     function deburr(string) {

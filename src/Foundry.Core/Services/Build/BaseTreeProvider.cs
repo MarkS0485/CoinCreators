@@ -9,10 +9,10 @@ namespace Foundry.Core.Services.Build;
 
 /// <summary>
 /// Ensures the upstream base source tree for a coin's base chain exists on disk, cloning it
-/// (shallow, at the configured tag — or by fetching the pinned commit for tag-less bases) when
+/// (shallow, at the configured tag  -  or by fetching the pinned commit for tag-less bases) when
 /// authorised and absent. Returns the local path the
 /// <see cref="IGenerationRunner"/> patches, or <c>null</c> when no tree can be provided (e.g.
-/// no path and no repo configured for that base → "automated build not yet available").
+/// no path and no repo configured for that base -> "automated build not yet available").
 /// </summary>
 public sealed class BaseTreeProvider(
     IOptionsMonitor<BuildEngineOptions> options,
@@ -35,7 +35,7 @@ public sealed class BaseTreeProvider(
             return null;
         }
 
-        // 1) Configured path already on disk → use it.
+        // 1) Configured path already on disk -> use it.
         if (!string.IsNullOrWhiteSpace(bt.Path) && IsPopulatedTree(bt.Path))
         {
             log.AppendLine($"Base '{baseName}': using existing tree at {bt.Path}.");
@@ -93,7 +93,7 @@ public sealed class BaseTreeProvider(
             if (!string.IsNullOrWhiteSpace(bt.Tag))
             {
                 // Tagged base: shallow clone at the tag, then best-effort pin to the exact commit.
-                log.AppendLine($"Base '{baseName}': cloning {bt.Repo} @ {bt.Tag} (shallow) → {path} …");
+                log.AppendLine($"Base '{baseName}': cloning {bt.Repo} @ {bt.Tag} (shallow) -> {path} ...");
                 var (code, output) = await RunGitAsync(
                     ["clone", "--depth", "1", "--branch", bt.Tag!, bt.Repo!, path], workingDir: null, ct);
                 log.Append(output);
@@ -110,14 +110,14 @@ public sealed class BaseTreeProvider(
                     log.Append(co);
                     log.AppendLine(cc == 0
                         ? $"Base '{baseName}': checked out pinned commit {bt.Commit}."
-                        : $"Base '{baseName}': pinned commit {bt.Commit} not reachable in shallow clone — tag {bt.Tag} is sufficient.");
+                        : $"Base '{baseName}': pinned commit {bt.Commit} not reachable in shallow clone  -  tag {bt.Tag} is sufficient.");
                 }
             }
             else
             {
                 // Commit-only base (no release tag): shallow-fetch the exact pinned SHA. Hosts like GitHub
                 // serve a `fetch <sha>` for any reachable commit, so this stays depth-1 and pins precisely.
-                log.AppendLine($"Base '{baseName}': fetching {bt.Repo} @ commit {bt.Commit} (shallow) → {path} …");
+                log.AppendLine($"Base '{baseName}': fetching {bt.Repo} @ commit {bt.Commit} (shallow) -> {path} ...");
                 foreach (var (step, args, wd) in new (string, string[], string?)[]
                          {
                              ("init", ["init", path], null),
@@ -150,7 +150,7 @@ public sealed class BaseTreeProvider(
         {
             logger.LogError(ex, "Cloning base tree {Base} failed", baseName);
             notifications.OpsError(SlackChannelKind.Forge, $"Cloning base tree {baseName} failed", ex);
-            log.AppendLine($"Base '{baseName}': clone threw — {ex.Message}");
+            log.AppendLine($"Base '{baseName}': clone threw  -  {ex.Message}");
             return null;
         }
     }
@@ -219,7 +219,7 @@ public sealed class BaseTreeProvider(
             {
                 logger.LogError(ex, "EnsureAllBaseTrees: base {Base} threw", entry.Name);
                 notifications.OpsError(SlackChannelKind.Forge, $"EnsureAllBaseTrees: base {entry.Name} threw", ex);
-                log.AppendLine($"Base '{entry.Name}': ensure threw — {ex.Message}");
+                log.AppendLine($"Base '{entry.Name}': ensure threw  -  {ex.Message}");
                 results.Add(new EnsureBaseResult(entry.Name, Path: null, Succeeded: false, Skipped: false));
             }
         }
@@ -236,9 +236,9 @@ public sealed class BaseTreeProvider(
     private static string TargetSubdirFor(string baseName) => baseName;
 
     /// <summary>
-    /// A directory counts as a usable base tree only if it has a CHECKED-OUT working tree — i.e. at
+    /// A directory counts as a usable base tree only if it has a CHECKED-OUT working tree  -  i.e. at
     /// least one entry other than <c>.git</c>. A lone <c>.git/</c> (a clone that created the repo but
-    /// whose checkout never completed — e.g. interrupted, or killed mid-checkout) must NOT pass: it
+    /// whose checkout never completed  -  e.g. interrupted, or killed mid-checkout) must NOT pass: it
     /// would be handed to the patcher as "ready", which then can't find the source it needs
     /// (<c>src/chainparams.cpp</c> etc.) and the build fails with a confusing missing-path error.
     /// Returning false for a <c>.git</c>-only stub lets AutoClone clear it and re-clone it properly.
@@ -289,7 +289,7 @@ public sealed class BaseTreeProvider(
 /// commit) and the folder name it must be cloned into under <c>FORGE_BASES</c> so the build agent finds it.
 /// </summary>
 /// <param name="Name">The base name / catalog key (e.g. <c>Bitcoin</c>, <c>eCash</c>).</param>
-/// <param name="Repo">Upstream git repo URL (always present — entries without one are excluded from the manifest).</param>
+/// <param name="Repo">Upstream git repo URL (always present  -  entries without one are excluded from the manifest).</param>
 /// <param name="Tag">Tag to shallow-clone (<c>--branch</c>), or null when the base is pinned by commit only.</param>
 /// <param name="Commit">Pinned commit (best-effort checkout after a shallow clone), or null.</param>
 /// <param name="TargetSubdir">Folder under <c>FORGE_BASES</c> to clone into (the base name verbatim).</param>

@@ -11,9 +11,9 @@ namespace Forge.Generators.Token;
 
 /// <summary>
 /// Generates an Evrmore asset/token clone. Evrmore is a Ravencoin fork (classic autotools layout,
-/// <c>src/chainparams.cpp</c>, <c>uint256S("…")</c> asserts <i>without</i> the <c>0x</c> prefix) whose
+/// <c>src/chainparams.cpp</c>, <c>uint256S("...")</c> asserts <i>without</i> the <c>0x</c> prefix) whose
 /// PoW is EvrProgPoW. Crucially its <b>testnet and regtest genesis use <c>GetSerializeHash()</c></b>
-/// (a fast double-SHA256 of the header), not EvrProgPoW — EvrProgPoW activates later by height — so a
+/// (a fast double-SHA256 of the header), not EvrProgPoW  -  EvrProgPoW activates later by height  -  so a
 /// fresh chain can self-mine its genesis cheaply. This generator patches the chain identity and
 /// rewrites every network's genesis to a serialize-hash nonce-grind so the daemon accepts a freshly
 /// self-mined genesis on the build box.
@@ -32,9 +32,9 @@ public sealed class EvrmoreTokenGenerator : ICoinGenerator
     private const string OrigPszTimestamp =
         "\"Bloomberg.com October 27 2022:  Hong Kong Plans to Legalize Retail Crypto Trading to Become Hub\"";
 
-    // Serialize-hash nonce-grind that replaces each network's `consensus.hashGenesisBlock = …;`.
+    // Serialize-hash nonce-grind that replaces each network's `consensus.hashGenesisBlock = ...;`.
     // Forces fEvrprogpowAsMiningAlgo=false first: the header serializer only includes nNonce (the
-    // field we grind) in the *legacy* form — under EvrProgPoW it serializes nHeight/nNonce64/mix_hash
+    // field we grind) in the *legacy* form  -  under EvrProgPoW it serializes nHeight/nNonce64/mix_hash
     // instead, so ++nNonce would never change GetSerializeHash() and the grind would spin forever
     // (this is exactly what wedged CMainParams, which upstream leaves on EvrProgPoW). Pinning the flag
     // false also makes the daemon's runtime genesis check (block.GetHash() == hashGenesisBlock) use the

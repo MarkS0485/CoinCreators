@@ -13,7 +13,7 @@ public sealed record ForgeAgentSnapshot(
 
 /// <summary>
 /// Tracks which Forge build agents are currently connected over the command channel (singleton,
-/// thread-safe). Identity is by <c>agentId</c> from the authenticated Hello frame, NOT by socket — a
+/// thread-safe). Identity is by <c>agentId</c> from the authenticated Hello frame, NOT by socket  -  a
 /// reconnecting agent replaces its prior live connection. Exposes a read-only snapshot for the admin
 /// console and is the lookup the dispatcher uses to pick a live agent for a job.
 ///

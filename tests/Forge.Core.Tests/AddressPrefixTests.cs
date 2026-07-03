@@ -104,7 +104,7 @@ public class AddressPrefixTests
         }
         """;
 
-        // '0' is not in the base58 alphabet — no chain can start addresses with it.
+        // '0' is not in the base58 alphabet  -  no chain can start addresses with it.
         Assert.Throws<FormatException>(() => RecipeLoader.Parse(json));
     }
 }

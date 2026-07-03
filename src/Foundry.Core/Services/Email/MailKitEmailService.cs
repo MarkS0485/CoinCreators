@@ -12,8 +12,8 @@ namespace Foundry.Core.Services.Email;
 
 // MailKit-backed SMTP sender (copied from TSGBWebsite, renamespaced).
 // Implements:
-//   IEmailService — application code (controllers, jobs) calls SendAsync.
-//   IEmailSender  — ASP.NET Identity calls SendEmailAsync (registered separately in DI).
+//   IEmailService  -  application code (controllers, jobs) calls SendAsync.
+//   IEmailSender   -  ASP.NET Identity calls SendEmailAsync (registered separately in DI).
 //
 // Wired for ProtonMail SMTP submission. The Bridge is NOT required.
 public class MailKitEmailService : IEmailService, IEmailSender
@@ -27,7 +27,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
     // IOptionsMonitor (not IOptions) so runtime edits from /Admin/Settings apply without a restart:
     // each send reads .CurrentValue, which re-binds when the settings change token fires. The SMTP password
     // is a SECRET, so it is no longer carried in EmailSettings via config (the config provider excludes
-    // secrets) — it is resolved at send time through ISecretResolver (DB-encrypted-first → env), falling
+    // secrets)  -  it is resolved at send time through ISecretResolver (DB-encrypted-first -> env), falling
     // back to any appsettings-bound EmailSettings.Password so an appsettings-configured dev still works.
     public MailKitEmailService(
         IOptionsMonitor<EmailSettings> options,
@@ -86,7 +86,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
 
             if (!string.IsNullOrEmpty(settings.Username))
             {
-                // Resolve the SMTP token DB-first (operator-edited, encrypted) → env, then fall back to any
+                // Resolve the SMTP token DB-first (operator-edited, encrypted) -> env, then fall back to any
                 // appsettings-bound value so a dev box with the token in appsettings still authenticates.
                 var password = _secrets.Resolve("Email:Password", "Email__Password") ?? settings.Password;
                 await client.AuthenticateAsync(settings.Username, password, ct);
@@ -107,7 +107,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
         }
     }
 
-    // Identity bridge — IEmailSender.SendEmailAsync(...).
+    // Identity bridge  -  IEmailSender.SendEmailAsync(...).
     // ASP.NET Identity hands us a tiny HTML fragment containing a single confirm/reset link.
     // Re-render it through the shared template so confirmation / reset / change-email mails
     // match every other platform email (branded shell + a clear CTA button). If we can't find a
@@ -157,7 +157,7 @@ public class MailKitEmailService : IEmailService, IEmailSender
         }
         catch
         {
-            // Never let template construction break an Identity flow — send the raw fragment.
+            // Never let template construction break an Identity flow  -  send the raw fragment.
             return new EmailContent
             {
                 Title = subject,

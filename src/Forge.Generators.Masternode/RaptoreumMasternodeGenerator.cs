@@ -13,7 +13,7 @@ namespace Forge.Generators.Masternode;
 /// Generates a Raptoreum (GhostRider) Masternode/Smartnode clone. Raptoreum's PoW is <b>GhostRider</b>
 /// (CPU-only), exposed as <c>CBlockHeader::GetPOWHash()</c>; the block id is <c>GetHash()</c> (SHA-256d).
 /// Unlike the Dash/Ravencoin bases it does NOT gate genesis with an
-/// <c>assert(consensus.hashGenesisBlock == uint256S(...))</c> — instead each network calls
+/// <c>assert(consensus.hashGenesisBlock == uint256S(...))</c>  -  instead each network calls
 /// <c>VerifyGenesisPOW(genesis)</c> which grinds the nonce against the GhostRider target and then
 /// <i>asserts the found nonce equals the hard-coded one</i>. Changing the coinbase (timestamp / output
 /// pubkey / reward) shifts the first valid nonce, so that assert would abort the daemon.
@@ -21,12 +21,12 @@ namespace Forge.Generators.Masternode;
 /// <remarks>
 /// <para>So this generator does NOT use <see cref="GenesisH0"/>. Instead it rewrites
 /// <c>VerifyGenesisPOW</c> to ADOPT the found nonce (mutating the genesis via <c>const_cast</c>) and
-/// print a <c>GENESISMINE</c> line, rather than asserting — the daemon self-mines + adopts its
+/// print a <c>GENESISMINE</c> line, rather than asserting  -  the daemon self-mines + adopts its
 /// GhostRider genesis on first start, then the existing
 /// <c>consensus.hashGenesisBlock = genesis.GetHash();</c> picks it up. The per-network genesis call's
 /// nonce is zeroed so the grind starts from 0.</para>
 /// <para>Four networks (<c>CMainParams</c>/<c>CTestNetParams</c>/<c>CDevNetParams</c>/
-/// <c>CRegTestParams</c>) — there is no recipe "devnet", so devnet reuses the regtest identity. Genesis
+/// <c>CRegTestParams</c>)  -  there is no recipe "devnet", so devnet reuses the regtest identity. Genesis
 /// targets are easy (mainnet <c>0x20001fff</c>, regtest <c>0x207fffff</c>) so the GhostRider grind is
 /// quick. No bech32 HRP; Smartnode collateral is left at the Raptoreum default (DIP3/ProTx, not a
 /// single chainparams constant). <c>VerifyGenesisPOW</c> already uses <c>std::cerr</c>, so the
@@ -56,7 +56,7 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
 
     private const string NewVerifyAdoptBranch =
         "            // Forge: ADOPT the first valid nonce (grind-and-set) instead of asserting it matches a\n"
-        + "            // hard-coded value — the coinbase identity changed, so the original nonce no longer holds.\n"
+        + "            // hard-coded value  -  the coinbase identity changed, so the original nonce no longer holds.\n"
         + "            const_cast<CBlock&>(genesis).nNonce = block.nNonce;\n"
         + "            std::cerr << \"GENESISMINE nonce=\" << block.nNonce << \" powhash=\" << hash.ToString()\n"
         + "                      << \" hash=\" << block.GetHash().ToString() << std::endl;\n"
@@ -121,7 +121,7 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
         long reward = spec.GenesisRewardSatoshis;
         string r = reward.ToString(CultureInfo.InvariantCulture);
 
-        // No recipe devnet — reuse the regtest identity for Raptoreum's extra devnet so it still builds.
+        // No recipe devnet  -  reuse the regtest identity for Raptoreum's extra devnet so it still builds.
         NetworkSpec dev = spec.Networks["regtest"];
 
         c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], r,
@@ -159,7 +159,7 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
     /// <c>assert(genesis.hashMerkleRoot == uint256S("0x..."))</c> (all networks), the
     /// <c>nMinimumChainWork</c>/<c>defaultAssumeValid</c> seeds (note the upstream <c>"ox"</c> typo), and
     /// the <c>checkpointData</c> maps (which pin height-0/early-height hashes of a chain that no longer
-    /// exists). Uses raw regex (multi-occurrence, newline-tolerant) — fail-quiet: if a guard isn't
+    /// exists). Uses raw regex (multi-occurrence, newline-tolerant)  -  fail-quiet: if a guard isn't
     /// present the replace is a no-op.
     /// </summary>
     private static string NeutraliseGenesisGuards(string c)
@@ -183,7 +183,7 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
             @"consensus\.defaultAssumeValid\s*=\s*uint256S\(\s*""[0-9a-fA-Fox]+""\);",
             "consensus.defaultAssumeValid = uint256S(\"0x00\");", rxOpts, timeout);
 
-        // checkpointData maps → empty. Matches `checkpointData = [(CCheckpointData)] { ...nested... } };`
+        // checkpointData maps -> empty. Matches `checkpointData = [(CCheckpointData)] { ...nested... } };`
         // via the two-closing-brace sentinel (same shape DashMasternodeGenerator relies on).
         c = Regex.Replace(c,
             @"checkpointData\s*=\s*(?:\(CCheckpointData\)\s*)?\{[\s\S]*?\}\s*\}\s*;",
@@ -214,7 +214,7 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
             $"nDefaultPort = {origPort.ToString(CultureInfo.InvariantCulture)};",
             $"nDefaultPort = {net.P2pPort.ToString(CultureInfo.InvariantCulture)};");
 
-        // base58 prefixes — Raptoreum writes `std::vector<unsigned char>(1, N)` (space after the comma).
+        // base58 prefixes  -  Raptoreum writes `std::vector<unsigned char>(1, N)` (space after the comma).
         c = PatchSetEngine.ReplaceInRegion(c, region,
             $"base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1, {origPubkey.ToString(CultureInfo.InvariantCulture)});",
             $"base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1, {net.PubkeyAddressPrefix.ToString(CultureInfo.InvariantCulture)});");
@@ -284,11 +284,11 @@ public sealed class RaptoreumMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Raptoreum ").Append(spec.BaseVersion)
-            .AppendLine(" — Smartnode (DIP3) chain, genesis PoW algorithm `ghostrider` (CPU-only).");
+            .AppendLine("  -  Smartnode (DIP3) chain, genesis PoW algorithm `ghostrider` (CPU-only).");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box**: VerifyGenesisPOW grinds the GhostRider nonce");
-        sb.AppendLine("from 0 and adopts the first valid one (Forge rewrite — the upstream asserts a hard-coded nonce).");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("from 0 and adopts the first valid one (Forge rewrite  -  the upstream asserts a hard-coded nonce).");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

@@ -1,6 +1,6 @@
 namespace Forge.Algorithms;
 
-/// <summary>Broad design class of a PoW algorithm — drives recipe validation (e.g. CPU-only).</summary>
+/// <summary>Broad design class of a PoW algorithm  -  drives recipe validation (e.g. CPU-only).</summary>
 public enum AlgoClass
 {
     /// <summary>SHA-256d / Scrypt-style; long since ASIC-dominated.</summary>

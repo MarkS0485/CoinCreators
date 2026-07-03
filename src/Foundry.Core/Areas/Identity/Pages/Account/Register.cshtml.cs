@@ -102,7 +102,7 @@ public class RegisterModel : PageModel
                     protocol: Request.Scheme);
 
                 // The account already exists at this point; a misconfigured email channel (e.g. empty SMTP
-                // password on a fresh box) must NOT 500 registration. Log and continue — the user can request
+                // password on a fresh box) must NOT 500 registration. Log and continue  -  the user can request
                 // a resend, and the confirmation link is written to the log when Email:LogOnly is on.
                 try
                 {

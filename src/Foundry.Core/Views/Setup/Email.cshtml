@@ -9,7 +9,7 @@
 <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Email / SMTP</h1>
 <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
     Used for account confirmation, password resets and Contact-form replies. You can skip this and keep
-    <em>log-only</em> mode for now — emails will be logged instead of sent until you configure a real SMTP token.
+    <em>log-only</em> mode for now  -  emails will be logged instead of sent until you configure a real SMTP token.
 </p>
 
 <form asp-action="Email" method="post" class="space-y-4">
@@ -38,7 +38,7 @@
         </div>
         <div>
             <label asp-for="Password" class="@label"></label>
-            <input asp-for="Password" autocomplete="new-password" class="@input" placeholder="•••• (leave blank to keep)" />
+            <input asp-for="Password" autocomplete="new-password" class="@input" placeholder="---- (leave blank to keep)" />
         </div>
     </div>
 
@@ -55,6 +55,6 @@
     <div class="flex flex-wrap items-center gap-3 pt-2">
         <button type="submit" name="action" value="save" class="btn btn-md btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Save &amp; continue</span></button>
         <button type="submit" name="action" value="test" class="btn btn-md btn-white dark:btn-accent"><span>Send test email</span></button>
-        <button type="submit" name="action" value="skip" class="btn btn-md btn-white dark:btn-accent"><span>Skip — keep log-only</span></button>
+        <button type="submit" name="action" value="skip" class="btn btn-md btn-white dark:btn-accent"><span>Skip  -  keep log-only</span></button>
     </div>
 </form>

@@ -24,9 +24,9 @@
                 <h1 class="text-secondary dark:text-accent mb-2">@t.Subject</h1>
                 <div class="flex flex-wrap items-center gap-3 text-tagline-2 text-secondary/60 dark:text-accent/60">
                     <span>Ticket #@t.Id</span>
-                    <span>·</span>
+                    <span>.</span>
                     <span>@t.Type</span>
-                    <span>·</span>
+                    <span>.</span>
                     <span class="badge @BadgeClass(t.Status)">@t.Status</span>
                 </div>
             </div>
@@ -62,7 +62,7 @@
                 <h3 class="text-secondary dark:text-accent mb-4">Reply</h3>
                 <form asp-action="Reply" asp-route-id="@t.Id" method="post" class="space-y-4">
                     @Html.AntiForgeryToken()
-                    <textarea name="body" rows="5" class="auth-form-input" placeholder="Type your reply…" required></textarea>
+                    <textarea name="body" rows="5" class="auth-form-input" placeholder="Type your reply..." required></textarea>
                     <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-md"><span>Send reply</span></button>
                 </form>
             </div>

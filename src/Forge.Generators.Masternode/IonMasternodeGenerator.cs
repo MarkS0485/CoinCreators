@@ -25,7 +25,7 @@ namespace Forge.Generators.Masternode;
 /// (<c>ion</c>/<c>tion</c>/<c>iondn</c>/<c>ionrt</c>), patched when the recipe supplies one.</para>
 ///
 /// <para><b>6-arg genesis helper.</b> ION's convenience overload is
-/// <c>CreateGenesisBlock(nTxTime, nTime, nNonce, nBits, nVersion, reward)</c> — the coinbase tx carries
+/// <c>CreateGenesisBlock(nTxTime, nTime, nNonce, nBits, nVersion, reward)</c>  -  the coinbase tx carries
 /// its own <c>nTime</c> (<c>txNew.nTime = nTxTime</c>) like Peercoin, so there are TWO time slots. We
 /// apply the recipe's single nTime to BOTH, zero the nonce (the mining loop increments it), set the recipe
 /// nBits/reward, and preserve <c>nVersion</c> (genesis is built with <c>nVersion = 1</c>).</para>
@@ -34,21 +34,21 @@ namespace Forge.Generators.Masternode;
 /// <i>version-dispatched</i>: <c>HashX11(...)</c> only when <c>(nVersion &amp; BLOCKTYPEBITS_MASK) ==
 /// BLOCKTYPE_MINING</c>, else plain SHA-256d <c>Hash(...)</c>. <c>BLOCKTYPE_MINING == (0x01 &lt;&lt; 26) ==
 /// 0x04000000</c> and <c>BLOCKTYPEBITS_MASK == 0x1C000000</c>; the genesis <c>nVersion</c> is <c>1</c>, so
-/// <c>1 &amp; 0x1C000000 == 0 == BLOCKTYPE_STAKING</c> — the genesis is hashed with <b>SHA-256d</b>. This is
+/// <c>1 &amp; 0x1C000000 == 0 == BLOCKTYPE_STAKING</c>  -  the genesis is hashed with <b>SHA-256d</b>. This is
 /// harmless to GenesisH0 because the injected loop grinds the nonce against the daemon's own
 /// <c>genesis.GetHash()</c> (whatever algorithm that dispatches to), so it mines a valid genesis
 /// regardless. The <c>algorithm</c> label written to <c>genesis-mining.json</c> is requested as
-/// <c>"x11"</c> (ION's live PoW algorithm) but the genesis itself is mined as SHA-256d — documented here so
+/// <c>"x11"</c> (ION's live PoW algorithm) but the genesis itself is mined as SHA-256d  -  documented here so
 /// the box operator is not surprised by the printed hash.</para>
 ///
 /// <para><b>Per-network genesis-assert shapes.</b> main has BOTH a hashGenesisBlock assert and a merkle
 /// assert (both with the <c>0x</c> prefix GenesisH0 expects). testnet has ONLY a hashGenesisBlock assert.
 /// regtest builds its genesis with an in-constructor nonce loop and then asserts a pinned hash WITHOUT the
-/// <c>0x</c> prefix — that assert is normalised to the <c>0x</c> form first so GenesisH0 converts it (the
+/// <c>0x</c> prefix  -  that assert is normalised to the <c>0x</c> form first so GenesisH0 converts it (the
 /// pre-existing loop is harmless: the daemon-mined genesis already meets the target, so GenesisH0's loop
 /// runs zero extra iterations but still prints GENESISMINE and re-pins the hash). devnet has NO
 /// hashGenesisBlock assert (it derives a devnet genesis via <c>FindDevNetGenesisBlock</c>), so no loop is
-/// injected there — only its identity literals are patched. Net: three mining loops injected
+/// injected there  -  only its identity literals are patched. Net: three mining loops injected
 /// (main/testnet/regtest).</para>
 ///
 /// <para><b>Include form.</b> ION uses <c>#include "chainparams.h"</c> (quotes, not angle brackets), so
@@ -60,11 +60,11 @@ namespace Forge.Generators.Masternode;
 /// <para><b>PoS / genesis-reward-cap handling decision.</b> ION's genesis (height 0) is a PoW block hashed
 /// with SHA-256d and its consensus PoS/zerocoin activations all start well above height 0 (main
 /// POSStartHeight=1001, regtest POSStartHeight=250, ZerocoinStartHeight=350), so reaching the mined
-/// genesis needs no staking — unlike Peercoin there is no height-0 stake-modifier checkpoint to drop. The
+/// genesis needs no staking  -  unlike Peercoin there is no height-0 stake-modifier checkpoint to drop. The
 /// genesis reward is left threaded from the recipe (mirroring Dash, which threads its reward without a
 /// genesis-coinbase cap abort). ION ships a tiny <c>1 * COIN</c> genesis reward on every network; if the
 /// box ever reports a "bad-cb-amount"/genesis-reward abort, dropping the genesis reward to 0 (Peercoin
-/// style) is the remediation — flagged as a box-remaining risk, NOT pre-emptively applied.</para>
+/// style) is the remediation  -  flagged as a box-remaining risk, NOT pre-emptively applied.</para>
 ///
 /// <para>Masternode collateral is enforced via DIP3/ProTx (EvoDB), not a single chainparams constant, so
 /// it is intentionally NOT patched. The masternode-reward split lives in ION's reward code (not
@@ -165,7 +165,7 @@ public sealed class IonMasternodeGenerator : ICoinGenerator
 
         // ION's devnet has no recipe entry: reuse the testnet identity values. Devnet clears its seeds and
         // has NO hashGenesisBlock assert (it derives a devnet genesis via FindDevNetGenesisBlock), so no
-        // fixed-seeds anchor is patched and no mining loop is injected here — only its identity literals.
+        // fixed-seeds anchor is patched and no mining loop is injected here  -  only its identity literals.
         c = PatchNetwork(c, "class CDevNetParams", testnet, reward,
             origMagic: [0xe2, 0xca, 0xff, 0xce], origPort: 19799,
             origGenesisCall: "genesis = CreateGenesisBlock(1486045800, 1491737471, 1096447, 0x207fffff, 1, 1 * COIN);",
@@ -180,7 +180,7 @@ public sealed class IonMasternodeGenerator : ICoinGenerator
 
         // Normalise the regtest hashGenesisBlock assert: ION writes it WITHOUT the 0x prefix (unlike
         // main/testnet), so GenesisH0's `uint256S("0x...")` regex would miss it. Add the 0x so the assert
-        // is converted to a mining loop — the pinned hash will not match our changed coinbase otherwise and
+        // is converted to a mining loop  -  the pinned hash will not match our changed coinbase otherwise and
         // the daemon would abort at its own genesis.
         c = PatchSetEngine.ReplaceInRegion(c, "class CRegTestParams",
             "assert(consensus.hashGenesisBlock == uint256S(\"096c2a836db3e72323c8486865a266f422778852a38f62e3af9691b95ae28eab\"));",
@@ -327,7 +327,7 @@ public sealed class IonMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from ION ").Append(spec.BaseVersion)
-            .Append(" — Masternode chain (Dash 0.14 rebase: DIP3/LLMQ + libzerocoin, hybrid PoW/PoS), live PoW algorithm `")
+            .Append("  -  Masternode chain (Dash 0.14 rebase: DIP3/LLMQ + libzerocoin, hybrid PoW/PoS), live PoW algorithm `")
             .Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box**. ION's `GetHash()` is version-dispatched:");
@@ -335,14 +335,14 @@ public sealed class IonMasternodeGenerator : ICoinGenerator
         sb.AppendLine("blocks, `nVersion & 0x1C000000 == 0x04000000`). The GenesisH0 loop grinds against the daemon's");
         sb.AppendLine("own `GetHash()`, so it mines a valid genesis regardless of algorithm.");
         sb.AppendLine("On first start each network with a genesis assert (main/testnet/regtest) prints a");
-        sb.AppendLine("`GENESISMINE` line on stderr — pin those hashes. (devnet derives its genesis separately.)");
+        sb.AppendLine("`GENESISMINE` line on stderr  -  pin those hashes. (devnet derives its genesis separately.)");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();
         sb.Append("Masternodes: `nMasternodePaymentsStartBlock` pulled to ")
             .Append(MasternodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture))
             .AppendLine(" on main/testnet/devnet (regtest already ships 240) so a fresh chain pays MNs quickly.");
-        sb.AppendLine("Masternode collateral is left at the ION default, enforced via DIP3/ProTx — not a chainparams constant.");
+        sb.AppendLine("Masternode collateral is left at the ION default, enforced via DIP3/ProTx  -  not a chainparams constant.");
         sb.AppendLine();
         sb.AppendLine("ION has FOUR networks (main/testnet/devnet/regtest); devnet reuses the testnet identity.");
         sb.AppendLine("ION carries a bech32 HRP per network (ion/tion/iondn/ionrt).");

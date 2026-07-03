@@ -9,7 +9,7 @@
 }
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Ticket #@t.Id — @t.Subject</h1>
+    <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent">Ticket #@t.Id  -  @t.Subject</h1>
     <a asp-action="Index" class="btn btn-sm btn-white dark:btn-accent"><span>&larr; All tickets</span></a>
 </div>
 
@@ -45,7 +45,7 @@
                     @* Inline styles override .auth-form-input's fixed 45px height + pill radius so the
                        textarea is a genuine multi-line box (resizable, monospace). Line breaks are
                        preserved on submit and rendered via whitespace-pre-line in the thread above. *@
-                    <textarea name="body" rows="6" required placeholder="Type your reply… (line breaks are preserved)"
+                    <textarea name="body" rows="6" required placeholder="Type your reply... (line breaks are preserved)"
                               class="auth-form-input w-full text-tagline-2"
                               style="height:auto; min-height:9rem; border-radius:16px; resize:vertical; line-height:1.6; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;"></textarea>
                     <div class="flex flex-wrap items-center gap-3">
@@ -126,7 +126,7 @@
                                 }
                             </dd>
                             <dt class="text-secondary/60 dark:text-accent/60">Order status</dt><dd class="col-span-2"><span class="@AdminUi.StatusBadge(ord.Status)">@ord.Status.Humanize()</span></dd>
-                            <dt class="text-secondary/60 dark:text-accent/60">GBP (ref)</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("£#,##0.00")</dd>
+                            <dt class="text-secondary/60 dark:text-accent/60">GBP (ref)</dt><dd class="col-span-2 text-secondary dark:text-accent">@ord.TotalGbp.ToString("GBP#,##0.00")</dd>
                             <dt class="text-secondary/60 dark:text-accent/60">Paid in</dt><dd class="col-span-2 text-secondary dark:text-accent">@CoinMeta.Name(Model.RefundCoin)</dd>
                             <dt class="text-secondary/60 dark:text-accent/60">Refundable</dt>
                             <dd class="col-span-2 text-secondary dark:text-accent font-medium">@Model.RefundableSmallestUnits.ToString("N0") @CoinMeta.SmallestUnitName(Model.RefundCoin)</dd>

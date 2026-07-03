@@ -137,7 +137,7 @@ public sealed class RemoteServerService(
     /// <see cref="RemoteServer.CloudProvisionedUtc"/>) and the candidate's hardware; the row starts Offline
     /// (the box has not yet dialled in) and Enabled so it is usable the moment its Hello lands.
     ///
-    /// COST CHOKE POINT: this is where EVERY provisioned box becomes a tracked operating cost — it OPENS a
+    /// COST CHOKE POINT: this is where EVERY provisioned box becomes a tracked operating cost  -  it OPENS a
     /// <see cref="ICostLedger"/> line for the box (idempotent on the box id). The ledger call is BEST-EFFORT:
     /// a failure is logged and swallowed so it can never break provisioning. <paramref name="flavorName"/> /
     /// <paramref name="region"/> / <paramref name="jobClass"/> / <paramref name="hourlyRate"/> /
@@ -219,11 +219,11 @@ public sealed class RemoteServerService(
     /// <summary>
     /// Mark an on-demand cloud box's row terminated: disable it (so the scheduler assigns no new work) and
     /// flip it Offline. Called by the operator terminate action AFTER the provider delete + secret invalidate,
-    /// by the FleetReaper, and by the scaler — i.e. EVERY teardown path. Returns false when no row carries
+    /// by the FleetReaper, and by the scaler  -  i.e. EVERY teardown path. Returns false when no row carries
     /// <paramref name="cloudBoxId"/>.
     ///
-    /// COST CHOKE POINT: this is where a box stops billing — it CLOSES the box's <see cref="ICostLedger"/> line
-    /// (computing rate × hours). The ledger close is BEST-EFFORT (guarded + swallowed) and IDEMPOTENT, and runs
+    /// COST CHOKE POINT: this is where a box stops billing  -  it CLOSES the box's <see cref="ICostLedger"/> line
+    /// (computing rate x hours). The ledger close is BEST-EFFORT (guarded + swallowed) and IDEMPOTENT, and runs
     /// even when no row matched (the reaper can close a leaked box that never got a row), so a torn-down box's
     /// cost is always finalised regardless of which path tore it down.
     /// </summary>
@@ -269,7 +269,7 @@ public sealed class RemoteServerService(
     /// <summary>
     /// Create or update the <see cref="RemoteServer"/> row for a connected Forge agent. Verbs/bases are
     /// taken from the agent's declaration; <paramref name="cores"/>/<paramref name="ramGb"/> are optional
-    /// (forward-compatible) — when absent the admin-entered hardware values are kept. Marks the row Online
+    /// (forward-compatible)  -  when absent the admin-entered hardware values are kept. Marks the row Online
     /// and stamps the heartbeat. New agent rows are created Enabled so a freshly connected, configured
     /// agent is usable without a manual step.
     /// </summary>

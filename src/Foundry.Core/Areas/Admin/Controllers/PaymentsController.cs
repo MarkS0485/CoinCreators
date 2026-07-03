@@ -33,7 +33,7 @@ public class PaymentsController(
             .OrderByDescending(i => i.CreatedUtc)
             .Select(i => new PaymentRow(
                 i.Id, i.CoinRequestId ?? 0,
-                i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
+                i.CoinRequest != null ? i.CoinRequest.Ticker : " - ",
                 i.Coin,
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status,
                 i.CreatedUtc, i.ExpiresUtc, i.ConfirmedUtc, i.ConfirmedTxId))
@@ -92,7 +92,7 @@ public class PaymentsController(
     /// <summary>
     /// Manually approve an awaiting-deposit intent as if the expected amount had been received on
     /// chain. Credits the full expected amount, marks the intent Paid, and drives the same
-    /// <see cref="PaymentSettlementService"/> path the on-chain monitor uses — settling the order and
+    /// <see cref="PaymentSettlementService"/> path the on-chain monitor uses  -  settling the order and
     /// queueing the build. This is the mechanism that moves payments forward while the monitor is inert
     /// in Development; it is also a legitimate operator tool for out-of-band settlements.
     /// </summary>
@@ -173,7 +173,7 @@ public class PaymentsController(
     }
 
     /// <summary>
-    /// Daily revenue for the last 30 days (oldest → newest): GBP from paid orders (by PaidUtc) and
+    /// Daily revenue for the last 30 days (oldest -> newest): GBP from paid orders (by PaidUtc) and
     /// satoshis from paid intents (by ConfirmedUtc). Grouped in the DB, then gap-filled in memory so
     /// the chart always shows a continuous 30-day axis even on days with no receipts.
     /// </summary>

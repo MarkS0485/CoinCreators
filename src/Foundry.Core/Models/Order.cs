@@ -62,14 +62,14 @@ public class Order
 
     /// <summary>
     /// The cryptocurrency the customer chose to settle this order in. Defaults to Bitcoin so all
-    /// existing rows keep their meaning. The GBP total is unaffected by this choice — only the
+    /// existing rows keep their meaning. The GBP total is unaffected by this choice  -  only the
     /// crypto amount/address/explorer differ.
     /// </summary>
     public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
 
     /// <summary>
     /// The GBP/coin rate at the moment payment was created (0 for free orders). For a Bitcoin
-    /// order this is £/BTC; for a Litecoin order it is £/LTC. Named historically for BTC.
+    /// order this is GBP/BTC; for a Litecoin order it is GBP/LTC. Named historically for BTC.
     /// </summary>
     public decimal BtcGbpRateUsed { get; set; }
 
@@ -89,12 +89,12 @@ public class Order
 
     /// <summary>
     /// The cryptocurrency the refund is owed in (defaults to the order's <see cref="Coin"/>). Refunds
-    /// are paid in the ORIGINAL crypto, not GBP — fiat varies, so GBP is reference only.
+    /// are paid in the ORIGINAL crypto, not GBP  -  fiat varies, so GBP is reference only.
     /// </summary>
     public PaymentCoin RefundCoin { get; set; } = PaymentCoin.Bitcoin;
 
     /// <summary>
-    /// The refund amount in the ORIGINAL crypto smallest-units (satoshis / litoshi, both 1e8) — the
+    /// The refund amount in the ORIGINAL crypto smallest-units (satoshis / litoshi, both 1e8)  -  the
     /// amount the customer actually paid. GBP is reference only. 0 until a refund is recorded.
     /// </summary>
     public long RefundAmountSatoshis { get; set; }
@@ -137,7 +137,7 @@ public class Order
     public DateTime? LastUpdateUtc { get; set; }
 
     /// <summary>
-    /// The classified outcome of the most recent scheduled update run — the engine status
+    /// The classified outcome of the most recent scheduled update run  -  the engine status
     /// (<c>updated</c>|<c>uptodate</c>|<c>blocked-on-upstream</c>|<c>failed</c>), or a short
     /// portal-side reason (e.g. <c>no-agent</c>, <c>disabled</c>). Surfaced in the admin Updates view.
     /// </summary>
@@ -145,7 +145,7 @@ public class Order
     public string? LastUpdateStatus { get; set; }
 
     /// <summary>
-    /// The upstream base ref the coin was last (re)built against — the <c>PreviousBaseRef</c> the next
+    /// The upstream base ref the coin was last (re)built against  -  the <c>PreviousBaseRef</c> the next
     /// Update job hands the engine to distinguish <c>updated</c> from <c>uptodate</c>. Seeded from the
     /// catalog's pinned commit on the first paid build; advanced to the resolved current ref on each
     /// successful update.
@@ -169,8 +169,8 @@ public class Order
     public bool RepoAccessGranted { get; set; }
 
     /// <summary>
-    /// Compact, machine-readable key=value;… string for OTHER SYSTEMS (the "flags at the end of
-    /// the data"). Built by <see cref="BuildFlags"/>. Stable, documented format — see that method.
+    /// Compact, machine-readable key=value;... string for OTHER SYSTEMS (the "flags at the end of
+    /// the data"). Built by <see cref="BuildFlags"/>. Stable, documented format  -  see that method.
     /// </summary>
     public string Flags { get; set; } = string.Empty;
 
@@ -206,7 +206,7 @@ public class Order
     /// <summary>
     /// Records that this order's refund should be the ORIGINAL crypto amount the customer paid,
     /// taken from the settling <paramref name="paidIntent"/> (its coin + the satoshis actually
-    /// received, falling back to the expected amount). GBP is reference only — the refund is
+    /// received, falling back to the expected amount). GBP is reference only  -  the refund is
     /// denominated in the original crypto. Sets <see cref="RefundCoin"/> and
     /// <see cref="RefundAmountSatoshis"/> but leaves <see cref="RefundStatus"/> for the admin flow to set.
     /// </summary>
@@ -228,7 +228,7 @@ public class Order
     /// </code>
     /// Values are invariant-culture; GBP amounts are 2dp; <c>paid</c> is 1/0. <c>coin</c> is
     /// <c>bitcoin</c>|<c>litecoin</c>; <c>sats</c> is the integer smallest-units (sat/litoshi, both
-    /// 1e8) and <c>rate_gbp_btc</c> is the £/coin rate snapshotted for the chosen coin (key kept
+    /// 1e8) and <c>rate_gbp_btc</c> is the GBP/coin rate snapshotted for the chosen coin (key kept
     /// historically). Add-ons are listed (unpriced) as <c>addons=web_wallet,exchange</c> only when
     /// present. Downstream systems parse by splitting on ';' then '='. Single producer of that string.
     /// </summary>

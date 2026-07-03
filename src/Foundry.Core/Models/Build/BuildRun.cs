@@ -1,7 +1,7 @@
 namespace Foundry.Core.Models.Build;
 
 /// <summary>
-/// One terminal build attempt for a <see cref="CoinRequest"/> — a permanent, per-attempt
+/// One terminal build attempt for a <see cref="CoinRequest"/>  -  a permanent, per-attempt
 /// record written by the <c>BuildWorker</c> whenever a build reaches a terminal state
 /// (Ready or Failed), including the stuck-build reclaim/park-as-failed path.
 ///

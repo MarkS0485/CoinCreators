@@ -110,13 +110,13 @@
 
                                     <div class="flex flex-col gap-3">
                                         @* Single disclosure dropdown listing every available artifact + a "Download all" zip.
-                                           Native <details>/<summary> — self-contained, no JS, works with precompiled Tailwind. *@
+                                           Native <details>/<summary>  -  self-contained, no JS, works with precompiled Tailwind. *@
                                         @if (downloads.Any())
                                         {
                                             <details class="group relative">
                                                 @* inline-flex + justify-center + a stable min-width keep the label and the
                                                    animated chevron centred so the button never skews when the dropdown opens.
-                                                   The chevron is a fixed size (size-4, flex-none) and only rotates — no reflow. *@
+                                                   The chevron is a fixed size (size-4, flex-none) and only rotates  -  no reflow. *@
                                                 <summary class="dl-summary btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm inline-flex items-center justify-center gap-2 min-w-36 cursor-pointer list-none select-none">
                                                     <span>Download (@downloads.Count)</span>
                                                     <svg class="size-4 flex-none transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -166,7 +166,7 @@
                                                    href="@r.RepoUrl" target="_blank" rel="noopener noreferrer">@r.RepoUrl</a>
                                                 @if (r.RepoAccessGranted)
                                                 {
-                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access — clone or pull the original-coinbase and changelog branches.</p>
+                                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access  -  clone or pull the original-coinbase and changelog branches.</p>
                                                 }
                                                 else
                                                 {
@@ -179,7 +179,7 @@
                                 else if (r.Status == CoinRequestStatus.Failed)
                                 {
                                     <div class="flex flex-col sm:flex-row flex-wrap gap-2">
-                                        @* Free re-queue with the same spec (no new charge — token already refunded / retail not re-charged). *@
+                                        @* Free re-queue with the same spec (no new charge  -  token already refunded / retail not re-charged). *@
                                         <form asp-action="Retry" asp-route-id="@r.Id" method="post" class="inline">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm"><span>Try again (free)</span></button>
@@ -192,7 +192,7 @@
                                 }
                                 else
                                 {
-                                    <span class="text-secondary/50 dark:text-accent/70">—</span>
+                                    <span class="text-secondary/50 dark:text-accent/70"> - </span>
                                 }
                             </td>
                         </tr>

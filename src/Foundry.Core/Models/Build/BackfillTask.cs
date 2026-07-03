@@ -41,7 +41,7 @@ public enum BackfillStatus
 
 /// <summary>
 /// One unit of opportunistic BACKFILL maintenance work. The <c>BackfillScheduler</c> claims these under a
-/// short lease and runs them ONLY on a paid cloud box's idle, already-paid-for window — they are pure
+/// short lease and runs them ONLY on a paid cloud box's idle, already-paid-for window  -  they are pure
 /// best-effort and are PREEMPTED the moment any real (paid) build demand appears. A task is RESUMABLE:
 /// an interrupted run leaves <see cref="Status"/>=<see cref="BackfillStatus.Running"/> with an updated
 /// <see cref="CheckpointJson"/> and a released lease, so the next idle window can pick it up where it left off.
@@ -89,11 +89,11 @@ public class BackfillTask
     // best-effort backfill (which is always immediately runnable).
 
     /// <summary>
-    /// The HARD floor before which this task must NOT run — the never-run-more-than-24h-early guard. Set by
-    /// the <c>DayAheadPlanner</c> to <see cref="DueUtc"/> − LookAhead (≤ 24h) when it pulls a scheduled job
+    /// The HARD floor before which this task must NOT run  -  the never-run-more-than-24h-early guard. Set by
+    /// the <c>DayAheadPlanner</c> to <see cref="DueUtc"/> - LookAhead (<= 24h) when it pulls a scheduled job
     /// forward. <see cref="BackfillQueue.ClaimNextAsync"/> SKIPS any task whose <see cref="EarliestStartUtc"/>
     /// is still in the future, so a pulled-forward task can sit Queued but never executes before its window.
-    /// Null ⇒ runnable as soon as claimed (ordinary opportunistic backfill).
+    /// Null => runnable as soon as claimed (ordinary opportunistic backfill).
     /// </summary>
     public DateTime? EarliestStartUtc { get; set; }
 

@@ -47,7 +47,7 @@ public class DiscordOAuthServiceTests
     [Fact]
     public async Task TokenExchange400_ReturnsTokenExchangeFailed_WithRedirectUriInDiagnostic()
     {
-        // First call (oauth2/token) returns 400 — the redirect_uri mismatch case.
+        // First call (oauth2/token) returns 400  -  the redirect_uri mismatch case.
         var svc = Build((_, _) => TestHttp.Json(HttpStatusCode.BadRequest, "{\"error\":\"invalid_grant\"}"));
 
         var ex = await svc.ExchangeCodeAsync("code", "https://x/discord/callback", CancellationToken.None);

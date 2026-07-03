@@ -21,8 +21,8 @@ public sealed class PaymentAndIconTests
         => Assert.True(BtcAddress.IsPlausible(address, PaymentCoin.Bitcoin));
 
     [Theory]
-    [InlineData("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5")]   // last char tampered → bad checksum
-    [InlineData("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3T4")]   // mixed case → invalid per BIP173
+    [InlineData("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5")]   // last char tampered -> bad checksum
+    [InlineData("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3T4")]   // mixed case -> invalid per BIP173
     [InlineData("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3")]              // valid BTC...
     public void Tampered_or_mixedcase_or_wrong_coin_fail(string address)
     {

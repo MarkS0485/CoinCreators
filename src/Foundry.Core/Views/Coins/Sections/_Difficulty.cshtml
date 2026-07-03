@@ -19,7 +19,7 @@
     <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.PowTargetTimespanSeconds">
         <div class="@LblRow">
             <label asp-for="PowTargetTimespanSeconds" class="@LblCls"></label>
-            <partial name="Sections/_FieldTip" model="@("The retarget window in seconds — how often difficulty is recalculated. Bitcoin uses 1209600 (two weeks). Blank keeps the base chain's value.")" />
+            <partial name="Sections/_FieldTip" model="@("The retarget window in seconds  -  how often difficulty is recalculated. Bitcoin uses 1209600 (two weeks). Blank keeps the base chain's value.")" />
         </div>
         <input asp-for="PowTargetTimespanSeconds" class="auth-form-input" type="number" min="1"
                placeholder="base chain default" data-policy-input />
@@ -46,7 +46,7 @@
     <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.NoRetargeting">
         <div class="@LblRow">
             <label asp-for="NoRetargeting" class="@LblCls"></label>
-            <partial name="Sections/_FieldTip" model="@("Pins difficulty so it never changes — handy for regtest / local development. Blank retargets normally.")" />
+            <partial name="Sections/_FieldTip" model="@("Pins difficulty so it never changes  -  handy for regtest / local development. Blank retargets normally.")" />
         </div>
         <select asp-for="NoRetargeting" class="auth-form-input" data-policy-input>
             <option value="">Base chain default</option>

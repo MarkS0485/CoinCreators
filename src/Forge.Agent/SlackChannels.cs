@@ -3,7 +3,7 @@ namespace Forge.Agent;
 /// <summary>
 /// The Slack channel a box-side agent message is routed to. Deliberately mirrors Foundry.Core's
 /// <c>SlackChannelKind</c> (forge / stack / systems / server) so the agent posts into the SAME channels the
-/// portal already created and watches — generation/build/regtest failures land in the forge-errors channel,
+/// portal already created and watches  -  generation/build/regtest failures land in the forge-errors channel,
 /// infra/connection signals in systems-monitor, and successful coin-lifecycle events in the server firehose.
 /// </summary>
 public enum SlackChannelKind

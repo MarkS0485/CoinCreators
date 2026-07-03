@@ -75,7 +75,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         builder.Entity<BuildRun>(e =>
         {
-            // Match how CoinRequest.Status is stored — enum as string for readable rows.
+            // Match how CoinRequest.Status is stored  -  enum as string for readable rows.
             e.Property(b => b.Outcome).HasConversion<string>();
             e.HasIndex(b => b.CoinRequestId);
         });
@@ -205,7 +205,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(l => l.Kind).HasConversion<string>();
             e.HasIndex(l => l.ResellerId);
             e.HasIndex(l => l.CreatedUtc);
-            // One ledger entry of a given Kind per related order — the durable double-grant / double-
+            // One ledger entry of a given Kind per related order  -  the durable double-grant / double-
             // spend guard for credit-pack settlement. Filtered to order-linked rows so manual
             // adjustments (RelatedOrderId NULL) are unconstrained.
             e.HasIndex(l => new { l.ResellerId, l.Kind, l.RelatedOrderId })

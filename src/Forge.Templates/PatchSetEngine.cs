@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Forge.Templates;
 
 /// <summary>
-/// Thrown when a patch anchor is not found exactly once where expected — the signal that the
+/// Thrown when a patch anchor is not found exactly once where expected  -  the signal that the
 /// pinned base tree has drifted from what the generator was written against. Fail loud, never
 /// silently skip: a half-applied chainparams patch yields a daemon that won't start.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class PatchAnchorException : Exception
 /// <summary>
 /// Applies anchored, region-scoped text replacements to a source file. A "region" is the span
 /// from a start anchor (e.g. <c>"class CMainParams"</c>) up to the next <c>class </c> declaration
-/// or end of file — so an edit to <c>CMainParams</c> cannot leak into <c>CTestNetParams</c>.
+/// or end of file  -  so an edit to <c>CMainParams</c> cannot leak into <c>CTestNetParams</c>.
 /// Every replacement must match exactly once within its scope or it throws.
 /// </summary>
 public static class PatchSetEngine

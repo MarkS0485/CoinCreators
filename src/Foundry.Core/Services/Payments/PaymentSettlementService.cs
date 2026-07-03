@@ -11,7 +11,7 @@ namespace Foundry.Core.Services.Payments;
 /// <see cref="PaymentMonitor"/> and the admin "approve payment" action. Given a tracked,
 /// <see cref="PaymentStatus.AwaitingDeposit"/> intent that has reached its expected amount, it marks
 /// the intent Paid, settles the linked <see cref="Order"/> (idempotently), and drives the rest of the
-/// workflow — queue the build for a buildable request, or grant credit-pack tokens / re-anchor a
+/// workflow  -  queue the build for a buildable request, or grant credit-pack tokens / re-anchor a
 /// custom order's support window. Keeping this in one place means a manual approval follows the
 /// exact same path a real deposit would, so the workflow stays intact under either trigger.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class PaymentSettlementService(
         intent.ConfirmedUtc = now;
         intent.ConfirmedTxId = txId;
 
-        // Whether THIS call is the first to mark the order Paid — gates the one-shot "payment confirmed"
+        // Whether THIS call is the first to mark the order Paid  -  gates the one-shot "payment confirmed"
         // Discord notification (enqueued only after the settlement has been persisted below).
         var orderJustPaid = false;
         Order? settledOrder = null;
@@ -98,9 +98,9 @@ public sealed class PaymentSettlementService(
             // Best-effort, post-commit: tell the owner's Discord channel payment landed and the build is queued.
             if (orderJustPaid)
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
-                    $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build…");
+                    $" Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build...");
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
-                $"⏳ **{request.Name}** ({request.Ticker}) is queued for build.");
+                $" **{request.Name}** ({request.Ticker}) is queued for build.");
         }
         else
         {
@@ -112,7 +112,7 @@ public sealed class PaymentSettlementService(
 
             if (orderJustPaid)
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
-                    $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}).");
+                    $" Payment confirmed for **{request.Name}** ({request.Ticker}).");
         }
     }
 
@@ -120,7 +120,7 @@ public sealed class PaymentSettlementService(
     /// Best-effort: email the owner their receipt the moment an order settles to Paid via the
     /// background/admin settlement path (mirrors the on-site Receipt page through the shared email
     /// template). Resolved lazily from the service provider so the settlement core stays focused; a
-    /// failure is logged but never disturbs settlement — the order is already persisted Paid.
+    /// failure is logged but never disturbs settlement  -  the order is already persisted Paid.
     /// </summary>
     private async Task SendReceiptEmailAsync(Order order, CancellationToken ct)
     {
@@ -137,7 +137,7 @@ public sealed class PaymentSettlementService(
             var emailSvc = sp.GetRequiredService<Email.IEmailService>();
             var content = Email.OrderEmail.Receipt(order, to);
             var rendered = Email.EmailTemplate.Render(content, business);
-            await emailSvc.SendAsync(to, $"Your receipt — order {order.OrderNumber}", rendered.Html, rendered.Text, ct);
+            await emailSvc.SendAsync(to, $"Your receipt  -  order {order.OrderNumber}", rendered.Html, rendered.Text, ct);
         }
         catch (Exception ex)
         {
@@ -171,7 +171,7 @@ public sealed class PaymentSettlementService(
     /// <summary>
     /// The upstream ref the request was built against: the recipe's base resolved through the
     /// <see cref="BaseCatalog"/> (pinned commit, else the base version/tag). Null when it can't be
-    /// resolved — the engine then falls back to a plain regenerate without a prev-base comparison.
+    /// resolved  -  the engine then falls back to a plain regenerate without a prev-base comparison.
     /// </summary>
     private static string? ResolveBuiltBaseRef(CoinRequest request)
     {
@@ -207,12 +207,12 @@ public sealed class PaymentSettlementService(
     };
 
     /// <summary>
-    /// Settles a paid order that carries no buildable <see cref="CoinRequest"/> — a white-label
+    /// Settles a paid order that carries no buildable <see cref="CoinRequest"/>  -  a white-label
     /// CREDIT-PACK token purchase or a bespoke CUSTOM order (Wallet / Full Suite). Marks the intent +
     /// order Paid, stamps the receipt + refund basis, and then:
-    ///  • CREDIT-PACK: grants the order's <see cref="Order.TokenQuantity"/> tokens (idempotent via the
+    ///  - CREDIT-PACK: grants the order's <see cref="Order.TokenQuantity"/> tokens (idempotent via the
     ///    ledger's per-order Purchase guard);
-    ///  • CUSTOM (crypto): re-anchors the support/updates window from the payment date — manual
+    ///  - CUSTOM (crypto): re-anchors the support/updates window from the payment date  -  manual
     ///    fulfilment, so nothing is enqueued.
     /// Idempotent: a second settlement for an already-Paid order is a no-op.
     /// </summary>

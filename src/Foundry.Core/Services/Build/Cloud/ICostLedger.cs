@@ -7,10 +7,10 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// cost; this service captures EVERY box open/close and attributes the cost to orders.
 ///
 /// COST IS COMPUTED, NEVER BILLED: there is no external billing API. A box's cost is
-/// <c>HourlyRate × hours(Started → Ended)</c>, the hourly rate being the price-book figure captured at open
-/// time. The lifecycle is hooked at the central choke points — <c>OpenAsync</c> from
+/// <c>HourlyRate x hours(Started -> Ended)</c>, the hourly rate being the price-book figure captured at open
+/// time. The lifecycle is hooked at the central choke points  -  <c>OpenAsync</c> from
 /// <c>RemoteServerService.UpsertCloudBoxAsync</c> (box provisioned) and <c>CloseAsync</c> from
-/// <c>MarkCloudBoxTerminatedAsync</c> (box gone) — so the scaler, reaper, provisioner and the admin terminate
+/// <c>MarkCloudBoxTerminatedAsync</c> (box gone)  -  so the scaler, reaper, provisioner and the admin terminate
 /// action are ALL captured. Both are idempotent so the same box is never double-counted.
 /// </summary>
 public interface ICostLedger
@@ -26,7 +26,7 @@ public interface ICostLedger
 
     /// <summary>
     /// Close the open ledger line for <paramref name="cloudBoxId"/>: set <see cref="BoxCostEntry.EndedUtc"/> and
-    /// compute <see cref="BoxCostEntry.ComputedCost"/> = rate × hours. IDEMPOTENT: closing an already-closed or
+    /// compute <see cref="BoxCostEntry.ComputedCost"/> = rate x hours. IDEMPOTENT: closing an already-closed or
     /// unknown box is a no-op (logged at debug). Returns the computed cost, or null when there was nothing to close.
     /// </summary>
     Task<decimal?> CloseAsync(string cloudBoxId, DateTime endedUtc, CancellationToken ct = default);
@@ -40,14 +40,14 @@ public interface ICostLedger
 
     /// <summary>
     /// Attribute build-box cost to one order's coin request. APPORTIONMENT: each box's cost is divided across
-    /// the builds that ran on it by build DURATION — a build's share = <c>box.cost × buildDuration ÷ Σ(durations
+    /// the builds that ran on it by build DURATION  -  a build's share = <c>box.cost x buildDuration / (durations
     /// of all builds on that box)</c>. The order's COGS is the sum of its builds' shares across every box they
     /// touched. (A box that served only this order's single build attributes its whole cost to the order.)
     /// </summary>
     Task<OrderCogs> CostForOrderAsync(int coinRequestId, CancellationToken ct = default);
 }
 
-/// <summary>One day's total COGS ($) — the by-day breakdown in a <see cref="CostSummary"/>.</summary>
+/// <summary>One day's total COGS ($)  -  the by-day breakdown in a <see cref="CostSummary"/>.</summary>
 /// <param name="Day">The UTC calendar day.</param>
 /// <param name="Cost">Total $ accrued for boxes on that day.</param>
 public sealed record DailyCost(DateOnly Day, decimal Cost);

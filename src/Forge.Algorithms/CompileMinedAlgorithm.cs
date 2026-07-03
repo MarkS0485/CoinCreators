@@ -2,10 +2,10 @@ namespace Forge.Algorithms;
 
 /// <summary>
 /// A PoW algorithm that is deliberately NOT computed in managed code. Exotic algorithms (X11,
-/// Quark, X16R, …) have no reliable C# implementation, so the generated coin's <i>own daemon</i>
+/// Quark, X16R, ...) have no reliable C# implementation, so the generated coin's <i>own daemon</i>
 /// mines its genesis via compile-and-mine (GenesisH0). This type exists so such algorithms are
 /// first-class catalogue entries (recipes validate, the pipeline resolves them) while making it
-/// explicit that <see cref="Hash"/> must never be called — it throws by design.
+/// explicit that <see cref="Hash"/> must never be called  -  it throws by design.
 /// </summary>
 public sealed class CompileMinedAlgorithm : IHashAlgorithm
 {

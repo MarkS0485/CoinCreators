@@ -7,7 +7,7 @@ namespace Foundry.Core.Tests;
 
 /// <summary>
 /// Stage 4: the server-authoritative <see cref="PolicyValidator"/>. The client gating is progressive
-/// enhancement only — these tests prove the server rejects tampered/forbidden posts and recomputes the
+/// enhancement only  -  these tests prove the server rejects tampered/forbidden posts and recomputes the
 /// authoritative unsafe-value count.
 /// </summary>
 public class PolicyValidatorTests
@@ -136,7 +136,7 @@ public class PolicyValidatorTests
         var result = _validator.Validate(form);
 
         Assert.True(result.IsValid);
-        // Reward-split percents are 0-100 validation only; never part of the £10 unsafe count.
+        // Reward-split percents are 0-100 validation only; never part of the GBP10 unsafe count.
         Assert.Equal(0, result.UnsafeValueCount);
     }
 

@@ -1,27 +1,27 @@
-// policy-gating.js — capability / compatibility / safe-bound gating for the coin Submit form.
+// policy-gating.js  -  capability / compatibility / safe-bound gating for the coin Submit form.
 //
 // Progressive enhancement only. The server (Stage 4) stays authoritative; with JS disabled the
 // #policy-data blob is ignored and the form still submits. This script reads that blob (the full
-// per-base policy map emitted by CoinsController.Submit — camelCase keys + string enums matching
+// per-base policy map emitted by CoinsController.Submit  -  camelCase keys + string enums matching
 // PolicyCatalog) and, on page load and whenever the Base <select> changes:
 //
-//   * CAPABILITY — for every knob key it shows/hides the matching field wrapper
+//   * CAPABILITY  -  for every knob key it shows/hides the matching field wrapper
 //     ([data-policy-key="economics.blockTargetSpacingSeconds"], ...). Non-capable -> the wrapper is
 //     hidden AND its inputs ([data-policy-input]) are disabled so nothing stale posts.
-//   * SECTIONS — a [data-policy-card] whose every [data-policy-key] is hidden is itself hidden
+//   * SECTIONS  -  a [data-policy-card] whose every [data-policy-key] is hidden is itself hidden
 //     (header included). A [data-policy-section] header inside is hidden the same way.
-//   * FEATURES — a [data-policy-feature="rewards.lottery"] block is hidden when the feature is not
+//   * FEATURES  -  a [data-policy-feature="rewards.lottery"] block is hidden when the feature is not
 //     allowed for the base; a sibling [data-policy-feature-unavailable="rewards.lottery"] note is
 //     shown with "Not available for {Base}: {reason}". When allowed, the existing experimental note
 //     stays.
-//   * PLANNED — a knob with planned===true is shown but DISABLED with a "coming soon" note.
-//   * SAFE BOUNDS (Stage 3) — capable numeric knobs with a safe range get data-safe-min/-max and a
-//     guidance hint ("safe range: 15–1200 seconds"); a value outside the range gets a "⚠ unsafe
-//     value" badge + the £10 disclaimer. Reward-split percents [0,100] are validated softly (not a
-//     £10 unsafe). The reward-split trio shows an inline "must sum to 100" hint.
+//   * PLANNED  -  a knob with planned===true is shown but DISABLED with a "coming soon" note.
+//   * SAFE BOUNDS (Stage 3)  -  capable numeric knobs with a safe range get data-safe-min/-max and a
+//     guidance hint ("safe range: 15-1200 seconds"); a value outside the range gets a " unsafe
+//     value" badge + the GBP10 disclaimer. Reward-split percents [0,100] are validated softly (not a
+//     GBP10 unsafe). The reward-split trio shows an inline "must sum to 100" hint.
 //
 // After every gating pass it fires a "policy:changed" event on the form so submit-pricing.js can
-// recompute (it counts visible, capable, unsafe numeric knobs for the £10 override line).
+// recompute (it counts visible, capable, unsafe numeric knobs for the GBP10 override line).
 (function () {
     "use strict";
 
@@ -34,11 +34,11 @@
     try {
         policyMap = JSON.parse(policyEl.textContent || "{}");
     } catch (e) {
-        return; // Malformed blob — leave the form fully visible (server still validates).
+        return; // Malformed blob  -  leave the form fully visible (server still validates).
     }
 
     var UNSAFE_DISCLAIMER =
-        "Unsafe values are allowed but cost £10 each and carry no guarantee of future compatibility.";
+        "Unsafe values are allowed but cost GBP10 each and carry no guarantee of future compatibility.";
 
     // Case-insensitive base lookup (the map is keyed by base name).
     function policyFor(baseName) {
@@ -64,7 +64,7 @@
     function fmtRange(min, max, unit) {
         var u = unit ? (" " + unit) : "";
         if (min != null && max != null) {
-            return "safe range: " + Number(min).toLocaleString() + "–" + Number(max).toLocaleString() + u;
+            return "safe range: " + Number(min).toLocaleString() + "-" + Number(max).toLocaleString() + u;
         }
         if (min != null) { return "safe minimum: " + Number(min).toLocaleString() + u; }
         if (max != null) { return "safe maximum: " + Number(max).toLocaleString() + u; }
@@ -120,7 +120,7 @@
         });
 
         if (planned && plannedNote) {
-            plannedNote.textContent = "Coming soon — not yet supported by the engine.";
+            plannedNote.textContent = "Coming soon  -  not yet supported by the engine.";
             setHidden(plannedNote, false);
         }
 
@@ -146,7 +146,7 @@
         var unsafe = outOfRange(input.value, min, max);
         if (unsafe) {
             input.setAttribute("data-policy-unsafe", "true");
-            note.textContent = "⚠ unsafe value — " + UNSAFE_DISCLAIMER;
+            note.textContent = " unsafe value  -  " + UNSAFE_DISCLAIMER;
             setHidden(note, false);
         } else {
             input.removeAttribute("data-policy-unsafe");
@@ -222,7 +222,7 @@
         if (!warn) { return; }
         if (active && anyValue && sum !== 100) {
             warn.textContent = "The miner, governance and masternode percentages add up to " + sum +
-                "% — they must total 100%.";
+                "%  -  they must total 100%.";
             setHidden(warn, false);
         } else {
             setHidden(warn, true);

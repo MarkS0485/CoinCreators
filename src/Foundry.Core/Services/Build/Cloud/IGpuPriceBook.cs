@@ -8,10 +8,10 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// Prices a build-box candidate by one of TWO Hyperstack cost models:
 /// <list type="bullet">
-/// <item>A GPU flavour is priced per GPU — its vCPU/RAM/disk are free — so its hourly cost is
-/// <c>gpuCount × PricePerGpuHour(gpu)</c>.</item>
-/// <item>A CPU-only flavour (<c>n1-cpu-*</c>, no GPU) is metered: <c>cpu × vCPU-rate + ram × RAM-rate +
-/// disk × storage-rate</c>.</item>
+/// <item>A GPU flavour is priced per GPU  -  its vCPU/RAM/disk are free  -  so its hourly cost is
+/// <c>gpuCount x PricePerGpuHour(gpu)</c>.</item>
+/// <item>A CPU-only flavour (<c>n1-cpu-*</c>, no GPU) is metered: <c>cpu x vCPU-rate + ram x RAM-rate +
+/// disk x storage-rate</c>.</item>
 /// </list>
 /// <see cref="HourlyCostAsync"/> dispatches on <see cref="TierCandidate.IsCpuOnly"/> so callers do not have to
 /// know which model applies. Money is <c>decimal</c>. (The name keeps the historical file; the abstraction is
@@ -19,12 +19,12 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// </summary>
 public interface IFlavorPriceBook
 {
-    /// <summary>The price ($/GPU/hr) for <paramref name="gpu"/> (e.g. <c>RTX-A4000</c>). Never throws — falls back to config.</summary>
+    /// <summary>The price ($/GPU/hr) for <paramref name="gpu"/> (e.g. <c>RTX-A4000</c>). Never throws  -  falls back to config.</summary>
     Task<decimal> PricePerGpuHourAsync(string gpu, CancellationToken ct);
 
     /// <summary>
     /// The total hourly cost ($/hr) for <paramref name="candidate"/>, using the GPU model when it carries a GPU
-    /// and the metered CPU-only model otherwise. Never throws — falls back to config rates so cost maths is
+    /// and the metered CPU-only model otherwise. Never throws  -  falls back to config rates so cost maths is
     /// always available (incl. offline / under test).
     /// </summary>
     Task<decimal> HourlyCostAsync(TierCandidate candidate, CancellationToken ct);
@@ -32,14 +32,14 @@ public interface IFlavorPriceBook
 
 /// <summary>
 /// <see cref="IFlavorPriceBook"/> over the Hyperstack <c>GET /pricebook</c> endpoint, cached in-memory with a
-/// short TTL. The pricebook lists entries of <c>name</c> + <c>value</c>; this maps GPU names → per-GPU price and
+/// short TTL. The pricebook lists entries of <c>name</c> + <c>value</c>; this maps GPU names -> per-GPU price and
 /// the three CPU-only rate names (<c>vCPU (cpu-only-flavors)</c>, <c>RAM (cpu-only-flavors)</c>,
-/// <c>hypervisor-local-storage (cpu-only-flavors)</c>) → metered rates.
+/// <c>hypervisor-local-storage (cpu-only-flavors)</c>) -> metered rates.
 ///
 /// ALWAYS SAFE: when the provider is disabled, the API key is missing, or the live call fails, it falls back to
 /// <see cref="HyperstackOptions.FallbackGpuPrices"/> / <see cref="HyperstackOptions.FallbackCpuOnlyRates"/>
 /// (A4000=$0.15, A6000=$0.50; vCPU=$0.05, RAM=$0.025/GB, disk=$0.000483871/GB) so cost maths is always
-/// available — including under test, where the provider is off. No live HTTP happens while disabled.
+/// available  -  including under test, where the provider is off. No live HTTP happens while disabled.
 /// </summary>
 public sealed class HyperstackGpuPriceBook(
     IHttpClientFactory httpClientFactory,
@@ -73,7 +73,7 @@ public sealed class HyperstackGpuPriceBook(
             return livePrice;
         }
 
-        // Fallback config map — always present so cost maths never fails.
+        // Fallback config map  -  always present so cost maths never fails.
         if (TryLookup(opts.FallbackGpuPrices, gpu, out var fallback))
         {
             return fallback;
@@ -87,7 +87,7 @@ public sealed class HyperstackGpuPriceBook(
     {
         ArgumentNullException.ThrowIfNull(candidate);
 
-        // GPU model: per-GPU price × count (vCPU/RAM/disk are free on a GPU flavour).
+        // GPU model: per-GPU price x count (vCPU/RAM/disk are free on a GPU flavour).
         if (!candidate.IsCpuOnly)
         {
             var pricePerGpu = await PricePerGpuHourAsync(candidate.Gpu, ct);
@@ -234,7 +234,7 @@ public sealed class HyperstackGpuPriceBook(
         [JsonPropertyName("name")] public string? Name { get; set; }
         [JsonPropertyName("value")] public JsonElement? Value { get; set; }
 
-        /// <summary>The value as a decimal — the API has returned it as either a number or a numeric string.</summary>
+        /// <summary>The value as a decimal  -  the API has returned it as either a number or a numeric string.</summary>
         public decimal? AsDecimal() => Value switch
         {
             { ValueKind: JsonValueKind.Number } e when e.TryGetDecimal(out var d) => d,

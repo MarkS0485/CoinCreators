@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Foundry.Core.Services.Build.Cloud;
 
 /// <summary>
-/// Default <see cref="ICostLedger"/> over <see cref="AppDbContext"/> (SCOPED — it uses the DbContext). Computes
-/// every box's cost itself (rate × hours); never calls a billing API. Idempotent open/close so a box is never
+/// Default <see cref="ICostLedger"/> over <see cref="AppDbContext"/> (SCOPED  -  it uses the DbContext). Computes
+/// every box's cost itself (rate x hours); never calls a billing API. Idempotent open/close so a box is never
 /// double-counted, and the open/close maths rounds to 4 dp so the money stays exact under <c>decimal</c>.
 /// </summary>
 public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<CostLedger> logger) : ICostLedger
 {
-    /// <summary>Rounding for computed/accrued money — 4 dp, away-from-zero (sub-cent precision for sub-$ rates).</summary>
+    /// <summary>Rounding for computed/accrued money  -  4 dp, away-from-zero (sub-cent precision for sub-$ rates).</summary>
     private const int MoneyDecimals = 4;
 
     public async Task OpenAsync(
@@ -29,7 +29,7 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
             .AnyAsync(e => e.CloudBoxId == cloudBoxId && e.EndedUtc == null, ct);
         if (existingOpen)
         {
-            logger.LogDebug("CostLedger: open for box {BoxId} skipped — an open line already exists.", cloudBoxId);
+            logger.LogDebug("CostLedger: open for box {BoxId} skipped  -  an open line already exists.", cloudBoxId);
             return;
         }
 
@@ -62,7 +62,7 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
         cloudBoxId = cloudBoxId.Trim();
         var ended = DateTime.SpecifyKind(endedUtc, DateTimeKind.Utc);
 
-        // The newest OPEN line for this box id (idempotent: an already-closed/unknown box has none → no-op).
+        // The newest OPEN line for this box id (idempotent: an already-closed/unknown box has none -> no-op).
         var entry = await db.BoxCostEntries
             .Where(e => e.CloudBoxId == cloudBoxId && e.EndedUtc == null)
             .OrderByDescending(e => e.StartedUtc)
@@ -172,7 +172,7 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
             return new OrderCogs(coinRequestId, 0m, []);
         }
 
-        // 2. Map each build's server → its cloud box id (only Remote rows with a CloudBoxId are billable boxes).
+        // 2. Map each build's server -> its cloud box id (only Remote rows with a CloudBoxId are billable boxes).
         var serverIds = runs.Select(r => r.AssignedServerId!.Value).Distinct().ToList();
         var serverBoxId = await db.RemoteServers
             .AsNoTracking()
@@ -192,8 +192,8 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
                 g => g.Sum(e => e.ComputedCost ?? ComputeCost(e.HourlyRate, e.StartedUtc, now)),
                 StringComparer.Ordinal);
 
-        // 4. For each box, gather the durations of ALL builds (across all orders) that ran on it — the
-        //    apportionment denominator: a build's share = box.cost × buildDuration / Σ(durations on that box).
+        // 4. For each box, gather the durations of ALL builds (across all orders) that ran on it  -  the
+        //    apportionment denominator: a build's share = box.cost x buildDuration / (durations on that box).
         var boxBuildDurations = await BuildDurationsByBoxAsync(boxIds, serverBoxId, now, ct);
 
         // 5. Attribute: this order's builds get their duration-weighted slice of each box's cost.
@@ -205,13 +205,13 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
             var duration = DurationSeconds(run, now);
             if (boxId is null || !boxCost.TryGetValue(boxId, out var cost))
             {
-                // Build did not run on a billable cloud box (e.g. the Internal in-app library) → no COGS.
+                // Build did not run on a billable cloud box (e.g. the Internal in-app library) -> no COGS.
                 shares.Add(new BuildCostShare(run.Id, boxId, duration, 0m));
                 continue;
             }
 
             var totalOnBox = boxBuildDurations.GetValueOrDefault(boxId, 0d);
-            // No measurable duration anywhere on the box (instantaneous builds) → attribute the whole box cost
+            // No measurable duration anywhere on the box (instantaneous builds) -> attribute the whole box cost
             // (the order's build was the only thing that ran on it). Otherwise duration-weighted slice.
             var share = totalOnBox <= 0d
                 ? Round(cost)
@@ -274,7 +274,7 @@ public sealed class CostLedger(AppDbContext db, TimeProvider clock, ILogger<Cost
         return seconds < 0d ? 0d : seconds;
     }
 
-    /// <summary>Cost ($) = rate × hours(start → end), rounded to <see cref="MoneyDecimals"/> dp (never negative).</summary>
+    /// <summary>Cost ($) = rate x hours(start -> end), rounded to <see cref="MoneyDecimals"/> dp (never negative).</summary>
     private static decimal ComputeCost(decimal hourlyRate, DateTime startUtc, DateTime endUtc)
     {
         var hours = (decimal)(endUtc - startUtc).TotalHours;

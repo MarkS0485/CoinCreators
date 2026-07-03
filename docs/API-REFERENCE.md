@@ -15,11 +15,11 @@ The detail is split per project to stay readable:
 
 Two more library projects are documented inline elsewhere because they are thin:
 
-- **`Forge.Templates`** — `PatchSetEngine` (`ReplaceGlobalOnce`, `ReplaceInRegion`,
+- **`Forge.Templates`**  -  `PatchSetEngine` (`ReplaceGlobalOnce`, `ReplaceInRegion`,
   `ReplaceInRegionRegex`; throws `PatchAnchorException` when an anchor is not matched exactly once
   in its region) and `PowLimitFormatter.ToUint256Hex(uint nBits)`. Used by generators; see
   [ARCHITECTURE.md](ARCHITECTURE.md#project-responsibilities).
-- **`Forge.Patches` / `Forge.Update`** — `TreePatchSet`, `PatchApplier`, `CoinUpdater`; their
+- **`Forge.Patches` / `Forge.Update`**  -  `TreePatchSet`, `PatchApplier`, `CoinUpdater`; their
   behaviour and exit semantics are covered by [cli.md](cli.md) (`patchset`/`apply`/`update`) and
   summarised in [api/Core.md](api/Core.md#forgepatches--forgeupdate).
 
@@ -31,7 +31,7 @@ using Forge.Generators.Pow;
 
 CoinSpec spec = RecipeLoader.Load("recipe.json");
 var pipeline = new GenerationPipeline(
-    [ new BitcoinPowGenerator(), /* … other generators … */ ],
+    [ new BitcoinPowGenerator(), /* ... other generators ... */ ],
     new AlgorithmCatalogue());
 GenerationResult result = pipeline.Run(spec, baseTreePath: "base-bitcoin", outputPath: "out/coin");
 if (!result.Success)

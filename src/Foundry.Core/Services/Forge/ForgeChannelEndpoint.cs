@@ -102,7 +102,7 @@ public sealed class ForgeChannelEndpoint(
             // Mirror the connected agent into the RemoteServer (build box) table so the BuildScheduler can
             // size + assign work to it. Resolve the scoped service via a fresh scope (never capture it in
             // this singleton). Bases come from the agent's config allow-list; optional hardware hints come
-            // from the Hello frame (forward-compatible — absent on older agents).
+            // from the Hello frame (forward-compatible  -  absent on older agents).
             await UpsertAgentServerAsync(connection.AgentId, connection.Verbs, helloCores, helloRamGb, opts);
 
             // Surface the agent as a live worker on the Worker-health board, with its first metrics sample.
@@ -113,7 +113,7 @@ public sealed class ForgeChannelEndpoint(
         }
         catch (OperationCanceledException)
         {
-            // host shutdown / client abort — fall through to cleanup.
+            // host shutdown / client abort  -  fall through to cleanup.
         }
         catch (WebSocketException ex)
         {
@@ -149,8 +149,8 @@ public sealed class ForgeChannelEndpoint(
     private sealed record HelloAuth(ForgeAgentConnection Connection, int? Cores, int? RamGb, HostMetricsSample? Metrics);
 
     /// <summary>
-    /// Validates the Hello frame: deserialize → require Kind==Hello → resolve the declared agent's
-    /// secret from env → HMAC-verify → replay-guard. Closes the socket with a precise status and
+    /// Validates the Hello frame: deserialize -> require Kind==Hello -> resolve the declared agent's
+    /// secret from env -> HMAC-verify -> replay-guard. Closes the socket with a precise status and
     /// returns null on any failure; returns a ready (unregistered) connection + hardware hints on success.
     /// </summary>
     private async Task<HelloAuth?> AuthenticateHelloAsync(
@@ -187,15 +187,15 @@ public sealed class ForgeChannelEndpoint(
         var agentId = hello?.AgentId;
 
         // STATIC path first: a configured ForgeAgents agent resolves its secret DB-encrypted-first (the
-        // per-agent Forge:Agent:{AgentId}:Secret key) → the configured SecretEnvVar, then the byte length
-        // is validated against the ≥32-byte minimum here (the secret is never logged).
+        // per-agent Forge:Agent:{AgentId}:Secret key) -> the configured SecretEnvVar, then the byte length
+        // is validated against the >=32-byte minimum here (the secret is never logged).
         var cfg = opts.Find(agentId);
         if (cfg is not null)
         {
             var staticSecret = ResolveAgentSecret(cfg, out var secretError);
             if (staticSecret is null)
             {
-                // Secret missing/short — config problem, but never reveal detail to the client. Log only the reason (no secret).
+                // Secret missing/short  -  config problem, but never reveal detail to the client. Log only the reason (no secret).
                 logger.LogError("Forge Hello rejected for agent '{Agent}': {Reason}.", cfg.AgentId, secretError);
                 notifications.OpsError(SlackChannelKind.Systems, $"Forge Hello rejected for agent '{cfg.AgentId}': {secretError}");
                 await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
@@ -212,7 +212,7 @@ public sealed class ForgeChannelEndpoint(
         var resolution = await cloudSecrets.ResolveAsync(agentId!, CancellationToken.None);
         if (resolution is null)
         {
-            // Unknown agent id (neither static nor dynamic) — reject. (Do not reveal which part failed.)
+            // Unknown agent id (neither static nor dynamic)  -  reject. (Do not reveal which part failed.)
             logger.LogWarning("Forge Hello rejected: unknown agentId '{Agent}'.", agentId);
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "unauthorised");
             return null;
@@ -228,9 +228,9 @@ public sealed class ForgeChannelEndpoint(
     }
 
     /// <summary>
-    /// Resolve a static agent's shared secret DB-encrypted-first (<c>Forge:Agent:{AgentId}:Secret</c>) →
+    /// Resolve a static agent's shared secret DB-encrypted-first (<c>Forge:Agent:{AgentId}:Secret</c>) ->
     /// its configured <see cref="ForgeAgentConfig.SecretEnvVar"/>, decode base64-or-UTF8, then enforce the
-    /// ≥ <see cref="ForgeAgentOptions.MinSecretBytes"/> minimum. Returns null (with <paramref name="error"/>
+    /// >= <see cref="ForgeAgentOptions.MinSecretBytes"/> minimum. Returns null (with <paramref name="error"/>
     /// set, no secret revealed) when unset or too short. Mirrors the old <c>ForgeAgentConfig.ResolveSecret</c>
     /// but DB-first via <see cref="ISecretResolver"/> resolved through a fresh scope.
     /// </summary>
@@ -257,7 +257,7 @@ public sealed class ForgeChannelEndpoint(
 
     /// <summary>
     /// Shared tail of Hello authentication once a secret (static or dynamic) has been resolved: HMAC-verify
-    /// → replay-guard → intersect declared verbs with the allow-list → build the authenticated connection.
+    /// -> replay-guard -> intersect declared verbs with the allow-list -> build the authenticated connection.
     /// Zeroes the secret and closes the socket on any failure. Identical verification flow for both paths.
     /// </summary>
     private async Task<HelloAuth?> FinishHelloAsync(
@@ -281,7 +281,7 @@ public sealed class ForgeChannelEndpoint(
             return null;
         }
 
-        // Declared verbs are intersected with the allow-list — an agent can only advertise what its
+        // Declared verbs are intersected with the allow-list  -  an agent can only advertise what its
         // secret is permitted to drive.
         var declared = (hello.Verbs ?? [])
             .Where(allowsVerb)
@@ -290,7 +290,7 @@ public sealed class ForgeChannelEndpoint(
 
         // CA2000: the connection's lifetime is owned by ForgeAgentRegistry (Register disposes the prior
         // socket on reconnect, Remove disposes it on disconnect). This method only constructs and hands
-        // it off to the caller, which registers it — disposing here would close the socket immediately.
+        // it off to the caller, which registers it  -  disposing here would close the socket immediately.
 #pragma warning disable CA2000
         return new HelloAuth(
             new ForgeAgentConnection(agentId, declared, socket, secret, clock),
@@ -302,7 +302,7 @@ public sealed class ForgeChannelEndpoint(
 
     /// <summary>
     /// Upsert the connected agent's <see cref="Foundry.Core.Models.Build.RemoteServer"/> row (build box)
-    /// so the BuildScheduler can size + assign work to it. Resolved through a FRESH scope — the scoped
+    /// so the BuildScheduler can size + assign work to it. Resolved through a FRESH scope  -  the scoped
     /// <see cref="RemoteServerService"/> is never captured by this singleton endpoint. Bases come from the
     /// agent's config allow-list; cores/RAM are optional Hello hints (kept admin-entered when absent).
     /// Resilient: a database hiccup must never drop the live agent connection.
@@ -347,7 +347,7 @@ public sealed class ForgeChannelEndpoint(
     private void BeatAgent(ForgeAgentConnection conn, HostMetricsSample? metrics)
     {
         var status = conn.Verbs.Count > 0
-            ? $"online · serves {string.Join(", ", conn.Verbs)}"
+            ? $"online . serves {string.Join(", ", conn.Verbs)}"
             : "online";
         heartbeats.Beat(conn.AgentId, status, "Build agent", metrics);
     }
@@ -362,7 +362,7 @@ public sealed class ForgeChannelEndpoint(
         }
         catch
         {
-            // A malformed/absent metrics body is fine — still count the keepalive as a tick.
+            // A malformed/absent metrics body is fine  -  still count the keepalive as a tick.
         }
         BeatAgent(conn, metrics);
     }
@@ -398,14 +398,14 @@ public sealed class ForgeChannelEndpoint(
             // HMAC-verify EVERY frame (not just Hello) + replay-guard EVERY frame.
             if (!conn.VerifyMac(envelope))
             {
-                logger.LogWarning("Forge agent '{Agent}': bad HMAC on {Kind} frame — dropping.", conn.AgentId, envelope.Kind);
+                logger.LogWarning("Forge agent '{Agent}': bad HMAC on {Kind} frame  -  dropping.", conn.AgentId, envelope.Kind);
                 continue;
             }
 
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             if (!replay.Accept(envelope.Nonce, envelope.TimestampUnix, now))
             {
-                logger.LogWarning("Forge agent '{Agent}': stale/replayed {Kind} frame — dropping.", conn.AgentId, envelope.Kind);
+                logger.LogWarning("Forge agent '{Agent}': stale/replayed {Kind} frame  -  dropping.", conn.AgentId, envelope.Kind);
                 continue;
             }
 
@@ -424,13 +424,13 @@ public sealed class ForgeChannelEndpoint(
 
                 case FrameKind.Hello:
                     // A re-Hello is the agent's 40s keepalive. Identity is fixed for this socket, so we don't
-                    // re-auth — but we DO refresh the Worker-health board with the fresh host-metrics it carries.
+                    // re-auth  -  but we DO refresh the Worker-health board with the fresh host-metrics it carries.
                     RefreshAgentMetrics(conn, envelope);
                     break;
 
                 default:
-                    // Job is portal→agent only; an agent must never send it.
-                    logger.LogWarning("Forge agent '{Agent}': unexpected {Kind} frame — dropping.", conn.AgentId, envelope.Kind);
+                    // Job is portal->agent only; an agent must never send it.
+                    logger.LogWarning("Forge agent '{Agent}': unexpected {Kind} frame  -  dropping.", conn.AgentId, envelope.Kind);
                     break;
             }
         }
@@ -483,7 +483,7 @@ public sealed class ForgeChannelEndpoint(
                 {
                     return null;
                 }
-#pragma warning disable CA1849 // MemoryStream.Write is an in-memory copy (no I/O) — no async needed.
+#pragma warning disable CA1849 // MemoryStream.Write is an in-memory copy (no I/O)  -  no async needed.
                 ms.Write(buffer, 0, result.Count);
 #pragma warning restore CA1849
                 if (ms.Length > MaxFrameBytes)
@@ -495,7 +495,7 @@ public sealed class ForgeChannelEndpoint(
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            // Idle timeout (not host shutdown) — treat as a quiet close.
+            // Idle timeout (not host shutdown)  -  treat as a quiet close.
             return null;
         }
 

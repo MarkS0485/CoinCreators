@@ -6,7 +6,7 @@ namespace Foundry.Core.Controllers;
 
 /// <summary>
 /// Public Technology section: a data-driven hub over <see cref="TechCatalog"/> plus a single
-/// detail template per package. Anonymous — this is marketing content.
+/// detail template per package. Anonymous  -  this is marketing content.
 /// </summary>
 [AllowAnonymous]
 public class TechnologyController : Controller

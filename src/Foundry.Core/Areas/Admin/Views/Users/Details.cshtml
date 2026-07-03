@@ -1,7 +1,7 @@
 @model UserDetailsViewModel
 @using Foundry.Core.Areas.Admin.Models
 @{
-    ViewData["Title"] = $"User — {Model.Email}";
+    ViewData["Title"] = $"User  -  {Model.Email}";
 }
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -38,7 +38,7 @@
                         }
                         else
                         {
-                            <span class="text-secondary/60 dark:text-accent/60">—</span>
+                            <span class="text-secondary/60 dark:text-accent/60"> - </span>
                         }
                     </dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Status</dt>
@@ -70,7 +70,7 @@
                         }
                         else
                         {
-                            <span>—</span>
+                            <span> - </span>
                         }
                     </dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Failed attempts</dt><dd class="col-span-2 text-secondary dark:text-accent">@Model.AccessFailedCount</dd>
@@ -82,13 +82,13 @@
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden">
             <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Moderation</div>
             <div class="px-6 py-4 flex flex-wrap gap-2">
-                @* Password reset — emails a reset link (destructive enough to confirm). *@
+                @* Password reset  -  emails a reset link (destructive enough to confirm). *@
                 <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Email a password-reset link to @Model.Email?');">
                     @Html.AntiForgeryToken()
                     <button class="@AdminUi.ButtonClass(UiIntent.Danger)" type="submit"><span>Reset password</span></button>
                 </form>
 
-                @* Ban / unban — Identity lockout. Cannot ban your own account. *@
+                @* Ban / unban  -  Identity lockout. Cannot ban your own account. *@
                 @if (Model.IsBanned)
                 {
                     <form asp-action="Unban" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Unban @Model.Email?');">
@@ -108,7 +108,7 @@
                     </form>
                 }
 
-                @* Toggle Admin — cannot remove your own role. *@
+                @* Toggle Admin  -  cannot remove your own role. *@
                 @if (Model.IsSelf && Model.IsAdmin)
                 {
                     <button class="@AdminUi.ButtonClass(UiIntent.Neutral) opacity-50 cursor-not-allowed" disabled title="You cannot remove your own Admin role"><span>Toggle Admin</span></button>
@@ -175,7 +175,7 @@
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] overflow-hidden" id="activity-panel">
             <div class="px-6 py-4 border-b border-stroke-1 dark:border-stroke-8 text-tagline-1 font-medium text-secondary dark:text-accent">Activity</div>
             <div class="px-6 py-8 text-center text-secondary/60 dark:text-accent/60 text-tagline-2">
-                Visitor activity timeline — coming with analytics.
+                Visitor activity timeline  -  coming with analytics.
             </div>
         </div>
     </div>

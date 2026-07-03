@@ -14,7 +14,7 @@
             <div class="text-center mb-8">
                 <h1 class="text-secondary dark:text-accent mb-2">Pay with @coinName</h1>
                 <p class="text-secondary/70 dark:text-accent/70">
-                    Order <strong class="text-secondary dark:text-accent">@Model.OrderNumber</strong> —
+                    Order <strong class="text-secondary dark:text-accent">@Model.OrderNumber</strong>  -
                     total <strong class="text-secondary dark:text-accent">@Pricing.Gbp(Model.TotalGbp)</strong>
                 </p>
             </div>
@@ -46,7 +46,7 @@
                     <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">
                         Window closes @intent.ExpiresUtc.ToString("HH:mm 'UTC'"). This page updates automatically when your deposit is seen.
                     </div>
-                    <div id="pay-status" class="text-tagline-2 text-secondary dark:text-accent">Waiting for deposit…</div>
+                    <div id="pay-status" class="text-tagline-2 text-secondary dark:text-accent">Waiting for deposit...</div>
                 </div>
 
                 <script>
@@ -59,7 +59,7 @@
                                 .then(function (d) {
                                     if (d.paid) { location.href = '@Url.Action("Receipt", "Orders", new { id = Model.Id })'; return; }
                                     if (d.expected > 0) {
-                                        statusEl.textContent = 'Received ' + (d.received / 1e8).toFixed(8) + ' of ' + (d.expected / 1e8).toFixed(8) + ' @coinTicker…';
+                                        statusEl.textContent = 'Received ' + (d.received / 1e8).toFixed(8) + ' of ' + (d.expected / 1e8).toFixed(8) + ' @coinTicker...';
                                     }
                                     setTimeout(poll, 8000);
                                 })

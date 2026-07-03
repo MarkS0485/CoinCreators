@@ -13,7 +13,7 @@ namespace Foundry.Core.Services.Payments;
 /// the rotating explorer, sum FRESH deposits meeting the confirmation policy, and credit /
 /// queue the build once the received amount clears the expected amount within the configured
 /// underpayment tolerance (see <see cref="PaymentsOptions.MinAcceptableSatoshis"/>). The observed
-/// amount is recorded so over/under-payments are visible. Receive-only — it never spends.
+/// amount is recorded so over/under-payments are visible. Receive-only  -  it never spends.
 ///
 /// In the Development environment the on-chain poll is short-circuited: there is no real chain to
 /// watch while debugging, so payments are driven forward by the admin "approve payment" action
@@ -40,12 +40,12 @@ public sealed class PaymentMonitor(
         {
             logger.LogWarning(
                 "PaymentMonitor is in AUTO-SETTLE mode: every awaiting intent is settled immediately " +
-                "as fully funded, with NO on-chain deposit. Test/internal boxes only — never production.");
+                "as fully funded, with NO on-chain deposit. Test/internal boxes only  -  never production.");
         }
         else if (environment.IsDevelopment())
         {
             logger.LogWarning(
-                "PaymentMonitor is INERT in Development: on-chain polling is skipped — use the admin " +
+                "PaymentMonitor is INERT in Development: on-chain polling is skipped  -  use the admin " +
                 "'Approve payment' action to settle intents while debugging.");
             heartbeats.Beat(HeartbeatName, "inert (Development: on-chain polling skipped)");
             return;
@@ -98,7 +98,7 @@ public sealed class PaymentMonitor(
             // half-applied in-memory edit so it can't leak into the next intent's save.
             try
             {
-                // 1) Expire first — frees the address even if the explorer is down.
+                // 1) Expire first  -  frees the address even if the explorer is down.
                 if (intent.ExpiresUtc <= now)
                 {
                     intent.Status = PaymentStatus.Expired;
@@ -108,7 +108,7 @@ public sealed class PaymentMonitor(
                     continue;
                 }
 
-                // 1b) AUTO-SETTLE (test): no chain to watch — treat the intent as fully funded and
+                // 1b) AUTO-SETTLE (test): no chain to watch  -  treat the intent as fully funded and
                 //     settle it now down the same path a real deposit would take.
                 if (_opts.AutoSettle)
                 {
@@ -157,7 +157,7 @@ public sealed class PaymentMonitor(
                     lastTxId = tx.TxId;
                 }
 
-                // Record what ACTUALLY arrived (observed), not the expected amount — refunds and
+                // Record what ACTUALLY arrived (observed), not the expected amount  -  refunds and
                 // receipts are denominated off this, and overpayments are visible to the operator.
                 if (received != intent.ReceivedSatoshis)
                 {
@@ -165,8 +165,8 @@ public sealed class PaymentMonitor(
                 }
 
                 // Settle once the received amount clears the expected amount MINUS the configured
-                // underpayment tolerance (so a deposit a few units short — common from exchange
-                // withdrawals — still completes the order). Overpayments clear too.
+                // underpayment tolerance (so a deposit a few units short  -  common from exchange
+                // withdrawals  -  still completes the order). Overpayments clear too.
                 if (received > 0 && received >= _opts.MinAcceptableSatoshis(intent.ExpectedSatoshis))
                 {
                     if (received < intent.ExpectedSatoshis)

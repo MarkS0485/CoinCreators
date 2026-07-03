@@ -12,19 +12,19 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// Each tick it snapshots the live cloud fleet + the assignable queued backlog and takes AT MOST one
 /// provisioning action (no thundering herd) plus any lifecycle (drain/terminate) actions that are due.
 ///
-/// INERT BY DEFAULT — the scaler does NOTHING (provisions nothing, terminates nothing) unless BOTH
+/// INERT BY DEFAULT  -  the scaler does NOTHING (provisions nothing, terminates nothing) unless BOTH
 /// <see cref="AutoScalingOptions.Enabled"/> AND <see cref="HyperstackOptions.Enabled"/> are true. With the
 /// shipped defaults it is registered but every cycle returns immediately as a no-op.
 ///
 /// Decision logic (one cycle per tick):
 /// <list type="number">
 /// <item>Snapshot the enabled cloud boxes (Kind=Remote, CloudBoxId set, not terminated) and compute the
-/// assignable backlog (Queued + unassigned CoinRequests — the same notion the <c>BuildScheduler</c> uses;
+/// assignable backlog (Queued + unassigned CoinRequests  -  the same notion the <c>BuildScheduler</c> uses;
 /// Building is never double-counted).</item>
-/// <item>If pendingDemand &lt;= the free slots across non-Draining boxes → no scale-up; fall to lifecycle.</item>
-/// <item>SCALE-UP (one action max): no boxes ⇒ provision the smallest tier; else a full box below the top
-/// tier ⇒ drain-and-replace it with the next tier up; else every box is at the top tier and full and we are
-/// below MaxBoxes ⇒ provision an additional smallest-tier box.</item>
+/// <item>If pendingDemand &lt;= the free slots across non-Draining boxes -> no scale-up; fall to lifecycle.</item>
+/// <item>SCALE-UP (one action max): no boxes => provision the smallest tier; else a full box below the top
+/// tier => drain-and-replace it with the next tier up; else every box is at the top tier and full and we are
+/// below MaxBoxes => provision an additional smallest-tier box.</item>
 /// <item>LIFECYCLE: terminate any Draining box with no in-flight work past its lifetime floor; drain a
 /// surplus idle box once demand is zero and it is past its floor (we never keep a paid box we do not need).</item>
 /// </list>
@@ -32,7 +32,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// The 60-minute (configurable) lifetime floor is enforced everywhere a teardown could happen: a box is
 /// NEVER terminated before <see cref="AutoScalingOptions.MinLifetime"/> has elapsed since
 /// <see cref="RemoteServer.CloudProvisionedUtc"/>. Drain-and-replace marks the old full box Draining (the
-/// scheduler then stops assigning to it) but DOES NOT force-terminate it early — it finishes its in-flight
+/// scheduler then stops assigning to it) but DOES NOT force-terminate it early  -  it finishes its in-flight
 /// jobs and is reaped here only once both InFlight==0 and the floor has passed.
 /// </summary>
 public sealed class FarmScaler(
@@ -129,7 +129,7 @@ public sealed class FarmScaler(
                     s.Capacity, s.InFlight, s.FreeSlots, s.Status, s.CloudProvisionedUtc))
                 .ToList();
 
-            // Assignable backlog: Queued AND not yet assigned to any server — the same predicate the
+            // Assignable backlog: Queued AND not yet assigned to any server  -  the same predicate the
             // BuildScheduler uses to pick work. Building (and already-assigned-but-Queued) is NOT counted.
             pendingDemand = await db.CoinRequests
                 .CountAsync(r => r.Status == CoinRequestStatus.Queued && r.AssignedServerId == null, ct);
@@ -138,7 +138,7 @@ public sealed class FarmScaler(
         // 2) Free slots across boxes that can still take work (Draining boxes take none).
         var totalFreeSlots = boxes.Where(b => !b.IsDraining).Sum(b => b.FreeSlots);
 
-        // 3) SCALE-UP — at most ONE provisioning action per cycle.
+        // 3) SCALE-UP  -  at most ONE provisioning action per cycle.
         if (pendingDemand > totalFreeSlots)
         {
             await TryScaleUpAsync(opts, boxes, pendingDemand, totalFreeSlots, ct);
@@ -155,17 +155,17 @@ public sealed class FarmScaler(
     private async Task TryScaleUpAsync(
         AutoScalingOptions opts, List<BoxSnapshot> boxes, int pendingDemand, int totalFreeSlots, CancellationToken ct)
     {
-        // a) No cloud boxes at all → provision the smallest tier.
+        // a) No cloud boxes at all -> provision the smallest tier.
         if (boxes.Count == 0)
         {
             logger.LogInformation(
-                "FarmScaler: backlog {Demand} with no cloud boxes → provisioning smallest tier '{Tier}'.",
+                "FarmScaler: backlog {Demand} with no cloud boxes -> provisioning smallest tier '{Tier}'.",
                 pendingDemand, opts.SmallestTier);
             await ProvisionAsync(opts.SmallestTier, ct);
             return;
         }
 
-        // b) A non-Draining FULL box below the largest tier → drain-and-replace with the next tier up.
+        // b) A non-Draining FULL box below the largest tier -> drain-and-replace with the next tier up.
         var replaceable = boxes
             .Where(b => !b.IsDraining && b.FreeSlots == 0 && !opts.IsLargestTier(b.Tier))
             .Select(b => (Box: b, NextTier: opts.NextTierUp(b.Tier)))
@@ -174,7 +174,7 @@ public sealed class FarmScaler(
         if (replaceable.Box is not null && replaceable.NextTier is not null)
         {
             logger.LogInformation(
-                "FarmScaler: full box #{ServerId} (tier '{Tier}') with backlog {Demand} → provisioning next "
+                "FarmScaler: full box #{ServerId} (tier '{Tier}') with backlog {Demand} -> provisioning next "
                 + "tier '{Next}' and draining the old box.",
                 replaceable.Box.ServerId, replaceable.Box.Tier, pendingDemand, replaceable.NextTier);
 
@@ -188,7 +188,7 @@ public sealed class FarmScaler(
             return;
         }
 
-        // c) Every box is at the largest tier and full, and we are below MaxBoxes → add a smallest-tier box.
+        // c) Every box is at the largest tier and full, and we are below MaxBoxes -> add a smallest-tier box.
         var allLargestAndFull = boxes
             .Where(b => !b.IsDraining)
             .All(b => b.FreeSlots == 0 && opts.IsLargestTier(b.Tier));
@@ -199,7 +199,7 @@ public sealed class FarmScaler(
             {
                 logger.LogInformation(
                     "FarmScaler: all {Count} box(es) at largest tier and full with backlog {Demand}; below "
-                    + "MaxBoxes {Max} → provisioning an additional smallest-tier '{Tier}' box.",
+                    + "MaxBoxes {Max} -> provisioning an additional smallest-tier '{Tier}' box.",
                     boxes.Count, pendingDemand, opts.MaxBoxes, opts.SmallestTier);
                 await ProvisionAsync(opts.SmallestTier, ct);
             }
@@ -263,7 +263,7 @@ public sealed class FarmScaler(
     /// <list type="bullet">
     /// <item>terminate any Draining box that has drained (InFlight==0) and is past its floor;</item>
     /// <item>drain a SURPLUS idle non-Draining box (InFlight==0) when demand is zero and it is past its
-    /// floor — but never the only/last box's worth of capacity is preserved; we explicitly allow going to
+    /// floor  -  but never the only/last box's worth of capacity is preserved; we explicitly allow going to
     /// zero boxes when there is genuinely no demand (no minimum fleet).</item>
     /// </list>
     /// </summary>
@@ -288,7 +288,7 @@ public sealed class FarmScaler(
 
         // b) Drain a surplus idle box when there is no demand at all and it is past its floor. This lets a
         //    box we no longer need wind down (and be terminated on a later cycle) instead of paying on. We
-        //    allow the fleet to reach zero — there is no minimum.
+        //    allow the fleet to reach zero  -  there is no minimum.
         if (pendingDemand == 0)
         {
             foreach (var box in boxes.Where(b => !b.IsDraining && b.InFlight == 0))
@@ -299,14 +299,14 @@ public sealed class FarmScaler(
                 }
                 logger.LogInformation(
                     "FarmScaler: idle surplus box #{ServerId} (tier '{Tier}') with zero demand and past its "
-                    + "{Floor}m floor → draining for teardown.",
+                    + "{Floor}m floor -> draining for teardown.",
                     box.ServerId, box.Tier, opts.MinLifetimeMinutes);
                 await MarkDrainingAsync(box.ServerId, ct);
             }
         }
     }
 
-    /// <summary>True when the box's lifetime floor has elapsed (or it carries no provision time — fail open to terminate).</summary>
+    /// <summary>True when the box's lifetime floor has elapsed (or it carries no provision time  -  fail open to terminate).</summary>
     private static bool FloorElapsed(BoxSnapshot box, AutoScalingOptions opts, DateTime now)
         => box.CloudProvisionedUtc is not { } provisioned
            || now - provisioned >= opts.MinLifetime;
@@ -327,9 +327,9 @@ public sealed class FarmScaler(
             "FarmScaler: terminating drained cloud box #{ServerId} (cloudBoxId {BoxId}, agent {Agent}).",
             box.ServerId, box.CloudBoxId, box.AgentId);
 
-        // Provider delete. NotYetDeletable (box still in BUILD) ⇒ leave the box AND its DB row intact and retry
-        // on a later cycle — do NOT invalidate the secret or mark it terminated, so it still reflects as alive.
-        // Deleted / NotFound (already gone) ⇒ proceed with the rest of the teardown. A genuine error is logged
+        // Provider delete. NotYetDeletable (box still in BUILD) => leave the box AND its DB row intact and retry
+        // on a later cycle  -  do NOT invalidate the secret or mark it terminated, so it still reflects as alive.
+        // Deleted / NotFound (already gone) => proceed with the rest of the teardown. A genuine error is logged
         // and treated as gone (the reaper is the backstop).
         DeleteOutcome outcome;
         try
@@ -397,7 +397,7 @@ public sealed class FarmScaler(
         }
     }
 
-    /// <summary>Flip a cloud box's row to Draining (no new assignments) — idempotent. Never throws out of the cycle.</summary>
+    /// <summary>Flip a cloud box's row to Draining (no new assignments)  -  idempotent. Never throws out of the cycle.</summary>
     private async Task MarkDrainingAsync(int serverId, CancellationToken ct)
     {
         try

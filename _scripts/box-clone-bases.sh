@@ -2,7 +2,7 @@
 # Clone every base tree listed in templates/bases/manifest.json into ~/base-<name>, at its pinned
 # tag, shallow. Driven by the manifest so it stays in sync as bases are added. Resumable: a tree
 # that already exists is left alone (pass --force to re-clone). For candidates with tagVerify:true
-# the manifest tag is best-known — if the shallow clone fails on the tag, we fall back to the
+# the manifest tag is best-known  -  if the shallow clone fails on the tag, we fall back to the
 # default branch and print the available tags so you can pin the real one.
 #
 #   bash _scripts/box-clone-bases.sh [--force] [name ...]
@@ -43,7 +43,7 @@ for row in "${ROWS[@]}"; do
   if [ "$tag" != "null" ] && git clone --depth 1 --branch "$tag" "$repo" "$dir" >/dev/null 2>&1; then
     echo "OK    $name @ $tag  ->  $(git -C "$dir" rev-parse HEAD)"; ok=$((ok+1))
   else
-    [ "$tag" != "null" ] && echo "  tag '$tag' clone failed — falling back to default branch"
+    [ "$tag" != "null" ] && echo "  tag '$tag' clone failed  -  falling back to default branch"
     if git clone --depth 1 "$repo" "$dir" >/dev/null 2>&1; then
       echo "FALLBACK $name default branch  ->  $(git -C "$dir" rev-parse HEAD)"
       echo "  available tags (pin one in the manifest, then re-run with --force $name):"

@@ -9,14 +9,14 @@ using Forge.Templates;
 namespace Forge.Generators.Pow;
 
 /// <summary>
-/// Generates a DigiByte (v8.26.2) clone. DigiByte is a Bitcoin-Core-26 lineage tree — an autotools
+/// Generates a DigiByte (v8.26.2) clone. DigiByte is a Bitcoin-Core-26 lineage tree  -  an autotools
 /// project whose chain parameters live in <c>src/kernel/chainparams.cpp</c> (like Monacoin) and whose
 /// binaries (<c>digibyted</c>/<c>digibyte-cli</c>/<c>digibyte-tx</c>) are named in
 /// <c>src/Makefile.am</c>. DigiByte is a MULTI-ALGO chain (sha256d/scrypt/skein/qubit/odocrypt) but
 /// the <b>genesis is mined with Scrypt</b>, which cannot be mined in managed C#, so the genesis is
 /// <b>compile-and-mine</b>: each genesis-hash assert in <c>chainparams.cpp</c> is rewritten into a loop
 /// that grinds the nonce until the block's own PoW hash meets the target, prints the result, and pins
-/// <c>consensus.hashGenesisBlock</c> — i.e. the daemon mines its own genesis on first start.
+/// <c>consensus.hashGenesisBlock</c>  -  i.e. the daemon mines its own genesis on first start.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -30,7 +30,7 @@ namespace Forge.Generators.Pow;
 /// <c>CheckBlockHeader</c> (src/validation.cpp). So the genesis nonce must be ground until the
 /// <i>Scrypt</i> hash (not the SHA-256d hash) meets the target, then <c>hashGenesisBlock</c> is pinned to
 /// the SHA-256d <c>GetHash()</c> the rest of the code expects. The mining loop therefore grinds
-/// <c>genesis.GetPoWAlgoHash(consensus)</c> — <c>consensus</c> is in scope in every network ctor.
+/// <c>genesis.GetPoWAlgoHash(consensus)</c>  -  <c>consensus</c> is in scope in every network ctor.
 /// </para>
 /// <para>
 /// <c>CheckProofOfWork</c> also rejects a target above <c>powLimit</c>, so each network's
@@ -40,7 +40,7 @@ namespace Forge.Generators.Pow;
 /// </para>
 /// <para>
 /// DigiByte's <c>CreateGenesisBlock</c> 2-arg helper hard-codes the genesis output script as
-/// <c>CScript() &lt;&lt; 0x0 &lt;&lt; OP_CHECKSIG</c> (an empty pubkey — there is NO pubkey hex literal to
+/// <c>CScript() &lt;&lt; 0x0 &lt;&lt; OP_CHECKSIG</c> (an empty pubkey  -  there is NO pubkey hex literal to
 /// patch, unlike Litecoin/Monacoin), so only the coinbase <c>pszTimestamp</c> is repointed. The
 /// per-network helper call is <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward)</c> with a
 /// plain-integer reward.
@@ -50,7 +50,7 @@ namespace Forge.Generators.Pow;
 /// <c>CRegTestParams</c>). The recipe supplies the three canonical networks (main/testnet/regtest);
 /// SigNet keeps its base identity (its magic is derived from the signet challenge via
 /// <c>std::copy_n</c>, so there is no <c>pchMessageStart</c> literal to patch) but shares the global
-/// genesis helper, so the whole-file assert sweep converts its genesis assert into the mining loop too —
+/// genesis helper, so the whole-file assert sweep converts its genesis assert into the mining loop too  -
 /// no network's startup assert or PoW check can fail. <c>arith_uint256.h</c> is already included by
 /// DigiByte's chainparams.cpp; only <c>&lt;cstdio&gt;</c> is ensured for <c>fprintf</c>.
 /// </para>
@@ -72,7 +72,7 @@ public sealed class DigiBytePowGenerator : ICoinGenerator
     // scope. A function-local static cache keyed by (nBits,nTime) memoises the mined nonce: DigiByte
     // constructs each params object several times per process, and this re-uses the first mine instead of
     // re-grinding (and re-printing) each time. The comparison is on UintToArith256(GetPoWAlgoHash(consensus))
-    // — exactly what CheckProofOfWork checks — so the mined block passes the daemon's own PoW check.
+    //  -  exactly what CheckProofOfWork checks  -  so the mined block passes the daemon's own PoW check.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
         + "auto ccKey = std::make_pair(genesis.nBits, genesis.nTime); auto ccIt = ccCache.find(ccKey); "
@@ -183,7 +183,7 @@ public sealed class DigiBytePowGenerator : ICoinGenerator
         // 2b. SigNet: not configured by the recipe, but `SetupServerArgs` constructs ALL FOUR network
         //     params at startup (init.cpp builds MAIN/TESTNET/SIGNET/REGTEST for help defaults), so its
         //     genesis is daemon-mined too. Repoint its genesis nBits to the easy regtest target (and
-        //     powLimit to match) so its Scrypt grind is instant — otherwise its base difficulty target
+        //     powLimit to match) so its Scrypt grind is instant  -  otherwise its base difficulty target
         //     (0x1e0377ae) would make every daemon start grind Scrypt for minutes before reaching init.
         //     The nonce is zeroed (the loop grinds it); nVersion (1 -> Scrypt) is preserved.
         uint signetEasyNBits = spec.Networks["regtest"].ParseNBits();
@@ -206,7 +206,7 @@ public sealed class DigiBytePowGenerator : ICoinGenerator
         if (injected == 0)
         {
             throw new PatchAnchorException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = GenesisHashAssertRx.Replace(c, _ => MiningLoop);
@@ -491,13 +491,13 @@ public sealed class DigiBytePowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from DigiByte ").Append(spec.BaseVersion)
-            .Append(" — multi-algo proof-of-work; genesis algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  multi-algo proof-of-work; genesis algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. DigiByte is multi-algo: the genesis");
         sb.AppendLine("block uses `nVersion = 1`, which selects Scrypt via `GetPoWAlgoHash(consensus)`. The nonce");
         sb.AppendLine("is ground against the Scrypt PoW hash (what `CheckProofOfWork` validates), and");
         sb.AppendLine("`consensus.hashGenesisBlock` is then the SHA-256d header hash (`GetHash()`).");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

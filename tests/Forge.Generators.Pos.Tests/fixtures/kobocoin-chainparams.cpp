@@ -1,6 +1,6 @@
 // Minimal Kobocoin-shaped chainparams.cpp fixture for KobocoinPosGenerator tests.
 // Faithful to the real anchors (verified against the upstream clone):
-//   - QUOTE include form for the chainparams header — GenesisH0 won't auto-add the loop headers,
+//   - QUOTE include form for the chainparams header  -  GenesisH0 won't auto-add the loop headers,
 //     so the generator must inject <cstdio> + <arith_uint256.h> itself.
 //   - 4-arg CreateGenesisBlock(nTime, nNonce, nBits, nVersion): no reward, no genesis pubkey.
 //   - THREE networks; all ship the SAME genesis call (incl regtest at the hard 0x1e0fffff target).

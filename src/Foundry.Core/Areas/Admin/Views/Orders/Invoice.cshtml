@@ -42,7 +42,7 @@
                 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">@docName</h1>
                 <p class="text-secondary dark:text-accent font-medium">@Model.Business.Name</p>
                 <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.Business.Tagline</p>
-                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.Business.Email · @Model.Business.Url</p>
+                <p class="text-secondary/60 dark:text-accent/60 text-tagline-3">@Model.Business.Email . @Model.Business.Url</p>
             </div>
             <div class="sm:text-right">
                 <p class="text-secondary dark:text-accent font-medium">@docNumber</p>
@@ -83,16 +83,16 @@
                 <tr class="border-b border-stroke-1 dark:border-stroke-8">
                     <td class="py-2 text-secondary dark:text-accent">@ProductDisplay.Name(o.ProductCode)@(o.ProductCode == ProductCode.Custom ? $" ({o.ModificationCount} modification(s))" : "")</td>
                     <td class="py-2 text-center text-secondary dark:text-accent">1</td>
-                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>
-                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("£#,##0.00")</td>
+                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("GBP#,##0.00")</td>
+                    <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@o.SubtotalGbp.ToString("GBP#,##0.00")</td>
                 </tr>
                 @if (o.MaintenancePlan != MaintenancePlan.None)
                 {
                     <tr class="border-b border-stroke-1 dark:border-stroke-8">
-                        <td class="py-2 text-secondary dark:text-accent">Maintenance — @o.MaintenancePlan.Humanize()</td>
+                        <td class="py-2 text-secondary dark:text-accent">Maintenance  -  @o.MaintenancePlan.Humanize()</td>
                         <td class="py-2 text-center text-secondary dark:text-accent">1</td>
-                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">—</td>
-                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">—</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap"> - </td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap"> - </td>
                     </tr>
                 }
             }
@@ -103,8 +103,8 @@
                     <tr class="border-b border-stroke-1 dark:border-stroke-8">
                         <td class="py-2 text-secondary dark:text-accent">@l.Description</td>
                         <td class="py-2 text-center text-secondary dark:text-accent">@l.Qty</td>
-                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.UnitGbp.ToString("£#,##0.00")</td>
-                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.LineGbp.ToString("£#,##0.00")</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.UnitGbp.ToString("GBP#,##0.00")</td>
+                        <td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap">@l.LineGbp.ToString("GBP#,##0.00")</td>
                     </tr>
                 }
             }
@@ -115,10 +115,10 @@
         <div class="flex justify-end mb-8">
             <div class="w-full sm:w-[300px] space-y-2">
                 <div class="flex justify-between text-secondary/70 dark:text-accent/70">
-                    <span>Subtotal</span><span>@o.SubtotalGbp.ToString("£#,##0.00")</span>
+                    <span>Subtotal</span><span>@o.SubtotalGbp.ToString("GBP#,##0.00")</span>
                 </div>
                 <div class="flex justify-between text-heading-6 text-secondary dark:text-accent font-semibold border-t border-stroke-1 dark:border-stroke-8 pt-2">
-                    <span>Total (@o.Currency)</span><span>@o.TotalGbp.ToString("£#,##0.00")</span>
+                    <span>Total (@o.Currency)</span><span>@o.TotalGbp.ToString("GBP#,##0.00")</span>
                 </div>
             </div>
         </div>
@@ -130,7 +130,7 @@
                 <p class="text-secondary dark:text-accent font-medium">@(paid ? $"Settled in {coinName}" : $"Payment due in {coinName}")</p>
                 <dl class="grid grid-cols-3 gap-y-1 text-tagline-2">
                     <dt class="text-secondary/60 dark:text-accent/60">Rate used</dt>
-                    <dd class="col-span-2 text-secondary dark:text-accent">@(o.BtcGbpRateUsed > 0 ? o.BtcGbpRateUsed.ToString("£#,##0.00") + " / " + coinTicker : "—")</dd>
+                    <dd class="col-span-2 text-secondary dark:text-accent">@(o.BtcGbpRateUsed > 0 ? o.BtcGbpRateUsed.ToString("GBP#,##0.00") + " / " + coinTicker : " - ")</dd>
                     <dt class="text-secondary/60 dark:text-accent/60">Expected</dt>
                     <dd class="col-span-2 text-secondary dark:text-accent">@CoinMeta.ToCoinString(expectedSats) @coinTicker (@expectedSats.ToString("N0") @unitName)</dd>
                     @if (receivedSats > 0)
@@ -160,7 +160,7 @@
         else if (paid)
         {
             <p class="text-green-600 dark:text-green-400 text-tagline-2">
-                Settled @(o.Currency == "TOKENS" ? "in build tokens" : "free (£0.00)")@(o.PaidUtc is { } p ? $" on {p:yyyy-MM-dd HH:mm} UTC" : "").
+                Settled @(o.Currency == "TOKENS" ? "in build tokens" : "free (GBP0.00)")@(o.PaidUtc is { } p ? $" on {p:yyyy-MM-dd HH:mm} UTC" : "").
             </p>
         }
     </div>

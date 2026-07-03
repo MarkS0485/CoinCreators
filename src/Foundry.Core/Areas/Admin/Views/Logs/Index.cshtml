@@ -64,7 +64,7 @@ else
 
     <div class="rounded-[16px] bg-background-1 dark:bg-background-9 border border-stroke-1 dark:border-stroke-8 overflow-hidden">
         <div class="flex items-center justify-between px-4 py-2 border-b border-stroke-1 dark:border-stroke-8 text-tagline-3 text-secondary/60 dark:text-accent/60">
-            <span><code class="font-mono text-secondary dark:text-accent">@Model.SelectedFile</code> · last @Model.Lines.Count line(s)</span>
+            <span><code class="font-mono text-secondary dark:text-accent">@Model.SelectedFile</code> . last @Model.Lines.Count line(s)</span>
             <span id="logs-status">live</span>
         </div>
         <pre id="logs-output" class="font-mono text-tagline-3 leading-relaxed p-4 overflow-auto max-h-[70vh] whitespace-pre-wrap break-all">@foreach (var line in Model.Lines)
@@ -104,7 +104,7 @@ else
             function poll() {
                 if (!auto.checked) { status.textContent = 'paused'; return; }
                 var url = tailUrl + '?file=' + encodeURIComponent(fileSel.value) + '&level=' + encodeURIComponent(levelSel.value);
-                status.textContent = 'refreshing…';
+                status.textContent = 'refreshing...';
                 fetch(url, { headers: { 'Accept': 'application/json' } })
                     .then(function (r) { return r.json(); })
                     .then(function (d) { if (d.lines) render(d.lines); status.textContent = 'live'; })

@@ -1,5 +1,5 @@
 // Minimal real subset of Ravencoin v4.6.1 src/chainparams.cpp, carrying the exact lines the
-// RavencoinTokenGenerator patches for mainnet / testnet / regtest. Not compilable on its own —
+// RavencoinTokenGenerator patches for mainnet / testnet / regtest. Not compilable on its own  -
 // it is a patch-anchor fixture only. Sourced verbatim (where shown) from RavenProject/Ravencoin
 // at tag v4.6.1, including the source's own inconsistencies (mainnet omits the 0x assert prefix;
 // regtest has a stray trailing space inside the genesis-hash literal; testnet uses nGenesisTime;

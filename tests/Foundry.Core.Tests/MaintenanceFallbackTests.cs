@@ -15,8 +15,8 @@ namespace Foundry.Core.Tests;
 /// The P5 <see cref="MaintenanceFallback"/> guard. Drives the internal <c>RunCycleAsync</c> directly against
 /// an in-memory (sqlite) DbContext + a fake clock + a fake provisioner + a temp artifacts dir. Asserts the
 /// INERT-by-default contract, overdue detection (missing/old vs fresh bundle), idempotent enqueue across
-/// cycles, that escalation stays off when ProvisionWhenBusyMinutes=0, and that — when escalation is on and a
-/// maintenance task has been starved — it provisions exactly ONE cpu/Testing box (not a second while one
+/// cycles, that escalation stays off when ProvisionWhenBusyMinutes=0, and that  -  when escalation is on and a
+/// maintenance task has been starved  -  it provisions exactly ONE cpu/Testing box (not a second while one
 /// exists) and survives a NoCapacity outcome without throwing.
 /// </summary>
 public class MaintenanceFallbackTests : IDisposable
@@ -103,7 +103,7 @@ public class MaintenanceFallbackTests : IDisposable
             }),
             new StaticOptionsMonitor<BackfillOptions>(new BackfillOptions
             {
-                ArtifactsDirectory = _artifactsDir, // absolute ⇒ used as-is
+                ArtifactsDirectory = _artifactsDir, // absolute => used as-is
                 BaseBundleName = "base-bundle/all",
             }),
             new StaticOptionsMonitor<AutoScalingOptions>(new AutoScalingOptions
@@ -208,9 +208,9 @@ public class MaintenanceFallbackTests : IDisposable
         Assert.Contains(tasks, t => t.Kind == BackfillKind.BaseBundlePublish && t.OccurrenceKey!.StartsWith("maint:base-bundle:"));
         Assert.Contains(tasks, t => t.Kind == BackfillKind.BaseTreeRefresh && t.OccurrenceKey!.StartsWith("maint:base-trees:"));
         Assert.Equal(2, tasks.Count);
-        // Enqueued immediately runnable (no future EarliestStartUtc floor — this is overdue, not a pull-forward).
+        // Enqueued immediately runnable (no future EarliestStartUtc floor  -  this is overdue, not a pull-forward).
         Assert.All(tasks, t => Assert.True(t.EarliestStartUtc <= _clock.UtcNow));
-        // Escalation off by default ⇒ no provisioning.
+        // Escalation off by default => no provisioning.
         Assert.Empty(provisioner.Calls);
     }
 
@@ -248,14 +248,14 @@ public class MaintenanceFallbackTests : IDisposable
         await guard.RunCycleAsync(CancellationToken.None);
         await guard.RunCycleAsync(CancellationToken.None);
 
-        // Still exactly the two maintenance tasks (same per-day occurrence keys ⇒ no duplicates).
+        // Still exactly the two maintenance tasks (same per-day occurrence keys => no duplicates).
         Assert.Equal(2, (await GetTasksAsync()).Count);
     }
 
     [Fact]
     public async Task Escalation_Off_Never_Provisions_Even_When_Overdue_And_Starved()
     {
-        // Overdue + a long-starved task + a busy farm, but ProvisionWhenBusyMinutes=0 ⇒ never provisions.
+        // Overdue + a long-starved task + a busy farm, but ProvisionWhenBusyMinutes=0 => never provisions.
         await SeedCloudBoxAsync("small"); // farm busy with a paid box
         await SeedStarvedMaintenanceTaskAsync(minutesOld: 600);
         var provisioner = new FakeProvisioner();
@@ -286,7 +286,7 @@ public class MaintenanceFallbackTests : IDisposable
     [Fact]
     public async Task Escalation_Does_Not_Provision_A_Second_While_A_Fallback_Box_Exists()
     {
-        // A cpu fallback box already exists ⇒ MaxFallbackBoxes(1) reached ⇒ no further provisioning.
+        // A cpu fallback box already exists => MaxFallbackBoxes(1) reached => no further provisioning.
         await SeedCloudBoxAsync("cpu");
         await SeedStarvedMaintenanceTaskAsync(minutesOld: 200);
         var provisioner = new FakeProvisioner();
@@ -313,7 +313,7 @@ public class MaintenanceFallbackTests : IDisposable
     [Fact]
     public async Task Escalation_Not_Yet_Starved_Long_Enough_Does_Not_Provision()
     {
-        // Task starved only 30m, threshold 120m ⇒ wait, don't escalate yet.
+        // Task starved only 30m, threshold 120m => wait, don't escalate yet.
         await SeedStarvedMaintenanceTaskAsync(minutesOld: 30);
         var provisioner = new FakeProvisioner();
         var guard = NewGuard(provisioner, enabled: true, hyperstack: true, provisionWhenBusyMinutes: 120);
@@ -326,7 +326,7 @@ public class MaintenanceFallbackTests : IDisposable
     [Fact]
     public async Task Escalation_At_MaxBoxes_Does_Not_Provision()
     {
-        // Fleet already at MaxBoxes (2 paid boxes) ⇒ never exceed it for a fallback.
+        // Fleet already at MaxBoxes (2 paid boxes) => never exceed it for a fallback.
         await SeedCloudBoxAsync("small");
         await SeedCloudBoxAsync("medium");
         await SeedStarvedMaintenanceTaskAsync(minutesOld: 200);

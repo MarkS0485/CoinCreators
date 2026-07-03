@@ -20,10 +20,10 @@ public static class SiteInfo
     /// <summary>Public site URL (display/marketing, canonical/sitemap base).</summary>
     public const string SiteUrl = "https://coincreators.co.uk/foundry";
 
-    /// <summary>Number of build-proven coin bases live — computed from the catalog so copy never drifts.</summary>
+    /// <summary>Number of build-proven coin bases live  -  computed from the catalog so copy never drifts.</summary>
     public static int BaseCount => Recipe.BaseCatalog.All.Count(b => b.IsAvailable);
 
-    /// <summary>Marketing proof stat — the test suite built this many random coins in this many hours, zero failures.</summary>
+    /// <summary>Marketing proof stat  -  the test suite built this many random coins in this many hours, zero failures.</summary>
     public const int TestSuiteCoinCount = 62;
 
     /// <summary>Hours the <see cref="TestSuiteCoinCount"/> coins took to build in the test suite.</summary>
@@ -38,7 +38,7 @@ public static class SiteInfo
     /// <summary>Total coin builds run across the platform's lifetime (the honest "we got here the slow way" number).</summary>
     public const int BuildsToDate = 1200;
 
-    /// <summary>Displayed release version, e.g. "1.0.0 RC1" — sourced from the assembly (csproj is the only bump point).</summary>
+    /// <summary>Displayed release version, e.g. "1.0.0 RC1"  -  sourced from the assembly (csproj is the only bump point).</summary>
     public static string Version { get; } =
         (Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

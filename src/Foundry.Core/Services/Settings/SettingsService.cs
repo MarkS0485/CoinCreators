@@ -17,7 +17,7 @@ namespace Foundry.Core.Services.Settings;
 ///
 /// Secret keys are stored DataProtection-encrypted; <see cref="GetSecret"/> auto-unprotects.
 ///
-/// Scoped (it uses <see cref="AppDbContext"/>). NEVER inject into a singleton — resolve a fresh scope.
+/// Scoped (it uses <see cref="AppDbContext"/>). NEVER inject into a singleton  -  resolve a fresh scope.
 /// The cache + change token are shared singletons (IMemoryCache), so writes from any scope are seen by all.
 /// </summary>
 public sealed class SettingsService(
@@ -37,7 +37,7 @@ public sealed class SettingsService(
     /// The change token that fires whenever any setting is written. Consumed by the
     /// <c>IOptionsChangeTokenSource</c>s so <c>IOptionsMonitor.CurrentValue</c> re-binds on edit.
     /// </summary>
-    // CA2000: the CTS is owned by the IMemoryCache entry (see InvalidateCache — it is cancelled but
+    // CA2000: the CTS is owned by the IMemoryCache entry (see InvalidateCache  -  it is cancelled but
     // deliberately NOT disposed to avoid an ObjectDisposedException race in the options-bind path, then
     // reclaimed by GC). This accessor returns its token; it does not own the source's lifetime.
 #pragma warning disable CA2000
@@ -75,7 +75,7 @@ public sealed class SettingsService(
         }
     }
 
-    /// <summary>Loads (or returns the cached) raw DB snapshot: key → (value, isSecret).</summary>
+    /// <summary>Loads (or returns the cached) raw DB snapshot: key -> (value, isSecret).</summary>
     private IReadOnlyDictionary<string, (string? Value, bool IsSecret)> Snapshot()
     {
         if (cache.TryGetValue<IReadOnlyDictionary<string, (string?, bool)>>(CacheKey, out var cached) && cached is not null)
@@ -111,7 +111,7 @@ public sealed class SettingsService(
         return null;
     }
 
-    // ---- Typed getters (DB → config/env fallback) ----
+    // ---- Typed getters (DB -> config/env fallback) ----
 
     /// <summary>Plain (non-secret) value: DB first, then <c>IConfiguration[key]</c> / env var.</summary>
     public string? Get(string key)
@@ -187,7 +187,7 @@ public sealed class SettingsService(
         InvalidateCache();
     }
 
-    /// <summary>The dotted key as a double-underscore env-var name (e.g. <c>Email:Password</c> → <c>Email__Password</c>).</summary>
+    /// <summary>The dotted key as a double-underscore env-var name (e.g. <c>Email:Password</c> -> <c>Email__Password</c>).</summary>
     private static string EnvName(string key) => key.Replace(":", "__");
 
     private string? TryUnprotect(string key, string protectedValue)
@@ -199,7 +199,7 @@ public sealed class SettingsService(
         catch (Exception ex)
         {
             // A key-ring change would make an old blob undecryptable. Don't throw into a request/options
-            // bind — log and treat the secret as unset so the consumer falls back / fails clearly.
+            // bind  -  log and treat the secret as unset so the consumer falls back / fails clearly.
             logger.LogWarning(ex, "Could not unprotect setting {Key}; treating as unset.", key);
             return null;
         }

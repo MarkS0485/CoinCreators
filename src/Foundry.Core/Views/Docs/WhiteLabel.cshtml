@@ -3,7 +3,7 @@
     ViewData["MetaDescription"] = "CoinCreators white-label reseller program: buy prepaid build tokens with volume pricing, get a 30 percent discount, and build coins over the signed HMAC API.";
 }
 @*
-    Docs: White-label / reseller — build tokens (£20 each, volume tiers), 30% discount, API/HMAC
+    Docs: White-label / reseller  -  build tokens (GBP20 each, volume tiers), 30% discount, API/HMAC
     signing, rate limits. Mirrors appsettings WhiteLabel block + the API guide.
 *@
 
@@ -13,7 +13,7 @@
             <span data-ns-animate data-delay="0.1" class="badge badge-cyan">White-label / reseller</span>
             <h1 data-ns-animate data-delay="0.2">Build coins under your own brand</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
-                White-label accounts buy build tokens up front and spend one per build over the HTTP API —
+                White-label accounts buy build tokens up front and spend one per build over the HTTP API  -
                 no per-build crypto checkout. They also get a standing discount on everything else they buy.
             </p>
         </div>
@@ -31,7 +31,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Build tokens &amp; volume tiers</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        A build token is one build. Tokens start at £20 each and get cheaper with volume — the unit
+                        A build token is one build. Tokens start at GBP20 each and get cheaper with volume  -  the unit
                         price for a quantity is the best tier whose minimum it reaches. Token purchase orders are
                         clamped between 10 and 120 tokens; there's no standing balance cap.
                     </p>
@@ -41,10 +41,10 @@
                                 <tr><th class="py-2 pr-4 font-medium">From quantity</th><th class="py-2 font-medium">Price per token</th></tr>
                             </thead>
                             <tbody class="text-secondary/70 dark:text-accent/70">
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">10+</td><td class="py-2">£20</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">20+</td><td class="py-2">£18</td></tr>
-                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">50+</td><td class="py-2">£16</td></tr>
-                                <tr><td class="py-2 pr-4">100+</td><td class="py-2">£14</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">10+</td><td class="py-2">GBP20</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">20+</td><td class="py-2">GBP18</td></tr>
+                                <tr class="border-b border-stroke-1/60 dark:border-white/5"><td class="py-2 pr-4">50+</td><td class="py-2">GBP16</td></tr>
+                                <tr><td class="py-2 pr-4">100+</td><td class="py-2">GBP14</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -65,9 +65,9 @@
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Signing &amp; rate limits</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
                         You drive builds through the same recipe over the HTTP API, rooted at <code>/api/v1</code>.
-                        Every request is signed with an HMAC-SHA256 envelope: a key id, a timestamp (within ±90s of
+                        Every request is signed with an HMAC-SHA256 envelope: a key id, a timestamp (within +/-90s of
                         server time), a per-request nonce (replay-guarded for 180s) and the signature. Your API
-                        secret is issued once and stored encrypted at rest — it's never committed to config and
+                        secret is issued once and stored encrypted at rest  -  it's never committed to config and
                         never shown again, but you can rotate it any time.
                     </p>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">

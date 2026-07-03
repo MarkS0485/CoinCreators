@@ -27,7 +27,7 @@ namespace Forge.Generators.Masternode;
 /// <para>Base-specific quirks captured here:</para>
 /// <list type="bullet">
 /// <item><description><b>6-arg genesis helper.</b> The pinned base uses the
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward, bool fTestnet)</c> overload — the
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward, bool fTestnet)</c> overload  -  the
 /// trailing <c>bool</c> picks one of two embedded pszTimestamp/pubkey branches. The replacement keeps
 /// all six args (always <c>false</c>) so it compiles and uses the single rebranded false-branch
 /// identity. The genesis output pubkey hex + pszTimestamp appear once each (false branch of the shared
@@ -38,12 +38,12 @@ namespace Forge.Generators.Masternode;
 /// <item><description><b>genesis asserts: main + devnet are active, testnet has none, regtest's is
 /// commented out</b> in the base. <see cref="GenesisH0"/>'s regex is not line-anchored, so it rewrites
 /// the main + devnet asserts into real mining loops AND also rewrites the <c>// assert(...)</c> inside
-/// the regtest comment — but that loop stays entirely on the commented line (single statement, no
+/// the regtest comment  -  but that loop stays entirely on the commented line (single statement, no
 /// newline), so it is inert: regtest keeps deriving its genesis from <c>genesis.GetHash()</c> on the
 /// preceding line. Net effect: two functional mining loops (main + devnet); testnet has no assert and
 /// derives its genesis without one (no abort).</description></item>
 /// <item><description><b>masternode collateral</b> (1000 PAC) is enforced through DIP3/ProTx (EvoDB),
-/// not a single chainparams constant, so it is intentionally NOT patched — the base default is fine.</description></item>
+/// not a single chainparams constant, so it is intentionally NOT patched  -  the base default is fine.</description></item>
 /// </list>
 /// </remarks>
 public sealed class PacGlobalMasternodeGenerator : ICoinGenerator
@@ -132,7 +132,7 @@ public sealed class PacGlobalMasternodeGenerator : ICoinGenerator
         // PACGlobal's CreateGenesisBlock(nTime,...) convenience overload takes a trailing `bool fTestnet`
         // that selects which embedded pszTimestamp + genesisOutputScript to use (a "false" and a "true"
         // branch). We rebrand only the false-branch literals (the two global edits above), so EVERY
-        // network's replacement call passes `false` to keep one coherent, rebranded genesis identity —
+        // network's replacement call passes `false` to keep one coherent, rebranded genesis identity  -
         // the 6th arg must be present or the patched file won't compile.
         c = PatchNetwork(c, "class CMainParams", main, reward,
             origMagic: [0xc8, 0xe5, 0x61, 0x2c], origPort: 7112,
@@ -167,10 +167,10 @@ public sealed class PacGlobalMasternodeGenerator : ICoinGenerator
         // Let the daemon mine its own X11 genesis. GetHash() is X11 unconditionally (no time-based algo
         // switch), so no loop preamble is needed. Main + devnet carry ACTIVE hashGenesisBlock asserts that
         // become functional mining loops; testnet has no assert (derives its genesis without one, no
-        // abort). Regtest's assert is commented out — GenesisH0's regex (not line-anchored) still rewrites
+        // abort). Regtest's assert is commented out  -  GenesisH0's regex (not line-anchored) still rewrites
         // the text inside that `// assert(...)`, but the loop stays on the commented line and is inert.
         // PACGlobal uses `#include "chainparams.h"` (quotes) and already includes <arith_uint256.h>, so
-        // GenesisH0's angle-bracket auto-add does NOT fire — we ensure <cstdio> (for fprintf) ourselves.
+        // GenesisH0's angle-bracket auto-add does NOT fire  -  we ensure <cstdio> (for fprintf) ourselves.
         (c, _) = GenesisH0.InjectMiningLoops(c);
 
         if (!c.Contains("#include <cstdio>", StringComparison.Ordinal))
@@ -251,7 +251,7 @@ public sealed class PacGlobalMasternodeGenerator : ICoinGenerator
     /// <summary>
     /// Renames the autotools program names (<c>pacglobald</c>/<c>pacglobal-cli</c>/
     /// <c>pacglobal-tx</c>) to the coin branding via <see cref="MakefileProgramRenamer"/> (both the
-    /// <c>bin_PROGRAMS</c> entries and the matching per-program automake variable prefixes —
+    /// <c>bin_PROGRAMS</c> entries and the matching per-program automake variable prefixes  -
     /// <c>pacglobald_</c>, <c>pacglobal_cli_</c>, <c>pacglobal_tx_</c>, where '-' becomes '_'). The
     /// autotools program base name is <c>pacglobal</c>, confirmed in <c>src/Makefile.am</c> at the
     /// pinned base (<c>bin_PROGRAMS += pacglobald</c> and <c>bin_PROGRAMS += pacglobal-cli
@@ -303,17 +303,17 @@ public sealed class PacGlobalMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from PACGlobal ").Append(spec.BaseVersion)
-            .Append(" — Masternode chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Masternode chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box** (X11 `GetHash()` cannot be mined in C#).");
-        sb.AppendLine("On first start each network with an active assert prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network with an active assert prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();
         sb.Append("Masternodes: `nMasternodePaymentsStartBlock` pulled to ")
             .Append(MasternodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture))
             .AppendLine(" on main/testnet/devnet (regtest already ships 240) so a fresh chain pays MNs quickly.");
-        sb.AppendLine("Masternode collateral is left at the PACGlobal default (1000 COIN), enforced via DIP3/ProTx — not a chainparams constant.");
+        sb.AppendLine("Masternode collateral is left at the PACGlobal default (1000 COIN), enforced via DIP3/ProTx  -  not a chainparams constant.");
         sb.AppendLine();
         sb.AppendLine("PACGlobal has FOUR networks (main/testnet/devnet/regtest); devnet reuses the testnet identity. PACGlobal has no SegWit bech32 HRP.");
         sb.AppendLine("Active genesis asserts: main + devnet (testnet has none; regtest is commented out in the base), so two genesis-mining loops are injected.");

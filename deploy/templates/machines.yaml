@@ -1,5 +1,5 @@
 # =============================================================================
-# Hyperstack (NexGen Cloud) deployment matrix — CoinGenerators build fleet.
+# Hyperstack (NexGen Cloud) deployment matrix  -  CoinGenerators build fleet.
 # Source of truth for every box we provision. Pair a HARDWARE block (a4000 /
 # a6000 / a6000-spot) with a ROLE block (build-node / agent) when creating a VM.
 #
@@ -29,7 +29,7 @@ common:
 # ---- HARDWARE templates -----------------------------------------------------
 hardware:
 
-  # RTX A4000 — Norway only. Cheapest GPU; small CPU. NO spot offering.
+  # RTX A4000  -  Norway only. Cheapest GPU; small CPU. NO spot offering.
   a4000:
     region: NORWAY-1
     environment_name: norway-1
@@ -45,7 +45,7 @@ hardware:
       n3-RTX-A4000x10: { gpus: 10, vcpu: 56, ram_gb: 215 }
     default_flavor: n3-RTX-A4000x1
 
-  # RTX A6000 — Canada only. Big CPU/RAM per GPU; more expensive. On-demand.
+  # RTX A6000  -  Canada only. Big CPU/RAM per GPU; more expensive. On-demand.
   a6000:
     region: CANADA-1
     environment_name: canada-1
@@ -63,7 +63,7 @@ hardware:
       n3-RTX-A6000x8-bigroot:  { gpus: 8, vcpu: 252, ram_gb: 464 }
     default_flavor: n3-RTX-A6000x1
 
-  # RTX A6000 SPOT — Canada. ~20% cheaper, RECLAIMABLE WITHOUT NOTICE.
+  # RTX A6000 SPOT  -  Canada. ~20% cheaper, RECLAIMABLE WITHOUT NOTICE.
   # Use only for interruption-tolerant work (the agent / testing), never the portal
   # or an in-flight long compile you can't resume.
   a6000-spot:
@@ -83,7 +83,7 @@ hardware:
       n3-RTX-A6000x8-bigroot-spot: { gpus: 8, vcpu: 252, ram_gb: 464 }
     default_flavor: n3-RTX-A6000x1-spot
 
-# ---- ROLE templates (what the box does → which cloud-init + firewall) --------
+# ---- ROLE templates (what the box does -> which cloud-init + firewall) --------
 roles:
 
   # The portal + build node: runs the Foundry web app on :5000 and compiles coins locally.

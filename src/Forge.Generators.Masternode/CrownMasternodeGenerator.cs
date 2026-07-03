@@ -13,7 +13,7 @@ namespace Forge.Generators.Masternode;
 /// Generates a Crown (CRW) Masternode/Systemnode clone. Crown is a VERY old Bitcoin-Core-0.10/0.12-era,
 /// Dash-lineage tree (boost.assign base58 prefixes, <c>CBigNum</c>/<c>arith_uint256</c> PoW limit, a
 /// member <c>hashGenesisBlock</c> rather than <c>consensus.hashGenesisBlock</c>, and a genesis that is
-/// built INLINE inside each <c>CChainParams</c> constructor for main/testnet/regtest — only the devnet
+/// built INLINE inside each <c>CChainParams</c> constructor for main/testnet/regtest  -  only the devnet
 /// uses the <c>CreateGenesisBlock(...)</c> helper). Its genesis <c>GetHash()</c> is plain SHA-256d, but
 /// to stay uniform with the rest of the Masternode family (and because the inline-build merkle root
 /// changes the moment the coinbase identity is patched) this generator does NOT mine in managed C#:
@@ -31,7 +31,7 @@ namespace Forge.Generators.Masternode;
 /// (main/testnet/regtest); Crown's extra devnet and unittest are left at their base identity (they are
 /// developer-only and never shipped to wallet users).</para>
 /// <para><b>Genesis assert form (the big quirk).</b> Crown's asserts are
-/// <c>assert(hashGenesisBlock == uint256S("0x..."))</c> — a <i>member</i> field, NOT
+/// <c>assert(hashGenesisBlock == uint256S("0x..."))</c>  -  a <i>member</i> field, NOT
 /// <c>consensus.hashGenesisBlock</c>. <see cref="GenesisH0.InjectMiningLoops"/> only matches the modern
 /// <c>consensus.hashGenesisBlock</c> form, so it CANNOT be used here. This generator therefore injects
 /// its own Crown-shaped mining loop (grinds <c>genesis.nNonce</c>, sets the member <c>hashGenesisBlock</c>)
@@ -45,10 +45,10 @@ namespace Forge.Generators.Masternode;
 /// MULTI-byte prefixes for PUBKEY/SCRIPT (Crown's 2-3-byte 'CRW'/'CRM' scheme), and
 /// <c>std::vector&lt;unsigned char&gt;(1,NN)</c> for SECRET_KEY. The recipe carries a single-byte prefix
 /// per field, so this generator rewrites all three to the single-byte <c>std::vector</c> form (which is
-/// valid wherever <c>list_of</c> was) — the clone gets a normal single-byte address scheme.</para>
+/// valid wherever <c>list_of</c> was)  -  the clone gets a normal single-byte address scheme.</para>
 /// <para><b>Masternode anchor.</b> Crown has no <c>nMasternodePaymentsStartBlock</c>; it uses a UNIX
 /// <i>timestamp</i> gate <c>nStartMasternodePayments</c>. It is pulled back to the unix epoch (0) on
-/// main/testnet so a fresh chain pays masternodes (and systemnodes — Crown's second tier shares the
+/// main/testnet so a fresh chain pays masternodes (and systemnodes  -  Crown's second tier shares the
 /// same gate) from genesis. Regtest inherits testnet's value and is left untouched.</para>
 /// <para><b>No bech32.</b> Crown predates SegWit; there is no <c>bech32_hrp</c> to patch.</para>
 /// <para><b>Binary base.</b> Autotools ships <c>crownd</c> / <c>crown-cli</c> / <c>crown-tx</c>
@@ -70,7 +70,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
     // to the epoch so a fresh chain pays its node tiers from genesis. Regtest inherits testnet, so null.
     private const string MasternodePaymentsStartTimestamp = "0";
 
-    // Crown's member-field genesis asserts (NOT consensus.hashGenesisBlock — GenesisH0 can't match these).
+    // Crown's member-field genesis asserts (NOT consensus.hashGenesisBlock  -  GenesisH0 can't match these).
     private static readonly Regex GenesisHashAssert =
         new(@"assert\(hashGenesisBlock == uint256S\(""0x[0-9a-fA-F]+""\)\);", RegexOptions.Compiled);
 
@@ -79,7 +79,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
 
     // The Crown-shaped mining loop. References only `genesis` (a member of CChainParams) and the member
     // `hashGenesisBlock`; both exist in every Crown chainparams constructor scope. Crown's block GetHash()
-    // is SHA-256d, so grinding nNonce moves the hash directly — no preamble needed.
+    // is SHA-256d, so grinding nNonce moves the hash directly  -  no preamble needed.
     private const string MiningLoop =
         "{ arith_uint256 bnT; bool fN, fO; bnT.SetCompact(genesis.nBits, &fN, &fO); "
         + "while (UintToArith256(genesis.GetHash()) > bnT) { ++genesis.nNonce; } "
@@ -168,7 +168,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
         if (injected == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = GenesisHashAssert.Replace(c, _ => MiningLoop);
@@ -321,7 +321,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
     /// Renames the autotools program names (<c>crownd</c>/<c>crown-cli</c>/<c>crown-tx</c>) to the coin
     /// branding via <see cref="MakefileProgramRenamer"/> (both the <c>bin_PROGRAMS</c> entries and the
     /// per-program automake variable prefixes <c>crownd_*</c>/<c>crown_cli_*</c>/<c>crown_tx_*</c>). The
-    /// internal static libraries keep their <c>libbitcoin_*</c> names — those are not programs and need
+    /// internal static libraries keep their <c>libbitcoin_*</c> names  -  those are not programs and need
     /// no rename.
     /// </summary>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot)
@@ -372,7 +372,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Crown ").Append(spec.BaseVersion)
-            .Append(" — Masternode/Systemnode chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Masternode/Systemnode chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Crown is a VERY old Bitcoin-Core-0.10/0.12-era, Dash-lineage tree. Its genesis is built");
         sb.AppendLine("**inline** in each chainparams constructor (only devnet uses the CreateGenesisBlock helper),");
@@ -380,7 +380,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
         sb.AppendLine("than `consensus.hashGenesisBlock`, so a Crown-specific self-mining loop is injected.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box**. On first start each network prints a");
-        sb.AppendLine("`GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("`GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();
@@ -391,7 +391,7 @@ public sealed class CrownMasternodeGenerator : ICoinGenerator
         sb.AppendLine("patches main/testnet/regtest. Devnet/unittest keep their base identity. There is NO bech32 HRP.");
         sb.AppendLine();
         sb.AppendLine("Caveat: Crown's testnet constructor inherits `genesis.nBits` from main and never re-assigns it,");
-        sb.AppendLine("so the recipe's testnet nBits is NOT applied — testnet difficulty tracks main.");
+        sb.AppendLine("so the recipe's testnet nBits is NOT applied  -  testnet difficulty tracks main.");
         sb.AppendLine();
         foreach (string network in CoinSpec.NetworkOrder)
         {

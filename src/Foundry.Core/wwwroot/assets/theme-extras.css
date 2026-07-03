@@ -1,5 +1,5 @@
 /* =============================================================================
-   theme-extras.css  —  ADDITIVE supplement to assets/main.css
+   theme-extras.css   -   ADDITIVE supplement to assets/main.css
    -----------------------------------------------------------------------------
    main.css is a prebuilt, *purged* Tailwind v4 stylesheet vendored from the
    CoinGenTheme. It only contains the utility classes the ORIGINAL theme HTML
@@ -7,7 +7,7 @@
    are absent from main.css, so those classes silently no-op (broken admin
    sidebar, missing opacity text tints, status colours, table utilities, etc.).
 
-   This file fills only those gaps. It is purely additive — main.css is never
+   This file fills only those gaps. It is purely additive  -  main.css is never
    edited. Rules below replicate Tailwind v4 output semantics so they compose
    cleanly with main.css, and reuse the theme's own conventions:
 
@@ -15,7 +15,7 @@
      - opacity tint:  color-mix(in oklab, var(--color-x) NN%, transparent)
                       (with a hex fallback guarded by @supports color-mix)
      - translate:     --tw-translate-* + translate: var(--tw-translate-x) var(--tw-translate-y)
-     - breakpoints:   sm 40rem · md 48rem · lg 64rem · xl 80rem · 2xl 96rem
+     - breakpoints:   sm 40rem . md 48rem . lg 64rem . xl 80rem . 2xl 96rem
 
    Tokens (from main.css :root) used here: --color-secondary, --color-accent,
    --color-primary-500, --color-stroke-1/8, --color-background-*.
@@ -36,7 +36,7 @@
 .left-auto { left: auto; }
 .top-24    { top: calc(var(--spacing) * 24); }   /* 6rem */
 
-/* translate — match main.css's GPU-translate mechanism exactly */
+/* translate  -  match main.css's GPU-translate mechanism exactly */
 .-translate-x-full {
   --tw-translate-x: -100%;
   translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -75,7 +75,7 @@
   border-color: var(--color-stroke-8);
 }
 
-/* last:border-0 — drop the border on the last row of a divided/bordered list */
+/* last:border-0  -  drop the border on the last row of a divided/bordered list */
 .last\:border-0:last-child {
   border-style: var(--tw-border-style);
   border-width: 0;
@@ -114,8 +114,8 @@
 .col-span-8 { grid-column: span 8 / span 8; }
 
 /* -----------------------------------------------------------------------------
-   6. Opacity colour tints — replicate main.css's color-mix pattern.
-      Highest impact: dark:text-accent/70 (×124 uses), text-secondary/50 (×13).
+   6. Opacity colour tints  -  replicate main.css's color-mix pattern.
+      Highest impact: dark:text-accent/70 (x124 uses), text-secondary/50 (x13).
    --------------------------------------------------------------------------- */
 
 /* text-secondary/50 (light) */
@@ -201,7 +201,7 @@
 .hover\:bg-background-3:hover { background-color: var(--color-background-3); }
 .dark\:hover\:bg-background-7:where(.dark, .dark *):hover { background-color: var(--color-background-7); }
 
-/* animate-ping — pulsing "live" dot. Define the keyframes (purged out of main.css). */
+/* animate-ping  -  pulsing "live" dot. Define the keyframes (purged out of main.css). */
 @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
 .animate-ping { animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; }
 
@@ -209,7 +209,7 @@
    9. Responsive variants (only the breakpoints/classes actually used in views)
    --------------------------------------------------------------------------- */
 
-/* sm — 40rem */
+/* sm  -  40rem */
 @media (min-width: 40rem) {
   .sm\:px-6       { padding-left: calc(var(--spacing) * 6); padding-right: calc(var(--spacing) * 6); }
   .sm\:col-span-4 { grid-column: span 4 / span 4; }
@@ -219,7 +219,7 @@
   .sm\:w-\[280px\] { width: 280px; }
 }
 
-/* lg — 64rem */
+/* lg  -  64rem */
 @media (min-width: 64rem) {
   .lg\:static  { position: static; }
   .lg\:z-auto  { z-index: auto; }
@@ -233,14 +233,14 @@
   .lg\:max-w-\[680px\]  { max-width: 680px; }
 }
 
-/* xl — 80rem */
+/* xl  -  80rem */
 @media (min-width: 80rem) {
   .xl\:inline-flex      { display: inline-flex; }
   .xl\:max-w-\[640px\]  { max-width: 640px; }
   .xl\:max-w-\[1180px\] { max-width: 1180px; }
 }
 
-/* 2xl — 96rem */
+/* 2xl  -  96rem */
 @media (min-width: 96rem) {
   .\32xl\:max-w-\[1440px\] { max-width: 1440px; }
 }
@@ -257,21 +257,21 @@
 /* -----------------------------------------------------------------------------
    11. Custom component classes that genuinely need styling.
 
-       NOTE — several classes from the audit deliberately get NO rule here
+       NOTE  -  several classes from the audit deliberately get NO rule here
        because they are already handled elsewhere and adding CSS would be wrong
        or duplicative:
-         · admin-sidebar / admin-nav-toggle / admin-nav-close / admin-nav-backdrop,
+         . admin-sidebar / admin-nav-toggle / admin-nav-close / admin-nav-backdrop,
            nav-hamburger(-close), mobile-menu, mobile-submenu, js-log-row/toggle,
            dt-admin, wallets-table, peer, hero-section, header-five, footer(-three)
-           — pure JS hooks / semantic selectors; visual styling comes from utilities.
-         · net-tab-btn / net-tab-panel — styled by existing btn/hidden utilities;
+            -  pure JS hooks / semantic selectors; visual styling comes from utilities.
+         . net-tab-btn / net-tab-panel  -  styled by existing btn/hidden utilities;
            _Networks.cshtml's inline script toggles those classes (no CSS needed).
-         · accordion / accordion-item / accordion-action / accordion-arrow /
-           accordion-content / active-accordion — fully driven by main.js
+         . accordion / accordion-item / accordion-action / accordion-arrow /
+           accordion-content / active-accordion  -  fully driven by main.js
            (height/opacity/hidden set inline); FAQ card look comes from utilities.
-         · field-tip / field-tip-btn / field-tip-bubble — already fully styled by
+         . field-tip / field-tip-btn / field-tip-bubble  -  already fully styled by
            an inline <style> block in Coins/Submit.cshtml.
-         · invoice-sheet / receipt-sheet — surface look is utilities; their only
+         . invoice-sheet / receipt-sheet  -  surface look is utilities; their only
            special behaviour (print) is an inline @media print block in
            Orders/Invoice.cshtml and Orders/Receipt.cshtml.
    --------------------------------------------------------------------------- */
@@ -289,7 +289,7 @@
 }
 
 /* ============================================================================
-   Bug #10 — button hover ">" arrow room.
+   Bug #10  -  button hover ">" arrow room.
    .btn is overflow:hidden; on hover a chevron (.btn:before) slides in from the
    right and the label (.btn span) slides left. On tight buttons the chevron was
    clipped ("too short for the > to load"). Widen each size a touch (symmetric, so
@@ -303,7 +303,7 @@
 .btn:hover span   { --tw-translate-x: calc(var(--spacing) * -2); }  /* label clears the chevron */
 
 /* ============================================================================
-   Coins download dropdown — open-state chevron rotation.
+   Coins download dropdown  -  open-state chevron rotation.
    The My Coins / Build-status download control is a native <details class="group">
    with a <summary> button + a chevron SVG. main.css only ships .group:hover
    variants (no open-state), so add the group-open rotate the JIT would have made.
@@ -313,14 +313,14 @@
 details.group[open] .group-open\:rotate-180 { rotate: 180deg; }
 
 /* The download summary supplies its OWN down-chevron (the SVG), so suppress the
-   theme's hover ">" pseudo-chevron and the label's hover slide for that button —
+   theme's hover ">" pseudo-chevron and the label's hover slide for that button  -
    otherwise the two chevrons collide and the label shifts under the SVG on hover.
    Marker class .dl-summary keeps this scoped to the dropdown trigger only. */
 .dl-summary:before { content: none; }
 .dl-summary:hover span { --tw-translate-x: 0; translate: 0 0; }
 
 /* ============================================================================
-   Pass 4 — utility classes used in views but absent from main.css.
+   Pass 4  -  utility classes used in views but absent from main.css.
    (!important height/padding for admin ticket controls; the Error page's big
    number; the home hero 2xl cap; the Technology detail bottom padding.)
    ============================================================================ */
@@ -338,7 +338,7 @@ details.group[open] .group-open\:rotate-180 { rotate: 180deg; }
 }
 
 /* ============================================================================
-   12. DataTables — dark-mode legibility.
+   12. DataTables  -  dark-mode legibility.
    The vendored DataTables CSS only dark-themes its own borders/paging; the table
    cells, headers and the info/length/search chrome use `color: inherit`, and the
    prebuilt theme sets no base text colour, so in dark mode they fall back to near

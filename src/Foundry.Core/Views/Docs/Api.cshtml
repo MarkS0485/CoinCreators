@@ -4,7 +4,7 @@
     // Keep the signing-string field order verbatim in sync with HmacCanonicalRequest.Build.
 }
 @*
-    Docs: API guide — programmatic build API overview, HMAC auth walk-through with a concrete
+    Docs: API guide  -  programmatic build API overview, HMAC auth walk-through with a concrete
     signed-request example, rate/erroring notes, and a prominent link to the live Swagger UI (/docs/api).
     The HMAC detail mirrors Services/Api/Hmac/* and ApiHmacAuthenticationHandler exactly.
 *@
@@ -17,7 +17,7 @@
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
                 Submit builds, track status, download artifacts and manage credits over HTTP. Every
                 request is signed with an HMAC-SHA256 envelope. This guide walks through signing one,
-                end to end — then try it live in the interactive reference.
+                end to end  -  then try it live in the interactive reference.
             </p>
             <div data-ns-animate data-delay="0.4" class="pt-2">
                 <a href="/docs/api" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-lg">
@@ -46,11 +46,11 @@
                         field. Key endpoints:
                     </p>
                     <ul class="mt-4 space-y-2 text-secondary/70 dark:text-accent/70">
-                        <li><code class="text-secondary dark:text-accent">POST /api/v1/builds</code> — submit a recipe, spend one token, queue a build.</li>
-                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;</code> — poll a build's status.</li>
-                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;/download</code> — fetch the artifact zip once Ready.</li>
-                        <li><code class="text-secondary dark:text-accent">GET /api/v1/credits</code> — token balance + ledger; <code>POST /api/v1/credits/orders</code> to top up.</li>
-                        <li><code class="text-secondary dark:text-accent">GET /api/v1/variants</code> / <code class="text-secondary dark:text-accent">/pricing</code> — catalogue + price book.</li>
+                        <li><code class="text-secondary dark:text-accent">POST /api/v1/builds</code>  -  submit a recipe, spend one token, queue a build.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;</code>  -  poll a build's status.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/builds/&#123;id&#125;/download</code>  -  fetch the artifact zip once Ready.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/credits</code>  -  token balance + ledger; <code>POST /api/v1/credits/orders</code> to top up.</li>
+                        <li><code class="text-secondary dark:text-accent">GET /api/v1/variants</code> / <code class="text-secondary dark:text-accent">/pricing</code>  -  catalogue + price book.</li>
                     </ul>
                 </div>
 
@@ -59,7 +59,7 @@
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Authentication: signing a request</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
                         You get a <strong>key id</strong> and a <strong>secret</strong> when your API key is
-                        issued (rotate any time with <code>POST /api/v1/account/rotate-key</code> — the new
+                        issued (rotate any time with <code>POST /api/v1/account/rotate-key</code>  -  the new
                         secret is shown once). Send four headers on every call, over HTTPS:
                     </p>
                     <div class="overflow-x-auto mt-4">
@@ -80,11 +80,11 @@
                     <p class="text-secondary/70 dark:text-accent/70 mt-2">Build this exact string, fields joined with <code>|</code>:</p>
                     <pre class="bg-background-8 dark:bg-background-9 text-accent rounded-[14px] p-5 mt-3 overflow-x-auto text-tagline-2"><code>METHOD|path|canonicalQuery|SHA256hex(body)|unixSeconds|nonce|keyId</code></pre>
                     <ul class="mt-3 space-y-2 text-secondary/70 dark:text-accent/70 text-tagline-2">
-                        <li><strong>METHOD</strong> — upper-cased HTTP verb, e.g. <code>POST</code>.</li>
-                        <li><strong>path</strong> — the request path, e.g. <code>/api/v1/builds</code>.</li>
-                        <li><strong>canonicalQuery</strong> — query string with keys sorted ordinal and values url-decoded then re-encoded; empty string when there is none.</li>
-                        <li><strong>SHA256hex(body)</strong> — lower-case hex SHA-256 of the raw request body (hash of the empty body for a GET).</li>
-                        <li><strong>unixSeconds / nonce / keyId</strong> — echo the same values you put in the headers.</li>
+                        <li><strong>METHOD</strong>  -  upper-cased HTTP verb, e.g. <code>POST</code>.</li>
+                        <li><strong>path</strong>  -  the request path, e.g. <code>/api/v1/builds</code>.</li>
+                        <li><strong>canonicalQuery</strong>  -  query string with keys sorted ordinal and values url-decoded then re-encoded; empty string when there is none.</li>
+                        <li><strong>SHA256hex(body)</strong>  -  lower-case hex SHA-256 of the raw request body (hash of the empty body for a GET).</li>
+                        <li><strong>unixSeconds / nonce / keyId</strong>  -  echo the same values you put in the headers.</li>
                     </ul>
                     <p class="text-secondary/70 dark:text-accent/70 mt-4">
                         Then <code>X-CC-Signature = Base64( HMAC_SHA256( secret, canonicalString ) )</code>.
@@ -100,7 +100,7 @@
                     <pre class="bg-background-8 dark:bg-background-9 text-accent rounded-[14px] p-5 mt-3 overflow-x-auto text-tagline-2"><code># 1. hash the body
 bodyHash = sha256_hex('{"identity":{"name":"Acme","ticker":"ACME"}}')
 
-# 2. build the canonical string (no query → empty field between the two pipes)
+# 2. build the canonical string (no query -> empty field between the two pipes)
 canonical = "POST|/api/v1/builds||" + bodyHash + "|1733846400|6f1c9a2b|cc_live_abcd"
 
 # 3. sign it with your secret
@@ -118,7 +118,7 @@ Idempotency-Key: build-acme-001        # optional, safe to retry
 
 {"identity":{"name":"Acme","ticker":"ACME"}}</code></pre>
                     <p class="text-secondary/60 dark:text-accent/60 mt-4 text-tagline-2">
-                        Reuse the same <code>Idempotency-Key</code> to retry safely — a repeated key returns
+                        Reuse the same <code>Idempotency-Key</code> to retry safely  -  a repeated key returns
                         the original build instead of spending another token.
                     </p>
                 </div>

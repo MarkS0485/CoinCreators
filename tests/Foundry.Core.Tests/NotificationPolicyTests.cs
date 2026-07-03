@@ -66,7 +66,7 @@ public class NotificationPolicyTests
     }
 
     [Theory]
-    // Task 13: the per-ORDER user channel gets the FULL lifecycle regardless of the ErrorsOnly OPS policy —
+    // Task 13: the per-ORDER user channel gets the FULL lifecycle regardless of the ErrorsOnly OPS policy  -
     // EVERY DiscordEvent is enqueued to the user channel, including the Info-severity UpdateCompleted.
     [InlineData(DiscordEvent.BuildFailed)]
     [InlineData(DiscordEvent.UpdateFailed)]
@@ -77,7 +77,7 @@ public class NotificationPolicyTests
     [InlineData(DiscordEvent.BuildSucceeded)]
     [InlineData(DiscordEvent.BuildQueued)]
     [InlineData(DiscordEvent.Delivered)]
-    [InlineData(DiscordEvent.UpdateCompleted)] // Info — STILL reaches the user channel (not suppressed)
+    [InlineData(DiscordEvent.UpdateCompleted)] // Info  -  STILL reaches the user channel (not suppressed)
     public void ErrorsOnly_user_order_channel_gets_full_lifecycle(DiscordEvent ev)
     {
         var d = TestNotifications.Dispatcher(mode: NotificationMode.ErrorsOnly,

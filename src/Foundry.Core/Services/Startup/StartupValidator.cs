@@ -12,7 +12,7 @@ namespace Foundry.Core.Services.Startup;
 /// Boot-time go-live config check (hosted service, mirroring <see cref="AdminSeeder"/>'s pattern).
 /// Emits clear WARNING log lines when configuration that matters for a real deployment is missing
 /// or still on placeholder values: admin allowlist, email sender, payment pools, and build base
-/// trees. It never throws out of the host — these are advisory warnings, not hard failures, so a
+/// trees. It never throws out of the host  -  these are advisory warnings, not hard failures, so a
 /// dev box (LogOnly email, no base tree, etc.) still starts cleanly with a readable checklist.
 ///
 /// The check logic now lives in the reusable <see cref="IReadinessChecks"/> (shared with the first-run
@@ -33,7 +33,7 @@ public sealed class StartupValidator(
     {
         try
         {
-            // ReadinessChecks is scoped (Identity + secret resolver) — resolve it through a fresh scope.
+            // ReadinessChecks is scoped (Identity + secret resolver)  -  resolve it through a fresh scope.
             ReadinessReport report;
             using (var scope = scopeFactory.CreateScope())
             {
@@ -48,16 +48,16 @@ public sealed class StartupValidator(
                 warnings.Add(item.Detail is { Length: > 0 } d ? $"{item.Label}: {d}" : item.Label);
             }
 
-            // Extra Discord guidance the readiness report rolls into one line — the validator has always
+            // Extra Discord guidance the readiness report rolls into one line  -  the validator has always
             // surfaced the per-knob detail (redirect uri / invite channel), so keep emitting it when enabled.
             var discord = discordOptions.Value;
             if (discord.Enabled)
             {
                 if (string.IsNullOrWhiteSpace(discord.RedirectUri))
-                    warnings.Add($"Discord:RedirectUri is empty — it will be derived from each request (fragile behind a proxy). Set it explicitly to the registered redirect " +
-                                 $"(production: '{DiscordOptions.DefaultRedirectUri}'); it MUST match an OAuth2 → Redirect registered in the Discord developer portal.");
+                    warnings.Add($"Discord:RedirectUri is empty  -  it will be derived from each request (fragile behind a proxy). Set it explicitly to the registered redirect " +
+                                 $"(production: '{DiscordOptions.DefaultRedirectUri}'); it MUST match an OAuth2 -> Redirect registered in the Discord developer portal.");
                 if (string.IsNullOrWhiteSpace(discord.InviteChannelId))
-                    warnings.Add("Discord:InviteChannelId is empty — the permanent server-invite link will fall back to the standing server channel, " +
+                    warnings.Add("Discord:InviteChannelId is empty  -  the permanent server-invite link will fall back to the standing server channel, " +
                                  "and is skipped entirely if ops channels are off. Set Discord:InviteChannelId to a public channel id to guarantee the invite link.");
             }
 
@@ -81,8 +81,8 @@ public sealed class StartupValidator(
                 // is a singleton + O(1) enqueue; the writer drains it once it starts, so this is safe at
                 // startup even though Slack delivery happens slightly later.
                 notifications.OpsInfo(SlackChannelKind.Server,
-                    $":warning: startup config — {warnings.Count} go-live gap(s) (env={env.EnvironmentName}):\n• "
-                    + string.Join("\n• ", warnings));
+                    $":warning: startup config  -  {warnings.Count} go-live gap(s) (env={env.EnvironmentName}):\n- "
+                    + string.Join("\n- ", warnings));
             }
         }
         catch (Exception ex)
@@ -95,8 +95,8 @@ public sealed class StartupValidator(
 
     /// <summary>
     /// When the GitHub feature is enabled, validate that the operator's PAT (from the configured env var)
-    /// is least-privilege (classic <c>repo</c> only). Logs the classification at the appropriate level —
-    /// WARN on OverScoped/UnderScoped/Invalid — and NEVER blocks startup. The token value is never read into
+    /// is least-privilege (classic <c>repo</c> only). Logs the classification at the appropriate level  -
+    /// WARN on OverScoped/UnderScoped/Invalid  -  and NEVER blocks startup. The token value is never read into
     /// a log line; only the verdict and the public scope names are emitted.
     /// </summary>
     private async Task ValidateGitHubTokenAsync(CancellationToken ct)
@@ -106,7 +106,7 @@ public sealed class StartupValidator(
             var gh = gitHubOptions.Value;
             if (!gh.Enabled)
             {
-                return; // Feature off — nothing to validate (the provisioner no-ops cleanly too).
+                return; // Feature off  -  nothing to validate (the provisioner no-ops cleanly too).
             }
 
             var token = secrets.Resolve("GitHub:Token", gh.TokenEnvVar);
@@ -117,11 +117,11 @@ public sealed class StartupValidator(
             {
                 case GitHubTokenClassification.Ok:
                     logger.LogInformation(
-                        "GitHub PAT scope check: OK — least-privilege (granted: {Scopes}).", scopes);
+                        "GitHub PAT scope check: OK  -  least-privilege (granted: {Scopes}).", scopes);
                     break;
                 case GitHubTokenClassification.OverScoped:
                     logger.LogWarning(
-                        "GitHub PAT scope check: OVER-SCOPED — offending scopes: {Offending}. {Guidance}",
+                        "GitHub PAT scope check: OVER-SCOPED  -  offending scopes: {Offending}. {Guidance}",
                         string.Join(", ", status.OffendingScopes), status.Guidance);
                     break;
                 case GitHubTokenClassification.UnderScoped:
@@ -129,21 +129,21 @@ public sealed class StartupValidator(
                         "GitHub PAT scope check: UNDER-SCOPED (granted: {Scopes}). {Guidance}", scopes, status.Guidance);
                     break;
                 case GitHubTokenClassification.Invalid:
-                    logger.LogWarning("GitHub PAT scope check: INVALID — {Guidance}", status.Guidance);
+                    logger.LogWarning("GitHub PAT scope check: INVALID  -  {Guidance}", status.Guidance);
                     break;
                 case GitHubTokenClassification.NoToken:
                     logger.LogWarning(
-                        "GitHub PAT scope check: NO TOKEN in env var '{EnvVar}' while GitHub:Enabled=true — repo provisioning will be skipped. {Guidance}",
+                        "GitHub PAT scope check: NO TOKEN in env var '{EnvVar}' while GitHub:Enabled=true  -  repo provisioning will be skipped. {Guidance}",
                         gh.TokenEnvVar, status.Guidance);
                     break;
                 default: // Unverifiable
-                    logger.LogInformation("GitHub PAT scope check: UNVERIFIABLE — {Guidance}", status.Guidance);
+                    logger.LogInformation("GitHub PAT scope check: UNVERIFIABLE  -  {Guidance}", status.Guidance);
                     break;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Host shutting down — nothing to do.
+            // Host shutting down  -  nothing to do.
         }
         catch (Exception ex)
         {

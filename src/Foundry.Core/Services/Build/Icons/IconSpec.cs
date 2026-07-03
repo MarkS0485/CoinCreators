@@ -14,6 +14,6 @@ public static class IconSpec
     /// <summary>Sizes that must be present if the customer opts into custom icons at all.</summary>
     public static IReadOnlyList<int> RequiredSizes { get; } = [16, 32];
 
-    /// <summary>Hard upload cap per file — a PNG at these sizes is far smaller; this just bounds abuse.</summary>
+    /// <summary>Hard upload cap per file  -  a PNG at these sizes is far smaller; this just bounds abuse.</summary>
     public const long MaxBytesPerFile = 512 * 1024;
 }

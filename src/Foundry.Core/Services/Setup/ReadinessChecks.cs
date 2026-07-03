@@ -74,8 +74,8 @@ public sealed class ReadinessChecks(
             "Email delivery",
             emailOk,
             email.LogOnly
-                ? "LogOnly — emails are logged, not sent (fine for a dev box; configure SMTP for go-live)."
-                : (emailConfigured ? "SMTP token + from-address set." : "LogOnly is off but the SMTP token or from-address is missing — sends will fail.")));
+                ? "LogOnly  -  emails are logged, not sent (fine for a dev box; configure SMTP for go-live)."
+                : (emailConfigured ? "SMTP token + from-address set." : "LogOnly is off but the SMTP token or from-address is missing  -  sends will fail.")));
 
         // --- Payment pools (at least one coin with a usable pool) ---
         var coins = paymentPools.EnabledCoins();
@@ -86,7 +86,7 @@ public sealed class ReadinessChecks(
             paymentsOk,
             paymentsOk
                 ? $"Offering: {string.Join(", ", coins)}."
-                : "No coin has a usable public receive-address pool — checkout cannot offer any coin."));
+                : "No coin has a usable public receive-address pool  -  checkout cannot offer any coin."));
 
         // --- Build base trees (at least one buildable family) ---
         var bases = buildOptions.CurrentValue.BaseTrees;

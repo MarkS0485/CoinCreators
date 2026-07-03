@@ -64,7 +64,7 @@
                 <td class="py-4 px-3 text-tagline-3 text-secondary/60 dark:text-accent/60">
                     @if (t.OrderId is { } oid) { <div>Order #@oid</div> }
                     @if (t.CoinRequestId is { } crid) { <div>Coin #@crid</div> }
-                    @if (t.OrderId is null && t.CoinRequestId is null) { <span>—</span> }
+                    @if (t.OrderId is null && t.CoinRequestId is null) { <span> - </span> }
                 </td>
                 <td class="py-4 px-3 text-secondary/70 dark:text-accent/70 whitespace-nowrap">@t.UpdatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 <td class="py-4 px-3"><a class="btn btn-sm btn-white dark:btn-accent" asp-action="Details" asp-route-id="@t.Id"><span>Open</span></a></td>

@@ -188,7 +188,7 @@ public static class RecipeValidator
 
     /// <summary>
     /// A valid binary stem: lowercase alphanumeric with optional <i>internal</i> single hyphens
-    /// (e.g. <c>mooncoin-masternode</c>). Hyphens are autotools-safe — automake canonicalises the
+    /// (e.g. <c>mooncoin-masternode</c>). Hyphens are autotools-safe  -  automake canonicalises the
     /// program name's hyphens to underscores for its per-program variables, which
     /// <see cref="Forge.Generators.Common.MakefileProgramRenamer"/> mirrors. Rejected: a leading
     /// or trailing hyphen, and doubled hyphens, which would yield malformed program/variable names.

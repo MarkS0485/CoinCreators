@@ -18,20 +18,20 @@ namespace Foundry.Core.Services.Update;
 /// <summary>
 /// The scheduled "continuous update" worker (task #35): the feature the site advertises. Each paid
 /// order on a maintenance plan gets its coin source/wallets re-derived against newer upstream on its
-/// plan cadence — monthly monthly, weekly weekly, daily daily — at the SAME time each period
+/// plan cadence  -  monthly monthly, weekly weekly, daily daily  -  at the SAME time each period
 /// (clockwork). On each cycle it scans for orders that are paid, plan != None and due
-/// (<see cref="Order.NextUpdateDueUtc"/> ≤ now), claims one atomically (an optimistic
+/// (<see cref="Order.NextUpdateDueUtc"/> <= now), claims one atomically (an optimistic
 /// <see cref="Order.UpdateClaimedUtc"/> lock so two scans can't double-run), and dispatches a Forge
 /// <see cref="ForgeVerb.Update"/> job over the command channel (#34), streaming logs into the coin's
 /// <see cref="CoinRequest.BuildLog"/>.
 ///
 /// The three engine outcomes branch:
-///  • <c>updated</c>/<c>uptodate</c> → publish the regenerated source + emitted patch (changelog) +
+///  - <c>updated</c>/<c>uptodate</c> -> publish the regenerated source + emitted patch (changelog) +
 ///    rebuilt wallets to the coin's repo, record success, and advance <see cref="Order.NextUpdateDueUtc"/>
-///    by one whole cadence FROM the due slot (stays aligned — never "now + cadence").
-///  • <c>blocked-on-upstream</c> → record the status and retry sooner (config; default +1 day) WITHOUT
+///    by one whole cadence FROM the due slot (stays aligned  -  never "now + cadence").
+///  - <c>blocked-on-upstream</c> -> record the status and retry sooner (config; default +1 day) WITHOUT
 ///    advancing a full cadence; never charge/penalise.
-///  • <c>failed</c> (incl. no agent / channel off / transport) → record the error + status, retry after
+///  - <c>failed</c> (incl. no agent / channel off / transport) -> record the error + status, retry after
 ///    a short backoff; never advance to a clean state silently. A failed update never burns a slot.
 ///
 /// DISABLED by default and a graceful no-op when off or when no Forge agent is connected.
@@ -54,7 +54,7 @@ public sealed class CoinUpdateScheduler(
         if (!opts.Enabled)
         {
             logger.LogInformation(
-                "CoinUpdateScheduler is DISABLED (CoinUpdate:Enabled=false) — no scheduled coin updates will run. " +
+                "CoinUpdateScheduler is DISABLED (CoinUpdate:Enabled=false)  -  no scheduled coin updates will run. " +
                 "Enable it (and connect a Forge agent) to turn on clockwork rebuilds.");
             return;
         }
@@ -100,9 +100,9 @@ public sealed class CoinUpdateScheduler(
 
     /// <summary>
     /// Atomically claim the oldest-due scheduled-update order: Paid, plan schedules updates,
-    /// <see cref="Order.NextUpdateDueUtc"/> ≤ now, and not already claimed. The claim is a single
+    /// <see cref="Order.NextUpdateDueUtc"/> <= now, and not already claimed. The claim is a single
     /// WHERE-guarded <c>ExecuteUpdateAsync</c> on <see cref="Order.UpdateClaimedUtc"/> whose affected-row
-    /// count decides the winner — so two scans (or instances) can never both claim the same order.
+    /// count decides the winner  -  so two scans (or instances) can never both claim the same order.
     /// Returns the claimed order id, or null when nothing is due.
     /// </summary>
     private async Task<int?> ClaimNextDueAsync(CancellationToken ct)
@@ -137,7 +137,7 @@ public sealed class CoinUpdateScheduler(
 
             if (claimed == 0)
             {
-                continue; // another scan claimed it first — try the next due order
+                continue; // another scan claimed it first  -  try the next due order
             }
 
             logger.LogInformation("Claimed order {OrderNumber} (#{OrderId}) for a scheduled {Plan} update",
@@ -171,7 +171,7 @@ public sealed class CoinUpdateScheduler(
             : null;
 
         var now = DateTime.UtcNow;
-        // The due slot we're servicing — advances are computed FROM this, not from "now", for clockwork.
+        // The due slot we're servicing  -  advances are computed FROM this, not from "now", for clockwork.
         var dueSlot = order.NextUpdateDueUtc ?? now;
 
         try
@@ -206,7 +206,7 @@ public sealed class CoinUpdateScheduler(
 
             var log = new StringBuilder();
             log.AppendLine($"=== Scheduled {order.MaintenancePlan.CadenceLabel()} update of {order.OrderNumber} " +
-                           $"'{request.Name}' ({request.Ticker}) — {now:O} ===");
+                           $"'{request.Name}' ({request.Ticker})  -  {now:O} ===");
             log.AppendLine($"Base '{baseId}' current ref '{currentRef ?? "?"}', previous ref '{order.LastUpdateBaseRef ?? "?"}'.");
 
             var spec = new ForgeJobSpec
@@ -286,13 +286,13 @@ public sealed class CoinUpdateScheduler(
                     order.OrderNumber, order.LastUpdateStatus, order.NextUpdateDueUtc);
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateCompleted,
                     order.LastUpdateStatus == "uptodate"
-                        ? $"🔄 **{request.Name}** ({request.Ticker}) checked for updates — already up to date."
-                        : $"🔄 **{request.Name}** ({request.Ticker}) was updated against the latest upstream and republished.");
+                        ? $" **{request.Name}** ({request.Ticker}) checked for updates  -  already up to date."
+                        : $" **{request.Name}** ({request.Ticker}) was updated against the latest upstream and republished.");
                 break;
 
             case "blocked-on-upstream":
             case "blocked":
-                // Upstream moved/removed an anchor — wait for upstream. Retry sooner; do NOT advance a
+                // Upstream moved/removed an anchor  -  wait for upstream. Retry sooner; do NOT advance a
                 // full cadence and never penalise.
                 order.LastUpdateStatus = "blocked-on-upstream";
                 order.LastUpdateUtc = now;
@@ -306,12 +306,12 @@ public sealed class CoinUpdateScheduler(
 
             default:
                 // failed (incl. no agent / channel off / transport / validation). Short backoff; the
-                // schedule is NOT advanced to a clean state — a failed update never burns a slot.
+                // schedule is NOT advanced to a clean state  -  a failed update never burns a slot.
                 RecordFailed(order, opts, now, outcome.Message ?? "update failed");
                 request.BuildLog = Append(request.BuildLog, log.ToString());
                 // Discord = user-facing: sanitize; #forge-errors keeps the raw reason.
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.UpdateFailed,
-                    $"⚠️ Scheduled update for **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(outcome.Message)}. We'll retry automatically.");
+                    $" Scheduled update for **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(outcome.Message)}. We'll retry automatically.");
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
                     $"[portal] scheduled update req-{request.Id} ({request.Ticker}) failed: {outcome.Message ?? "update failed"}", NotificationSeverity.Error);
                 break;
@@ -322,7 +322,7 @@ public sealed class CoinUpdateScheduler(
     /// Publish on a successful update: re-derive the coin source locally (mirroring BuildWorker), append
     /// the engine's emitted patch as the changelog, and push the regenerated source + rebuilt wallets to
     /// the coin's repo via the existing <see cref="GitHubProvisioner"/>. Resilient: a publish hiccup is
-    /// logged and never fails the update (the success/cadence advance still stands — the next run republishes).
+    /// logged and never fails the update (the success/cadence advance still stands  -  the next run republishes).
     /// </summary>
     private async Task PublishAsync(
         IServiceScope scope, CoinRequest request, CoinRecipeForm form, ForgeJobOutcome outcome,
@@ -337,7 +337,7 @@ public sealed class CoinUpdateScheduler(
         var runner = scope.ServiceProvider.GetRequiredService<IGenerationRunner>();
         if (!runner.EngineAvailable)
         {
-            log.AppendLine("Publish: local generation engine unavailable — recorded the engine patch as the changelog; " +
+            log.AppendLine("Publish: local generation engine unavailable  -  recorded the engine patch as the changelog; " +
                            "the connected agent published the rebuilt artifacts.");
             return;
         }
@@ -352,7 +352,7 @@ public sealed class CoinUpdateScheduler(
         var basePath = await baseTrees.EnsureBaseTreeAsync(form.CoinType.Base, log, ct);
         if (basePath is null)
         {
-            log.AppendLine($"Publish: base tree '{form.CoinType.Base}' unavailable — skipped local republish (patch recorded).");
+            log.AppendLine($"Publish: base tree '{form.CoinType.Base}' unavailable  -  skipped local republish (patch recorded).");
             return;
         }
 
@@ -364,7 +364,7 @@ public sealed class CoinUpdateScheduler(
             log.Append(gen.Log);
             if (!gen.Success || gen.OutputDirectory is null)
             {
-                log.AppendLine("Publish: re-derive for republish failed — patch recorded; repo not updated this run.");
+                log.AppendLine("Publish: re-derive for republish failed  -  patch recorded; repo not updated this run.");
                 return;
             }
 
@@ -417,7 +417,7 @@ public sealed class CoinUpdateScheduler(
     {
         order.LastUpdateStatus = "failed";
         order.LastUpdateUtc = now;
-        // Short backoff; the due slot is intentionally NOT advanced past one retry window — a failed
+        // Short backoff; the due slot is intentionally NOT advanced past one retry window  -  a failed
         // update must never silently consume a cadence slot.
         order.NextUpdateDueUtc = now.AddHours(Math.Max(1, opts.FailedRetryHours));
         _ = message;
@@ -431,14 +431,14 @@ public sealed class CoinUpdateScheduler(
     private static DateTime NextAlignedSlot(MaintenancePlan plan, DateTime servicedSlot, DateTime now)
     {
         var next = plan.AddCadence(servicedSlot);
-        // Guard against pathological config (plan with no cadence) — AddCadence returns the same value.
+        // Guard against pathological config (plan with no cadence)  -  AddCadence returns the same value.
         var guard = 0;
         while (next <= now && guard++ < 4000)
         {
             var advanced = plan.AddCadence(next);
             if (advanced <= next)
             {
-                break; // no forward progress (None) — avoid an infinite loop
+                break; // no forward progress (None)  -  avoid an infinite loop
             }
             next = advanced;
         }

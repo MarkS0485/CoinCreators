@@ -4,7 +4,7 @@ namespace Foundry.Core.Services.Forge;
 /// What a dynamically-resolved (cloud) agent's secret is permitted to drive, plus the secret bytes. The
 /// secret is returned to the caller for HMAC verification and is never logged or surfaced elsewhere.
 /// </summary>
-/// <param name="Secret">The agent's HMAC secret (≥ 32 bytes), decrypted from the store.</param>
+/// <param name="Secret">The agent's HMAC secret (>= 32 bytes), decrypted from the store.</param>
 /// <param name="AllowedVerbs">Verbs this agent's secret may run (default <c>Build</c>).</param>
 /// <param name="AllowedBases">Base ids this agent may build, or a single <c>*</c> for any (default <c>*</c>).</param>
 public sealed record CloudAgentResolution(
@@ -27,7 +27,7 @@ public sealed record CloudAgentResolution(
 public interface ICloudAgentSecretStore
 {
     /// <summary>
-    /// Mint/persist a per-box secret. <paramref name="secretBytes"/> must be ≥ 32 bytes. The verbs/bases
+    /// Mint/persist a per-box secret. <paramref name="secretBytes"/> must be >= 32 bytes. The verbs/bases
     /// default to <c>Build</c> / <c>*</c> when not supplied. Encrypts at rest and caches in memory. The
     /// caller owns/zeroes its copy of <paramref name="secretBytes"/>.
     /// </summary>
@@ -43,7 +43,7 @@ public interface ICloudAgentSecretStore
     /// <summary>Async resolve (loads from the DB if not yet cached), or null if unknown. Never throws.</summary>
     Task<CloudAgentResolution?> ResolveAsync(string agentId, CancellationToken ct);
 
-    /// <summary>Remove a per-box secret (cache + DB) — called by the reaper when a box is torn down.</summary>
+    /// <summary>Remove a per-box secret (cache + DB)  -  called by the reaper when a box is torn down.</summary>
     Task InvalidateAsync(string agentId, CancellationToken ct);
 }
 

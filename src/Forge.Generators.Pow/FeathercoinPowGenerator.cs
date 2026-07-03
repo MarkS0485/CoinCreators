@@ -15,7 +15,7 @@ namespace Forge.Generators.Pow;
 /// <c>src/Makefile.am</c>. The PoW is <b>NeoScrypt</b> (profile-selected per block time), which cannot
 /// be mined in managed C#, so the genesis is <b>compile-and-mine</b>: every genesis-hash assert in
 /// <c>chainparams.cpp</c> is rewritten into a loop that grinds the nonce until the block's own NeoScrypt
-/// PoW hash meets the target, prints the result, and re-pins <c>consensus.hashGenesisBlock</c> — i.e. the
+/// PoW hash meets the target, prints the result, and re-pins <c>consensus.hashGenesisBlock</c>  -  i.e. the
 /// daemon mines its own genesis on first start. Base commit
 /// <c>d091d80b8b8eb0ac8cf9f8915b85d5b2eaf2aaca</c>.
 /// </summary>
@@ -28,9 +28,9 @@ namespace Forge.Generators.Pow;
 /// <c>GetBlockProofOfWorkHash</c> = <c>block.GetPoWHash(profile)</c> = the NeoScrypt hash. The block
 /// <i>identity</i> hash (<c>genesis.GetHash()</c>, what <c>hashGenesisBlock</c> asserts) is still
 /// SHA-256d. So the genesis nonce must be ground until the <b>NeoScrypt</b> hash meets the target, then
-/// <c>consensus.hashGenesisBlock</c> is pinned to the SHA-256d <c>GetHash()</c> — otherwise the daemon
+/// <c>consensus.hashGenesisBlock</c> is pinned to the SHA-256d <c>GetHash()</c>  -  otherwise the daemon
 /// rejects its own genesis with "high-hash" / "proof of work failed". The injected loop therefore
-/// grinds until <c>UintToArith256(genesis.GetPoWHash(profile))</c> ≤ target — the same NeoScrypt hash
+/// grinds until <c>UintToArith256(genesis.GetPoWHash(profile))</c> <= target  -  the same NeoScrypt hash
 /// the daemon checks.
 /// </para>
 /// <para>
@@ -38,7 +38,7 @@ namespace Forge.Generators.Pow;
 /// the block time is at/after <c>consensus.nNeoScryptFork</c>, the legacy scrypt-compat profile (0x3)
 /// before it. The loop calls <c>genesis.GetPoWHash(profile)</c> directly (in
 /// <c>primitives/block.cpp</c> / libbitcoin_consensus) rather than the <c>pow.cpp</c> dispatcher
-/// <c>GetBlockProofOfWorkHash</c> — chainparams.cpp links into libbitcoin_common, which the non-server
+/// <c>GetBlockProofOfWorkHash</c>  -  chainparams.cpp links into libbitcoin_common, which the non-server
 /// tools (<c>feathercoin-tx</c>) link without libbitcoin_server, so referencing the dispatcher there is
 /// an undefined-symbol link error.
 /// </para>
@@ -48,14 +48,14 @@ namespace Forge.Generators.Pow;
 /// derives its magic from the signet challenge via <c>memcpy</c> (no literal to patch) and keeps its
 /// base identity, but its genesis assert is converted by the whole-file mining-loop sweep too, so no
 /// network's startup assert can fail. main/testnet/regtest all build their genesis via
-/// <c>CreateFeathercoinGenesisBlock(nTime, nNonce, nBits, nVersion, reward)</c> — nBits is the THIRD
+/// <c>CreateFeathercoinGenesisBlock(nTime, nNonce, nBits, nVersion, reward)</c>  -  nBits is the THIRD
 /// argument; SigNet uses <c>CreateFeathercoinSignetGenesisBlock</c>.
 /// </para>
 /// <para>
 /// <b>Genesis coinbase identity.</b> The recipe's pszTimestamp and output pubkey replace those of the
-/// <i>Feathercoin</i> genesis helper (the "Steve Jobs" coinbase / <c>040184710f…</c> pubkey used by
+/// <i>Feathercoin</i> genesis helper (the "Steve Jobs" coinbase / <c>040184710f...</c> pubkey used by
 /// main/testnet/regtest). The pubkey literal also appears in the SigNet helper; both occurrences are
-/// repointed to the recipe pubkey (harmless — SigNet is not a target network and self-mines its
+/// repointed to the recipe pubkey (harmless  -  SigNet is not a target network and self-mines its
 /// genesis). powLimit is set to <c>target(nBits)</c> per network so the daemon-mined genesis satisfies
 /// the chain's PoW limit range check.
 /// </para>
@@ -66,9 +66,9 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
     private const string MakefileRel = "src/Makefile.am";
 
     // The "Steve Jobs" coinbase of the Feathercoin genesis helper (CreateFeathercoinGenesisBlock),
-    // matched by regex so the UTF-8 right-single-quote in "Apple’s" need not be embedded here. Occurs
-    // exactly once (the SigNet helper uses a different "…Feathercoin signet launches" string, and the
-    // unused Bitcoin helper uses "The Times 03/Jan/2009 …").
+    // matched by regex so the UTF-8 right-single-quote in "Apple's" need not be embedded here. Occurs
+    // exactly once (the SigNet helper uses a different "...Feathercoin signet launches" string, and the
+    // unused Bitcoin helper uses "The Times 03/Jan/2009 ...").
     private static readonly Regex FeathercoinPszTimestampRx = new(
         @"""NY Times 05/Oct/2011 Steve Jobs,[^""]*""",
         RegexOptions.None, TimeSpan.FromSeconds(5));
@@ -88,9 +88,9 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
     // It calls genesis.GetPoWHash(profile) DIRECTLY (defined in primitives/block.cpp, in
     // libbitcoin_consensus) rather than the pow.cpp dispatcher GetBlockProofOfWorkHash(): chainparams.cpp
     // compiles into libbitcoin_common, which the non-server tools (feathercoin-tx) link WITHOUT
-    // libbitcoin_server/pow.cpp — so referencing GetBlockProofOfWorkHash there is an undefined-symbol
+    // libbitcoin_server/pow.cpp  -  so referencing GetBlockProofOfWorkHash there is an undefined-symbol
     // link error. The profile is reproduced inline from GetProofOfWorkProfile: NeoScrypt (0x0) at/after
-    // nNeoScryptFork, the legacy scrypt-compat profile (0x3) before it — the same hash CheckProofOfWork
+    // nNeoScryptFork, the legacy scrypt-compat profile (0x3) before it  -  the same hash CheckProofOfWork
     // uses at startup, so the mined block passes the daemon's own PoW check.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -171,12 +171,12 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
         string c = File.ReadAllText(path);
 
         // 1. Genesis-coinbase identity of the Feathercoin helper: pszTimestamp (unique, regex) and the
-        //    output pubkey (appears twice — Feathercoin + SigNet helpers; both repointed).
+        //    output pubkey (appears twice  -  Feathercoin + SigNet helpers; both repointed).
         int tsCount = FeathercoinPszTimestampRx.Count(c);
         if (tsCount != 1)
         {
             throw new PatchAnchorException(
-                $"expected exactly one Feathercoin genesis pszTimestamp, found {tsCount} — wrong base or drift.");
+                $"expected exactly one Feathercoin genesis pszTimestamp, found {tsCount}  -  wrong base or drift.");
         }
 
         c = FeathercoinPszTimestampRx.Replace(c, _ => CppString(spec.Identity.PszTimestamp));
@@ -215,7 +215,7 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
         if (injected == 0)
         {
             throw new PatchAnchorException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = GenesisHashAssertRx.Replace(c, _ => MiningLoop);
@@ -292,7 +292,7 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
     /// <summary>
     /// Renames the daemon/cli/tx triple from <c>feathercoind</c>/<c>feathercoin-cli</c>/<c>feathercoin-tx</c>
     /// to the coin's branding in the autotools <c>src/Makefile.am</c>. In automake a program's build
-    /// inputs come from variables named after the program (non-alphanumerics → <c>_</c>), so BOTH the
+    /// inputs come from variables named after the program (non-alphanumerics -> <c>_</c>), so BOTH the
     /// <c>bin_PROGRAMS</c> entries AND every line-leading per-program variable are renamed; RHS source
     /// filenames are left untouched so no files move on disk. Feathercoin's other programs
     /// (<c>feathercoin-node</c>/<c>feathercoin-wallet</c>) have different prefixes and are left alone.
@@ -438,13 +438,13 @@ public sealed class FeathercoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Feathercoin ").Append(spec.BaseVersion)
-            .Append(" — NeoScrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  NeoScrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start** (NeoScrypt cannot be mined in C#).");
         sb.AppendLine("Feathercoin PoW-checks its genesis at startup, so the nonce is ground against the");
         sb.AppendLine("NeoScrypt hash (`GetBlockProofOfWorkHash`); `consensus.hashGenesisBlock` is then the");
         sb.AppendLine("SHA-256d header hash (`genesis.GetHash()`). On first start each network prints a");
-        sb.AppendLine("`GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("`GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

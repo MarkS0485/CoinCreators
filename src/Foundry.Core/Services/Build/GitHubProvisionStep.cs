@@ -38,21 +38,21 @@ public sealed class GitHubProvisionStep(
 
         if (!opts.Enabled || !opts.IsConfigured)
         {
-            context.Log.AppendLine("GitHub: repo provisioning disabled/unconfigured — skipped.");
+            context.Log.AppendLine("GitHub: repo provisioning disabled/unconfigured  -  skipped.");
             return;
         }
 
         // Paid-only by default. Demo coins don't get a repo unless the operator opts in.
         if (request.Tier == CoinTier.Demo && !opts.IncludeDemo)
         {
-            context.Log.AppendLine("GitHub: Demo build — repo provisioning skipped (GitHub:IncludeDemo=false).");
+            context.Log.AppendLine("GitHub: Demo build  -  repo provisioning skipped (GitHub:IncludeDemo=false).");
             return;
         }
 
         // Idempotent short-circuit: nothing left to do if we already provisioned + settled access.
         if (!string.IsNullOrWhiteSpace(request.RepoUrl) && request.RepoAccessGranted)
         {
-            context.Log.AppendLine($"GitHub: already provisioned ({request.RepoUrl}) with access granted — skipped.");
+            context.Log.AppendLine($"GitHub: already provisioned ({request.RepoUrl}) with access granted  -  skipped.");
             return;
         }
 
@@ -83,7 +83,7 @@ public sealed class GitHubProvisionStep(
         }
         catch (Exception ex)
         {
-            // Defence in depth — the provisioner already degrades gracefully, but never let GitHub block delivery.
+            // Defence in depth  -  the provisioner already degrades gracefully, but never let GitHub block delivery.
             logger.LogError(ex, "GitHub provisioning threw for request {RequestId}", request.Id);
             notifications.OpsError(SlackChannelKind.Systems, $"GitHub provisioning threw for request {request.Id}", ex);
             context.Log.AppendLine($"GitHub: provisioning error (non-fatal): {ex.Message}");
@@ -92,7 +92,7 @@ public sealed class GitHubProvisionStep(
 
         if (result.RepoUrl is null)
         {
-            // Disabled / unconfigured / could not create — already logged by the provisioner.
+            // Disabled / unconfigured / could not create  -  already logged by the provisioner.
             return;
         }
 
@@ -120,8 +120,8 @@ public sealed class GitHubProvisionStep(
         // Lifecycle (Task 13): tell the customer's order channel that delivery happened. Posted to the
         // user's private order channel regardless of the ErrorsOnly ops policy (see EnqueueDiscord).
         notifications.EnqueueDiscord(request.Id, DiscordEvent.Delivered, result.AccessGranted
-            ? $"📦 **{request.Name}** ({request.Ticker}) delivered — your private repo is ready: {result.RepoUrl}"
-            : $"📦 **{request.Name}** ({request.Ticker}) delivered — repo: {result.RepoUrl}. We'll grant your access shortly.");
+            ? $" **{request.Name}** ({request.Ticker}) delivered  -  your private repo is ready: {result.RepoUrl}"
+            : $" **{request.Name}** ({request.Ticker}) delivered  -  repo: {result.RepoUrl}. We'll grant your access shortly.");
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public sealed class GitHubProvisionStep(
     /// <summary>
     /// The customer's GitHub username, if the platform knows it. There is no dedicated column for it
     /// today (no migrations in this wave), so we read it from a documented marker in the request's
-    /// <see cref="CoinRequest.ExtraSpecNotes"/> — <c>github:USERNAME</c> — if the customer supplied one.
+    /// <see cref="CoinRequest.ExtraSpecNotes"/>  -  <c>github:USERNAME</c>  -  if the customer supplied one.
     /// Returns null otherwise, in which case the provisioner records access instructions instead.
     /// </summary>
     internal static string? ResolveCustomerGitHubUser(CoinRequest request, Order? order)

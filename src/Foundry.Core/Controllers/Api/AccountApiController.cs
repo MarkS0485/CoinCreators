@@ -10,7 +10,7 @@ public sealed class AccountPatchDto
     public string? BusinessName { get; set; }
 }
 
-/// <summary><c>/api/v1/account</c> — view + maintain the reseller's account and rotate the API key.</summary>
+/// <summary><c>/api/v1/account</c>  -  view + maintain the reseller's account and rotate the API key.</summary>
 [Route("api/v1/account")]
 public sealed class AccountApiController(AppDbContext db, ResellerService resellers) : ApiControllerBase(db)
 {
@@ -65,7 +65,7 @@ public sealed class AccountApiController(AppDbContext db, ResellerService resell
         {
             apiKeyId = creds.ApiKeyId,
             apiSecret = creds.ApiSecret,
-            note = "Store this secret now — it will not be shown again.",
+            note = "Store this secret now  -  it will not be shown again.",
         });
     }
 }

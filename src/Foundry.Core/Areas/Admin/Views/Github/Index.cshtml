@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "GitHub";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
 
     // Map the validator's verdict to the shared colour rule: green=ok, yellow=warning
     // (over/under-scoped, no token, unverifiable), red=invalid. Drives AdminUi.BadgeClass.
@@ -35,7 +35,7 @@
     read from the environment at call time and is never stored or displayed here.
 </p>
 
-@* ── Configuration & token health ───────────────────────────────────────── *@
+@*  Configuration & token health  *@
 <div class="grid grid-cols-12 gap-4 mb-6">
     <div class="col-span-12 lg:col-span-6">
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
@@ -133,7 +133,7 @@
             else
             {
                 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-0">
-                    GitHub provisioning is disabled — the token is not validated. Enable
+                    GitHub provisioning is disabled  -  the token is not validated. Enable
                     <code>GitHub:Enabled</code> to run the least-privilege scope check.
                 </p>
             }
@@ -141,7 +141,7 @@
     </div>
 </div>
 
-@* ── Provisioned repositories ───────────────────────────────────────────── *@
+@*  Provisioned repositories  *@
 <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Provisioned repositories</h2>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">
     Ready builds (and any with a recorded repo URL). Each repo carries the

@@ -78,7 +78,7 @@ public class CoinsController(
             .Select(b => new BuildAttemptSummary(b.Attempt, b.Outcome, b.FinishedUtc))
             .ToListAsync();
 
-        // ALL artifacts for this build (not just the latest) — the Details page renders the same
+        // ALL artifacts for this build (not just the latest)  -  the Details page renders the same
         // download dropdown as My Coins. Wallets first, the source zip last; the view filters out
         // any that have passed their 90-day demo window before rendering.
         var artifacts = await db.BuildArtifacts
@@ -99,7 +99,7 @@ public class CoinsController(
             request.BuildStartedUtc,
             request.BuildFinishedUtc,
             request.BuildAttempts,
-            // SANITISED for the customer — strips paths, host/server names, GitHub/git/gh/work-dir lines.
+            // SANITISED for the customer  -  strips paths, host/server names, GitHub/git/gh/work-dir lines.
             BuildLogSanitizer.Sanitize(request.BuildLog),
             request.RetryAllowedFree,
             runs,
@@ -135,7 +135,7 @@ public class CoinsController(
     /// <summary>
     /// Per-base display metadata for the wizard's step-1 live base panel: pinned version, primary
     /// algorithm, family, marketing hook and availability. Keyed by base name (case-insensitive on
-    /// the client). Available bases only — those are the orderable ones the picker offers.
+    /// the client). Available bases only  -  those are the orderable ones the picker offers.
     /// </summary>
     private static object BuildBaseMeta()
         => BaseCatalog.All
@@ -212,7 +212,7 @@ public class CoinsController(
             return View(form);
         }
 
-        // Optional custom wallet icons — PAID tier only (free/demo and custom-enquiry never reach here
+        // Optional custom wallet icons  -  PAID tier only (free/demo and custom-enquiry never reach here
         // with icons). Validate every supplied PNG up front so a bad image is rejected before we save.
         Dictionary<int, byte[]>? validatedIcons = null;
         if (form.Tier == CoinTier.Paid && icons.Any)
@@ -260,11 +260,11 @@ public class CoinsController(
 
         // Best-effort: open/seed the owner's per-coin Discord channel (only fires once they've linked Discord).
         notifications.EnqueueDiscord(request.Id, DiscordEvent.CoinCreated,
-            $"🆕 New coin spec received: **{request.Name}** ({request.Ticker}). This channel will carry every update for it.");
+            $" New coin spec received: **{request.Name}** ({request.Ticker}). This channel will carry every update for it.");
 
         // TEST(e2e): with Testing:AutoCompleteOnSubmit, finalise a free Paid demo order and queue the
-        // build immediately — skipping checkout + payment validation — so a self-contained local run
-        // can drive the full submit→generate→build pipeline with one POST per coin and no configured
+        // build immediately  -  skipping checkout + payment validation  -  so a self-contained local run
+        // can drive the full submit->generate->build pipeline with one POST per coin and no configured
         // payment pools. This bypasses pricing + payment entirely, so it is DEFENSIVELY GATED: it is
         // a hard no-op in the Production environment regardless of config, and only fires when the
         // flag is explicitly true in a non-Production environment.
@@ -280,7 +280,7 @@ public class CoinsController(
     /// <summary>
     /// Validates the uploaded wallet icons: each must be a PNG of its exact square size, and opting into
     /// custom icons requires at least the essential small sizes (16/32). Adds per-file ModelState errors
-    /// and returns null on any failure; otherwise returns size→PNG bytes ready to store.
+    /// and returns null on any failure; otherwise returns size->PNG bytes ready to store.
     /// </summary>
     private async Task<Dictionary<int, byte[]>?> ValidateIconsAsync(IconUploadModel icons)
     {
@@ -290,7 +290,7 @@ public class CoinsController(
             if (file.Length <= 0 || file.Length > IconSpec.MaxBytesPerFile)
             {
                 ModelState.AddModelError($"icons.Png{size}",
-                    $"The {size}×{size} icon is empty or too large (max {IconSpec.MaxBytesPerFile / 1024} KB).");
+                    $"The {size}x{size} icon is empty or too large (max {IconSpec.MaxBytesPerFile / 1024} KB).");
                 continue;
             }
 
@@ -304,7 +304,7 @@ public class CoinsController(
             var error = IconValidation.ValidatePng(bytes, size);
             if (error is not null)
             {
-                ModelState.AddModelError($"icons.Png{size}", $"The {size}×{size} icon: {error}");
+                ModelState.AddModelError($"icons.Png{size}", $"The {size}x{size} icon: {error}");
                 continue;
             }
             result[size] = bytes;
@@ -316,7 +316,7 @@ public class CoinsController(
             if (!result.ContainsKey(required))
             {
                 ModelState.AddModelError($"icons.Png{required}",
-                    $"A {required}×{required} icon is required when you upload custom wallet icons.");
+                    $"A {required}x{required} icon is required when you upload custom wallet icons.");
             }
         }
 
@@ -343,8 +343,8 @@ public class CoinsController(
 
     /// <summary>
     /// TEST(e2e) helper: finalise a free Paid demo <see cref="Order"/> for the just-submitted request and
-    /// queue the build, skipping checkout + payment. Mirrors the OrdersController £0 free-settle path so the
-    /// downstream pipeline (queue → in-app generation) is exercised unchanged. Guarded by the
+    /// queue the build, skipping checkout + payment. Mirrors the OrdersController GBP0 free-settle path so the
+    /// downstream pipeline (queue -> in-app generation) is exercised unchanged. Guarded by the
     /// Testing:AutoCompleteOnSubmit flag at the only call site.
     /// </summary>
     /// <summary>Log every current ModelState error (field + message) at Warning, for diagnosing rejected submits.</summary>
@@ -386,7 +386,7 @@ public class CoinsController(
         // Defence in depth: even if reached directly, never settle a payment-free order in Production.
         if (env.IsProduction())
         {
-            logger.LogError("AutoCompleteForTestAsync invoked in Production — refusing to settle a payment-free order for coin {CoinRequestId}.", request.Id);
+            logger.LogError("AutoCompleteForTestAsync invoked in Production  -  refusing to settle a payment-free order for coin {CoinRequestId}.", request.Id);
             return RedirectToAction("Checkout", "Orders", new { coinRequestId = request.Id });
         }
 
@@ -428,9 +428,9 @@ public class CoinsController(
         await handoff.QueueAsync(request);
 
         notifications.EnqueueDiscord(request.Id, DiscordEvent.PaymentSettled,
-            $"💰 Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build…");
+            $" Payment confirmed for **{request.Name}** ({request.Ticker}). Queuing your build...");
         notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
-            $"⏳ **{request.Name}** ({request.Ticker}) is queued for build.");
+            $" **{request.Name}** ({request.Ticker}) is queued for build.");
 
         return RedirectToAction("Receipt", "Orders", new { id = order.Id });
     }
@@ -463,7 +463,7 @@ public class CoinsController(
         await db.SaveChangesAsync();
 
         notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildQueued,
-            $"🔁 Re-queued **{request.Name}** ({request.Ticker}) for a fresh build (free retry).");
+            $" Re-queued **{request.Name}** ({request.Ticker}) for a fresh build (free retry).");
 
         await handoff.QueueAsync(request);
 
@@ -499,7 +499,7 @@ public class CoinsController(
         if (request.Status is CoinRequestStatus.Queued or CoinRequestStatus.Building
             or CoinRequestStatus.Ready)
         {
-            // Already paid/moving — nothing to restart.
+            // Already paid/moving  -  nothing to restart.
             return RedirectToAction(nameof(Index));
         }
 
@@ -616,7 +616,7 @@ public class CoinsController(
     // ---- Download every finished artifact for one of MY coins as a single .zip ----
     public async Task<IActionResult> DownloadAll(int id)
     {
-        // OWNER-GATED: only the owner's own coin (never trust the id alone) — mirrors Download.
+        // OWNER-GATED: only the owner's own coin (never trust the id alone)  -  mirrors Download.
         var request = await GetOwnedRequest(id);
         if (request is null)
         {
@@ -629,7 +629,7 @@ public class CoinsController(
             return RedirectToAction(nameof(Index));
         }
 
-        // Live artifacts only (skip any past their 90-day demo window) — same expiry rule as Download.
+        // Live artifacts only (skip any past their 90-day demo window)  -  same expiry rule as Download.
         var now = DateTime.UtcNow;
         var artifacts = await db.BuildArtifacts
             .AsNoTracking()
@@ -644,7 +644,7 @@ public class CoinsController(
             return RedirectToAction(nameof(Index));
         }
 
-        // Stream a single zip straight to the response — no temp file, no full-buffer in memory.
+        // Stream a single zip straight to the response  -  no temp file, no full-buffer in memory.
         var zipName = $"{Slug(request.Ticker ?? request.Name ?? "coin")}-all.zip";
         Response.ContentType = "application/zip";
         Response.Headers.ContentDisposition =

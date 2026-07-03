@@ -5,12 +5,12 @@ using Microsoft.Extensions.Primitives;
 /// <summary>
 /// Keeps the <see cref="AppSettingsConfigurationProvider"/> in sync with operator edits: subscribes to the
 /// <see cref="SettingsService"/> change token (which fires on EVERY settings write) and reloads the provider
-/// so the new DB values flow into <see cref="IConfiguration"/> — and thus into every <c>IOptionsMonitor</c>
-/// re-bind — with no restart.
+/// so the new DB values flow into <see cref="IConfiguration"/>  -  and thus into every <c>IOptionsMonitor</c>
+/// re-bind  -  with no restart.
 ///
 /// CAPTIVE-DEPENDENCY NOTE: <see cref="SettingsService"/> is scoped (it uses the DbContext) and this is a
 /// singleton hosted service, so the change-token factory resolves a FRESH scope each time
-/// <see cref="ChangeToken.OnChange{TState}"/> re-subscribes — never holding the scoped service.
+/// <see cref="ChangeToken.OnChange{TState}"/> re-subscribes  -  never holding the scoped service.
 /// </summary>
 public sealed class AppSettingsConfigReloadBinder(
     AppSettingsConfigurationSource source,

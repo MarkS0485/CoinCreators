@@ -21,10 +21,10 @@ public readonly record struct ProcessResult(bool Started, int ExitCode, string S
 
 /// <summary>
 /// Minimal, dependency-free wrapper around <see cref="Process"/> for invoking CLI tools
-/// (<c>gh</c>, <c>git</c>, <c>ssh</c>, <c>scp</c>, <c>cmake</c>, …). The estate uses CLI tools over
+/// (<c>gh</c>, <c>git</c>, <c>ssh</c>, <c>scp</c>, <c>cmake</c>, ...). The estate uses CLI tools over
 /// NuGet client libraries, so this is the single launch point. It captures stdout/stderr, enforces a
 /// timeout (killing the whole process tree), and NEVER throws for a non-zero exit or a missing
-/// executable — callers inspect <see cref="ProcessResult"/> and degrade gracefully. Extra environment
+/// executable  -  callers inspect <see cref="ProcessResult"/> and degrade gracefully. Extra environment
 /// variables (e.g. <c>GH_TOKEN</c>) can be injected per call without leaking into the parent process.
 /// </summary>
 public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
@@ -96,7 +96,7 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
             TryKill(process);
             if (ct.IsCancellationRequested)
             {
-                // Real shutdown — let the build loop see the cancellation.
+                // Real shutdown  -  let the build loop see the cancellation.
                 throw;
             }
             lock (stderr) stderr.AppendLine($"(timed out after {timeoutSeconds}s; process killed)");
@@ -104,7 +104,7 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
         }
 
         // Drain any buffered async output. The process has already exited (WaitForExitAsync above), so
-        // this parameterless WaitForExit is a non-blocking flush of the async output handlers — there is
+        // this parameterless WaitForExit is a non-blocking flush of the async output handlers  -  there is
         // no async equivalent for that final drain.
 #pragma warning disable CA1849
         process.WaitForExit();

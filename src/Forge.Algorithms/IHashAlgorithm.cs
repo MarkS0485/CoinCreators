@@ -3,7 +3,7 @@ namespace Forge.Algorithms;
 /// <summary>
 /// A proof-of-work hash function. <see cref="Hash"/> takes a serialized 80-byte block
 /// header and returns the 32-byte PoW digest in Bitcoin's internal (little-endian) byte
-/// order — the value that is compared against the difficulty target.
+/// order  -  the value that is compared against the difficulty target.
 /// </summary>
 /// <remarks>
 /// Note the distinction the foundry relies on: a block's <i>identifier</i> hash

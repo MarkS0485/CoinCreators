@@ -14,7 +14,7 @@ public sealed class IconUploadModel
     public Microsoft.AspNetCore.Http.IFormFile? Png128 { get; set; }
     public Microsoft.AspNetCore.Http.IFormFile? Png256 { get; set; }
 
-    /// <summary>size → file, for the sizes the customer actually supplied (ascending).</summary>
+    /// <summary>size -> file, for the sizes the customer actually supplied (ascending).</summary>
     public IEnumerable<(int Size, Microsoft.AspNetCore.Http.IFormFile File)> Provided()
     {
         if (Png16 is not null) yield return (16, Png16);

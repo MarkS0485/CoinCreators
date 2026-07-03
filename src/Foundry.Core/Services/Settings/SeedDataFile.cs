@@ -6,18 +6,18 @@ namespace Foundry.Core.Services.Settings;
 /// <summary>
 /// Loads the committed factory-default settings from <c>seed-data/settings.json</c> (and, in the
 /// Development environment, deep-merges <c>seed-data/settings.Development.json</c> over it) and flattens
-/// the result to a <c>key → value</c> map the <see cref="SettingsSeeder"/> writes into the <c>AppSettings</c>
+/// the result to a <c>key -> value</c> map the <see cref="SettingsSeeder"/> writes into the <c>AppSettings</c>
 /// table on first boot. This is the single seed source now that operator/topology config has moved OUT of
 /// appsettings.json into the database.
 ///
 /// Representation (matches what <see cref="AppSettingsConfigurationProvider"/> re-flattens on read):
-///   • a STRING / number / bool top-level value  ⇒ a scalar row (the value as text);
-///   • an OBJECT / ARRAY top-level value          ⇒ a JSON-blob row (COMPACT json, no newlines, so the
-///     provider treats it as JSON to flatten — not as a multiline list).
+///   - a STRING / number / bool top-level value  => a scalar row (the value as text);
+///   - an OBJECT / ARRAY top-level value          => a JSON-blob row (COMPACT json, no newlines, so the
+///     provider treats it as JSON to flatten  -  not as a multiline list).
 /// Keys whose name starts with <c>_</c> are documentation comments and are skipped.
 ///
 /// NEVER throws: a missing/!valid file yields an empty map and the app falls back to options-class defaults.
-/// Contains NO secrets — secret values resolve from env / <c>App_Data/dev-secrets.json</c> elsewhere.
+/// Contains NO secrets  -  secret values resolve from env / <c>App_Data/dev-secrets.json</c> elsewhere.
 /// </summary>
 public static class SeedDataFile
 {
@@ -107,7 +107,7 @@ public static class SeedDataFile
             return node.ToJsonString(CompactJson);
         }
 
-        // JsonValue: a scalar — use the underlying element's raw text so numbers/bools round-trip exactly.
+        // JsonValue: a scalar  -  use the underlying element's raw text so numbers/bools round-trip exactly.
         var element = node.GetValue<JsonElement>();
         return element.ValueKind switch
         {

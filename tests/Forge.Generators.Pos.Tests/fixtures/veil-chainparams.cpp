@@ -650,13 +650,12 @@ public:
         vSeeds.emplace_back("devnode01.veil-project.com");
         vSeeds.emplace_back("devnode02.veil-project.com");
         vSeeds.emplace_back("devnode03.veil-project.com");
-        vSeeds.emplace_back("devnode04.veil-project.com"); 
+        vSeeds.emplace_back("devnode04.veil-project.com");
         vSeeds.emplace_back("devnode05.veil-project.com"); // Codeofalltrades seeder
         vSeeds.emplace_back("devnode06.veil-project.com"); // CaveSpectre seeder
         // single point DNS failure backups
         vSeeds.emplace_back("veil-devnet-seed.codeofalltrades.com");     // Codeofalltrades seeder
         vSeeds.emplace_back("veil-seed-dev.pontificatingnobody.com");  // CaveSpectre seeder
-
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -970,7 +969,6 @@ std::pair<int, int> CChainParams::GetProgPowNextEpoch(int blockNumber) const {
 
     return { currentEpoch + 1, currentEpochStart + epochLength };
 }
-
 
 std::unique_ptr<CChainParams> CreateChainParams(const std::string& chain)
 {

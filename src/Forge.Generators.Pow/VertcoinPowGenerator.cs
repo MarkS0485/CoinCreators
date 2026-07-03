@@ -13,20 +13,20 @@ namespace Forge.Generators.Pow;
 /// chain parameters live in <c>src/chainparams.cpp</c> (not <c>src/kernel/</c>) and whose binaries
 /// (<c>vertcoind</c>/<c>vertcoin-cli</c>/<c>vertcoin-tx</c>) are named in <c>src/Makefile.am</c>. Its PoW
 /// is the ASIC-resistant <b>Verthash</b> from a fork height, with a chain of <b>legacy</b> algorithms
-/// before it (scrypt-N → Lyra2RE → Lyra2REv2 → Lyra2REv3). The genesis is <b>compile-and-mine</b>: the
+/// before it (scrypt-N -> Lyra2RE -> Lyra2REv2 -> Lyra2REv3). The genesis is <b>compile-and-mine</b>: the
 /// daemon mines its own genesis on the build box.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Which hash is ground.</b> The genesis assert is the canonical
-/// <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c> — i.e. it checks the SHA-256d
+/// <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c>  -  i.e. it checks the SHA-256d
 /// <i>block header hash</i> (<c>CBlockHeader::GetHash()</c> = <c>SerializeHash</c>), not the PoW hash.
 /// Crucially, the genesis block is <b>never PoW-checked at startup</b>: <c>AcceptBlockHeader</c>
-/// short-circuits when <c>hash == hashGenesisBlock</c> (it skips <c>CheckBlockHeader</c> →
-/// <c>CheckProofOfWork(block.GetPoWHash(nHeight), …)</c>), and <c>LoadGenesisBlock</c> adds the genesis
+/// short-circuits when <c>hash == hashGenesisBlock</c> (it skips <c>CheckBlockHeader</c> ->
+/// <c>CheckProofOfWork(block.GetPoWHash(nHeight), ...)</c>), and <c>LoadGenesisBlock</c> adds the genesis
 /// to the index directly via <c>AddToBlockIndex</c> with no PoW validation. So the self-mining loop
-/// only has to make the daemon-mined block's SHA-256d header hash satisfy the compact target — exactly
-/// the Monacoin/Litecoin model — and it grinds <b>SHA-256d</b> (<c>genesis.GetHash()</c>), <b>not</b>
+/// only has to make the daemon-mined block's SHA-256d header hash satisfy the compact target  -  exactly
+/// the Monacoin/Litecoin model  -  and it grinds <b>SHA-256d</b> (<c>genesis.GetHash()</c>), <b>not</b>
 /// Verthash. The verthash <c>GetPoWHash()</c> (regtest uses Verthash unconditionally; main/testnet use
 /// the legacy scrypt-N at height 0) is therefore irrelevant to genesis acceptance.
 /// </para>
@@ -34,12 +34,12 @@ namespace Forge.Generators.Pow;
 /// <b>verthash.dat.</b> The daemon's init Step 6b always runs <c>VerthashDatFile::CreateMiningDataFile()</c>
 /// at startup, generating the ~1.2 GB <c>verthash.dat</c> in the datadir (a few minutes the first time;
 /// re-validated against a fixed hash on subsequent starts). This is unavoidable but does <b>not</b> gate
-/// genesis acceptance — the chain reaches height 0 regardless. The regtest self-mine never invokes
+/// genesis acceptance  -  the chain reaches height 0 regardless. The regtest self-mine never invokes
 /// Verthash because the genesis is not PoW-checked.
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> Vertcoin's helper is
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c> — nBits is the THIRD argument
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c>  -  nBits is the THIRD argument
 /// (Litecoin form). Each per-network call is rewritten with the recipe's nTime/nBits/reward, nVersion
 /// preserved, and nNonce reset to 0 (the loop grinds it).
 /// </para>
@@ -59,7 +59,7 @@ public sealed class VertcoinPowGenerator : ICoinGenerator
     private const string MakefileRel = "src/Makefile.am";
 
     // Shared 5-arg-helper genesis literal (one global edit). Vertcoin's genesis output script is the
-    // empty CScript(), so there is no genesis-pubkey hex to patch — only the coinbase message.
+    // empty CScript(), so there is no genesis-pubkey hex to patch  -  only the coinbase message.
     private const string OrigPszTimestamp =
         "\"01/09/2014 Germany to Help in Disposal of Syrian Chemical Weapons\"";
 
@@ -154,7 +154,7 @@ public sealed class VertcoinPowGenerator : ICoinGenerator
         long reward = spec.GenesisRewardSatoshis;
 
         // 2. Per-network identity. Vertcoin's CreateGenesisBlock signature is
-        //    (nTime, nNonce, nBits, nVersion, reward) — the Litecoin form. Magic-byte form varies:
+        //    (nTime, nNonce, nBits, nVersion, reward)  -  the Litecoin form. Magic-byte form varies:
         //    main/regtest are hex literals; testnet is char literals ('v','e','r','t').
         c = PatchNetwork(c, "class CMainParams", spec.Networks["main"], reward,
             origMagicHex: [0xfa, 0xbf, 0xb5, 0xda], origMagicChars: null,
@@ -181,7 +181,7 @@ public sealed class VertcoinPowGenerator : ICoinGenerator
         if (injected == 0)
         {
             throw new PatchAnchorException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = GenesisHashAssertRx.Replace(c, _ => MiningLoop);
@@ -288,7 +288,7 @@ public sealed class VertcoinPowGenerator : ICoinGenerator
     /// Renames the daemon/cli/tx triple from <c>vertcoind</c>/<c>vertcoin-cli</c>/<c>vertcoin-tx</c> to
     /// the coin's branding in the autotools <c>src/Makefile.am</c>. Both the <c>bin_PROGRAMS</c> entries
     /// AND every line-leading per-program automake variable (<c>vertcoind_SOURCES</c>,
-    /// <c>vertcoin_cli_LDADD</c>, …) are renamed. Vertcoin's other programs (<c>vertcoin-node</c>,
+    /// <c>vertcoin_cli_LDADD</c>, ...) are renamed. Vertcoin's other programs (<c>vertcoin-node</c>,
     /// <c>vertcoin-wallet</c>, <c>vertcoin-util</c>) have different prefixes and are left alone.
     /// </summary>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot, List<GeneratedFile> files)
@@ -421,13 +421,13 @@ public sealed class VertcoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Vertcoin ").Append(spec.BaseVersion)
-            .Append(" — Proof of Work, PoW algorithm `").Append(spec.Algorithm).AppendLine("` (Verthash).");
+            .Append("  -  Proof of Work, PoW algorithm `").Append(spec.Algorithm).AppendLine("` (Verthash).");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box**. `CBlockHeader::GetHash()` is SHA-256d");
         sb.AppendLine("(block identity), which is what the genesis assert checks; the genesis block is never");
         sb.AppendLine("PoW-checked at startup, so neither Verthash nor the legacy scrypt-N hash is involved in");
         sb.AppendLine("genesis acceptance. The daemon still generates the ~1.2GB `verthash.dat` at init Step 6b.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

@@ -195,7 +195,7 @@ public class UsersController(
     /// <summary>
     /// Generate a password-reset token and email the user a themed reset link. The link
     /// targets the Identity <c>/Account/ResetPassword</c> page with a base64url-encoded
-    /// <c>code</c> — exactly the shape that page (and the public ForgotPassword flow) expects.
+    /// <c>code</c>  -  exactly the shape that page (and the public ForgotPassword flow) expects.
     /// In LogOnly email mode the send is logged, not transmitted, so this never breaks.
     /// </summary>
     [HttpPost]

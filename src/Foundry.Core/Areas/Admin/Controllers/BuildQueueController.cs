@@ -11,11 +11,11 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// The LIVE build-queue board: a focused, auto-refreshing operator view of queued / building / recently
 /// finished jobs (status, coin, attempt, timings, last error) with an expandable per-row log panel that
 /// tails each job's persisted build log via <see cref="Log"/>. Inline Requeue / Cancel reuse the EXISTING
-/// <see cref="BuildsController.Requeue"/> action (same DB transition, same compensation accounting) — this
+/// <see cref="BuildsController.Requeue"/> action (same DB transition, same compensation accounting)  -  this
 /// controller never duplicates that logic; its forms POST to <c>Builds/Requeue</c>.
 ///
 /// The per-job log here is the <see cref="CoinRequest.BuildLog"/> the BuildWorker persists at each terminal
-/// state (and on the source-zip checkpoint), so it is the same log the Builds detail page shows — no separate
+/// state (and on the source-zip checkpoint), so it is the same log the Builds detail page shows  -  no separate
 /// persistence is invented.
 /// </summary>
 [Area("Admin")]

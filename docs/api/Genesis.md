@@ -1,6 +1,6 @@
-# API — `Forge.Genesis`
+# API  -  `Forge.Genesis`
 
-Byte-exact genesis-block construction and mining, with no external crypto dependency — the most
+Byte-exact genesis-block construction and mining, with no external crypto dependency  -  the most
 correctness-critical code in the foundry (the daemon `assert`s on these constants at startup).
 Namespace `Forge.Genesis`. Source: `src/Forge.Genesis/`.
 
@@ -64,7 +64,7 @@ public static bool MeetsTarget(GenesisParameters p, IHashAlgorithm algorithm, ui
 ```
 
 - `Mine` increments the nonce from `startNonce` until `algorithm.Hash(header)` (read little-endian)
-  ≤ the target. Throws `InvalidOperationException` if the whole 32-bit nonce space is exhausted
+  <= the target. Throws `InvalidOperationException` if the whole 32-bit nonce space is exhausted
   ("raise the powLimit (nBits) or adjust nTime"), and `ArgumentException` for a non-positive target.
 - `CompactToTarget` guards a zero mantissa (unsatisfiable) and an exponent > 34 (overflows uint256).
 - Only meaningful for managed-mineable algorithms (`Sha256dAlgorithm`); a `CompileMinedAlgorithm`

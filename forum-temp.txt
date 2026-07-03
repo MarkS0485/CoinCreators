@@ -2,7 +2,7 @@
 
 [table]
 [tr][td][b]Base[/b][/td][td][b]Version[/b][/td][td][b]Algorithm[/b][/td][td][b]What makes it special[/b][/td][/tr]
-[tr][td]Bitcoin[/td][td]v29.1[/td][td]sha256d[/td][td]The reference proof-of-work chain — a faithful SHA-256d clone, the same wallet, RPC and everything.[/td][/tr]
+[tr][td]Bitcoin[/td][td]v29.1[/td][td]sha256d[/td][td]The reference proof-of-work chain  -  a faithful SHA-256d clone, the same wallet, RPC and everything.[/td][/tr]
 [tr][td]Litecoin[/td][td]v0.21.5.5[/td][td]scrypt[/td][td]The canonical scrypt coin + MWEB (MimbleWimble Extension Blocks) confidential transactions.[/td][/tr]
 [tr][td]Monacoin[/td][td]v25.0.1[/td][td]lyra2rev2[/td][td]Lyra2REv2; clean modern Bitcoin Core 25 base (since 0.20 it tracks Bitcoin Core, not Litecoin).[/td][/tr]
 [tr][td]Groestlcoin[/td][td]v29.0[/td][td]groestl[/td][td]Groestl PoW, ASIC-free; tracks Bitcoin Core almost verbatim.[/td][/tr]

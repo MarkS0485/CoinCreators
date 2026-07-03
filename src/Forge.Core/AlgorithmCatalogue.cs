@@ -29,7 +29,7 @@ public sealed class AlgorithmCatalogue : IAlgorithmCatalogue
         _algorithms = new Dictionary<string, IHashAlgorithm>(StringComparer.OrdinalIgnoreCase)
         {
             ["sha256d"] = new Sha256dAlgorithm(),
-            // Exotic algorithms — mined by the generated daemon (compile-and-mine / GenesisH0),
+            // Exotic algorithms  -  mined by the generated daemon (compile-and-mine / GenesisH0),
             // not in managed code. Registered so recipes validate and the pipeline resolves them.
             ["x11"] = new CompileMinedAlgorithm(new AlgoDescriptor(
                 "x11", "X11 (Dash)", AlgoClass.ClassicGpu, HardwareTarget.Gpu,

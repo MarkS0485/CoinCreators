@@ -151,7 +151,7 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
         // cstdio ensured for fprintf (Dash uses the angle-bracket include form -> auto-added).
         Assert.Contains("#include <cstdio>", chainparams, StringComparison.Ordinal);
 
-        // No managed genesis constants — mined on the box.
+        // No managed genesis constants  -  mined on the box.
         Assert.Empty(result.Genesis);
 
         // genesis-mining.json emitted with the x11 algorithm + per-network inputs.
@@ -474,7 +474,7 @@ public sealed class DashMasternodeGeneratorTests : IDisposable
     [Fact]
     public void checkpointing_empty_static_list__leaves_original_checkpoints_intact()
     {
-        // Static: empty list is treated as "unset" — no-op.
+        // Static: empty list is treated as "unset"  -  no-op.
         CoinSpec spec = MoonDashSpec() with
         {
             Checkpointing = new CheckpointingSpec([]),

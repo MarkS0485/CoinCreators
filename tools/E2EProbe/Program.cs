@@ -15,20 +15,20 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 // ============================================================================================
-// Foundry.Core cloud build-farm — one-shot END-TO-END validation harness.
+// Foundry.Core cloud build-farm  -  one-shot END-TO-END validation harness.
 //
 // Proves the single unverified leg: a REAL Hyperstack box boots, its forge-agent dials this
 // portal over WSS, completes the HMAC Hello, and registers. The box trusts our DEV self-signed
-// cert (portal-ca.crt) in advance — installed by the slim cloud-init the probe builds.
+// cert (portal-ca.crt) in advance  -  installed by the slim cloud-init the probe builds.
 //
 // It reuses the REAL Foundry.Core services (no re-implementation):
-//   * ForgeChannelEndpoint   — the actual WSS /forge/agent handler (HMAC Hello + per-frame verify)
-//   * ForgeAgentRegistry     — the live-connection registry the endpoint registers into
-//   * CloudAgentSecretStore  — the dynamic per-box secret store the Hello resolves against
-//   * HyperstackProvisioner  — the actual NexGen/Hyperstack REST provisioner (real paid box!)
-//   * ArtifactEndpoint/Signer— the actual signed-URL artifact server the box fetches the agent from
+//   * ForgeChannelEndpoint    -  the actual WSS /forge/agent handler (HMAC Hello + per-frame verify)
+//   * ForgeAgentRegistry      -  the live-connection registry the endpoint registers into
+//   * CloudAgentSecretStore   -  the dynamic per-box secret store the Hello resolves against
+//   * HyperstackProvisioner   -  the actual NexGen/Hyperstack REST provisioner (real paid box!)
+//   * ArtifactEndpoint/Signer -  the actual signed-URL artifact server the box fetches the agent from
 //
-// BUILD/COMPILE ONLY in CI/dev. RUNNING provisions a real PAID box — the operator runs it.
+// BUILD/COMPILE ONLY in CI/dev. RUNNING provisions a real PAID box  -  the operator runs it.
 // ============================================================================================
 
 return await E2EProbe.RunAsync(args);
@@ -71,7 +71,7 @@ internal static class E2EProbe
             Console.Error.WriteLine("E2EProbe: HYPERSTACK_API_KEY env var is not set. It is required to provision a box.");
             return 2;
         }
-        // The artifact signer reads this env var. Generate one for the run if absent (a dev convenience —
+        // The artifact signer reads this env var. Generate one for the run if absent (a dev convenience  -
         // it is still READ from the environment, never hard-coded).
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FORGE_ARTIFACT_SIGNING_KEY")))
         {
@@ -160,7 +160,7 @@ internal static class E2EProbe
         // Settings secret protector (used by CloudAgentSecretStore for at-rest encryption of secrets).
         services.AddSingleton<Foundry.Core.Services.Settings.SettingsSecretProtector>();
 
-        // Forge command channel — the REAL endpoint + registry + dynamic secret store.
+        // Forge command channel  -  the REAL endpoint + registry + dynamic secret store.
         services.AddSingleton<ForgeAgentRegistry>();
         services.AddSingleton<IForgeAgentRegistry>(sp => sp.GetRequiredService<ForgeAgentRegistry>());
         services.AddSingleton<ForgeChannelEndpoint>();
@@ -300,7 +300,7 @@ internal static class E2EProbe
             }
             logger.LogInformation("Minted signed agent URL (expires {Exp:u}).", signed.ExpiresUtc);
 
-            // 3) Slim cloud-init (inline; NOT the full CloudInitBuilder — no docker, no base clone).
+            // 3) Slim cloud-init (inline; NOT the full CloudInitBuilder  -  no docker, no base clone).
             var caPem = await File.ReadAllTextAsync(caPemPath, ct);
             var cloudInit = BuildSlimCloudInit(caPem, signed, agentId, secretB64);
 
@@ -414,7 +414,7 @@ internal static class E2EProbe
                             deleted = true;
                             break;
                         }
-                        // NotYetDeletable: box still in BUILD — wait and retry.
+                        // NotYetDeletable: box still in BUILD  -  wait and retry.
                         logger.LogInformation("Box {Box} not yet deletable (still building); retrying...", boxId);
                     }
                     catch (Exception ex)
@@ -431,7 +431,7 @@ internal static class E2EProbe
                 else
                 {
                     Console.WriteLine(
-                        $"TEARDOWN WARNING: box {boxId} could NOT be confirmed deleted within 5 min — " +
+                        $"TEARDOWN WARNING: box {boxId} could NOT be confirmed deleted within 5 min  -  " +
                         $"DELETE IT MANUALLY in the Hyperstack console to stop billing.");
                 }
             }
@@ -449,7 +449,7 @@ internal static class E2EProbe
 
         /// <summary>
         /// The SLIM cloud-init: trust our DEV cert, fetch the signed agent binary, write a 0600 agent.env,
-        /// and run the agent. NO docker, NO base clone — this only validates connect + HMAC Hello.
+        /// and run the agent. NO docker, NO base clone  -  this only validates connect + HMAC Hello.
         /// </summary>
         private string BuildSlimCloudInit(string caPem, SignedArtifact signed, string agentId, string secretB64)
         {

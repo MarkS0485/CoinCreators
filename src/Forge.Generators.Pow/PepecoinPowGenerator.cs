@@ -15,14 +15,14 @@ namespace Forge.Generators.Pow;
 /// The PoW is <b>Scrypt</b> with <b>AuxPoW</b> (merged mining, ChainID 63 = 0x003f). Scrypt cannot be
 /// mined in managed C#, so the genesis is <b>compile-and-mine</b>: each network's genesis assert is
 /// rewritten into a loop that grinds the nonce until the block's own Scrypt PoW hash meets the target,
-/// prints the result, and pins <c>consensus.hashGenesisBlock</c> — i.e. the daemon mines its own genesis
+/// prints the result, and pins <c>consensus.hashGenesisBlock</c>  -  i.e. the daemon mines its own genesis
 /// on first start.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Why the Scrypt grind (not the shared GenesisH0 helper)?</b> Same reason as Litecoin: Pepecoin's
 /// block header hash is SHA-256d (<c>GetHash()</c>, what <c>hashGenesisBlock</c> stores) but its
-/// proof-of-work check uses a <i>separate</i> Scrypt hash — <c>CheckProofOfWork(block.GetPoWHash(), …)</c>
+/// proof-of-work check uses a <i>separate</i> Scrypt hash  -  <c>CheckProofOfWork(block.GetPoWHash(), ...)</c>
 /// where <c>CPureBlockHeader::GetPoWHash()</c> = <c>scrypt_1024_1_1_256</c>. So the nonce must be ground
 /// until the <i>Scrypt</i> hash meets the target, or the daemon rejects its own genesis. The injected
 /// loop grinds <c>UintToArith256(genesis.GetPoWHash()) &lt;= bnTarget</c> (exactly what
@@ -35,7 +35,7 @@ namespace Forge.Generators.Pow;
 /// each as <c>&lt;era&gt;.hashGenesisBlock = consensus.hashGenesisBlock;</c>. The mining loop replaces only
 /// the line <c>consensus.hashGenesisBlock = genesis.GetHash();</c>; the era mirror lines that follow read
 /// <c>consensus.hashGenesisBlock</c> and therefore stay correct after the grind. The two
-/// <c>assert(... == uint256S("0x…"))</c> lines (genesis hash + merkle root) are removed.
+/// <c>assert(... == uint256S("0x..."))</c> lines (genesis hash + merkle root) are removed.
 /// </para>
 /// <para>
 /// <b>Checkpoints reference the old genesis hash.</b> Each network's <c>checkpointData</c> pins
@@ -66,7 +66,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
         "\"WSJ 1/22/24 - Fed Review Clears Central Bank Officials of Violating Rules\"";
 
     // The genesis output pubkey is a raw hex literal passed to ParseHex(...) (no surrounding quotes
-    // here — ReplaceGlobalOnce matches the bare hex, which is unique in the file).
+    // here  -  ReplaceGlobalOnce matches the bare hex, which is unique in the file).
     private const string OrigGenesisOutputHex =
         "0436d04f40a76a1094ea10b14a513b62bfd0b47472dda1c25aa9cf8266e53f3c4353680146177f8a3b328ed2c6e02f2b8e051d9d5ffc61a4e6ccabd03409109a5a";
 
@@ -77,7 +77,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
     //
     // A function-local static cache keyed by (nBits,nTime) memoises the mined nonce so a network whose
     // params object is constructed more than once per process is not re-ground (and not re-printed). The
-    // comparison is on UintToArith256(GetPoWHash()) — exactly what CheckProofOfWork uses — so the mined
+    // comparison is on UintToArith256(GetPoWHash())  -  exactly what CheckProofOfWork uses  -  so the mined
     // block passes the daemon's own PoW check at runtime.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -205,7 +205,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
         if (pinCount == 0)
         {
             throw new InvalidOperationException(
-                "no `consensus.hashGenesisBlock = genesis.GetHash();` found — wrong base or already patched.");
+                "no `consensus.hashGenesisBlock = genesis.GetHash();` found  -  wrong base or already patched.");
         }
 
         c = c.Replace(PinLine, MiningLoop, StringComparison.Ordinal);
@@ -214,7 +214,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
         if (assertCount == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => "/* genesis-hash assert removed for mining */");
@@ -290,7 +290,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from
     /// <paramref name="oldBase"/> (e.g. <c>pepecoin</c>) to <paramref name="newBinaryName"/>. In automake
     /// a program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its per-program variables
-    /// (<c>pepecoind_SOURCES</c>, <c>pepecoin_cli_LDADD</c>, … with '-' → '_'), so both are renamed; RHS
+    /// (<c>pepecoind_SOURCES</c>, <c>pepecoin_cli_LDADD</c>, ... with '-' -> '_'), so both are renamed; RHS
     /// source filenames (<c>bitcoind.cpp</c>, <c>*-res.rc</c>) are left untouched so no files move on
     /// disk. Fail-loud: each rename must match where expected.
     /// </summary>
@@ -357,7 +357,7 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
     /// <summary>
     /// Ensures an include is present, inserting it right after the <c>#include "chainparams.h"</c> line
     /// (which Pepecoin's chainparams.cpp always has). <paramref name="includeToken"/> is the full token
-    /// after <c>#include </c> — either quoted (<c>"arith_uint256.h"</c>) for a local project header or
+    /// after <c>#include </c>  -  either quoted (<c>"arith_uint256.h"</c>) for a local project header or
     /// angle-bracketed (<c>&lt;cstdio&gt;</c>) for a standard header. No-op when already present in
     /// either quoted or angle-bracket form (so we never duplicate an include the base already has).
     /// </summary>
@@ -424,13 +424,13 @@ public sealed class PepecoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Pepecoin ").Append(spec.BaseVersion)
-            .Append(" — Scrypt proof-of-work + AuxPoW (ChainID 63), algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Scrypt proof-of-work + AuxPoW (ChainID 63), algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. Pepecoin's PoW check uses a Scrypt");
         sb.AppendLine("hash (`GetPoWHash()`) distinct from the SHA-256d header hash (`GetHash()`), so the nonce");
         sb.AppendLine("is ground against the Scrypt hash; `consensus.hashGenesisBlock` is then the SHA-256d hash,");
         sb.AppendLine("mirrored into the digishield/auxpow consensus eras. On first start each network prints a");
-        sb.AppendLine("`GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("`GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

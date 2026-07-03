@@ -8,7 +8,7 @@ namespace Foundry.Core.Services.Discord;
 /// Slack ops channels (one per <see cref="SlackChannelKind"/>). Populated once at startup by
 /// <see cref="DiscordChannelInitializer"/> and read by the notification writer when delivering an ops-scoped
 /// Discord message. Empty until the initializer runs (or when ops channels are disabled), in which case
-/// ops-Discord deliveries are simply dropped — best-effort, like the rest of the integration.
+/// ops-Discord deliveries are simply dropped  -  best-effort, like the rest of the integration.
 /// </summary>
 public sealed class DiscordOpsChannels
 {

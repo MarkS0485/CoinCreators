@@ -11,7 +11,7 @@ dotnet run -c Release --project "$HOME/Forge/src/Forge.Cli" -- \
   new --recipe "$HOME/Forge/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT"
 
 # Build the Windows dependencies INCLUDING Qt (no NO_QT this time). Long; cached after first run.
-echo "===STAGE depends WITH Qt ($HOST) — long==="
+echo "===STAGE depends WITH Qt ($HOST)  -  long==="
 make -C "$HOME/base-bitcoin/depends" HOST=$HOST -j28
 
 TOOLCHAIN="$HOME/base-bitcoin/depends/$HOST/toolchain.cmake"

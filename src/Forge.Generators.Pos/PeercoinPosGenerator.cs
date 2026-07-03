@@ -10,25 +10,25 @@ using Forge.Templates;
 namespace Forge.Generators.Pos;
 
 /// <summary>
-/// Generates a Peercoin (PPC) clone — the first Proof-of-Stake coin (a PoW/PoS hybrid), built from
+/// Generates a Peercoin (PPC) clone  -  the first Proof-of-Stake coin (a PoW/PoS hybrid), built from
 /// the Peercoin default branch (a Bitcoin-Core-23+-era autotools tree). Peercoin's genesis block is
-/// a <b>SHA-256d Proof-of-Work block</b> (<c>nFlags == 0</c>), so — unlike PIVX (Quark) — the genesis
+/// a <b>SHA-256d Proof-of-Work block</b> (<c>nFlags == 0</c>), so  -  unlike PIVX (Quark)  -  the genesis
 /// CAN be mined directly: <c>CBlockHeader::GetHash()</c> is plain SHA-256d (<c>SerializeHash</c>) and
-/// the daemon DOES PoW-check the genesis at startup (<c>CheckBlockHeader → CheckProofOfWork(GetHash,
+/// the daemon DOES PoW-check the genesis at startup (<c>CheckBlockHeader -> CheckProofOfWork(GetHash,
 /// nBits)</c>). We therefore use the compile-and-mine technique (the same as Monacoin): the daemon
-/// mines its own genesis on the build box by spinning the nonce until <c>GetHash() ≤ target(nBits)</c>,
+/// mines its own genesis on the build box by spinning the nonce until <c>GetHash() <= target(nBits)</c>,
 /// which simultaneously satisfies the <c>hashGenesisBlock</c> assert and <c>CheckProofOfWork</c>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Peercoin specifics that differ from a vanilla Bitcoin clone:
 /// <list type="bullet">
-/// <item>The genesis builder is 6-arg —
-/// <c>CreateGenesisBlock(nTimeTx, nTimeBlock, nNonce, nBits, nVersion, genesisReward)</c> — because
+/// <item>The genesis builder is 6-arg  -
+/// <c>CreateGenesisBlock(nTimeTx, nTimeBlock, nNonce, nBits, nVersion, genesisReward)</c>  -  because
 /// Peercoin transactions carry their own <c>nTime</c> (<c>txNew.nTime = nTimeTx</c>), which feeds the
 /// merkle root. We apply the recipe's single nTime to BOTH time slots and zero the nonce (the mining
 /// loop increments it); the merkle assert is dropped, so the changed tx-time is harmless.</item>
-/// <item>The genesis output script is an empty <c>CScript()</c> with reward 0 — there is no genesis
+/// <item>The genesis output script is an empty <c>CScript()</c> with reward 0  -  there is no genesis
 /// output pubkey to patch, so <c>spec.Identity.GenesisPubKeyHex</c> is intentionally unused here.</item>
 /// <item>powLimit is set to <c>target(nBits)</c> per network so the mined genesis always clears the
 /// chain's PoW limit (the regtest base powLimit is already permissive).</item>
@@ -41,7 +41,7 @@ namespace Forge.Generators.Pos;
 /// SigNet derives its magic from the signet challenge via <c>memcpy</c>, so it has no literal
 /// <c>pchMessageStart</c> to patch). The whole-file mining-loop sweep converts SigNet's genesis assert
 /// too, so SigNet's genesis <c>nBits</c> and <c>powLimit</c> are FIRST repointed to the recipe's easy
-/// regtest target (<see cref="PatchSigNetGenesisEasy"/>) — otherwise the loop would inherit SigNet's
+/// regtest target (<see cref="PatchSigNetGenesisEasy"/>)  -  otherwise the loop would inherit SigNet's
 /// hard base target (e.g. <c>0x1d0fffff</c>) and spin forever, hanging the daemon at SigNet startup.
 /// The build system is autotools, so binaries are rebranded
 /// via <c>src/Makefile.am</c> program renaming (Monacoin/PIVX style), and RPC ports are repointed in
@@ -132,11 +132,11 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
 
         // Peercoin's genesis coinbase reward MUST be 0. The genesis is a Proof-of-Work block, and
         // CheckBlock (validation.cpp) caps a PoW block's coinbase at GetProofOfWorkReward(nBits, time);
-        // with the easy regtest target that ceiling is the minimum subsidy (~0.01–50 coins), so threading
+        // with the easy regtest target that ceiling is the minimum subsidy (~0.01-50 coins), so threading
         // the recipe's genesisRewardSatoshis (e.g. 5000 coins) into the genesis call makes the daemon
         // reject its own mined genesis with "bad-cb-amount, coinbase reward exceeded". The base genesis is
         // reward 0 on every network and its output script is an empty CScript() (nothing spendable), so we
-        // keep the genesis reward at 0 — the recipe's reward governs ordinary block subsidy, not genesis.
+        // keep the genesis reward at 0  -  the recipe's reward governs ordinary block subsidy, not genesis.
         const long reward = 0;
 
         // 2. Per-network identity for the three networks with literal pchMessageStart bytes (SigNet
@@ -156,11 +156,11 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
             origBech32: "pcrt", origFixedSeeds: null,
             spec.Economics, spec.Difficulty);
 
-        // 2b. SigNet is NOT a recipe network, so PatchNetwork never touches it — it keeps the base's
+        // 2b. SigNet is NOT a recipe network, so PatchNetwork never touches it  -  it keeps the base's
         //    HARD genesis nBits (0x1d0fffff) and a hard powLimit. But the global mining-loop sweep in
         //    step 3 below converts EVERY genesis assert into `while (GetHash() > target(nBits)) ++nNonce`,
         //    INCLUDING SigNet's. With SigNet's untouched 0x1d0fffff target, that loop searches a target
-        //    ~16M× harder than regtest's, so it spins for an unbounded time and the daemon HANGS at
+        //    ~16Mx harder than regtest's, so it spins for an unbounded time and the daemon HANGS at
         //    startup (this was the bug: on SigNet construction the daemon never returns). SigNet is never
         //    selected by our flows, but the loop runs in the SigNetParams constructor whenever -signet is
         //    chosen. Repoint SigNet's genesis nBits AND powLimit to the same easy target the recipe
@@ -191,9 +191,9 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
         // commented-out (dead, Bitcoin-inherited) powLimit line inside a /* */ block, so anchoring on
         // powLimit alone matches twice. The LIVE powLimit is always immediately followed by the
         // `consensus.bnInitialHashTarget = uint256S(...)` line (Peercoin's PoS hash-target ceiling),
-        // whereas the commented one is not — so we anchor on the powLimit+bnInitialHashTarget pair to
+        // whereas the commented one is not  -  so we anchor on the powLimit+bnInitialHashTarget pair to
         // pin exactly the live assignment, and rewrite both to target(nBits) (bnInitialHashTarget must
-        // be ≤ powLimit, so reusing the same value is safe and keeps the mined genesis valid).
+        // be <= powLimit, so reusing the same value is safe and keeps the mined genesis valid).
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
             @"consensus\.powLimit\s*=\s*uint256S\(""[0-9a-fA-F]+""\);[^\n]*\n(?<pad>[ \t]*)consensus\.bnInitialHashTarget\s*=\s*uint256S\(""[0-9a-fA-F]+""\);[^\n]*",
             $"consensus.powLimit = uint256S(\"{PowLimitFormatter.ToUint256Hex(net.ParseNBits())}\");\n${{pad}}consensus.bnInitialHashTarget = uint256S(\"{PowLimitFormatter.ToUint256Hex(net.ParseNBits())}\");");
@@ -276,7 +276,7 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
     /// <summary>
     /// Repoints the <c>SigNetParams</c> genesis to an easy target so the global mining-loop sweep
     /// terminates there instead of hanging. SigNet is not a recipe network (it has no literal
-    /// <c>pchMessageStart</c> — its magic derives from the signet challenge), so <see cref="PatchNetwork"/>
+    /// <c>pchMessageStart</c>  -  its magic derives from the signet challenge), so <see cref="PatchNetwork"/>
     /// skips it and it keeps the base's HARD genesis <c>nBits</c> (e.g. <c>0x1d0fffff</c>). When step 3
     /// converts SigNet's genesis assert into <c>while (GetHash() &gt; target(nBits)) ++nNonce</c>, that
     /// hard target makes the loop run effectively forever, hanging the daemon at startup. We set both the
@@ -295,7 +295,7 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
             $"consensus.powLimit = uint256S(\"{PowLimitFormatter.ToUint256Hex(easyNBits)}\");");
 
         // Genesis call: rewrite only the nBits arg (4th of the 6-arg Peercoin form) to the easy target,
-        // preserving nTimeTx/nTimeBlock/nNonce/nVersion/reward — the merkle assert is dropped by the
+        // preserving nTimeTx/nTimeBlock/nNonce/nVersion/reward  -  the merkle assert is dropped by the
         // mining sweep, so SigNet's changed coinbase message is harmless. The nonce stays as-is; the
         // injected loop increments it from there until the (now-easy) target is met.
         c = PatchSetEngine.ReplaceInRegionRegex(c, Region,
@@ -311,18 +311,18 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
     /// Peercoin pins deterministic stake-modifier checksums per height in two maps in
     /// <c>src/kernel.cpp</c> (<c>mapStakeModifierCheckpoints</c> for main/regtest,
     /// <c>mapStakeModifierTestnetCheckpoints</c> for testnet), each opening with
-    /// <c>( 0, 0x0e00670bu )</c> — the checksum of <i>Peercoin's own</i> genesis. At startup
+    /// <c>( 0, 0x0e00670bu )</c>  -  the checksum of <i>Peercoin's own</i> genesis. At startup
     /// <c>ConnectBlock</c> calls <c>CheckStakeModifierCheckpoints(height, checksum)</c>; for height 0 it
     /// requires the computed checksum to equal that pinned value. Because the generated coin mines a
     /// <i>different</i> genesis (new coinbase message and nonce), its height-0 checksum differs, so the
     /// daemon aborts with <c>"Rejected by stake modifier checkpoint height=0"</c> and never loads genesis
-    /// (note: regtest's network ID is "regtest", not "test", so it takes the main-map branch — the
+    /// (note: regtest's network ID is "regtest", not "test", so it takes the main-map branch  -  the
     /// height-0 entry gates regtest too).
     /// </para>
     /// <para>
     /// Removing just the two <c>( 0, 0x0e00670bu )</c> lines makes <c>count(0) == 0</c>, so the check
     /// returns <c>true</c> at height 0 and the mined genesis is accepted. The remaining historical
-    /// entries (height ≥ 19080) are inert for a fresh chain that starts from a new genesis, so they are
+    /// entries (height >= 19080) are inert for a fresh chain that starts from a new genesis, so they are
     /// left in place.
     /// </para>
     /// </remarks>
@@ -395,7 +395,7 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
     /// to the coin's branding in the autotools <c>src/Makefile.am</c>. Automake derives a program's
     /// build inputs from variables whose name is the program name with non-alphanumerics turned into
     /// <c>_</c> (e.g. <c>peercoind_SOURCES</c>, <c>peercoin_cli_LDADD</c>), so renaming the
-    /// <c>bin_PROGRAMS</c> entries alone is not enough — both the entries and every line-leading
+    /// <c>bin_PROGRAMS</c> entries alone is not enough  -  both the entries and every line-leading
     /// per-program variable are renamed via <see cref="MakefileProgramRenamer"/>. The build then emits
     /// <c>{binaryName}d</c> as the daemon. Peercoin's <c>peercoin-node</c>/<c>peercoin-wallet</c>/
     /// <c>peercoin-util</c>/<c>peercoin-chainstate</c> programs are left untouched.
@@ -479,13 +479,13 @@ public sealed class PeercoinPosGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Peercoin ").Append(spec.BaseVersion)
-            .Append(" — first Proof-of-Stake coin (PoW/PoS hybrid), genesis PoW algorithm `")
+            .Append("  -  first Proof-of-Stake coin (PoW/PoS hybrid), genesis PoW algorithm `")
             .Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("The genesis is a **SHA-256d Proof-of-Work block** (`nFlags == 0`) and is mined by the");
         sb.AppendLine("daemon on the box: `CBlockHeader::GetHash()` is SHA-256d and the daemon PoW-checks the");
         sb.AppendLine("genesis at startup, so the mined nonce satisfies both the `hashGenesisBlock` assert and");
-        sb.AppendLine("`CheckProofOfWork`. On first start each network prints a `GENESISMINE` line on stderr —");
+        sb.AppendLine("`CheckProofOfWork`. On first start each network prints a `GENESISMINE` line on stderr  - ");
         sb.AppendLine("pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");

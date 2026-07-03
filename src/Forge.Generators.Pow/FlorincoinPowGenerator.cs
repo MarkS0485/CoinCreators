@@ -13,27 +13,27 @@ namespace Forge.Generators.Pow;
 /// lineage (pre-0.21, quoted-include style), whose chain parameters live in
 /// <c>src/chainparams.cpp</c> and whose binaries (<c>flod</c>/<c>flo-cli</c>/<c>flo-tx</c>) are named
 /// in <c>src/Makefile.am</c>. The PoW is <b>Scrypt</b> plus the inherited <b>floData</b> layer (up to
-/// 1080 bytes of arbitrary on-chain data per transaction — no genesis work). Scrypt cannot be mined in
+/// 1080 bytes of arbitrary on-chain data per transaction  -  no genesis work). Scrypt cannot be mined in
 /// managed C#, so the genesis is <b>compile-and-mine</b>: each genesis-hash assert in
 /// <c>chainparams.cpp</c> is rewritten into a loop that grinds the nonce until the block's own Scrypt
-/// PoW hash meets the target, prints the result, and re-sets <c>consensus.hashGenesisBlock</c> — i.e.
+/// PoW hash meets the target, prints the result, and re-sets <c>consensus.hashGenesisBlock</c>  -  i.e.
 /// the daemon mines its own genesis on first start. Modelled closely on
 /// <see cref="LitecoinPowGenerator"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Scrypt PoW, like Litecoin.</b> FLO's header hash is SHA-256d (<c>CBlockHeader::GetHash()</c>) but
-/// its proof-of-work check uses a separate Scrypt hash — <c>CheckProofOfWork(block.GetPoWHash(), …)</c>
+/// its proof-of-work check uses a separate Scrypt hash  -  <c>CheckProofOfWork(block.GetPoWHash(), ...)</c>
 /// where <c>CBlockHeader::GetPoWHash()</c> = <c>scrypt_1024_1_1_256</c> (verified in
 /// <c>src/primitives/block.cpp</c> and <c>src/pow.cpp</c>). So the genesis nonce is ground until the
 /// <i>Scrypt</i> hash (not the SHA-256d hash) meets the target, or the daemon rejects its own genesis
-/// at startup. The injected loop grinds <c>UintToArith256(genesis.GetPoWHash())</c> ≤ target — exactly
-/// what <c>CheckProofOfWork</c> compares — then pins
+/// at startup. The injected loop grinds <c>UintToArith256(genesis.GetPoWHash())</c> <= target  -  exactly
+/// what <c>CheckProofOfWork</c> compares  -  then pins
 /// <c>consensus.hashGenesisBlock = genesis.GetHash()</c> (the SHA-256d hash the assert expects).
 /// </para>
 /// <para>
 /// <b>Differences from Litecoin's base.</b> FLO is older Bitcoin Core, so includes are quoted
-/// (<c>#include "chainparams.h"</c>) — the mining loop's <c>"arith_uint256.h"</c>/<c>&lt;cstdio&gt;</c>
+/// (<c>#include "chainparams.h"</c>)  -  the mining loop's <c>"arith_uint256.h"</c>/<c>&lt;cstdio&gt;</c>
 /// are ensured in that style. FLO has <b>no bech32</b> in <c>chainparams.cpp</c>, so no HRP is patched.
 /// The genesis helper signature is the canonical
 /// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c> (nBits THIRD), but the
@@ -62,7 +62,7 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
     // `genesis`/`consensus`, which exist in every chainparams network scope. A function-local static
     // cache keyed by (nBits,nTime) memoises the mined nonce so the chain is mined at most once per
     // process even if CMainParams is constructed multiple times. The comparison is on
-    // UintToArith256(GetPoWHash()) — exactly what CheckProofOfWork uses — so the mined block passes the
+    // UintToArith256(GetPoWHash())  -  exactly what CheckProofOfWork uses  -  so the mined block passes the
     // daemon's own PoW check at runtime.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -198,7 +198,7 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
         if (count == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => MiningLoop);
@@ -233,7 +233,7 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
 
         // base58 prefixes. FLO aligns the '=' with whitespace on SECRET_KEY, and the value carries a
         // trailing `//comment`, so the regex tolerates surrounding whitespace and matches only up to
-        // the closing `);`. SCRIPT_ADDRESS2 / SECRET_KEY2 (FLO compat aliases) are left untouched —
+        // the closing `);`. SCRIPT_ADDRESS2 / SECRET_KEY2 (FLO compat aliases) are left untouched  -
         // they are not among the canonical three the recipe configures.
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
             @"base58Prefixes\[PUBKEY_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
@@ -245,7 +245,7 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
             @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
             $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
 
-        // FLO has no bech32 HRP in chainparams.cpp — nothing to patch.
+        // FLO has no bech32 HRP in chainparams.cpp  -  nothing to patch.
 
         // Seed nodes: when this network configures them, drop the base's compiled fixed seeds and wire
         // in the configured ones. FLO uses the older single-arg vSeeds.push_back(CDNSSeedData(...)) in
@@ -290,7 +290,7 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from
     /// <paramref name="oldBase"/> (e.g. <c>flo</c>) to <paramref name="newBinaryName"/>. In automake a
     /// program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its per-program variables
-    /// (<c>flod_SOURCES</c>, <c>flo_cli_SOURCES</c>, … with '-' → '_'), so both are renamed; RHS source
+    /// (<c>flod_SOURCES</c>, <c>flo_cli_SOURCES</c>, ... with '-' -> '_'), so both are renamed; RHS source
     /// filenames (<c>bitcoind.cpp</c>, <c>bitcoin-cli.cpp</c>, <c>*-res.rc</c>) are left untouched so no
     /// files move on disk. Fail-loud: each rename must match where expected.
     /// </summary>
@@ -406,12 +406,12 @@ public sealed class FlorincoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Florincoin ").Append(spec.BaseVersion)
-            .Append(" — Scrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Scrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. FLO's PoW check uses a Scrypt");
         sb.AppendLine("hash (`GetPoWHash()`) distinct from the SHA-256d header hash (`GetHash()`), so the nonce");
         sb.AppendLine("is ground against the Scrypt hash; `consensus.hashGenesisBlock` is then the SHA-256d hash.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine("FLO's floData on-chain-data layer is inherited unchanged.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");

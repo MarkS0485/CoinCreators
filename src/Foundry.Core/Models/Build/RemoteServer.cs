@@ -32,7 +32,7 @@ public enum RemoteServerStatus
     /// <summary>Connected and accepting work.</summary>
     Online,
 
-    /// <summary>Connected but winding down — no NEW assignments, existing in-flight work finishes.</summary>
+    /// <summary>Connected but winding down  -  no NEW assignments, existing in-flight work finishes.</summary>
     Draining,
 }
 
@@ -41,7 +41,7 @@ public enum RemoteServerStatus
 /// (<see cref="RemoteServerKind.Internal"/>, capacity fixed 1) or a remote Forge agent
 /// (<see cref="RemoteServerKind.Remote"/>, capacity sized by hardware). The website is the orchestrator;
 /// this table is the additive assignment layer. The <c>BuildWorker</c> remains the sole owner of
-/// EXECUTING internal builds — assignment never executes a build itself.
+/// EXECUTING internal builds  -  assignment never executes a build itself.
 /// </summary>
 public class RemoteServer
 {
@@ -58,14 +58,14 @@ public class RemoteServer
     [StringLength(120)]
     public string? AgentId { get; set; }
 
-    /// <summary>Informational endpoint/host of the agent (display only — the agent dials out).</summary>
+    /// <summary>Informational endpoint/host of the agent (display only  -  the agent dials out).</summary>
     [StringLength(256)]
     public string? Endpoint { get; set; }
 
     /// <summary>Hardware cores reported/entered for this box (sizes remote capacity).</summary>
     public int Cores { get; set; }
 
-    /// <summary>Hardware RAM in GB reported/entered for this box (sizes remote capacity — see <see cref="CapacityFor"/>).</summary>
+    /// <summary>Hardware RAM in GB reported/entered for this box (sizes remote capacity  -  see <see cref="CapacityFor"/>).</summary>
     public int RamGb { get; set; }
 
     /// <summary>Operator master switch: a disabled server is never assigned work.</summary>
@@ -99,7 +99,7 @@ public class RemoteServer
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 
-    // ---- Cloud build-farm (on-demand Hyperstack box) — all null on a static/admin-entered or Internal row ----
+    // ---- Cloud build-farm (on-demand Hyperstack box)  -  all null on a static/admin-entered or Internal row ----
 
     /// <summary>
     /// The cloud provider's box id (Hyperstack virtual-machine id) for an on-demand build box, or null
@@ -121,7 +121,7 @@ public class RemoteServer
     /// <summary>
     /// The ACTUAL provider flavour the box was provisioned as (e.g. <c>n3-RTX-A4000x1</c>), or null for a
     /// non-cloud row. Recorded alongside the tier so the cost ledger attributes the real, chosen flavour
-    /// (the tier resolves to a candidate CHAIN — this pins which one actually launched).
+    /// (the tier resolves to a candidate CHAIN  -  this pins which one actually launched).
     /// </summary>
     [StringLength(120)]
     public string? FlavorName { get; set; }
@@ -131,7 +131,7 @@ public class RemoteServer
     public string? Region { get; set; }
 
     /// <summary>
-    /// True when this cloud box was provisioned on a SPOT (reclaimable) flavour — the provider may reclaim it
+    /// True when this cloud box was provisioned on a SPOT (reclaimable) flavour  -  the provider may reclaim it
     /// WITHOUT notice. Lets the reaper treat a vanished spot box as an EXPECTED reclamation (INFO, not an alarm)
     /// rather than an out-of-band deletion. Defaults false; only set on a spot cloud box.
     /// </summary>
@@ -149,7 +149,7 @@ public class RemoteServer
     /// Concurrent build slots for <paramref name="s"/> under a given per-slot sizing policy. Internal is
     /// always 1. A Remote box reserves <paramref name="coresPerSlot"/> cores + <paramref name="ramGbPerSlot"/>
     /// GB per slot, so capacity is <c>floor(min(cores/coresPerSlot, ram/ramGbPerSlot))</c> (never negative).
-    /// 8c/8GB is a soft target chosen to create a little contention for throughput — builds don't pin all
+    /// 8c/8GB is a soft target chosen to create a little contention for throughput  -  builds don't pin all
     /// 8 cores the whole time, so overlapping ~N of them keeps a big box busy. This is the authoritative
     /// formula the <c>BuildScheduler</c> guards assignment with; it reads the configured per-slot values.
     /// </summary>

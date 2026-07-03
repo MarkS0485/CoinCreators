@@ -3,7 +3,7 @@ namespace Foundry.Core.Services.Api.Hmac;
 /// <summary>The outcome category of an HMAC validation attempt (maps to a stable error code).</summary>
 public enum HmacError
 {
-    /// <summary>No error — the request signature is valid.</summary>
+    /// <summary>No error  -  the request signature is valid.</summary>
     None = 0,
 
     /// <summary>One or more required <c>X-CC-*</c> headers were missing or malformed.</summary>

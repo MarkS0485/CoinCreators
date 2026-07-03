@@ -7,7 +7,7 @@ namespace Foundry.Core.Tests;
 
 /// <summary>
 /// The <see cref="SlackClient"/>: verifies Bearer auth + body for <c>chat.postMessage</c>, that a logical
-/// <c>ok:false</c> (HTTP 200) is treated as failure, the create→list fallback when a channel name is taken,
+/// <c>ok:false</c> (HTTP 200) is treated as failure, the create->list fallback when a channel name is taken,
 /// and the inert-by-default guard.
 /// </summary>
 public class SlackClientTests
@@ -81,7 +81,7 @@ public class SlackClientTests
         var id = await client.EnsureChannelAsync("forge-errors", autoCreate: true, CancellationToken.None);
 
         Assert.Equal("C222", id);
-        Assert.Equal(2, handler.CallCount); // create (taken) → list (found)
+        Assert.Equal(2, handler.CallCount); // create (taken) -> list (found)
         Assert.Contains("conversations.list", handler.Requests[1].Url);
     }
 

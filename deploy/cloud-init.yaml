@@ -1,14 +1,14 @@
 #cloud-config
 # =============================================================================
-# cloud-init / user-data — bring a fresh Ubuntu 22.04/24.04 VM up to a running
+# cloud-init / user-data  -  bring a fresh Ubuntu 22.04/24.04 VM up to a running
 # Foundry (CoinGenerators) instance in one shot, and also provision it as a
 # coin-build node (server-setup.sh).
 #
 # WHAT IT DOES, in order (see runcmd):
 #   1. install prerequisites (git, curl) + the .NET 10 SDK
-#   2. run deploy/server-setup.sh  → host build toolchain + docker + the
+#   2. run deploy/server-setup.sh  -> host build toolchain + docker + the
 #      coin-build:focal2 autotools image (so this box can also COMPILE coins)
-#   3. clone the Foundry.Core repo (private → uses the GH token you inject below)
+#   3. clone the Foundry.Core repo (private -> uses the GH token you inject below)
 #   4. `dotnet publish` a self-contained linux-x64 build into /home/ubuntu/foundry/app
 #   5. write the systemd unit + EnvironmentFile, create the persistent data dir
 #   6. enable + start the `foundry` service
@@ -19,7 +19,7 @@
 # Everything marked __REPLACE__ must be set before the service will work.
 #
 # After dialling this in, this file is the single source for box bring-up and
-# for recovering from a spot reclaim — just relaunch a VM with it.
+# for recovering from a spot reclaim  -  just relaunch a VM with it.
 # =============================================================================
 
 package_update: true
@@ -56,7 +56,7 @@ write_files:
       [Install]
       WantedBy=multi-user.target
 
-  # ---- environment / secrets (TEMPLATE — replace the __REPLACE__ values) --
+  # ---- environment / secrets (TEMPLATE  -  replace the __REPLACE__ values) --
   - path: /home/ubuntu/foundry/foundry.env
     permissions: '0600'
     owner: ubuntu:ubuntu
@@ -67,7 +67,7 @@ write_files:
       AllowedHosts=coincreators.co.uk;www.coincreators.co.uk
       # Persistent SQLite DB OUTSIDE the app dir so redeploys never wipe it.
       ConnectionStrings__DefaultConnection=Data Source=/home/ubuntu/foundry/data/foundry.db;Cache=Shared
-      # DataProtection key ring OUTSIDE the app dir too — else every redeploy mints a NEW key and makes
+      # DataProtection key ring OUTSIDE the app dir too  -  else every redeploy mints a NEW key and makes
       # all previously-encrypted AppSettings secrets (Slack/Discord/GitHub) permanently undecryptable.
       DataProtection__KeysDir=/home/ubuntu/foundry/data/dpkeys
       # Remote build-agent capacity = Cores (BuildScheduler.ConcreteCapacity reads these). With per-slot=1,
@@ -115,9 +115,9 @@ write_files:
       rm -rf "$ROOT/app.new"
       dotnet publish "$SRC/src/Foundry.Core/Foundry.Core.csproj" -c Release -r linux-x64 --self-contained true -o "$ROOT/app.new"
       [ -d "$ROOT/app/App_Data/_bases" ] && mkdir -p "$ROOT/app.new/App_Data/_bases" && cp -rn "$ROOT/app/App_Data/_bases/." "$ROOT/app.new/App_Data/_bases/" 2>/dev/null || true
-      # ATOMIC: never stop/swap unless the publish produced a runnable binary — otherwise a failed/partial
+      # ATOMIC: never stop/swap unless the publish produced a runnable binary  -  otherwise a failed/partial
       # publish gets swapped in and systemd crash-loops on 203/EXEC. Abort here keeps the current app running.
-      test -x "$ROOT/app.new/Foundry.Core" || { echo "publish produced no runnable Foundry.Core — aborting, current app left running"; exit 1; }
+      test -x "$ROOT/app.new/Foundry.Core" || { echo "publish produced no runnable Foundry.Core  -  aborting, current app left running"; exit 1; }
       sudo systemctl stop foundry 2>/dev/null || true
       rm -rf "$ROOT/app.old"; [ -d "$ROOT/app" ] && mv "$ROOT/app" "$ROOT/app.old" || true
       mv "$ROOT/app.new" "$ROOT/app"

@@ -4,7 +4,7 @@ namespace Foundry.Core.Services.Slack;
 /// The high-level ops Slack surface used by the notification writer: route a message to one of the
 /// per-concern channels (forge / stack / systems) by KIND, without callers needing channel ids. Resolves
 /// each kind to a channel id once (created/looked-up on startup, lazily otherwise) and caches it.
-/// Best-effort throughout — a Slack failure is logged and dropped, never thrown.
+/// Best-effort throughout  -  a Slack failure is logged and dropped, never thrown.
 /// </summary>
 public interface ISlackNotifier
 {

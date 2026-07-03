@@ -13,7 +13,7 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 
 /// <summary>
 /// Admin support queue: triage tickets, reply as staff, set status, and approve refunds. Refunds
-/// are MANUAL — the server holds no keys and moves no coin. Approving a refund records the amount
+/// are MANUAL  -  the server holds no keys and moves no coin. Approving a refund records the amount
 /// OWED in the ORIGINAL crypto smallest-units the customer paid (GBP is reference only), flips the
 /// order to <see cref="RefundStatus.Approved"/>, and emails both parties. The operator pays it
 /// off-site and later marks it Paid with the on-chain txid.
@@ -182,7 +182,7 @@ public class TicketsController(
         });
         await db.SaveChangesAsync(ct);
 
-        // Same notification path Reply uses (TicketService → IEmailService), so the customer is emailed.
+        // Same notification path Reply uses (TicketService -> IEmailService), so the customer is emailed.
         await tickets.NotifyReplyAsync(ticket, vm.Body.Trim(), fromStaff: true, ct);
 
         logger.LogInformation(
@@ -306,7 +306,7 @@ public class TicketsController(
         }
 
         // The refund is the ORIGINAL CRYPTO AMOUNT paid (sat/litoshi). GBP is reference only.
-        // No keys, no spend — we only record the debt. Prefer the entity's canonical snapshot
+        // No keys, no spend  -  we only record the debt. Prefer the entity's canonical snapshot
         // (Order.SetRefundFromIntent) when a settling intent exists, so coin + amount stay single-sourced.
         var paidIntent = await GetPaidIntentAsync(order.Id);
         if (paidIntent is not null)
@@ -335,7 +335,7 @@ public class TicketsController(
             AuthorUserId = userManager.GetUserId(User) ?? string.Empty,
             AuthorIsStaff = true,
             Body = $"Refund approved for order {order.OrderNumber}: {amount:N0} " +
-                   $"{CoinMeta.SmallestUnitName(order.Coin)} ({CoinMeta.Name(order.Coin)}) — the original crypto amount paid. " +
+                   $"{CoinMeta.SmallestUnitName(order.Coin)} ({CoinMeta.Name(order.Coin)})  -  the original crypto amount paid. " +
                    "Payout is processed manually off-site.",
             CreatedUtc = now,
         });
@@ -358,7 +358,7 @@ public class TicketsController(
 
     /// <summary>
     /// Record an off-site refund payout: mark the order's refund Paid and stamp the on-chain txid.
-    /// Still no server coin movement — this just records what the operator already sent.
+    /// Still no server coin movement  -  this just records what the operator already sent.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -411,7 +411,7 @@ public class TicketsController(
     /// <summary>
     /// The original crypto amount the customer paid, in integer smallest-units. Prefers the paid
     /// payment intent's received amount; falls back to its expected amount, then the order's expected
-    /// snapshot. All are integer sat/litoshi — never reconverted from GBP (fiat varies).
+    /// snapshot. All are integer sat/litoshi  -  never reconverted from GBP (fiat varies).
     /// </summary>
     private async Task<long> ResolveOriginalPaidAmountAsync(Order order)
     {

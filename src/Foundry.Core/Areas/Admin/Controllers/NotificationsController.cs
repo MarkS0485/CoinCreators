@@ -13,7 +13,7 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// <summary>
 /// Operator view of the Discord + Slack notification integrations: enabled state, whether each secret is
 /// present in its env var (the VALUE is never read into the view), the per-coin channel + link counts, and
-/// "send test" actions. Mirrors <see cref="GithubController"/> — config + health, never the secret itself.
+/// "send test" actions. Mirrors <see cref="GithubController"/>  -  config + health, never the secret itself.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
@@ -39,10 +39,10 @@ public sealed class NotificationsController(
     {
         if (!slack.Enabled)
         {
-            TempData["Error"] = "Slack is disabled (Slack:Enabled=false) — nothing to send.";
+            TempData["Error"] = "Slack is disabled (Slack:Enabled=false)  -  nothing to send.";
             return RedirectToAction(nameof(Index));
         }
-        var ok = await slack.PostAsync(kind, $"✅ Foundry test message to the {kind} channel.", ct);
+        var ok = await slack.PostAsync(kind, $" Foundry test message to the {kind} channel.", ct);
         TempData[ok ? "Message" : "Error"] = ok
             ? $"Test message posted to the {kind} Slack channel."
             : $"Failed to post the test message to the {kind} Slack channel (check the token scopes and logs).";
@@ -55,7 +55,7 @@ public sealed class NotificationsController(
     {
         if (!discord.Enabled)
         {
-            TempData["Error"] = "Discord is disabled (Discord:Enabled=false) — nothing to send.";
+            TempData["Error"] = "Discord is disabled (Discord:Enabled=false)  -  nothing to send.";
             return RedirectToAction(nameof(Index));
         }
         if (string.IsNullOrWhiteSpace(channelId))
@@ -63,7 +63,7 @@ public sealed class NotificationsController(
             TempData["Error"] = "Enter a Discord channel id to post a test message to.";
             return RedirectToAction(nameof(Index));
         }
-        var ok = await discord.PostMessageAsync(channelId.Trim(), "✅ Foundry test message.", ct);
+        var ok = await discord.PostMessageAsync(channelId.Trim(), " Foundry test message.", ct);
         TempData[ok ? "Message" : "Error"] = ok
             ? "Test message posted to the Discord channel."
             : "Failed to post to that Discord channel (check the bot token, the id, and the logs).";

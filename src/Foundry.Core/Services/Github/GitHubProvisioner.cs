@@ -19,10 +19,10 @@ public readonly record struct ProvisionResult(
 /// <summary>
 /// Drives GitHub repo automation for a finished build using the <c>gh</c> CLI + <c>git</c> (the
 /// estate's tooling; no Octokit / NuGet client). The token is read from the configured environment
-/// variable (default <c>GH_TOKEN</c>) and injected per sub-process — never logged, never stored.
+/// variable (default <c>GH_TOKEN</c>) and injected per sub-process  -  never logged, never stored.
 ///
 /// IDEMPOTENT throughout: an existing repo is reused (create is skipped), branches are force-pushed
-/// to the as-built state, and collaborator access is re-ensured. Every method degrades gracefully —
+/// to the as-built state, and collaborator access is re-ensured. Every method degrades gracefully  -
 /// a missing <c>gh</c>/<c>git</c>, an unconfigured org, or an API error yields a clear log line and a
 /// non-fatal result; nothing here throws out of the post-build loop.
 /// </summary>
@@ -52,20 +52,20 @@ public sealed class GitHubProvisioner(
         var opts = options.CurrentValue;
         if (!opts.Enabled)
         {
-            log.AppendLine("GitHub: disabled (GitHub:Enabled=false) — skipping repo provisioning.");
+            log.AppendLine("GitHub: disabled (GitHub:Enabled=false)  -  skipping repo provisioning.");
             return new ProvisionResult(false, null, false, null);
         }
         if (!opts.IsConfigured)
         {
-            log.AppendLine("GitHub: not configured (set GitHub:Org to a real org) — skipping repo provisioning.");
+            log.AppendLine("GitHub: not configured (set GitHub:Org to a real org)  -  skipping repo provisioning.");
             return new ProvisionResult(false, null, false, null);
         }
 
-        // Resolve the PAT DB-first (encrypted override) → the configured env var (default GH_TOKEN).
+        // Resolve the PAT DB-first (encrypted override) -> the configured env var (default GH_TOKEN).
         var token = secrets.Resolve("GitHub:Token", opts.TokenEnvVar);
         if (string.IsNullOrWhiteSpace(token))
         {
-            log.AppendLine($"GitHub: no PAT (DB override or env var '{opts.TokenEnvVar}') — skipping repo provisioning.");
+            log.AppendLine($"GitHub: no PAT (DB override or env var '{opts.TokenEnvVar}')  -  skipping repo provisioning.");
             return new ProvisionResult(false, null, false, null);
         }
 
@@ -78,7 +78,7 @@ public sealed class GitHubProvisioner(
         var ghCheck = await runner.RunAsync("gh", ["--version"], extraEnv: env, timeoutSeconds: 30, ct: ct);
         if (!ghCheck.Started)
         {
-            log.AppendLine("GitHub: the 'gh' CLI is not installed/on PATH — skipping repo provisioning.");
+            log.AppendLine("GitHub: the 'gh' CLI is not installed/on PATH  -  skipping repo provisioning.");
             return new ProvisionResult(false, null, false, null);
         }
 
@@ -88,7 +88,7 @@ public sealed class GitHubProvisioner(
 
         if (exists)
         {
-            log.AppendLine($"GitHub: repo {fullName} already exists — reusing (idempotent).");
+            log.AppendLine($"GitHub: repo {fullName} already exists  -  reusing (idempotent).");
         }
         else
         {
@@ -109,7 +109,7 @@ public sealed class GitHubProvisioner(
         var pushed = await PushSourceAsync(sourceDir, repoUrl, token, opts, log, ct);
         if (!pushed)
         {
-            // Repo exists but push failed — record the URL anyway so the operator can investigate.
+            // Repo exists but push failed  -  record the URL anyway so the operator can investigate.
             return new ProvisionResult(false, repoUrl, false, null);
         }
 
@@ -127,7 +127,7 @@ public sealed class GitHubProvisioner(
         else
         {
             instructions = $"Send us your GitHub username and we'll grant you {opts.Visibility} access to {repoUrl}.";
-            log.AppendLine("GitHub: no customer GitHub username on file — recorded access instructions instead.");
+            log.AppendLine("GitHub: no customer GitHub username on file  -  recorded access instructions instead.");
         }
 
         return new ProvisionResult(true, repoUrl, accessGranted, instructions);
@@ -143,7 +143,7 @@ public sealed class GitHubProvisioner(
     {
         if (!Directory.Exists(sourceDir))
         {
-            log.AppendLine($"GitHub: source dir '{sourceDir}' is missing — cannot push.");
+            log.AppendLine($"GitHub: source dir '{sourceDir}' is missing  -  cannot push.");
             return false;
         }
 
@@ -157,7 +157,7 @@ public sealed class GitHubProvisioner(
             ["GCM_INTERACTIVE"] = "never",
         };
 
-        // git can echo the authenticated remote (token and all) in its stderr — e.g. on a failed push.
+        // git can echo the authenticated remote (token and all) in its stderr  -  e.g. on a failed push.
         // Redact the secret from anything we append to the (admin-visible, persisted) BuildLog.
         string Scrub(string? s) => string.IsNullOrEmpty(s)
             ? string.Empty
@@ -169,7 +169,7 @@ public sealed class GitHubProvisioner(
             var r = await runner.RunAsync("git", args, workingDir: sourceDir, extraEnv: gitEnv, timeoutSeconds: t, ct: ct);
             if (!r.Started)
             {
-                log.AppendLine("GitHub: 'git' is not installed/on PATH — cannot push source.");
+                log.AppendLine("GitHub: 'git' is not installed/on PATH  -  cannot push source.");
                 return false;
             }
             if (!r.Success)
@@ -183,8 +183,8 @@ public sealed class GitHubProvisioner(
         TryDeleteGitDir(sourceDir);
         // Strip the upstream's CI workflows BEFORE committing: GitHub REFUSES a push from a `repo`-scope PAT
         // that creates/updates any .github/workflows/*.yml ("refusing to allow a Personal Access Token to
-        // create or update workflow … without 'workflow' scope"), which silently fails the WHOLE publish for
-        // every fork shipping GitHub Actions (Bitcoin Core, Dash, …). The customer repo doesn't need the
+        // create or update workflow ... without 'workflow' scope"), which silently fails the WHOLE publish for
+        // every fork shipping GitHub Actions (Bitcoin Core, Dash, ...). The customer repo doesn't need the
         // upstream CI, so remove it rather than widen the token scope.
         TryDeleteWorkflows(sourceDir, log);
         if (!await Git("init", "-q")) return false;
@@ -259,7 +259,7 @@ public sealed class GitHubProvisioner(
         }
         catch
         {
-            // Best effort — if it can't be removed the push may still fail, which is logged downstream.
+            // Best effort  -  if it can't be removed the push may still fail, which is logged downstream.
         }
     }
 
@@ -280,13 +280,13 @@ public sealed class GitHubProvisioner(
         }
         catch
         {
-            // Best effort — git init over an existing .git still works.
+            // Best effort  -  git init over an existing .git still works.
         }
     }
 
     private static string Tail(string s, int max = 400)
     {
         s = s.Trim();
-        return s.Length <= max ? s : "…" + s[^max..];
+        return s.Length <= max ? s : "..." + s[^max..];
     }
 }

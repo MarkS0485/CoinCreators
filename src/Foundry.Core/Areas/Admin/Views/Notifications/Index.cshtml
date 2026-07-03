@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Notifications";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
     static string YesNo(bool b) => b ? "Yes" : "No";
     string badge(bool ok) => ok ? "badge badge-green" : "badge badge-red";
 }
@@ -26,7 +26,7 @@
 }
 
 <div class="grid grid-cols-12 gap-4 mb-6">
-    @* ── Discord ─────────────────────────────────────────── *@
+    @*  Discord  *@
     <div class="col-span-12 lg:col-span-6">
         <div class="rounded-2xl border border-stroke-1 dark:border-stroke-8 p-5 h-full">
             <div class="flex items-center justify-between mb-3">
@@ -35,9 +35,9 @@
             </div>
             <dl class="text-tagline-2 space-y-1.5">
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Bot token (@Model.Discord.BotTokenEnvVar)</dt><dd><span class="@badge(Model.Discord.BotTokenPresent)">@(Model.Discord.BotTokenPresent ? "Present" : "Missing")</span></dd></div>
-                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Guild id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.GuildId) ? "—" : Model.Discord.GuildId)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Guild id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.GuildId) ? " - " : Model.Discord.GuildId)</dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Category id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.CategoryId) ? "(root)" : Model.Discord.CategoryId)</dd></div>
-                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">OAuth client id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.ClientId) ? "—" : Model.Discord.ClientId)</dd></div>
+                <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">OAuth client id</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.ClientId) ? " - " : Model.Discord.ClientId)</dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">OAuth client secret</dt><dd><span class="@badge(Model.Discord.ClientSecretPresent)">@(Model.Discord.ClientSecretPresent ? "Present" : "Missing")</span></dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Redirect URI</dt><dd>@(string.IsNullOrWhiteSpace(Model.Discord.RedirectUri) ? "(derived)" : Model.Discord.RedirectUri)</dd></div>
                 <div class="flex justify-between"><dt class="text-secondary/60 dark:text-accent/60">Coin channels created</dt><dd>@Model.ChannelCount</dd></div>
@@ -51,7 +51,7 @@
         </div>
     </div>
 
-    @* ── Slack ───────────────────────────────────────────── *@
+    @*  Slack  *@
     <div class="col-span-12 lg:col-span-6">
         <div class="rounded-2xl border border-stroke-1 dark:border-stroke-8 p-5 h-full">
             <div class="flex items-center justify-between mb-3">
@@ -81,7 +81,7 @@
     </div>
 </div>
 
-@* ── Linked Discord accounts ─────────────────────────────── *@
+@*  Linked Discord accounts  *@
 <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent mb-3">Linked Discord accounts (@Model.Links.Count)</h2>
 <div class="overflow-x-auto rounded-2xl border border-stroke-1 dark:border-stroke-8">
     <table class="w-full text-tagline-2">
@@ -105,7 +105,7 @@
             {
                 <tr class="border-t border-stroke-1 dark:border-stroke-8">
                     <td class="px-4 py-3">@l.Email</td>
-                    <td class="px-4 py-3">@(string.IsNullOrEmpty(l.Username) ? "—" : l.Username)</td>
+                    <td class="px-4 py-3">@(string.IsNullOrEmpty(l.Username) ? " - " : l.Username)</td>
                     <td class="px-4 py-3">@l.DiscordUserId</td>
                     <td class="px-4 py-3"><span class="@badge(l.GuildMember)">@YesNo(l.GuildMember)</span></td>
                     <td class="px-4 py-3">@Fmt(l.LinkedUtc)</td>

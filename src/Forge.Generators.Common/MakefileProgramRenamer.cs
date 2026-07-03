@@ -7,8 +7,8 @@ namespace Forge.Generators.Common;
 /// Renames an autotools daemon/cli/tx program triple in a Bitcoin-family <c>src/Makefile.am</c>,
 /// consistently and fail-loud. Automake derives a program's build inputs from variables whose name
 /// is the program name with every non-alphanumeric character turned into <c>_</c>, suffixed with
-/// <c>_SOURCES</c>/<c>_CPPFLAGS</c>/<c>_LDADD</c>/… So renaming the <c>bin_PROGRAMS</c> entry alone
-/// is not enough — the daemon still builds under the old name because the per-program variables
+/// <c>_SOURCES</c>/<c>_CPPFLAGS</c>/<c>_LDADD</c>/... So renaming the <c>bin_PROGRAMS</c> entry alone
+/// is not enough  -  the daemon still builds under the old name because the per-program variables
 /// (e.g. <c>dashd_SOURCES</c>, <c>dash_cli_LDADD</c>) still carry the old prefix. This helper renames
 /// BOTH: the <c>bin_PROGRAMS</c> entries AND <i>every</i> line-leading <c>&lt;oldprefix&gt;_*</c>
 /// variable for the three programs.
@@ -18,7 +18,7 @@ namespace Forge.Generators.Common;
 /// Variables are matched by PREFIX, not by an enumerated suffix list: any line beginning with
 /// <c>&lt;oldprefix&gt;_</c> followed by an automake variable name and an <c>=</c>/<c>+=</c> (with the
 /// usual alignment whitespace) is renamed. This is robust to suffixes the base happens to add
-/// (<c>_LIBTOOLFLAGS</c>, <c>_LDADD_2</c>, …) without enumerating them fragilely.
+/// (<c>_LIBTOOLFLAGS</c>, <c>_LDADD_2</c>, ...) without enumerating them fragilely.
 /// </para>
 /// <para>
 /// Right-hand-side source filenames (<c>*.cpp</c>/<c>*.rc</c>, e.g. <c>dashd-res.rc</c>) are left
@@ -26,7 +26,7 @@ namespace Forge.Generators.Common;
 /// </para>
 /// <para>
 /// Unrelated programs of the same family (<c>&lt;coin&gt;-wallet</c>/<c>-node</c>/<c>-util</c>/
-/// <c>-gui</c>) are NOT touched: their variable prefixes (<c>dash_wallet</c>, <c>dash_node</c>, …)
+/// <c>-gui</c>) are NOT touched: their variable prefixes (<c>dash_wallet</c>, <c>dash_node</c>, ...)
 /// differ from the daemon/cli/tx prefixes, and the prefix regex is anchored on the exact program
 /// prefix so it cannot leak into them.
 /// </para>
@@ -45,7 +45,7 @@ public static class MakefileProgramRenamer
     /// <c>-tx</c> (e.g. <c>dash</c> for <c>dashd</c>/<c>dash-cli</c>/<c>dash-tx</c>).</param>
     /// <param name="newBinaryName">The branded binary stem (e.g. <c>moondash</c>).</param>
     /// <exception cref="PatchAnchorException">If any expected <c>bin_PROGRAMS</c> entry or per-program
-    /// variable prefix is missing — the pinned base tree has drifted.</exception>
+    /// variable prefix is missing  -  the pinned base tree has drifted.</exception>
     public static string Rename(string makefile, string oldBase, string newBinaryName)
     {
         ArgumentNullException.ThrowIfNull(makefile);
@@ -53,14 +53,14 @@ public static class MakefileProgramRenamer
         ArgumentException.ThrowIfNullOrEmpty(newBinaryName);
 
         // bin_PROGRAMS program names (hyphenated form). The daemon MUST exist (fail-loud catch for a
-        // wrong/drifted base); the cli/tx members are OPTIONAL — some bases comment one out (e.g.
+        // wrong/drifted base); the cli/tx members are OPTIONAL  -  some bases comment one out (e.g.
         // Neoxa ships `bin_PROGRAMS += neoxa-cli #neoxa-tx`), so a missing entry is skipped, not fatal.
         string m = RenameProgramEntry(makefile, oldBase + "d", newBinaryName + "d", optional: false);
         m = RenameProgramEntry(m, oldBase + "-cli", newBinaryName + "-cli", optional: true);
         m = RenameProgramEntry(m, oldBase + "-tx", newBinaryName + "-tx", optional: true);
 
         // Per-program automake variables (prefix form: '-' -> '_'). Rename by prefix, any suffix.
-        // Same required/optional split — but note a program's variables can survive even when its
+        // Same required/optional split  -  but note a program's variables can survive even when its
         // bin_PROGRAMS entry is commented out (Neoxa keeps neoxa_tx_* vars), so these still rename.
         string newVar = ToVarPrefix(newBinaryName);
         m = RenameProgramVariables(m, oldBase + "d", newVar + "d", optional: false);
@@ -92,7 +92,7 @@ public static class MakefileProgramRenamer
         MatchCollection matches = rx.Matches(m);
         if (matches.Count == 0 && optional)
         {
-            return m; // program not built by this base (e.g. commented out) — nothing to rename.
+            return m; // program not built by this base (e.g. commented out)  -  nothing to rename.
         }
 
         if (matches.Count != 1)
@@ -112,7 +112,7 @@ public static class MakefileProgramRenamer
     /// </summary>
     private static string RenameProgramVariables(string m, string oldPrefix, string newPrefix, bool optional)
     {
-        // ^<oldPrefix>(_UPPER...) <ws>* [+]=   — capture the suffix so it carries over unchanged.
+        // ^<oldPrefix>(_UPPER...) <ws>* [+]=    -  capture the suffix so it carries over unchanged.
         // The trailing (?=...) keeps the '='/'+=' in place; only the prefix is replaced.
         string pattern = @"(?m)^" + Regex.Escape(oldPrefix) + @"(?<suffix>(?:_[A-Za-z0-9]+)+)(?=\s*\+?=)";
         var rx = new Regex(pattern, RegexOptions.None, RegexTimeout);
@@ -120,7 +120,7 @@ public static class MakefileProgramRenamer
         {
             if (optional)
             {
-                return m; // no variables for this (optional) program — nothing to rename.
+                return m; // no variables for this (optional) program  -  nothing to rename.
             }
 
             throw new PatchAnchorException(

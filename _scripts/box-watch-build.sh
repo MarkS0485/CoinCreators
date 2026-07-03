@@ -46,14 +46,14 @@ while true; do
   fi
 
   t0=$(date +%s)
-  # Build all enabled executables (daemon, cli, GUI, tx/util/wallet) — no explicit target list,
+  # Build all enabled executables (daemon, cli, GUI, tx/util/wallet)  -  no explicit target list,
   # so a target that isn't configured can't abort the build.
   if cmake --build "$OUT/build" -j28 >> "$bl" 2>&1; then
     dt=$(( $(date +%s) - t0 ))
     warns="$(grep -c -iE ': warning:' "$bl" || true)"
     mkdir -p "$COLLECT"; rm -f "$COLLECT"/*
     find "$OUT/build/bin" -maxdepth 1 -type f -exec cp {} "$COLLECT"/ \;
-    # Strip debug symbols — release-sized artifacts (a debug bitcoind/qt is ~10-20x larger).
+    # Strip debug symbols  -  release-sized artifacts (a debug bitcoind/qt is ~10-20x larger).
     strip "$COLLECT"/* 2>/dev/null || true
     echo "## RESULT: BUILD_OK  ${dt}s  warnings=$warns" >> "$LOG"
     echo "## Build/Linux:" >> "$LOG"

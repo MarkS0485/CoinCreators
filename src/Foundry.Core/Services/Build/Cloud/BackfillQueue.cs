@@ -19,7 +19,7 @@ public interface IBackfillQueue
     /// <summary>
     /// Enqueue a PULLED-FORWARD scheduled task (P11 day-ahead planner): a scheduled update/maintenance
     /// occurrence brought forward to ride idle/spot capacity ahead of its <paramref name="dueUtc"/>. The
-    /// <paramref name="earliestStartUtc"/> is the HARD never-run-before floor (DueUtc − LookAhead, ≤ 24h
+    /// <paramref name="earliestStartUtc"/> is the HARD never-run-before floor (DueUtc - LookAhead, <= 24h
     /// early) the claim enforces; <paramref name="occurrenceKey"/> is the stable idempotency key. Returns the
     /// created task. Identical to <see cref="EnqueueAsync"/> in every other respect.
     /// </summary>
@@ -132,9 +132,9 @@ public sealed class BackfillQueue(AppDbContext db, TimeProvider clock) : IBackfi
 
         var now = clock.GetUtcNow().UtcDateTime;
 
-        // Runnable = Queued, OR Running with a lapsed lease (its box went away mid-run — reclaimable and
+        // Runnable = Queued, OR Running with a lapsed lease (its box went away mid-run  -  reclaimable and
         // resumable). PLUS the P11 24h-early guard: a pulled-forward task with a future EarliestStartUtc is
-        // NOT yet runnable — it stays Queued until its window opens, so nothing ever runs >24h early even if
+        // NOT yet runnable  -  it stays Queued until its window opens, so nothing ever runs >24h early even if
         // the planner enqueued it ahead of time (belt and suspenders on the never-run-early rule).
         var candidate = await db.BackfillTasks
             .Where(t => (t.Status == BackfillStatus.Queued

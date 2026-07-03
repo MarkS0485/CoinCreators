@@ -22,7 +22,7 @@ namespace Foundry.Core.Controllers;
 /// so it matches the redirect registered in the Discord developer portal.
 ///
 /// CSRF is guarded by a data-protected, user-bound, short-lived state cookie compared against the
-/// <c>state</c> Discord echoes back. Everything is best-effort past the link itself — a Discord hiccup
+/// <c>state</c> Discord echoes back. Everything is best-effort past the link itself  -  a Discord hiccup
 /// while reconciling channels never fails the connect.
 /// </summary>
 [Authorize]
@@ -58,7 +58,7 @@ public sealed class DiscordOAuthController(
         {
             // Distinguish the cause for the operator (the user just sees the friendly line). The OAuth
             // service is "enabled" only when Discord:Enabled AND ClientId set AND the client-secret env var
-            // resolves — name whichever is missing so this isn't a guessing game.
+            // resolves  -  name whichever is missing so this isn't a guessing game.
             var opts = options.CurrentValue;
             string adminReason;
             if (!opts.Enabled)
@@ -101,14 +101,14 @@ public sealed class DiscordOAuthController(
             return BackToManage($"Discord connect was cancelled ({error}).");
         if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) || string.IsNullOrEmpty(protectedState))
         {
-            // The state cookie is short-lived (10 min) — an expired/absent cookie is the usual cause here.
+            // The state cookie is short-lived (10 min)  -  an expired/absent cookie is the usual cause here.
             logger.LogWarning("Discord callback for user {UserId} missing code/state/cookie (cookie likely expired).", UserId);
-            return BackToManage("Discord connect timed out or the request was incomplete — please try connecting again.");
+            return BackToManage("Discord connect timed out or the request was incomplete  -  please try connecting again.");
         }
         if (!ValidateState(protectedState, state))
         {
             logger.LogWarning("Discord callback for user {UserId} failed the anti-forgery state check.", UserId);
-            return BackToManage("Discord connect failed a security check — please try connecting again.");
+            return BackToManage("Discord connect failed a security check  -  please try connecting again.");
         }
 
         var redirectUri = ResolveRedirectUri();
@@ -116,7 +116,7 @@ public sealed class DiscordOAuthController(
         if (exchange.Result is null)
         {
             // Precise admin diagnostic in the log; a cause-specific, friendly line to the user.
-            logger.LogWarning("Discord connect failed for user {UserId}: {Error} — {Diagnostic}",
+            logger.LogWarning("Discord connect failed for user {UserId}: {Error}  -  {Diagnostic}",
                 UserId, exchange.Error, exchange.Diagnostic);
             return BackToManage(UserMessageFor(exchange.Error));
         }
@@ -142,7 +142,7 @@ public sealed class DiscordOAuthController(
 
         logger.LogInformation("Discord linked for user {UserId} (member={Member}).", UserId, link.GuildMember);
         return BackToManage(link.GuildMember
-            ? "Discord connected — your coin channels are now available in the server."
+            ? "Discord connected  -  your coin channels are now available in the server."
             : "Discord connected. Join our server to see your coin channels.");
     }
 
@@ -172,12 +172,12 @@ public sealed class DiscordOAuthController(
     private static string UserMessageFor(DiscordOAuthError error) => error switch
     {
         DiscordOAuthError.MissingClientSecret =>
-            "Discord connect isn't fully configured on our side yet — we've logged it. Please try again later.",
+            "Discord connect isn't fully configured on our side yet  -  we've logged it. Please try again later.",
         DiscordOAuthError.TokenExchangeFailed =>
             "Discord couldn't verify the connection (this usually means the site's Discord redirect setting is off). We've logged it; please try again.",
         DiscordOAuthError.Transport =>
-            "We couldn't reach Discord just now — please try connecting again in a moment.",
-        _ => "Couldn't complete the Discord connection — please try again.",
+            "We couldn't reach Discord just now  -  please try connecting again in a moment.",
+        _ => "Couldn't complete the Discord connection  -  please try again.",
     };
 
     // ---- helpers ----
@@ -212,7 +212,7 @@ public sealed class DiscordOAuthController(
                 {
                     newlyProvisioned++;
                     await discord.PostMessageAsync(channelId,
-                        $"👋 This channel will carry every update for **{coin.Name}** ({coin.Ticker}).", ct);
+                        $" This channel will carry every update for **{coin.Name}** ({coin.Ticker}).", ct);
                 }
             }
             if (coins.Count(c => string.IsNullOrWhiteSpace(c.DiscordChannelId)) > MaxChannelsToReconcile)
@@ -245,7 +245,7 @@ public sealed class DiscordOAuthController(
     /// The redirect URI sent to Discord on BOTH the authorize and the token-exchange call (they MUST match,
     /// and both must match a redirect registered in the developer portal). Priority:
     /// <list type="number">
-    /// <item>the explicit <c>Discord:RedirectUri</c> config (preferred — survives reverse proxies);</item>
+    /// <item>the explicit <c>Discord:RedirectUri</c> config (preferred  -  survives reverse proxies);</item>
     /// <item>else the request's own scheme+host + <c>/discord/callback</c> (works for an unproxied dev box);</item>
     /// <item>else the production ROOT-domain default (<c>https://coincreators.co.uk/discord/callback</c>).</item>
     /// </list>

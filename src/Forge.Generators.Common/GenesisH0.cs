@@ -41,7 +41,7 @@ public static partial class GenesisH0
     /// <param name="loopPreamble">
     /// Optional C++ statement(s) injected at the very start of each mining loop block, before the
     /// nonce search. Used for bases whose <c>GetHash()</c> depends on a global that the constructor
-    /// hasn't set yet at the injection point — e.g. Ravencoin's <c>nKAWPOWActivationTime</c>, which
+    /// hasn't set yet at the injection point  -  e.g. Ravencoin's <c>nKAWPOWActivationTime</c>, which
     /// must be pushed high so the genesis is mined with X16R (matching how it is validated at runtime).
     /// </param>
     /// <returns>Patched source and the count of mining loops injected (one per network).</returns>
@@ -54,7 +54,7 @@ public static partial class GenesisH0
         if (injected == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         // Insert the preamble right after the loop block's opening "{ ".
@@ -72,7 +72,7 @@ public static partial class GenesisH0
 
         // The mining loop uses arith_uint256 / UintToArith256 to compare the block hash against the
         // compact target. Modern bases (Dash/PIVX) already include <arith_uint256.h> in chainparams.cpp,
-        // but older autotools forks (e.g. Chaincoin) do not — without it the injected loop fails to
+        // but older autotools forks (e.g. Chaincoin) do not  -  without it the injected loop fails to
         // compile ("'arith_uint256' was not declared"). Ensure it (guarded; no-op when already present).
         if (!text.Contains("#include <arith_uint256.h>", StringComparison.Ordinal))
         {

@@ -19,7 +19,7 @@ namespace Foundry.Core.Services.Startup;
 /// (<see cref="TargetRows"/>) with realistic, internally-consistent fake data so the admin / data
 /// pages (DataTables) look populated while building the UI. Runs once at boot, AFTER the schema
 /// seeders (<c>AdminSeeder</c>, <c>CatalogSeeder</c>, <c>WhitelabelRoleSeeder</c>), scoped like the
-/// other hosted services, and never throws out of the host — a failure in one table is logged and
+/// other hosted services, and never throws out of the host  -  a failure in one table is logged and
 /// the rest continue.
 ///
 /// <para>Determinism: a fixed-seed <see cref="Random"/> makes every run reproducible.</para>
@@ -34,12 +34,12 @@ namespace Foundry.Core.Services.Startup;
 ///
 /// <para>Tables intentionally NOT padded to 100, and why:
 /// <list type="bullet">
-/// <item><b>Products</b> / <b>CoinVariants</b> — a deliberately fixed catalogue owned by
+/// <item><b>Products</b> / <b>CoinVariants</b>  -  a deliberately fixed catalogue owned by
 /// <c>CatalogSeeder</c> (price-book SKUs + the 62 coin variants). Padding with junk would corrupt a
 /// machine-readable source of record; demo orders/requests reference the REAL catalogue instead.</item>
-/// <item><b>PaymentRecord</b> — a dormant legacy payment seam (superseded by <c>PaymentIntent</c>).
+/// <item><b>PaymentRecord</b>  -  a dormant legacy payment seam (superseded by <c>PaymentIntent</c>).
 /// Still seeded to <see cref="TargetRows"/> for table fullness, but it is not a primary surface.</item>
-/// <item>ASP.NET <b>roles</b> / role-claims / <b>__EFMigrationsHistory</b> / DataProtection keys —
+/// <item>ASP.NET <b>roles</b> / role-claims / <b>__EFMigrationsHistory</b> / DataProtection keys  -
 /// framework/lookup tables that are nonsensical at 100 rows; seeded only as the FKs require.</item>
 /// </list></para>
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class DevDataSeeder(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        // Development-only — belt-and-braces in case the registration guard is ever removed.
+        // Development-only  -  belt-and-braces in case the registration guard is ever removed.
         if (!environment.IsDevelopment())
         {
             logger.LogInformation("DevDataSeeder skipped: not the Development environment.");
@@ -77,7 +77,7 @@ public sealed class DevDataSeeder(
             || string.Equals(Environment.GetEnvironmentVariable("SEED_DEV_DATA"), "false", StringComparison.OrdinalIgnoreCase));
         if (!seedDevData)
         {
-            logger.LogInformation("DevDataSeeder skipped: SeedDevData=false (clean-install mode) — no demo data seeded.");
+            logger.LogInformation("DevDataSeeder skipped: SeedDevData=false (clean-install mode)  -  no demo data seeded.");
             return;
         }
 
@@ -90,7 +90,7 @@ public sealed class DevDataSeeder(
             var rng = new Random(RandomSeed);
             var summary = new List<string>();
 
-            // 1) Users first — almost everything references an OwnerUserId. Reuse existing users too.
+            // 1) Users first  -  almost everything references an OwnerUserId. Reuse existing users too.
             var userIds = await SeedUsersAsync(userManager, summary, cancellationToken);
             if (userIds.Count == 0)
             {
@@ -98,8 +98,8 @@ public sealed class DevDataSeeder(
                 return;
             }
 
-            // 2) FK-safe order: resellers → ledger; coin requests → artifacts/payments/intents;
-            //    orders; payment intents; tickets → messages; idempotency; newsletter.
+            // 2) FK-safe order: resellers -> ledger; coin requests -> artifacts/payments/intents;
+            //    orders; payment intents; tickets -> messages; idempotency; newsletter.
             var resellerIds = await TopUpAsync(db, "Resellers", db.Resellers,
                 count => SeedResellers(db, userIds, count, rng), summary, cancellationToken);
 
@@ -133,7 +133,7 @@ public sealed class DevDataSeeder(
             await TopUpAsync(db, "NewsletterSubscribers", db.NewsletterSubscribers,
                 count => SeedNewsletter(db, count, rng), summary, cancellationToken);
 
-            logger.LogInformation("DevDataSeeder complete — {Summary}.", string.Join("; ", summary));
+            logger.LogInformation("DevDataSeeder complete  -  {Summary}.", string.Join("; ", summary));
         }
         catch (Exception ex)
         {
@@ -149,7 +149,7 @@ public sealed class DevDataSeeder(
     /// Tops <paramref name="set"/> up to <see cref="TargetRows"/>: counts existing rows, asks
     /// <paramref name="generate"/> for exactly the shortfall, saves, and returns the FULL set of ids
     /// (existing + new) for use as parent keys. A failure is logged and an empty list returned so the
-    /// remaining tables still seed. <paramref name="generate"/> only adds entities — it never saves.
+    /// remaining tables still seed. <paramref name="generate"/> only adds entities  -  it never saves.
     /// </summary>
     private async Task<List<int>> TopUpAsync<TEntity>(
         AppDbContext db,
@@ -189,7 +189,7 @@ public sealed class DevDataSeeder(
 
     /// <summary>
     /// Ensures at least <see cref="DemoUserCount"/> confirmed demo users exist (emails
-    /// <c>demo0001@example.test</c>…), creating only the shortfall. Returns the ids of ALL users
+    /// <c>demo0001@example.test</c>...), creating only the shortfall. Returns the ids of ALL users
     /// (demo + any pre-existing real accounts) so ownership is distributed across the whole user base.
     /// </summary>
     private async Task<List<string>> SeedUsersAsync(
@@ -339,7 +339,7 @@ public sealed class DevDataSeeder(
                 CreatedUtc = created,
                 Name = name,
                 Ticker = ticker,
-                PszTimestamp = $"{name} genesis — {created:yyyy-MM-dd}",
+                PszTimestamp = $"{name} genesis  -  {created:yyyy-MM-dd}",
                 Tier = tier,
                 Algorithm = algo,
                 GenesisRewardSatoshis = (long)rng.Next(1, 100) * PriceBook.SatoshisPerBtc / 2,
@@ -354,7 +354,7 @@ public sealed class DevDataSeeder(
                 RetryAllowedFree = failed && rng.Next(100) < 50,
                 RepoUrl = ready ? $"https://github.com/foundry-demo/{ticker.ToLowerInvariant()}-{Hex(rng, 4)}" : null,
                 RepoAccessGranted = ready && rng.Next(100) < 70,
-                BuildLog = building ? $"assemble → validate → base tree → generate → zip\nmined genesis {Hex(rng, 16)}" : null,
+                BuildLog = building ? $"assemble -> validate -> base tree -> generate -> zip\nmined genesis {Hex(rng, 16)}" : null,
                 LastBuildError = failed ? Pick(BuildErrors, rng) : null,
                 BuildStartedUtc = building ? created.AddMinutes(rng.Next(1, 1440)) : null,
                 BuildFinishedUtc = (ready || failed) ? created.AddMinutes(rng.Next(1441, 2880)) : null,
@@ -742,19 +742,19 @@ public sealed class DevDataSeeder(
 
     private static readonly string[] TicketSubjects =
         ["Can you build a Dash fork with custom rewards?", "Refund request for my order",
-         "Build failed — what next?", "Question about the Mirror tier", "Need help with my repo access",
+         "Build failed  -  what next?", "Question about the Mirror tier", "Need help with my repo access",
          "Masternode collateral question", "Difficulty algorithm options?", "How long does delivery take?",
          "Custom Full Suite enquiry", "Litecoin payment not detected"];
 
     private static readonly string[] CustomerMessages =
         ["Hi, I'd like to know if this is possible before I order.", "My build seems stuck, can you check?",
-         "Thanks for the quick reply — that works for me.", "I sent the payment, please confirm.",
+         "Thanks for the quick reply  -  that works for me.", "I sent the payment, please confirm.",
          "Could you clarify the update sessions?", "Still waiting on repo access, any update?"];
 
     private static readonly string[] StaffReplies =
-        ["Thanks for getting in touch — yes, that's supported.", "We've re-queued your build at no charge.",
+        ["Thanks for getting in touch  -  yes, that's supported.", "We've re-queued your build at no charge.",
          "Your payment has now cleared and the build is queued.", "Repo access has been granted, please check your email.",
-         "Happy to help — could you share your order number?", "This has been resolved; let us know if anything else comes up."];
+         "Happy to help  -  could you share your order number?", "This has been resolved; let us know if anything else comes up."];
 
     private static (string name, string ticker) CoinNameTicker(Random rng)
     {

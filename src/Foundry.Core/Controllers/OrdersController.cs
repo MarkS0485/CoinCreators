@@ -19,8 +19,8 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Core.Controllers;
 
 /// <summary>
-/// The commercial order pipeline: Checkout (pick product/maintenance, see GBP + live BTC) →
-/// Confirm (finalise; free £0 settles instantly, paid snapshots the rate and goes to Pay) →
+/// The commercial order pipeline: Checkout (pick product/maintenance, see GBP + live BTC) ->
+/// Confirm (finalise; free GBP0 settles instantly, paid snapshots the rate and goes to Pay) ->
 /// order history, invoices and receipts.
 /// </summary>
 [Authorize]
@@ -194,7 +194,7 @@ public class OrdersController(
         var count = productCode == ProductCode.Demo ? 0 : Math.Max(0, modificationCount);
         var discount = (await resellers.GetByUserAsync(UserId))?.DiscountPercent ?? 0;
         // Authoritative unsafe-value count from the owned spec (server-side), so the live preview's
-        // £10-per-override line matches what checkout will charge. 0 when no/owned request supplied.
+        // GBP10-per-override line matches what checkout will charge. 0 when no/owned request supplied.
         var unsafeCount = coinRequestId > 0
             ? (await GetOwnedRequest(coinRequestId))?.UnsafeValueCount ?? 0
             : 0;
@@ -283,7 +283,7 @@ public class OrdersController(
             }
         }
 
-        // ---- Free path: £0 total settles instantly (free demo, no paid maintenance) ----
+        // ---- Free path: GBP0 total settles instantly (free demo, no paid maintenance) ----
         if (order.TotalGbp <= 0m)
         {
             order.Status = OrderStatus.Paid;
@@ -307,7 +307,7 @@ public class OrdersController(
             await db.SaveChangesAsync();
 
             await handoff.QueueAsync(request);
-            logger.LogInformation("Order {OrderNumber} settled free (£0); request {RequestId} queued",
+            logger.LogInformation("Order {OrderNumber} settled free (GBP0); request {RequestId} queued",
                 order.OrderNumber, request.Id);
 
             await SendReceiptEmailAsync(order);
@@ -340,7 +340,7 @@ public class OrdersController(
                 request.Status = CoinRequestStatus.AwaitingPayment;
                 await db.SaveChangesAsync();
                 logger.LogInformation(
-                    "Order {OrderNumber} awaiting {Coin} payment: £{Total} = {Units} {Unit} @ {Rate} £/{Ticker} (intent {IntentId}, address {Address})",
+                    "Order {OrderNumber} awaiting {Coin} payment: GBP{Total} = {Units} {Unit} @ {Rate} GBP/{Ticker} (intent {IntentId}, address {Address})",
                     order.OrderNumber, order.Coin, order.TotalGbp, order.ExpectedSatoshis,
                     Services.Payments.CoinMeta.SmallestUnitName(order.Coin), order.BtcGbpRateUsed,
                     Services.Payments.CoinMeta.Ticker(order.Coin), allocation.Intent!.Id, allocation.Intent.Address);
@@ -386,7 +386,7 @@ public class OrdersController(
         var hasReceipt = order.Status == OrderStatus.Paid;
         if (!hasReceipt)
         {
-            TempData["Message"] = "No receipt yet — this order has not been paid.";
+            TempData["Message"] = "No receipt yet  -  this order has not been paid.";
             return RedirectToAction(nameof(Invoice), new { id });
         }
 
@@ -398,7 +398,7 @@ public class OrdersController(
         });
     }
 
-    // ---- Custom-coin confirm (bespoke £1,000 / £2,000 orders; manual fulfilment) ----
+    // ---- Custom-coin confirm (bespoke GBP1,000 / GBP2,000 orders; manual fulfilment) ----
 
     /// <summary>
     /// Confirm a bespoke custom order (created by <see cref="CustomController"/>). White-label accounts
@@ -461,7 +461,7 @@ public class OrdersController(
             // existing Spend for this order is detected), closing any double-deduct window.
             var spend = await resellers.SpendTokensForOrderAsync(
                 reseller.Id, cost.Tokens, order.Id, order.OrderNumber,
-                $"Custom order {order.OrderNumber} ({cost.Tokens} tokens; £{cost.DiscountedGbp:0.00} @ {reseller.DiscountPercent}% off)");
+                $"Custom order {order.OrderNumber} ({cost.Tokens} tokens; GBP{cost.DiscountedGbp:0.00} @ {reseller.DiscountPercent}% off)");
             if (spend == ResellerService.SpendOutcome.InsufficientBalance)
             {
                 TempData["Error"] = "Your token balance changed; please review and confirm again.";
@@ -487,7 +487,7 @@ public class OrdersController(
             await SendReceiptEmailAsync(order);
 
             TempData["Message"] =
-                $"Order {order.OrderNumber} confirmed — {cost.Tokens} build tokens deducted. Our team will be in touch to start your custom build.";
+                $"Order {order.OrderNumber} confirmed  -  {cost.Tokens} build tokens deducted. Our team will be in touch to start your custom build.";
             return RedirectToAction(nameof(Receipt), new { id = order.Id });
         }
 
@@ -529,7 +529,7 @@ public class OrdersController(
         }
 
         // Reconcile: the PaymentMonitor marks the deposit's intent Paid but does not finalise a
-        // non-credit-pack, CoinRequest-less order — so settle it here (idempotent) before rendering.
+        // non-credit-pack, CoinRequest-less order  -  so settle it here (idempotent) before rendering.
         await TryFinaliseCustomCryptoAsync(order);
 
         if (order.Status == OrderStatus.Paid)
@@ -570,7 +570,7 @@ public class OrdersController(
     /// Settles a retail (crypto) custom order once its deposit has cleared, IDEMPOTENTLY. The
     /// background <see cref="Services.Payments.PaymentMonitor"/> marks the deposit's
     /// <see cref="PaymentIntent"/> Paid, but it does not finalise a CoinRequest-less, non-credit-pack
-    /// order — so this owned-side reconciliation flips the order to Paid, stamps the receipt + refund
+    /// order  -  so this owned-side reconciliation flips the order to Paid, stamps the receipt + refund
     /// basis, and re-anchors the entitlement window from the payment date. Custom builds are
     /// manual-fulfilment, so nothing is enqueued. No-op for already-Paid or white-label (token) orders.
     /// </summary>
@@ -612,7 +612,7 @@ public class OrdersController(
         var reseller = await resellers.GetByUserAsync(UserId);
         // The custom order is deliberately not FK-linked to its spec (so it never auto-queues). For
         // display only, find the Submitted spec by this user created closest to the order (within a
-        // short window) — never used for any commitment, just to show the coin name/ticker.
+        // short window)  -  never used for any commitment, just to show the coin name/ticker.
         var lo = order.CreatedUtc.AddSeconds(-30);
         var hi = order.CreatedUtc.AddSeconds(30);
         var spec = await db.CoinRequests
@@ -697,7 +697,7 @@ public class OrdersController(
     /// <summary>
     /// Best-effort: email the customer their receipt once an order settles to Paid. Mirrors the
     /// on-site Receipt page (same lines/totals/numbers) via the shared template. A render or send
-    /// failure is logged but never blocks the order flow — the order is already persisted Paid.
+    /// failure is logged but never blocks the order flow  -  the order is already persisted Paid.
     /// </summary>
     private async Task SendReceiptEmailAsync(Order order)
     {
@@ -712,7 +712,7 @@ public class OrdersController(
 
             var content = Foundry.Core.Services.Email.OrderEmail.Receipt(order, to);
             var rendered = Foundry.Core.Services.Email.EmailTemplate.Render(content, _business);
-            await email.SendAsync(to, $"Your receipt — order {order.OrderNumber}", rendered.Html, rendered.Text);
+            await email.SendAsync(to, $"Your receipt  -  order {order.OrderNumber}", rendered.Html, rendered.Text);
         }
         catch (Exception ex)
         {

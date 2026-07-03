@@ -3,7 +3,7 @@
     ViewData["MetaDescription"] = "CoinCreators security: a receive-only design holding no private keys, private-repo source delivery, no self-termination of paid builds, and HMAC-signed API access.";
 }
 @*
-    Docs: Security — no self-termination on paid builds, private repo delivery, the app holds no
+    Docs: Security  -  no self-termination on paid builds, private repo delivery, the app holds no
     private keys (receive-only), key handling. Mirrors appsettings Payments/GitHub + WhiteLabel HMAC.
 *@
 
@@ -30,7 +30,7 @@
             <div class="col-span-12 lg:col-span-9 space-y-6">
                 <div class="grid grid-cols-12 gap-6">
                     <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
-                        <h3 class="text-heading-6 text-secondary dark:text-accent">Receive-only — no private keys</h3>
+                        <h3 class="text-heading-6 text-secondary dark:text-accent">Receive-only  -  no private keys</h3>
                         <p class="text-secondary/70 dark:text-accent/70">
                             Checkout is receive-only. The app watches public block-explorer data for payments to
                             pooled Bitcoin/Litecoin addresses; it holds no wallets, custodies no funds and never
@@ -51,7 +51,7 @@
                         <h3 class="text-heading-6 text-secondary dark:text-accent">No self-termination on paid builds</h3>
                         <p class="text-secondary/70 dark:text-accent/70">
                             The cost-control reaper that tears down idle build boxes never touches a legitimate,
-                            in-window paid build — it only reaps orphaned or runaway infrastructure, and it never
+                            in-window paid build  -  it only reaps orphaned or runaway infrastructure, and it never
                             kills a healthy, in-budget paid box to enforce a spending ceiling. Your paid build runs
                             to completion.
                         </p>
@@ -59,7 +59,7 @@
                     <div class="col-span-12 md:col-span-6 bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8 space-y-3">
                         <h3 class="text-heading-6 text-secondary dark:text-accent">Secrets are never committed</h3>
                         <p class="text-secondary/70 dark:text-accent/70">
-                            Tokens and API secrets are read from environment variables at call time — never stored,
+                            Tokens and API secrets are read from environment variables at call time  -  never stored,
                             logged or displayed. Reseller API secrets are issued once and stored encrypted at rest in
                             the database; the GitHub token uses a least-privilege classic PAT (the <code>repo</code>
                             scope only, never <code>delete_repo</code>).
@@ -70,8 +70,8 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Signed API access</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Every API call is authenticated with an HMAC-SHA256 envelope — a key id, a timestamp checked
-                        against a ±90s skew, a replay-guarded nonce and a signature over a canonical request string.
+                        Every API call is authenticated with an HMAC-SHA256 envelope  -  a key id, a timestamp checked
+                        against a +/-90s skew, a replay-guarded nonce and a signature over a canonical request string.
                         A leaked timestamp or nonce is useless on its own, and an old request can't be replayed. The
                         signing scheme is walked through end to end in the
                         <a asp-controller="Docs" asp-action="Api" class="underline text-secondary dark:text-accent">API guide</a>.

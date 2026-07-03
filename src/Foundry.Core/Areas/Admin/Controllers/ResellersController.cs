@@ -73,7 +73,7 @@ public class ResellersController(
         // Surface the secret ONCE on the detail page.
         TempData["NewKeyId"] = creds.ApiKeyId;
         TempData["NewSecret"] = creds.ApiSecret;
-        TempData["Message"] = $"{user.Email} is now a Whitelabel reseller. The API secret is shown below — copy it now, it will not be shown again.";
+        TempData["Message"] = $"{user.Email} is now a Whitelabel reseller. The API secret is shown below  -  copy it now, it will not be shown again.";
 
         var reseller = await resellers.GetByUserAsync(user.Id);
         return RedirectToAction(nameof(Detail), new { id = reseller!.Id });
@@ -109,7 +109,7 @@ public class ResellersController(
         var creds = await resellers.RotateKeyAsync(reseller);
         TempData["NewKeyId"] = creds.ApiKeyId;
         TempData["NewSecret"] = creds.ApiSecret;
-        TempData["Message"] = "A new API secret has been issued — copy it now, it will not be shown again.";
+        TempData["Message"] = "A new API secret has been issued  -  copy it now, it will not be shown again.";
         return RedirectToAction(nameof(Detail), new { id });
     }
 
@@ -146,7 +146,7 @@ public class ResellersController(
         {
             var balance = await resellers.AdjustTokensAsync(reseller, delta, CreditLedgerKind.AdminAdjust,
                 string.IsNullOrWhiteSpace(notes) ? $"Admin adjustment by {User.Identity?.Name}" : notes);
-            TempData["Message"] = $"Token balance adjusted by {delta:+#;-#;0} → {balance}.";
+            TempData["Message"] = $"Token balance adjusted by {delta:+#;-#;0} -> {balance}.";
         }
         catch (InvalidOperationException ex)
         {

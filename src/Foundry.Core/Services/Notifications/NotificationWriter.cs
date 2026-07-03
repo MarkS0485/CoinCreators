@@ -12,10 +12,10 @@ namespace Foundry.Core.Services.Notifications;
 /// off the request/build path. One hosted instance for the app's lifetime; two single-reader drain loops
 /// (Discord + Slack) run in parallel via <see cref="Task.WhenAll"/>.
 ///
-/// For each Discord item it opens a DB scope, resolves the coin → owner → channel (lazily CREATING the
-/// channel if the owner is now Discord-linked and one doesn't yet exist — idempotent on
+/// For each Discord item it opens a DB scope, resolves the coin -> owner -> channel (lazily CREATING the
+/// channel if the owner is now Discord-linked and one doesn't yet exist  -  idempotent on
 /// <see cref="CoinRequest.DiscordChannelId"/>), then posts. For each Slack item it routes by concern via
-/// <see cref="ISlackNotifier"/>. Everything is best-effort: a failed delivery is logged and dropped — the
+/// <see cref="ISlackNotifier"/>. Everything is best-effort: a failed delivery is logged and dropped  -  the
 /// persisted row is the source of truth.
 /// </summary>
 public sealed class NotificationWriter : BackgroundService
@@ -96,15 +96,15 @@ public sealed class NotificationWriter : BackgroundService
 
     private async Task DeliverDiscordAsync(DiscordNotification item, CancellationToken ct)
     {
-        if (!_discord.Enabled) return; // disabled ⇒ drain-and-discard
+        if (!_discord.Enabled) return; // disabled => drain-and-discard
 
-        // Standing/ops channel (the Discord mirror of a Slack ops channel) — no coin/DB lookup.
+        // Standing/ops channel (the Discord mirror of a Slack ops channel)  -  no coin/DB lookup.
         if (item.StandingChannel is { } kind)
         {
             try
             {
                 var opsChannelId = _opsChannels.Get(kind);
-                if (opsChannelId is null) return; // initializer hasn't resolved it (or ops channels off) — drop
+                if (opsChannelId is null) return; // initializer hasn't resolved it (or ops channels off)  -  drop
                 await _discord.PostMessageAsync(opsChannelId, item.Text, ct);
             }
             catch (OperationCanceledException) { /* shutting down */ }
@@ -128,7 +128,7 @@ public sealed class NotificationWriter : BackgroundService
             }
 
             var channelId = await ResolveChannelAsync(db, coin, ct);
-            if (channelId is null) return; // owner not linked yet / create failed — drop (will retry on next event)
+            if (channelId is null) return; // owner not linked yet / create failed  -  drop (will retry on next event)
 
             await _discord.PostMessageAsync(channelId, item.Text, ct);
         }

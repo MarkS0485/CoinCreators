@@ -9,8 +9,8 @@
 
 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-5 mb-4 flex items-center justify-between flex-wrap gap-3">
     <div>
-        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">@(Model.UserName ?? "Anonymous") · @Model.BrowserName @Model.BrowserVersion</h2>
-        <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@Model.SessionId · started @Model.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC · @TimeSpan.FromMilliseconds(Model.DurationMs)</p>
+        <h2 class="text-heading-6 font-semibold text-secondary dark:text-accent">@(Model.UserName ?? "Anonymous") . @Model.BrowserName @Model.BrowserVersion</h2>
+        <p class="text-tagline-3 text-secondary/50 dark:text-accent/50">@Model.SessionId . started @Model.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC . @TimeSpan.FromMilliseconds(Model.DurationMs)</p>
     </div>
     <a asp-action="Session" asp-route-id="@Model.SessionId" class="btn btn-white dark:btn-accent btn-sm"><span>Back to detail</span></a>
 </div>
@@ -73,7 +73,7 @@
         }
 
         // Size the iframe to the recorded viewport and scale it down with CSS
-        // transform to fit horizontally inside the stage — standard session-replay
+        // transform to fit horizontally inside the stage  -  standard session-replay
         // trick so the page renders at its original breakpoint. Recorded coords map
         // 1:1 into the iframe and are scaled by the same factor for the cursor overlay.
         function fitViewport() {
@@ -85,7 +85,7 @@
             frame.style.transform = 'scale(' + scale + ')';
             stage.style.height = Math.max(360, Math.round(viewport.h * scale)) + 'px';
             if (viewportTag) {
-                viewportTag.textContent = viewport.w + ' × ' + viewport.h + ' · ' + (scale * 100).toFixed(0) + '%';
+                viewportTag.textContent = viewport.w + ' x ' + viewport.h + ' . ' + (scale * 100).toFixed(0) + '%';
             }
         }
 
@@ -95,7 +95,7 @@
             if (!path || path === lastPath) return;
             lastPath = path;
             // Append ?replay=1 so _Layout.cshtml skips the analytics beacon inside
-            // the iframe — otherwise the replay would emit fresh rows under the admin's
+            // the iframe  -  otherwise the replay would emit fresh rows under the admin's
             // own session on every page load.
             var sep = path.indexOf('?') >= 0 ? '&' : '?';
             var withFlag = path + sep + 'replay=1';
@@ -132,7 +132,7 @@
                     }
                     break;
             }
-            status.textContent = ev.type + (ev.path ? ' · ' + ev.path : '');
+            status.textContent = ev.type + (ev.path ? ' . ' + ev.path : '');
         }
 
         function mapX(x) { return x * scale; }

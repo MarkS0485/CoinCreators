@@ -27,12 +27,12 @@ public enum TicketStatus
     /// <summary>Resolved (a resolution was provided); may be reopened by a further reply.</summary>
     Resolved,
 
-    /// <summary>Closed — no further action.</summary>
+    /// <summary>Closed  -  no further action.</summary>
     Closed,
 }
 
 /// <summary>
-/// A customer support ticket — the spine entity for the support/refund flow. A ticket optionally
+/// A customer support ticket  -  the spine entity for the support/refund flow. A ticket optionally
 /// references an <see cref="Order"/> (e.g. a refund request) and/or a <see cref="CoinRequest"/>
 /// (e.g. a failed build), carries a typed reason and a status, and threads one or more
 /// <see cref="TicketMessage"/> rows. The customer-facing UI and the admin queue (built by another

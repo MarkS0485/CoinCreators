@@ -12,7 +12,7 @@ namespace Forge.Generators.Masternode;
 /// <summary>
 /// Generates a Phore (PHR) clone. Phore is a PIVX-lineage Proof-of-Stake coin with legacy
 /// (pre-DIP3) masternodes and zerocoin. Its block <c>GetHash()</c> is <b>Quark</b> for the genesis
-/// (<c>nVersion &lt; 4 → HashQuark</c> in <c>src/primitives/block.cpp</c>; later headers switch to a
+/// (<c>nVersion &lt; 4 -> HashQuark</c> in <c>src/primitives/block.cpp</c>; later headers switch to a
 /// double-SHA over the zerocoin-accumulator-extended header), so the genesis cannot be mined in
 /// managed C#. As with the PIVX/Chaincoin generators, this generator copies the base tree, rewrites
 /// the chain identity in <c>src/chainparams.cpp</c> (timestamp, magic bytes, P2P port, base58
@@ -43,16 +43,16 @@ namespace Forge.Generators.Masternode;
 /// uint256("0x..."))</c> form (bare member, no <c>S</c> suffix) and is a transitional tree where
 /// <c>base_uint</c>/<c>uint_error</c> live in BOTH <c>uint256.h</c> AND <c>arith_uint256.h</c>. So
 /// <see cref="GenesisH0"/> (which targets <c>consensus.hashGenesisBlock == uint256S(...)</c> and emits an
-/// <c>arith_uint256</c>/<c>UintToArith256</c> loop needing <c>arith_uint256.h</c>) is NOT used — pulling
+/// <c>arith_uint256</c>/<c>UintToArith256</c> loop needing <c>arith_uint256.h</c>) is NOT used  -  pulling
 /// in <c>arith_uint256.h</c> here re-defines <c>uint256.h</c>'s classes (<c>redefinition of 'class
 /// uint_error'</c>/<c>'class base_uint&lt;BITS&gt;'</c>). Instead this generator injects its own loop in
 /// the legacy <c>uint256::SetCompact</c> form against the bare <c>hashGenesisBlock</c> member, exactly
 /// as Phore's own <c>CheckProofOfWork</c> writes the target.</item>
 /// <item><b>No genesis output pubkey.</b> The genesis coinbase output is <c>SetEmpty()</c> (like
-/// Peercoin), so there is no genesis output pubkey hex to patch — <c>spec.Identity.GenesisPubKeyHex</c>
+/// Peercoin), so there is no genesis output pubkey hex to patch  -  <c>spec.Identity.GenesisPubKeyHex</c>
 /// is intentionally unused.</item>
 /// <item><b>Quote include.</b> Phore uses <c>#include "chainparams.h"</c> (quote form); this generator
-/// injects ONLY <c>&lt;cstdio&gt;</c> (for <c>fprintf</c>) after it — and deliberately NOT
+/// injects ONLY <c>&lt;cstdio&gt;</c> (for <c>fprintf</c>) after it  -  and deliberately NOT
 /// <c>arith_uint256.h</c> (see above).</item>
 /// <item><b>base58 form.</b> PIVX-style <c>std::vector&lt;unsigned char&gt;(1, N)</c> (comma + space);
 /// inline comments after the line are preserved by the value-only regex.</item>
@@ -69,7 +69,7 @@ namespace Forge.Generators.Masternode;
 /// <c>0x207fffff</c> (testnet inherits mainnet's), so the regtest hard-target lowering quirk does NOT
 /// apply. The genesis being Quark (not SHA-256d), the daemon does not hard PoW-check it; the assert is
 /// what gates genesis, and the self-mining loop satisfies it (proven on Dash/PIVX). Phore's later PoS
-/// activation / zerocoin start heights are left at base defaults — those are box-remaining concerns and
+/// activation / zerocoin start heights are left at base defaults  -  those are box-remaining concerns and
 /// not required for the daemon to load its mined genesis.</para>
 /// </remarks>
 public sealed class PhoreMasternodeGenerator : ICoinGenerator
@@ -97,8 +97,8 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
     // SetCompact/GetCompact and the comparison operators (uint256.h defines base_uint/uint_error), and the
     // base's own CheckProofOfWork uses exactly this pattern:
     //   uint256 bnTarget; bnTarget.SetCompact(nBits, &fNegative, &fOverflow); if (hash > bnTarget) ...
-    // So the genesis grind compares genesis.GetHash() (a uint256) directly against a uint256 target — NO
-    // arith_uint256/UintToArith256 (including arith_uint256.h here re-defines those classes → redefinition).
+    // So the genesis grind compares genesis.GetHash() (a uint256) directly against a uint256 target  -  NO
+    // arith_uint256/UintToArith256 (including arith_uint256.h here re-defines those classes -> redefinition).
     private const string MiningLoop =
         "{ uint256 bnT; bool fN, fO; bnT.SetCompact(genesis.nBits, &fN, &fO); "
         + "while (genesis.GetHash() > bnT) { ++genesis.nNonce; if (genesis.nNonce == 0) { ++genesis.nTime; } } "
@@ -182,17 +182,17 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
         c = PatchRegtest(c, spec.Networks["regtest"]);
 
         // 5. Quote-include base: inject the single header the mining loop needs (<cstdio> for fprintf).
-        //    Crucially NOT arith_uint256.h — that header redefines uint256.h's base_uint/uint_error in this
+        //    Crucially NOT arith_uint256.h  -  that header redefines uint256.h's base_uint/uint_error in this
         //    transitional tree, so this generator uses the LEGACY uint256 mining API instead (see step 6).
         c = EnsureMiningIncludes(c);
 
         // 6. Let the daemon mine its own Quark genesis for every network. Phore is the OLD PIVX/Dash-0.12
         //    era: it predates the modern `assert(consensus.hashGenesisBlock == uint256S("0x..."))` form
         //    that GenesisH0 targets (and GenesisH0's loop uses arith_uint256/UintToArith256, which can't be
-        //    used here without re-including arith_uint256.h → class redefinition). Instead this generator
+        //    used here without re-including arith_uint256.h -> class redefinition). Instead this generator
         //    injects its own Quark self-mining loop in the LEGACY uint256 form (mirroring Wagerr/MUE):
-        //    `hashGenesisBlock = genesis.GetHash();` (3×, one per network) becomes a nonce grind that
-        //    compares `genesis.GetHash() > bnT` where `uint256 bnT; bnT.SetCompact(genesis.nBits,&fN,&fO)` —
+        //    `hashGenesisBlock = genesis.GetHash();` (3x, one per network) becomes a nonce grind that
+        //    compares `genesis.GetHash() > bnT` where `uint256 bnT; bnT.SetCompact(genesis.nBits,&fN,&fO)`  -
         //    exactly Phore's own CheckProofOfWork pattern. The 3 hash asserts and the single merkle assert
         //    (whose pinned values change once the coinbase timestamp is patched) are then dropped. The loop
         //    references only in-scope names (`genesis` + the bare `hashGenesisBlock` member), so no
@@ -213,7 +213,7 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
         c = PatchMagicAndPort(c, Region, [0x91, 0xc4, 0xfd, 0xe9], origPort: 11771, net);
 
         // Inline genesis fields. CMainParams ships `genesis.nBits = 0x207fffff;;` (a doubled semicolon
-        // in the base source) — match it exactly. The nonce is zeroed; the self-mining loop grinds it.
+        // in the base source)  -  match it exactly. The nonce is zeroed; the self-mining loop grinds it.
         c = PatchSetEngine.ReplaceInRegion(c, Region, "genesis.nTime = 1505224800;",
             $"genesis.nTime = {net.NTime.ToString(CultureInfo.InvariantCulture)};");
         c = PatchSetEngine.ReplaceInRegion(c, Region, "genesis.nBits = 0x207fffff;;",
@@ -349,17 +349,17 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
     /// <summary>
     /// Removes the height-0 genesis checkpoint from EVERY Phore checkpoint map so the daemon accepts its
     /// own differently-mined genesis. The height-0 entry pins block 0's hash to Phore's original genesis
-    /// (<c>2b1a...</c>); a self-mined genesis has a different hash, so <c>Checkpoints::CheckBlock(0, …)</c>
+    /// (<c>2b1a...</c>); a self-mined genesis has a different hash, so <c>Checkpoints::CheckBlock(0, ...)</c>
     /// would otherwise reject it. The entry appears in THREE maps with TWO literal shapes:
     /// <list type="bullet">
-    /// <item><b>mainnet</b> — a multi-line <c>map_list_of</c> chain whose first pair is
+    /// <item><b>mainnet</b>  -  a multi-line <c>map_list_of</c> chain whose first pair is
     /// <c>(      0, uint256("2b1a..."))</c> (NO <c>0x</c> prefix, opener on its own line); only the
-    /// height-0 pair is stripped, leaving the remaining (1000, …) historical checkpoints intact and the
+    /// height-0 pair is stripped, leaving the remaining (1000, ...) historical checkpoints intact and the
     /// chain valid.</item>
-    /// <item><b>testnet</b> and <b>regtest</b> — single-line
+    /// <item><b>testnet</b> and <b>regtest</b>  -  single-line
     /// <c>boost::assign::map_list_of(0, uint256("0x2b1a..."))</c> seeds with NO other entries. These are
     /// replaced with an empty <c>Checkpoints::MapCheckpoints()</c> (NOT a bare <c>map_list_of</c>, which is
-    /// an unresolved overloaded function and would not convert to <c>MapCheckpoints</c> — that was the
+    /// an unresolved overloaded function and would not convert to <c>MapCheckpoints</c>  -  that was the
     /// "conversion from '&lt;unresolved overloaded function type&gt;'" compile error).</item>
     /// </list>
     /// </summary>
@@ -400,7 +400,7 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
     /// arith_uint256-based loop), so <see cref="GenesisH0"/> is NOT used. Each network constructor
     /// finalises the genesis with <c>hashGenesisBlock = genesis.GetHash();</c> (exactly 3 occurrences:
     /// main/testnet/regtest); each is replaced with a nonce grind that meets the compact target via
-    /// <c>uint256::SetCompact</c>, prints <c>GENESISMINE …</c> on stderr, and re-sets the bare
+    /// <c>uint256::SetCompact</c>, prints <c>GENESISMINE ...</c> on stderr, and re-sets the bare
     /// <c>hashGenesisBlock</c> member. The 3 old-form <c>assert(hashGenesisBlock == uint256("0x..."))</c>
     /// asserts and the single <c>assert(genesis.hashMerkleRoot == uint256("0x..."))</c> are then dropped,
     /// because patching the coinbase timestamp changes both hashes.
@@ -413,7 +413,7 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
         if (hashCount != 3)
         {
             throw new InvalidOperationException(
-                $"expected exactly 3 `{OrigHashGenesisLine}` lines (main/testnet/regtest), found {hashCount} — wrong base or already patched.");
+                $"expected exactly 3 `{OrigHashGenesisLine}` lines (main/testnet/regtest), found {hashCount}  -  wrong base or already patched.");
         }
 
         c = hashRx.Replace(c, MiningLoop);
@@ -426,7 +426,7 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
         if (assertCount != 3)
         {
             throw new InvalidOperationException(
-                $"expected exactly 3 `assert(hashGenesisBlock == uint256(\"0x...\"))` lines, found {assertCount} — wrong base or already patched.");
+                $"expected exactly 3 `assert(hashGenesisBlock == uint256(\"0x...\"))` lines, found {assertCount}  -  wrong base or already patched.");
         }
 
         c = hashAssertRx.Replace(c, string.Empty);
@@ -467,8 +467,8 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
 
     /// <summary>
     /// Renames the autotools program triple (<c>phored</c>/<c>phore-cli</c>/<c>phore-tx</c>) to the coin
-    /// branding via <see cref="MakefileProgramRenamer"/> (both the <c>bin_PROGRAMS</c> entries — where
-    /// <c>phore-cli</c> and <c>phore-tx</c> share one <c>+=</c> line — and every per-program automake
+    /// branding via <see cref="MakefileProgramRenamer"/> (both the <c>bin_PROGRAMS</c> entries  -  where
+    /// <c>phore-cli</c> and <c>phore-tx</c> share one <c>+=</c> line  -  and every per-program automake
     /// variable, e.g. <c>phored_SOURCES</c>, <c>phore_cli_LDADD</c>). The <c>.cpp</c>/<c>.rc</c> source
     /// filenames are deliberately left unchanged; autotools still drives the renamed programs from them.
     /// </summary>
@@ -520,11 +520,11 @@ public sealed class PhoreMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Phore ").Append(spec.BaseVersion)
-            .Append(" — PIVX-lineage masternode + zerocoin PoS coin, genesis PoW algorithm `")
+            .Append("  -  PIVX-lineage masternode + zerocoin PoS coin, genesis PoW algorithm `")
             .Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box** (Quark `GetHash()` cannot be mined in C#).");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

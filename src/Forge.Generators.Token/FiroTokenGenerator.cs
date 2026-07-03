@@ -12,13 +12,13 @@ namespace Forge.Generators.Token;
 /// <summary>
 /// Generates a Firo clone. Firo is a privacy coin (Lelantus/Spark zk) forked from a very old
 /// Bitcoin/Zcoin lineage: chain parameters live in <c>src/chainparams.cpp</c>, asserts use the
-/// classic <c>uint256S("0x…")</c> form, the build is CMake-only, and there are FOUR networks
+/// classic <c>uint256S("0x...")</c> form, the build is CMake-only, and there are FOUR networks
 /// (main/testnet/<b>devnet</b>/regtest). Crucially the genesis block <i>predates</i> the MTP and
 /// FiroPoW epochs: <c>CBlockHeader::GetHash()</c> is plain SHA-256d, and the MTP/FiroPoW dispatch in
 /// <c>primitives/block.cpp</c> only kicks in for <c>nTime &gt; ZC_GENESIS_BLOCK_TIME</c>. The genesis
 /// is constructed with <c>nTime == ZC_GENESIS_BLOCK_TIME</c> (a compile-time constant in
 /// <c>src/firo_params.h</c>), so its hash stays SHA-256d. That means the daemon can mine its own
-/// genesis the GenesisH0 way — grinding <c>genesis.GetHash()</c> — exactly as for a SHA-256d base.
+/// genesis the GenesisH0 way  -  grinding <c>genesis.GetHash()</c>  -  exactly as for a SHA-256d base.
 /// </summary>
 /// <remarks>
 /// <para>Genesis nTime is deliberately left at <c>ZC_GENESIS_BLOCK_TIME</c> (not taken from the
@@ -27,9 +27,9 @@ namespace Forge.Generators.Token;
 /// recorded in <c>genesis-mining.json</c> for documentation only.</para>
 /// <para>Genesis asserts come in two textual shapes here: mainnet's are single-line; testnet and
 /// devnet wrap the <c>uint256S(...)</c> argument onto a second line. Both shapes (hash + merkle) are
-/// neutralised. Every uncommented <c>assert(consensus.hashGenesisBlock == uint256S("0x…"))</c> is
+/// neutralised. Every uncommented <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c> is
 /// rewritten into a SHA-256d nonce-grind loop that re-pins <c>consensus.hashGenesisBlock</c>; every
-/// <c>assert(genesis.hashMerkleRoot == uint256S("0x…"))</c> is dropped (the new coinbase shifts the
+/// <c>assert(genesis.hashMerkleRoot == uint256S("0x..."))</c> is dropped (the new coinbase shifts the
 /// merkle root). Regtest carries no genesis-hash assert (only <c>hashGenesisBlock = genesis.GetHash()</c>)
 /// so it needs no grind. The mainnet height-0 checkpoint pins the OLD genesis hash, so it is cleared;
 /// testnet/devnet/regtest height-0 checkpoints are already the empty/Bitcoin sentinel. Per-network
@@ -48,7 +48,7 @@ public sealed class FiroTokenGenerator : ICoinGenerator
     private const string OrigPszTimestamp =
         "\"Times 2014/10/31 Maine Judge Says Nurse Must Follow Ebola Quarantine for Now\"";
 
-    // The SHA-256d nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256S("0x…"));`.
+    // The SHA-256d nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256S("0x..."));`.
     // Grinds genesis.GetHash() (SHA-256d for a genesis whose nTime == ZC_GENESIS_BLOCK_TIME), prints the
     // result, and re-pins the hash. References only `genesis`/`consensus`, in scope in every network body.
     private const string MiningLoop =
@@ -134,7 +134,7 @@ public sealed class FiroTokenGenerator : ICoinGenerator
         if (grinds == 0)
         {
             throw new PatchAnchorException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x…\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         // 4. Clear the mainnet height-0 checkpoint that pins the OLD genesis hash (it would reject the

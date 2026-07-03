@@ -56,7 +56,7 @@ public class DashboardController(
         var lockedSet = new HashSet<string>(lockedAddresses, StringComparer.Ordinal);
         var inUse = allPoolAddresses.Count(a => lockedSet.Contains(a));
 
-        // ---- 30-day series (UTC, oldest → newest), grouped in the DB then gap-filled in memory ----
+        // ---- 30-day series (UTC, oldest -> newest), grouped in the DB then gap-filled in memory ----
         var windowStart = now.Date.AddDays(-29); // 30 calendar days inclusive of today
 
         // GBP revenue per day from paid orders, recognised on PaidUtc.
@@ -117,11 +117,11 @@ public class DashboardController(
             .Take(10)
             .Select(i => new RecentPaymentRow(
                 i.Id, i.CoinRequestId ?? 0,
-                i.CoinRequest != null ? i.CoinRequest.Ticker : "—",
+                i.CoinRequest != null ? i.CoinRequest.Ticker : " - ",
                 i.Address, i.ExpectedSatoshis, i.ReceivedSatoshis, i.Status, i.CreatedUtc))
             .ToListAsync();
 
-        // GitHub PAT least-privilege status (read-only) — only when the GitHub feature is on. The token is
+        // GitHub PAT least-privilege status (read-only)  -  only when the GitHub feature is on. The token is
         // read from the env var inside the validator at call time and is never returned/displayed.
         GitHubTokenStatus? gitHubToken = null;
         var gh = gitHubOptions.Value;

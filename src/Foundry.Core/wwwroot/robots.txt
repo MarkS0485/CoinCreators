@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 
-# Authenticated / operational areas — not for indexing
+# Authenticated / operational areas  -  not for indexing
 Disallow: /Admin/
 Disallow: /Identity/
 Disallow: /Account/

@@ -17,7 +17,7 @@
     <script type="application/ld+json">@Html.Raw(priceLd)</script>
 }
 @*
-    Pricing page — rebuilt from CoinGenTheme/pos-system-pricing.html.
+    Pricing page  -  rebuilt from CoinGenTheme/pos-system-pricing.html.
     Header/footer/scripts live in _Layout. ALL prices render from Models/Pricing.cs
     (the single source of truth). GBP is the headline; approx BTC is secondary;
     the exact BTC amount is computed at checkout.
@@ -26,7 +26,7 @@
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = $"Three ways in: a free sample, Customise My Coin from {Pricing.Gbp(Pricing.MirrorGbp)}, or a fully custom bespoke coin from {Pricing.Gbp(Pricing.CustomWalletGbp)}. Prices are quoted in GBP for reference — you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
+@{ var hero = new PageHero { Badge = "Our pricing", Title = "Simple prices, paid in crypto", Description = $"Three ways in: a free sample, Customise My Coin from {Pricing.Gbp(Pricing.MirrorGbp)}, or a fully custom bespoke coin from {Pricing.Gbp(Pricing.CustomWalletGbp)}. Prices are quoted in GBP for reference  -  you pay in crypto and the exact amount is shown at checkout. Refunds, when due, are the same crypto amount you paid." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -87,7 +87,7 @@
                 </a>
             </div>
 
-            <!-- 3) Fully Custom — bespoke, hand-coded (by enquiry) -->
+            <!-- 3) Fully Custom  -  bespoke, hand-coded (by enquiry) -->
             <div data-ns-animate data-delay="0.3" class="col-span-12 xl:col-span-4 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10 flex flex-col space-y-6">
                 <div class="space-y-3">
                     <div class="flex flex-wrap items-center gap-3">
@@ -122,7 +122,7 @@
 </section>
 
 <!-- =========================
-     Fully Custom — detail: Wallet vs Full Suite (explainer, not a second pitch)
+     Fully Custom  -  detail: Wallet vs Full Suite (explainer, not a second pitch)
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
@@ -203,7 +203,7 @@
             </div>
             <div data-ns-animate data-delay="0.4" class="col-span-12 lg:col-span-7 bg-background-1 dark:bg-background-6 rounded-[20px] p-8 lg:p-10">
                 <ul class="space-y-3 text-secondary/80 dark:text-accent/80">
-                    <li><strong class="text-secondary dark:text-accent">£20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
+                    <li><strong class="text-secondary dark:text-accent">GBP20 per token</strong> &mdash; cheaper by volume; 10&ndash;120 tokens per order.</li>
                     <li><strong class="text-secondary dark:text-accent">1 token = one complete build</strong> of any spec, same guarantees.</li>
                     <li><strong class="text-secondary dark:text-accent">30% off</strong> all other products &mdash; the best single discount applies.</li>
                     <li><strong class="text-secondary dark:text-accent">Up to 3 builds per 12 hours</strong>, with priority in the build queue.</li>

@@ -3,7 +3,7 @@
 @inject UserManager<IdentityUser> UserManager
 @inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
 @*
-    CoinGen themed layout — ported from the CoinGenTheme "pos-system" demo family.
+    CoinGen themed layout  -  ported from the CoinGenTheme "pos-system" demo family.
     Theme assets live under wwwroot/{assets,vendor,fonts,images} preserving the
     theme's relative folder names so url(...) refs inside assets/main.css resolve.
     See THEME-CONVENTIONS.md for how to build content views against this layout.
@@ -21,12 +21,12 @@
         var brand = Foundry.Core.Models.SiteInfo.Brand;
         var pageTitle = ViewData["Title"] as string;
         var metaTitle = string.IsNullOrWhiteSpace(pageTitle)
-            ? $"{brand} — automated cryptocurrency foundry"
+            ? $"{brand}  -  automated cryptocurrency foundry"
             : $"{pageTitle} - {brand}";
         var metaDesc = ViewData["MetaDescription"] as string;
         if (string.IsNullOrWhiteSpace(metaDesc))
         {
-            metaDesc = "CoinCreators is an automated cryptocurrency foundry — describe your coin and we build a complete, forkable daemon with wallets and source. Free sample, customise from £25, or fully bespoke.";
+            metaDesc = "CoinCreators is an automated cryptocurrency foundry  -  describe your coin and we build a complete, forkable daemon with wallets and source. Free sample, customise from GBP25, or fully bespoke.";
         }
         var metaKeywords = ViewData["MetaKeywords"] as string
             ?? "cryptocurrency foundry, create your own cryptocurrency, coin generator, fork bitcoin, custom blockchain, masternode coin, proof of stake coin, proof of work coin, white label cryptocurrency, altcoin builder, " + brand;
@@ -36,7 +36,7 @@
         var siteBase = Foundry.Core.Models.SiteInfo.SiteUrl.TrimEnd('/');
         var canonicalUrl = ViewData["Canonical"] as string ?? (siteBase + Context.Request.Path);
         var ogImage = siteBase + "/og-cover.png";
-        var ogImageAlt = brand + " — automated cryptocurrency foundry";
+        var ogImageAlt = brand + "  -  automated cryptocurrency foundry";
         var logoUrl = siteBase + "/favicon.svg";
 
         // Minimal JSON escaper for the values we splice into the @graph below.
@@ -260,7 +260,7 @@
                             <div class="dark:bg-background-7 bg-background-2 relative w-[260px] shrink-0 overflow-hidden rounded-[16px] p-5">
                                 <p class="text-tagline-2 text-secondary/60 dark:text-accent/60 font-medium uppercase tracking-wide">Get started</p>
                                 <p class="text-heading-6 text-secondary dark:text-accent mt-2 font-semibold">Build a coin</p>
-                                <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mt-2 font-normal">Describe what you want and our foundry produces a complete, forkable daemon — source and all.</p>
+                                <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mt-2 font-normal">Describe what you want and our foundry produces a complete, forkable daemon  -  source and all.</p>
                                 @if (isSignedIn)
                                 {
                                     <a asp-area="" asp-controller="Coins" asp-action="Submit" class="btn btn-primary hover:btn-secondary dark:hover:btn-accent btn-sm mt-4 w-full"><span>Start a build</span></a>
@@ -521,7 +521,7 @@
          Page body
     ========================== -->
     <main>
-        @* TempData flash messages — restyled to theme surfaces but functionally unchanged. *@
+        @* TempData flash messages  -  restyled to theme surfaces but functionally unchanged. *@
         @if (TempData["Message"] is string okMsg)
         {
             <div class="main-container pt-28">
@@ -539,10 +539,10 @@
     </main>
 
     <!-- =========================
-         Crypto ticker — infinite marquee (theme main.js auto-inits .logos-marquee-container)
+         Crypto ticker  -  infinite marquee (theme main.js auto-inits .logos-marquee-container)
     ========================== -->
     @{
-        // A broad sweep of the crypto landscape (majors + the families you can fork here) — general
+        // A broad sweep of the crypto landscape (majors + the families you can fork here)  -  general
         // crypto marketing, logos vendored under wwwroot/assets/coins (cryptocurrency-icons).
         var tickerCoins = new (string Sym, string Name)[]
         {
@@ -582,7 +582,7 @@
                     <span class="text-tagline-2 text-secondary/60 dark:text-accent/60 mt-1 block">powered by Forge</span>
                     <p class="text-secondary dark:text-accent mt-4 mb-6 max-w-[306px]">
                         Describe your coin; our automated foundry produces a complete, forkable
-                        cryptocurrency daemon — source and all.
+                        cryptocurrency daemon  -  source and all.
                     </p>
                     <!-- Build status -->
                     <a asp-area="" asp-controller="Home" asp-action="Roadmap" class="border-stroke-1 dark:border-white/10 inline-flex items-center gap-2 rounded-full border bg-background-2 dark:bg-background-7 px-4 py-2">
@@ -590,7 +590,7 @@
                             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500/60"></span>
                             <span class="relative inline-flex size-2.5 rounded-full bg-green-500"></span>
                         </span>
-                        <span class="text-tagline-2 text-secondary dark:text-accent font-medium">@Foundry.Core.Models.SiteInfo.VersionLabel — @Foundry.Core.Models.SiteInfo.BaseCount coin bases live. See the roadmap.</span>
+                        <span class="text-tagline-2 text-secondary dark:text-accent font-medium">@Foundry.Core.Models.SiteInfo.VersionLabel  -  @Foundry.Core.Models.SiteInfo.BaseCount coin bases live. See the roadmap.</span>
                     </a>
 
                     <!-- Newsletter sign-up (posts to NewsletterController.Subscribe) -->
@@ -699,12 +699,12 @@
     </button>
 
     <!-- =========================
-         System Status Button — stacks directly above #theme-toggle (same size/shape/right-edge),
+         System Status Button  -  stacks directly above #theme-toggle (same size/shape/right-edge),
          opens the public live-status drawer. Anonymous-safe: /stats is [AllowAnonymous].
     ========================== -->
     <button id="status-toggle" type="button" aria-label="System status" aria-controls="status-drawer" aria-expanded="false"
             class="size-12 bg-background-8 !z-[9999] dark:bg-white rounded-l-2xl cursor-pointer flex items-center justify-center fixed right-0 bottom-[76px]">
-        <!-- Activity / server-pulse icon — stroke flips with theme like the toggle icons -->
+        <!-- Activity / server-pulse icon  -  stroke flips with theme like the toggle icons -->
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
              class="size-6 stroke-white dark:stroke-black">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.25-6 4.5 12 2.25-6H21" />
@@ -739,33 +739,33 @@
             <!-- Headline stats -->
             <div class="grid grid-cols-3 gap-3">
                 <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
-                    <div id="stat-queued" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div id="stat-queued" class="text-heading-5 font-semibold text-secondary dark:text-accent"> - </div>
                     <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">In queue</div>
                 </div>
                 <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
-                    <div id="stat-outstanding" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div id="stat-outstanding" class="text-heading-5 font-semibold text-secondary dark:text-accent"> - </div>
                     <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Outstanding</div>
                 </div>
                 <div class="rounded-[16px] bg-background-3 dark:bg-background-7 px-4 py-4 text-center">
-                    <div id="stat-delivered" class="text-heading-5 font-semibold text-secondary dark:text-accent">—</div>
+                    <div id="stat-delivered" class="text-heading-5 font-semibold text-secondary dark:text-accent"> - </div>
                     <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Delivered</div>
                 </div>
             </div>
 
-            <!-- Capacity — big emphasised numbers -->
+            <!-- Capacity  -  big emphasised numbers -->
             <div>
                 <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mb-2 tracking-wide uppercase">Live capacity</div>
                 <div class="grid grid-cols-3 gap-3">
                     <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
-                        <div id="stat-cores" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div id="stat-cores" class="text-heading-4 font-bold text-secondary dark:text-accent"> - </div>
                         <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Cores</div>
                     </div>
                     <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
-                        <div id="stat-ram" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div id="stat-ram" class="text-heading-4 font-bold text-secondary dark:text-accent"> - </div>
                         <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">RAM (GB)</div>
                     </div>
                     <div class="rounded-[16px] border border-stroke-1 dark:border-white/10 px-4 py-5 text-center">
-                        <div id="stat-nodes" class="text-heading-4 font-bold text-secondary dark:text-accent">—</div>
+                        <div id="stat-nodes" class="text-heading-4 font-bold text-secondary dark:text-accent"> - </div>
                         <div class="text-tagline-2 text-secondary/50 dark:text-accent/50 mt-1">Nodes online</div>
                     </div>
                 </div>
@@ -774,7 +774,7 @@
             <!-- Current build progress bar -->
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <span id="stat-build-label" class="text-tagline-1 font-medium text-secondary dark:text-accent">Idle — nothing building</span>
+                    <span id="stat-build-label" class="text-tagline-1 font-medium text-secondary dark:text-accent">Idle  -  nothing building</span>
                     <span id="stat-build-pct" class="text-tagline-2 text-secondary/50 dark:text-accent/50"></span>
                 </div>
                 <div class="h-2.5 w-full rounded-full bg-background-3 dark:bg-background-7 overflow-hidden">
@@ -832,7 +832,7 @@
                     setText('stat-build-pct', cb.progressPercent + '%');
                     setWidth('stat-build-bar', cb.progressPercent);
                 } else {
-                    setText('stat-build-label', 'Idle — nothing building');
+                    setText('stat-build-label', 'Idle  -  nothing building');
                     setText('stat-build-pct', '');
                     setWidth('stat-build-bar', 0);
                 }
@@ -877,7 +877,7 @@
     </script>
 
     <!-- =========================
-         Theme vendor scripts + main.js (order matters — keep as-is)
+         Theme vendor scripts + main.js (order matters  -  keep as-is)
     ========================== -->
     <!-- =========================
          Build-a-coin product chooser modal (opened by any [data-build-modal-open])

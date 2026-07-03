@@ -8,12 +8,12 @@ namespace Foundry.Core.TagHelpers;
 /// across 50+ marketing/docs views (and had quietly drifted to <c>p-6</c>/<c>rounded-2xl</c>
 /// variants). Usage:
 /// <code>
-///   &lt;ui-card class="col-span-12 md:col-span-4 space-y-3"&gt; … &lt;/ui-card&gt;
-///   &lt;ui-card alt pad="p-8 lg:p-10"&gt; … &lt;/ui-card&gt;   (alt = the muted bg-background-3 surface)
+///   &lt;ui-card class="col-span-12 md:col-span-4 space-y-3"&gt; ... &lt;/ui-card&gt;
+///   &lt;ui-card alt pad="p-8 lg:p-10"&gt; ... &lt;/ui-card&gt;   (alt = the muted bg-background-3 surface)
 /// </code>
 /// Any extra classes (column span, spacing) pass straight through on <c>class</c>; the surface,
 /// radius and padding come from here so every card matches. Inner markup (titles, badges) is the
-/// caller's — this is only the wrapper.
+/// caller's  -  this is only the wrapper.
 /// </summary>
 [HtmlTargetElement("ui-card")]
 public sealed class UiCardTagHelper : TagHelper

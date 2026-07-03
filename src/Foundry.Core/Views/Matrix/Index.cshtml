@@ -6,7 +6,7 @@
     ViewData["MetaDescription"] = "See exactly what is editable on every CoinCreators base coin: supply, block reward, halving, masternode splits, block lottery and more, in one capability matrix.";
 }
 @*
-    Public capability matrix — pure presentation over PolicyMatrixViewModel (built by MatrixController
+    Public capability matrix  -  pure presentation over PolicyMatrixViewModel (built by MatrixController
     from PolicyCatalog + BaseCatalog). Rows = bases grouped by family; columns = the editable knobs +
     the block-lottery feature + the masternode reward split, grouped under section headers. Each cell
     renders one of four states (editable / locked / coming-soon / forbidden). No policy logic here.
@@ -14,7 +14,7 @@
     THEME-CONVENTIONS.md. The wide table scrolls horizontally on small screens.
 *@
 @{
-    // The table now renders icons ONLY — one glyph per cell (editable / locked / coming-soon / forbidden),
+    // The table now renders icons ONLY  -  one glyph per cell (editable / locked / coming-soon / forbidden),
     // with the safe range / reason on a hover title. The numeric safe ranges live in the per-family key
     // cards at the foot of the page (see RangeColumnsFor below). Colours track the legend.
     string GroupColspan(string group) => Model.Columns.Count(c => c.Group == group).ToString();
@@ -23,7 +23,7 @@
     // numeric safe ranges (capability is assigned by family in PolicyCatalog, and the safe bounds are
     // identical wherever a knob is capable), so the first row of each family group is a faithful
     // representative for the whole family. We surface the editable numeric knobs (those carrying a
-    // Detail safe range) plus the planned/coming-soon ones, grouped by their section header — this is
+    // Detail safe range) plus the planned/coming-soon ones, grouped by their section header  -  this is
     // exactly the numeric detail removed from the table cells, now collected per consensus family.
     IEnumerable<MatrixColumn> RangeColumnsFor(MatrixFamilyGroup fam, string group)
     {
@@ -70,7 +70,7 @@
 </section>
 
 <!-- =========================
-     Legend + £10 unsafe-value callout
+     Legend + GBP10 unsafe-value callout
 ========================== -->
 <section class="pb-8">
     <div class="main-container">
@@ -110,7 +110,7 @@
                     </li>
                 </ul>
             </div>
-            <!-- £10 unsafe-value path -->
+            <!-- GBP10 unsafe-value path -->
             <div class="col-span-12 lg:col-span-5 rounded-[20px] border border-amber-500/30 bg-amber-500/10 p-6 sm:p-8 flex flex-col justify-center">
                 <h2 class="text-heading-6 text-secondary dark:text-accent mb-3">Going outside the safe range</h2>
                 <p class="text-tagline-2 text-secondary/80 dark:text-accent/80">
@@ -127,7 +127,7 @@
 </section>
 
 <!-- =========================
-     The matrix — one lightweight DataTable per consensus family
+     The matrix  -  one lightweight DataTable per consensus family
 ========================== -->
 <section class="lg:pb-[100px] pb-[60px]">
     <div class="main-container space-y-10">
@@ -152,7 +152,7 @@
                 </div>
 
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] border border-stroke-1 dark:border-stroke-8 overflow-x-auto">
-                    @* Lightweight client-side DataTable — sort only (no paging/search/info),
+                    @* Lightweight client-side DataTable  -  sort only (no paging/search/info),
                        default-sorted ascending by the first column (the coin base name). *@
                     <table class="matrix-table w-full border-collapse text-secondary dark:text-accent">
                         <thead>
@@ -189,14 +189,14 @@
                                         var cell = row.Cells.TryGetValue(col.Key, out var c) ? c : new MatrixCell(MatrixCellState.Locked);
                                         <td class="@tdCell">
                                             @{
-                                                // Icons only — at-a-glance grid. The numeric safe ranges live in the
+                                                // Icons only  -  at-a-glance grid. The numeric safe ranges live in the
                                                 // per-family key cards at the foot of the page; a hover title still
                                                 // surfaces the detail/reason on the icon itself.
                                                 // Prefer the full-precision figure in the hover tooltip when the
                                                 // visible detail was abbreviated (large satoshi bounds).
                                                 var editableDetail = !string.IsNullOrEmpty(cell.DetailExact) ? cell.DetailExact : cell.Detail;
                                                 var editableTitle = !string.IsNullOrEmpty(editableDetail)
-                                                    ? $"Editable — safe range {editableDetail}"
+                                                    ? $"Editable  -  safe range {editableDetail}"
                                                     : (!string.IsNullOrEmpty(cell.Reason) ? cell.Reason : "Editable");
                                             }
                                             @switch (cell.State)
@@ -205,10 +205,10 @@
                                                     <span class="text-green-500 text-base leading-none cursor-help" title="@editableTitle">&#10003;</span>
                                                     break;
                                                 case MatrixCellState.Locked:
-                                                    <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked — not applied by this chain">&#128274;</span>
+                                                    <span class="text-secondary/30 dark:text-accent/30 text-base leading-none" title="Locked  -  not applied by this chain">&#128274;</span>
                                                     break;
                                                 case MatrixCellState.ComingSoon:
-                                                    <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon — captured but not yet patched by the engine">&#9203;</span>
+                                                    <span class="text-amber-500 text-base leading-none cursor-help" title="Coming soon  -  captured but not yet patched by the engine">&#9203;</span>
                                                     break;
                                                 case MatrixCellState.Forbidden:
                                                     <span class="text-red-500 text-base leading-none cursor-help"
@@ -246,7 +246,7 @@
 </section>
 
 <!-- =========================
-     Safe-range key — one card per consensus family
+     Safe-range key  -  one card per consensus family
 ========================== -->
 <section class="lg:pb-[100px] pb-[60px]">
     <div class="main-container">
@@ -296,7 +296,7 @@
                                                 }
                                                 @if (cell.State == MatrixCellState.ComingSoon)
                                                 {
-                                                    <span class="text-amber-500" title="Coming soon — captured but not yet patched">&#9203;</span>
+                                                    <span class="text-amber-500" title="Coming soon  -  captured but not yet patched">&#9203;</span>
                                                 }
                                             </dd>
                                         </div>
@@ -344,7 +344,7 @@
     The public _Layout (Views/Shared/_Layout.cshtml) does NOT load jQuery or DataTables
     (only the admin _AdminLayout does). So we pull the SAME locally-vendored files the
     admin area uses, scoped to this page via the layout's optional Styles/Scripts sections.
-    Versions/paths mirror Areas/Admin/Views/Shared/_AdminLayout.cshtml exactly — no new CDN.
+    Versions/paths mirror Areas/Admin/Views/Shared/_AdminLayout.cshtml exactly  -  no new CDN.
     Each per-family table is initialised lightweight: sort only (no paging / search / info),
     default-sorted ascending by column 0 (the coin base name).
 *@

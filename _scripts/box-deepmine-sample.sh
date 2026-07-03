@@ -28,7 +28,7 @@ PY
 done
 
 echo "candidates built: ${#cand[@]}"
-[ "${#cand[@]}" -gt 0 ] || { echo "no built daemons under $BUILDS — run the monster build first"; exit 1; }
+[ "${#cand[@]}" -gt 0 ] || { echo "no built daemons under $BUILDS  -  run the monster build first"; exit 1; }
 
 # Random sample K (shuf is fine on the box; the workflow-script RNG restriction does not apply here).
 mapfile -t pick < <(printf '%s\n' "${cand[@]}" | shuf | head -n "$K")

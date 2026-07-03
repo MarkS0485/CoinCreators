@@ -10,14 +10,14 @@ namespace Foundry.Core.Services.Startup;
 /// from the DB, so it never clobbers an operator edit or a wizard entry).
 ///
 /// What it seeds:
-///   • the operator SECRETS — read from the env vars already set on this box (the same names the options
+///   - the operator SECRETS  -  read from the env vars already set on this box (the same names the options
 ///     classes carry) and, for any key present in the gitignored <c>App_Data/dev-secrets.json</c>, from
 ///     there first (that file is how the GitHub frontend PAT is supplied without ever entering committed
 ///     source). Each secret is stored ENCRYPTED via <see cref="SettingsService.SetAsync"/> (DataProtection),
-///     exactly the env→DB migration the production wizard performs;
-///   • a few non-secret operator values (Business identity, Admin allowlist) from the effective config, so
+///     exactly the env->DB migration the production wizard performs;
+///   - a few non-secret operator values (Business identity, Admin allowlist) from the effective config, so
 ///     <c>/Admin/Settings</c> shows real DB-backed values;
-///   • <c>Setup:Complete=true</c>, so the first-run hard gate is satisfied on a dev box.
+///   - <c>Setup:Complete=true</c>, so the first-run hard gate is satisfied on a dev box.
 ///
 /// SECURITY: this class contains NO secret values. It only ever READS env vars / the gitignored dev-secrets
 /// file and writes ciphertext into the local <c>foundry.db</c>. Nothing here is committed.
@@ -28,7 +28,7 @@ public sealed class DevConfigSeeder(
     IHostEnvironment env,
     ILogger<DevConfigSeeder> logger) : IHostedService
 {
-    /// <summary>DB secret key → the env var that carries its value on a dev box (matches the options classes).</summary>
+    /// <summary>DB secret key -> the env var that carries its value on a dev box (matches the options classes).</summary>
     private static readonly (string DbKey, string EnvVar)[] Secrets =
     [
         ("GitHub:Token",        "GH_TOKEN"),
@@ -105,8 +105,8 @@ public sealed class DevConfigSeeder(
 
     /// <summary>
     /// Reads <c>App_Data/dev-secrets.json</c> (a gitignored flat object of <c>"DbKey": "value"</c>) if it
-    /// exists. This is the only channel a real secret value (e.g. the GitHub frontend PAT) enters from —
-    /// never committed source. Missing file / bad JSON → empty map (env vars then supply the secrets).
+    /// exists. This is the only channel a real secret value (e.g. the GitHub frontend PAT) enters from  -
+    /// never committed source. Missing file / bad JSON -> empty map (env vars then supply the secrets).
     /// </summary>
     private Dictionary<string, string> LoadDevSecretsFile()
     {

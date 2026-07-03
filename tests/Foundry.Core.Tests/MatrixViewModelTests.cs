@@ -56,7 +56,7 @@ public class MatrixViewModelTests
     {
         var cell = Cell(BuildModel(), "Bitcoin", K.BlockTargetSpacingSeconds);
         Assert.Equal(MatrixCellState.Editable, cell.State);
-        Assert.Equal("15–1,200 s", cell.Detail);
+        Assert.Equal("15-1,200 s", cell.Detail);
     }
 
     [Fact]

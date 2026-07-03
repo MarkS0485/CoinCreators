@@ -18,8 +18,8 @@
 @* ---- KPI tiles ---- *@
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="@tile"><div class="@label">Sessions</div><div class="@value">@Model.TotalSessions.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">@Model.Days-day window</div></div>
-    <div class="@tile"><div class="@label">Unique users</div><div class="@value">@Model.UniqueUsers.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">signed-in · @Model.AnonymousVisits.ToString("N0") anon</div></div>
-    <div class="@tile"><div class="@label">HTTP requests</div><div class="@value">@Model.TotalRequests.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">avg @Model.AvgRequestMs.ToString("F0")ms · p95 @Model.P95RequestMs.ToString("F0")ms</div></div>
+    <div class="@tile"><div class="@label">Unique users</div><div class="@value">@Model.UniqueUsers.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">signed-in . @Model.AnonymousVisits.ToString("N0") anon</div></div>
+    <div class="@tile"><div class="@label">HTTP requests</div><div class="@value">@Model.TotalRequests.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">avg @Model.AvgRequestMs.ToString("F0")ms . p95 @Model.P95RequestMs.ToString("F0")ms</div></div>
     <div class="@tile"><div class="@label">Server errors</div><div class="@value">@Model.ServerErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">5xx + exceptions</div></div>
     <div class="@tile"><div class="@label">Client errors</div><div class="@value">@Model.ClientErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">JavaScript</div></div>
     <div class="@tile"><div class="@label">Logins OK</div><div class="@value">@Model.LoginSuccess.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">successful</div></div>
@@ -46,7 +46,7 @@
     <h2 class="@h2">Top countries</h2>
     @if (!Model.CountryBreakdown.Any())
     {
-        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">No geo data yet — country lookups happen on first request from each new IP.</p>
+        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">No geo data yet  -  country lookups happen on first request from each new IP.</p>
     }
     else
     {
@@ -103,7 +103,7 @@
     <h2 class="@h2">Recent server errors</h2>
     @if (!Model.RecentErrors.Any())
     {
-        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None — clean window.</p>
+        <p class="text-tagline-2 text-secondary/60 dark:text-accent/60">None  -  clean window.</p>
     }
     else
     {
@@ -117,7 +117,7 @@
                         <td class="px-3 py-2 whitespace-nowrap text-tagline-3">@r.StartedUtc.ToString("MM-dd HH:mm:ss")</td>
                         <td class="px-3 py-2"><span class="badge badge-red">@r.StatusCode</span></td>
                         <td class="px-3 py-2 truncate max-w-md" title="@r.Path">@r.Method @r.Path</td>
-                        <td class="px-3 py-2 truncate max-w-md" title="@r.ExceptionMessage">@(r.ExceptionType ?? "—")</td>
+                        <td class="px-3 py-2 truncate max-w-md" title="@r.ExceptionMessage">@(r.ExceptionType ?? " - ")</td>
                         <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-action="Session" asp-route-id="@r.SessionId">view</a></td>
                     </tr>
                 }

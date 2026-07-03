@@ -5,7 +5,7 @@ namespace Foundry.Core.Models.Recipe;
 
 /// <summary>
 /// Policy for a single editable numeric (or boolean/list) knob on a base:
-/// whether the engine actually applies it (<see cref="Capable"/>), and — for numeric knobs — an
+/// whether the engine actually applies it (<see cref="Capable"/>), and  -  for numeric knobs  -  an
 /// inclusive soft "safe" range. A <c>null</c> bound means unbounded on that side; both bounds null
 /// (the default) means no safe range is defined for this knob (e.g. booleans/lists).
 /// </summary>
@@ -14,9 +14,9 @@ namespace Foundry.Core.Models.Recipe;
 /// <param name="SafeMax">Inclusive upper bound of the soft safe range, or null for "no upper bound".</param>
 /// <param name="Unit">Human label for the value's unit (e.g. <c>seconds</c>, <c>blocks</c>, <c>satoshis</c>); null when not applicable.</param>
 /// <param name="Planned">
-/// True when the knob is exposed in policy but NOT yet patched by the engine — "planned / needs engine
+/// True when the knob is exposed in policy but NOT yet patched by the engine  -  "planned / needs engine
 /// support". The matrix page surfaces this so users know the value is captured but not yet applied. Most
-/// knobs are wired (false); the masternode reward-split knobs are planned (Tier-2 consensus — see
+/// knobs are wired (false); the masternode reward-split knobs are planned (Tier-2 consensus  -  see
 /// <see cref="PolicyCatalog.RewardSplitKeys"/>).
 /// </param>
 public sealed record KnobPolicy(
@@ -26,13 +26,13 @@ public sealed record KnobPolicy(
     string? Unit = null,
     bool Planned = false)
 {
-    /// <summary>True when a safe range is defined (at least one bound is set) — only meaningful for numeric knobs.</summary>
+    /// <summary>True when a safe range is defined (at least one bound is set)  -  only meaningful for numeric knobs.</summary>
     public bool HasSafeRange => SafeMin.HasValue || SafeMax.HasValue;
 }
 
 /// <summary>
-/// Compatibility of an optional feature with a base/family: whether it is allowed (hard), and — when
-/// forbidden, and informatively when allowed — a human <see cref="Reason"/> shown on the matrix page.
+/// Compatibility of an optional feature with a base/family: whether it is allowed (hard), and  -  when
+/// forbidden, and informatively when allowed  -  a human <see cref="Reason"/> shown on the matrix page.
 /// </summary>
 /// <param name="Allowed">True when the optional feature may be selected on this base/family.</param>
 /// <param name="Reason">Why it is forbidden (or an advisory note when allowed); null when there is nothing to say.</param>
@@ -64,21 +64,21 @@ public sealed class BasePolicy
 }
 
 /// <summary>
-/// Website-owned policy layer — the single source of truth for, per coin base:
-/// (1) <b>capability</b> — does the engine actually apply a given knob? (hard, sourced from the
+/// Website-owned policy layer  -  the single source of truth for, per coin base:
+/// (1) <b>capability</b>  -  does the engine actually apply a given knob? (hard, sourced from the
 /// engine's documented capability matrix and assigned by <see cref="CoinFamily"/>);
-/// (2) <b>compatibility</b> — is an optional feature forbidden on this base/family? (hard);
-/// (3) <b>safe bounds</b> — for editable numeric knobs, an inclusive <c>[min,max]</c> safe range;
-/// values outside are "unsafe" (allowed later for a surcharge — out of scope here).
+/// (2) <b>compatibility</b>  -  is an optional feature forbidden on this base/family? (hard);
+/// (3) <b>safe bounds</b>  -  for editable numeric knobs, an inclusive <c>[min,max]</c> safe range;
+/// values outside are "unsafe" (allowed later for a surcharge  -  out of scope here).
 ///
 /// <para><b>Provenance &amp; tunability.</b> Capability is transcribed from the engine (Forge) capability
 /// matrix and is authoritative. The safe-bound numbers and the lottery compatibility calls below are
-/// a first-cut policy owned by the website — deliberately conservative and freely tunable; they are NOT
+/// a first-cut policy owned by the website  -  deliberately conservative and freely tunable; they are NOT
 /// engine guarantees. First-cut safe ranges (inclusive):
 /// blockTargetSpacingSeconds [15,1200]; subsidyHalvingIntervalBlocks [10000,10500000];
-/// initialBlockRewardSatoshis [1,100000000000] (1 sat … 1000 coins);
-/// maxMoneySatoshis [100000000000,2100000000000000] (1000 … 21,000,000 coins);
-/// powTargetTimespanSeconds [3600,2419200] (1h … 4 weeks); maxReorgDepth [6,1000000];
+/// initialBlockRewardSatoshis [1,100000000000] (1 sat ... 1000 coins);
+/// maxMoneySatoshis [100000000000,2100000000000000] (1000 ... 21,000,000 coins);
+/// powTargetTimespanSeconds [3600,2419200] (1h ... 4 weeks); maxReorgDepth [6,1000000];
 /// rewards.lottery.oneIn [20,100000]; rewards.lottery.bonusMultiplier [2,100].
 /// Lottery compatibility: allowed (experimental) on Pow/Token; forbidden on Masternode/Pos (reward-split conflicts).</para>
 ///
@@ -90,7 +90,7 @@ public static class PolicyCatalog
 {
     // ---- Stable field keys (shared verbatim with form JS, the validator and the matrix page) ----
 
-    /// <summary>Stable field/feature keys. Treat these as a wire contract — do not rename.</summary>
+    /// <summary>Stable field/feature keys. Treat these as a wire contract  -  do not rename.</summary>
     public static class Keys
     {
         public const string BlockTargetSpacingSeconds = "economics.blockTargetSpacingSeconds";
@@ -108,7 +108,7 @@ public static class PolicyCatalog
         public const string LotteryOneIn = "rewards.lottery.oneIn";
         public const string LotteryBonusMultiplier = "rewards.lottery.bonusMultiplier";
 
-        // Masternode reward split (Masternode family only). The three MUST sum to 100 — a composite
+        // Masternode reward split (Masternode family only). The three MUST sum to 100  -  a composite
         // constraint enforced by the later PolicyValidator stage, not here. PLANNED / needs engine
         // support: the engine does not yet patch the Dash/Syscoin reward split (Tier-2 consensus).
         // See <see cref="PolicyCatalog.RewardSplitKeys"/>.
@@ -134,7 +134,7 @@ public static class PolicyCatalog
     ///
     /// <para><b>Planned / needs engine support.</b> The CoinCreators (Forge) engine does not yet patch the
     /// Dash/Syscoin reward split (it is Tier-2 consensus). These knobs are exposed for capture and pricing
-    /// but are not yet applied to the emitted daemon — their <see cref="KnobPolicy.Planned"/> flag is true.</para>
+    /// but are not yet applied to the emitted daemon  -  their <see cref="KnobPolicy.Planned"/> flag is true.</para>
     /// </summary>
     public static readonly IReadOnlyList<string> RewardSplitKeys =
     [
@@ -155,9 +155,9 @@ public static class PolicyCatalog
         {
             [Keys.BlockTargetSpacingSeconds] = (15, 1_200, UnitSeconds),
             [Keys.SubsidyHalvingIntervalBlocks] = (10_000, 10_500_000, UnitBlocks),
-            [Keys.InitialBlockRewardSatoshis] = (1, 100_000_000_000, UnitSatoshis),       // 1 sat … 1000 coins
-            [Keys.MaxMoneySatoshis] = (100_000_000_000, 2_100_000_000_000_000, UnitSatoshis), // 1000 … 21,000,000 coins
-            [Keys.PowTargetTimespanSeconds] = (3_600, 2_419_200, UnitSeconds),            // 1h … 4 weeks
+            [Keys.InitialBlockRewardSatoshis] = (1, 100_000_000_000, UnitSatoshis),       // 1 sat ... 1000 coins
+            [Keys.MaxMoneySatoshis] = (100_000_000_000, 2_100_000_000_000_000, UnitSatoshis), // 1000 ... 21,000,000 coins
+            [Keys.PowTargetTimespanSeconds] = (3_600, 2_419_200, UnitSeconds),            // 1h ... 4 weeks
             [Keys.MaxReorgDepth] = (6, 1_000_000, UnitBlocks),
             [Keys.LotteryOneIn] = (20, 100_000, null),
             [Keys.LotteryBonusMultiplier] = (2, 100, null),
@@ -295,7 +295,7 @@ public static class PolicyCatalog
         IReadOnlyDictionary<string, FeaturePolicy> Features);
 
     private const string ExperimentalLotteryNote =
-        "Experimental: lottery generator not yet wired — currently builds a baseline-equivalent daemon.";
+        "Experimental: lottery generator not yet wired  -  currently builds a baseline-equivalent daemon.";
 
     private const string MasternodeLotteryReason =
         "Lottery bonus blocks collide with the masternode/governance reward split (Dash pays 60% masternode / 20% governance via superblocks) and would corrupt payment accounting.";
@@ -314,7 +314,7 @@ public static class PolicyCatalog
         };
     }
 
-    // Pow: ALL knobs capable EXCEPT maxReorgDepth (engine matrix shows Bitcoin '—' for maxReorgDepth).
+    // Pow: ALL knobs capable EXCEPT maxReorgDepth (engine matrix shows Bitcoin ' - ' for maxReorgDepth).
     private static BasePolicyTemplate BuildPow()
     {
         var knobs = NewKnobMap();
@@ -353,10 +353,10 @@ public static class PolicyCatalog
         SetCapable(knobs, Keys.NoRetargeting);
         SetCapable(knobs, Keys.CheckpointingStatic);
         SetIncapable(knobs, Keys.MaxReorgDepth);
-        // Lottery forbidden on this family — sub-knobs are not applicable.
+        // Lottery forbidden on this family  -  sub-knobs are not applicable.
         SetIncapable(knobs, Keys.LotteryOneIn);
         SetIncapable(knobs, Keys.LotteryBonusMultiplier);
-        // Reward split: capable here, but PLANNED — engine does not yet patch the Tier-2 reward split.
+        // Reward split: capable here, but PLANNED  -  engine does not yet patch the Tier-2 reward split.
         SetCapablePlanned(knobs, Keys.MinerRewardPercent);
         SetCapablePlanned(knobs, Keys.GovernanceRewardPercent);
         SetCapablePlanned(knobs, Keys.MasternodeRewardPercent);
@@ -381,7 +381,7 @@ public static class PolicyCatalog
         SetCapable(knobs, Keys.NoRetargeting);
         SetCapable(knobs, Keys.CheckpointingStatic);
         SetCapable(knobs, Keys.MaxReorgDepth);
-        // Lottery forbidden on this family — sub-knobs are not applicable.
+        // Lottery forbidden on this family  -  sub-knobs are not applicable.
         SetIncapable(knobs, Keys.LotteryOneIn);
         SetIncapable(knobs, Keys.LotteryBonusMultiplier);
         // Reward split is Masternode-only.
@@ -443,7 +443,7 @@ public static class PolicyCatalog
         }
     }
 
-    /// <summary>Mark a knob not-capable (no range — a non-capable knob is never unsafe).</summary>
+    /// <summary>Mark a knob not-capable (no range  -  a non-capable knob is never unsafe).</summary>
     private static void SetIncapable(Dictionary<string, KnobPolicy> knobs, string key)
     {
         knobs[key] = new KnobPolicy(false);

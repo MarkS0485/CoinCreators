@@ -1,5 +1,5 @@
 {
-  "_comment": "DEV OVERRIDES — committed. Deep-merged OVER seed-data/settings.json by SeedDataFile when ASPNETCORE_ENVIRONMENT=Development, then seeded into the dev foundry.db (absent-only). Object keys (BuildEngine, Reaper) merge recursively into the base; scalar keys replace. NO SECRETS — dev secrets resolve from env vars / App_Data/dev-secrets.json via DevConfigSeeder.",
+  "_comment": "DEV OVERRIDES  -  committed. Deep-merged OVER seed-data/settings.json by SeedDataFile when ASPNETCORE_ENVIRONMENT=Development, then seeded into the dev foundry.db (absent-only). Object keys (BuildEngine, Reaper) merge recursively into the base; scalar keys replace. NO SECRETS  -  dev secrets resolve from env vars / App_Data/dev-secrets.json via DevConfigSeeder.",
 
   "_buildEngineComment": "Dev box absolute paths (live outside the repo on this machine). Deep-merges into the base BuildEngine blob: only WorkDir + Bitcoin.Path change; the other 21 bases keep their portable App_Data-relative paths and AutoClone.",
   "BuildEngine": {

@@ -32,14 +32,14 @@ public static class UnifiedDiff
     private const string NoNewlineMarker = "\\ No newline at end of file";
 
     // Above this product of line counts, fall back to a whole-file replacement hunk rather than the
-    // O(n*m) LCS table. The coin-touched source files (chainparams.cpp, args.cpp, Makefile.am, …) are
+    // O(n*m) LCS table. The coin-touched source files (chainparams.cpp, args.cpp, Makefile.am, ...) are
     // far below this; the cap only guards against a pathological huge input.
     private const long LcsCellCap = 25_000_000L;
 
     /// <summary>
     /// Generates the unified-diff block for one file, or <c>null</c> when the texts are identical.
     /// <paramref name="oldPath"/>/<paramref name="newPath"/> are the repo-relative paths written into
-    /// the <c>--- a/…</c> / <c>+++ b/…</c> headers (pass <c>null</c> for <paramref name="oldPath"/> to
+    /// the <c>--- a/...</c> / <c>+++ b/...</c> headers (pass <c>null</c> for <paramref name="oldPath"/> to
     /// mark an added file: the header becomes <c>--- /dev/null</c>).
     /// </summary>
     public static string? Generate(string? oldPath, string newPath, string oldText, string newText)

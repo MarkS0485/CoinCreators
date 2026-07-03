@@ -1,11 +1,11 @@
 /*
-  admin-charts.js — shared Highcharts theme + helpers for the admin dashboards.
+  admin-charts.js  -  shared Highcharts theme + helpers for the admin dashboards.
   Applies a transparent, theme-aware look (text colour follows the page, so it
   works in both light and dark mode) and a palette aligned to the admin colour
   rules (green=good, red=bad, yellow=pending, blue/primary=info).
 
   Views build charts with the convenience helpers, e.g.:
-    AdminCharts.line('chart-revenue', { categories: [...], series: [...] }, { yTitle: '£' });
+    AdminCharts.line('chart-revenue', { categories: [...], series: [...] }, { yTitle: 'GBP' });
     AdminCharts.donut('chart-status', [{name:'Paid', y:12, color: AdminCharts.colors.green}, ...]);
     AdminCharts.column('chart-tier', { categories:[...], series:[...] });
   Highcharts core + modules must be loaded before this file.
@@ -21,7 +21,7 @@
     }
     function textColor() {
         // The admin <body> has no explicit `color` set, so getComputedStyle(body).color
-        // resolves to the UA default (black) — which is invisible on the dark admin theme.
+        // resolves to the UA default (black)  -  which is invisible on the dark admin theme.
         // Derive the colour from the active theme instead: --color-accent (near-white) in
         // dark mode, --color-secondary (near-black) in light mode. Falls back to a readable
         // light value so chart text is never dark-on-dark.

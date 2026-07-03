@@ -27,16 +27,16 @@
     const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
 
     // Tooltip copy shared by all three panels (only nBits differs for regtest).
-    const string TipNTime = "Genesis block timestamp, in Unix seconds. Part of the mined header — leave the default unless you have a reason to change it.";
+    const string TipNTime = "Genesis block timestamp, in Unix seconds. Part of the mined header  -  leave the default unless you have a reason to change it.";
     const string TipNBits = "Compact proof-of-work target. 0x207fffff = instant (regtest); 0x1e0ffff0 = easy demo; 0x1d00ffff = Bitcoin mainnet (slow). Larger target = easier.";
     const string TipNBitsRegtest = "Compact proof-of-work target. Regtest normally uses 0x207fffff so genesis mines in a couple of nonces. Larger target = easier.";
-    const string TipMagic = "Exactly 8 hex characters (4 bytes), most-significant first. Keeps your peers from talking to other networks — make it unique to this coin.";
-    const string TipP2p = "Peer-to-peer listen port, 1–65535. Choose values that avoid Bitcoin's defaults so the networks never collide.";
-    const string TipRpc = "JSON-RPC port, 1–65535. Keep it distinct from the P2P port and from other networks.";
-    const string TipPubkey = "Base58 version byte, 0–255, for standard pay-to-pubkey-hash (P2PKH) addresses. It sets the leading character of your addresses.";
-    const string TipScript = "Base58 version byte, 0–255, for pay-to-script-hash (P2SH) addresses (multisig and similar).";
-    const string TipSecret = "Base58 version byte, 0–255, used when exporting private keys in Wallet Import Format (WIF).";
-    string TipHrp(string ex) => $"Lowercase, short, and distinct per network (e.g. \"{ex}\" gives {ex}1q… addresses). This is the human-readable part of native SegWit addresses.";
+    const string TipMagic = "Exactly 8 hex characters (4 bytes), most-significant first. Keeps your peers from talking to other networks  -  make it unique to this coin.";
+    const string TipP2p = "Peer-to-peer listen port, 1-65535. Choose values that avoid Bitcoin's defaults so the networks never collide.";
+    const string TipRpc = "JSON-RPC port, 1-65535. Keep it distinct from the P2P port and from other networks.";
+    const string TipPubkey = "Base58 version byte, 0-255, for standard pay-to-pubkey-hash (P2PKH) addresses. It sets the leading character of your addresses.";
+    const string TipScript = "Base58 version byte, 0-255, for pay-to-script-hash (P2SH) addresses (multisig and similar).";
+    const string TipSecret = "Base58 version byte, 0-255, used when exporting private keys in Wallet Import Format (WIF).";
+    string TipHrp(string ex) => $"Lowercase, short, and distinct per network (e.g. \"{ex}\" gives {ex}1q... addresses). This is the human-readable part of native SegWit addresses.";
 }
 
 <div class="space-y-2 mb-6">

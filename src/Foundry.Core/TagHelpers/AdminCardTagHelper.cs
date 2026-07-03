@@ -8,8 +8,8 @@ namespace Foundry.Core.TagHelpers;
 /// which had drifted (some <c>p-5</c>, some <c>p-6</c>, some <c>rounded-2xl</c>, some with a border
 /// and some without, some tables left bare with no card at all). Usage:
 /// <code>
-///   &lt;admin-card title="Recent orders"&gt; …table… &lt;/admin-card&gt;   (renders a header bar + padded body)
-///   &lt;admin-card class="col-span-12 md:col-span-4"&gt; …KPI… &lt;/admin-card&gt;  (no title = padded surface)
+///   &lt;admin-card title="Recent orders"&gt; ...table... &lt;/admin-card&gt;   (renders a header bar + padded body)
+///   &lt;admin-card class="col-span-12 md:col-span-4"&gt; ...KPI... &lt;/admin-card&gt;  (no title = padded surface)
 /// </code>
 /// With a <c>title</c> the card gets the standard header bar + a separately-padded body; without one
 /// the children sit directly inside the padded surface. Extra classes (column span) pass through on

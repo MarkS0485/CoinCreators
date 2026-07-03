@@ -16,7 +16,7 @@ namespace Forge.Generators.Pow;
 /// first algorithm, <b>Scrypt</b>. Like Litecoin this is a <b>compile-and-mine</b> generator: each
 /// genesis assert in <c>chainparams.cpp</c> is rewritten into a loop that grinds the nonce until the
 /// block's own PoW hash meets target, prints the result, and re-pins
-/// <c>consensus.hashGenesisBlock</c> — the daemon mines its own genesis on first start.
+/// <c>consensus.hashGenesisBlock</c>  -  the daemon mines its own genesis on first start.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,7 +24,7 @@ namespace Forge.Generators.Pow;
 /// <c>CBlockHeader::GetHash()</c> does not return the SHA-256d header hash. It returns the cached
 /// <c>this->hash</c> if set, otherwise <c>GetPoWHash(ALGO_SCRYPT)</c> = <c>scrypt_1024_1_1_256</c>.
 /// So <c>consensus.hashGenesisBlock</c> already equals the Scrypt hash, and the daemon's PoW check
-/// (<c>CheckProofOfWork(block.GetPoWHash(block.GetAlgo()), …)</c>) compares the same Scrypt hash.
+/// (<c>CheckProofOfWork(block.GetPoWHash(block.GetAlgo()), ...)</c>) compares the same Scrypt hash.
 /// The grind therefore targets <c>GetPoWHash(ALGO_SCRYPT)</c> directly. On testnet/regtest Verge's
 /// <c>CheckProofOfWork</c> short-circuits when <c>hash == hashGenesisBlock</c>, and on regtest the
 /// max-difficulty target (<c>0x207fffff</c>) is met by the very first nonce, so the grind is trivial
@@ -33,28 +33,28 @@ namespace Forge.Generators.Pow;
 /// <para>
 /// <b>Hash-cache hazard.</b> <c>GetHash()</c> memoises into the <c>this->hash</c> member on first
 /// call, and the base source already has <c>consensus.hashGenesisBlock = genesis.GetHash();</c>
-/// <i>before</i> the assert — which caches the stale (nonce-0) hash. The mining loop therefore calls
+/// <i>before</i> the assert  -  which caches the stale (nonce-0) hash. The mining loop therefore calls
 /// <c>genesis.hash.SetNull()</c> before grinding (so the cache cannot mask nonce changes) and again
 /// after, then re-reads <c>genesis.GetHash()</c> to cache and pin the mined hash. The grind itself
 /// uses <c>GetPoWHash(ALGO_SCRYPT)</c>, which never caches.
 /// </para>
 /// <para>
 /// <b>No genesis output pubkey.</b> Unlike Bitcoin/Litecoin, Verge's genesis coinbase output is
-/// <c>txNew.vout[0].SetEmpty()</c> — there is no embedded pubkey, so the recipe's
+/// <c>txNew.vout[0].SetEmpty()</c>  -  there is no embedded pubkey, so the recipe's
 /// <c>genesisPubKeyHex</c> is not used. The coinbase text (<c>pszTimestamp</c>) lives in the inner
 /// <c>CreateGenesisBlock</c> helper as two literals (mainnet <c>"Name: Dogecoin Dark"</c> and
 /// testnet/regtest <c>"VERGE TESTNET"</c>); both are rebranded to the recipe timestamp.
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> The public helper is
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, bool isTestnet = false)</c> — nBits is the
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, bool isTestnet = false)</c>  -  nBits is the
 /// THIRD argument. Mainnet calls it with four args; testnet/regtest pass a trailing <c>true</c>.
 /// Each call is rewritten with the recipe's nTime/nBits and nNonce reset to 0 (the loop grinds it).
 /// </para>
 /// <para>
 /// The merkle asserts are dropped (the daemon-mined block carries the genuine merkle root, which
 /// changes anyway because the coinbase timestamp changed). The stale per-network genesis checkpoint
-/// (height 0 → old hash) is cleared so a fresh chain validates; <c>chainparams.cpp</c> already
+/// (height 0 -> old hash) is cleared so a fresh chain validates; <c>chainparams.cpp</c> already
 /// includes <c>&lt;arith_uint256.h&gt;</c>, and <c>&lt;cstdio&gt;</c>/<c>&lt;map&gt;</c> are ensured
 /// for the loop's <c>fprintf</c> and per-process nonce cache.
 /// </para>
@@ -72,8 +72,8 @@ public sealed class VergePowGenerator : ICoinGenerator
     // References only `genesis`/`consensus`, which exist in every chainparams network scope. A
     // function-local static cache keyed by (nBits,nTime) memoises the mined nonce so the repeated
     // CMainParams construction (SelectParams + SetupServerArgs) re-uses the first mine instead of
-    // re-grinding (and re-printing). The comparison is on UintToArith256(GetPoWHash(ALGO_SCRYPT)) —
-    // the same hash CheckProofOfWork validates — so the mined genesis passes the daemon's own PoW
+    // re-grinding (and re-printing). The comparison is on UintToArith256(GetPoWHash(ALGO_SCRYPT))  -
+    // the same hash CheckProofOfWork validates  -  so the mined genesis passes the daemon's own PoW
     // check. ALGO_SCRYPT is enum value 0 in primitives/block.h.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -200,7 +200,7 @@ public sealed class VergePowGenerator : ICoinGenerator
         if (count == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => MiningLoop);
@@ -277,7 +277,7 @@ public sealed class VergePowGenerator : ICoinGenerator
         }
 
         // Replace only the first height-0 entry in the region (checkpointData precedes
-        // checkpointIndexData; both begin with a height-0 entry — drop both genesis pins).
+        // checkpointIndexData; both begin with a height-0 entry  -  drop both genesis pins).
         string patched = rx.Replace(body, "/* genesis checkpoint cleared */");
         return string.Concat(c.AsSpan(0, start), patched, c.AsSpan(end));
     }
@@ -312,7 +312,7 @@ public sealed class VergePowGenerator : ICoinGenerator
 
     /// <summary>
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from <paramref name="oldBase"/>
-    /// (<c>verge</c> → <c>verged</c>/<c>verge-cli</c>/<c>verge-tx</c>) to <paramref name="newBinaryName"/>.
+    /// (<c>verge</c> -> <c>verged</c>/<c>verge-cli</c>/<c>verge-tx</c>) to <paramref name="newBinaryName"/>.
     /// Both the <c>bin_PROGRAMS</c> entries and the per-program automake variable prefixes
     /// (<c>verged_*</c>, <c>verge_cli_*</c>, <c>verge_tx_*</c>) are renamed; RHS source filenames
     /// (<c>verged.cpp</c>, <c>*-res.rc</c>) are left so no files move on disk. The <c>libverge_*</c>
@@ -426,13 +426,13 @@ public sealed class VergePowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Verge ").Append(spec.BaseVersion)
-            .Append(" — multi-algo proof-of-work (scrypt/x17/lyra2rev2/groestl/blake), genesis algorithm `")
+            .Append("  -  multi-algo proof-of-work (scrypt/x17/lyra2rev2/groestl/blake), genesis algorithm `")
             .Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. Verge's `GetHash()` returns the Scrypt");
         sb.AppendLine("PoW hash (not a separate SHA-256d header hash), so `consensus.hashGenesisBlock` IS the Scrypt");
         sb.AppendLine("hash; the nonce is ground against `GetPoWHash(ALGO_SCRYPT)`. On first start each network");
-        sb.AppendLine("prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

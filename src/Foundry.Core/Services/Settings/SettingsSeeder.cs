@@ -9,19 +9,19 @@ namespace Foundry.Core.Services.Settings;
 /// (<c>seed-data/settings.json</c> + the Development override). Runs in the startup scope right after
 /// <c>db.Database.Migrate()</c> and BEFORE anything eagerly binds options (the payment pools, the background
 /// workers), so the seeded values are in the configuration overlay before any consumer reads them. For each
-/// seed key ABSENT from the table it inserts the value; keys already present are left untouched — the DB is
+/// seed key ABSENT from the table it inserts the value; keys already present are left untouched  -  the DB is
 /// authoritative once seeded, so re-running on a later boot never clobbers operator edits.
 ///
 /// The seed files carry NO secrets: SMTP token, PATs, API keys and the artifact signing key resolve from env
 /// vars (or, in dev, <c>App_Data/dev-secrets.json</c> via <see cref="Foundry.Core.Services.Startup.DevConfigSeeder"/>),
-/// never from committed source — so everything seeded here is non-secret.
+/// never from committed source  -  so everything seeded here is non-secret.
 /// </summary>
 public static class SettingsSeeder
 {
     /// <summary>
     /// Seed the absent factory-default settings, then reload the overlay so the just-seeded values flow into
     /// <see cref="IConfiguration"/> and every options consumer (incl. the eagerly-built ones) sees them.
-    /// Never throws — a failure logs and the app falls back to options-class defaults.
+    /// Never throws  -  a failure logs and the app falls back to options-class defaults.
     /// </summary>
     public static async Task ApplySeedAsync(
         AppDbContext db,
@@ -63,7 +63,7 @@ public static class SettingsSeeder
 
                 // The AppSettingsConfigurationProvider loaded during the config build (empty on a fresh DB).
                 // Reload it now so the just-seeded values flow into IConfiguration and every IOptions(Monitor)
-                // binds them — including the eagerly-constructed payment pools later in startup.
+                // binds them  -  including the eagerly-constructed payment pools later in startup.
                 configSource.Provider?.ReloadNow();
             }
         }

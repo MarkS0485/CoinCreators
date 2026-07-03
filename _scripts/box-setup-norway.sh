@@ -37,13 +37,13 @@ else
   cd "$HOME" && git clone git@github.com:JACK-Just-Another-Crypto-Kit/Forge.git >>"$LOG" 2>&1
 fi
 
-echo ">>> slack notifications (build status → Slack)" | tee -a "$LOG"
+echo ">>> slack notifications (build status -> Slack)" | tee -a "$LOG"
 # Reusable helper any build script can call: `slack-notify "#chan" "text"`. The TOKEN is read from
-# the provision-time environment (SLACK_TOKEN) and persisted to ~/.forge-env (chmod 600) — it is
+# the provision-time environment (SLACK_TOKEN) and persisted to ~/.forge-env (chmod 600)  -  it is
 # NEVER stored in this committed script. Export SLACK_TOKEN before running setup to enable posting.
 sudo tee /usr/local/bin/slack-notify >/dev/null <<'SN'
 #!/usr/bin/env bash
-# slack-notify "#channel" "text" — best-effort Slack post; reads SLACK_TOKEN (or ~/.forge-env).
+# slack-notify "#channel" "text"  -  best-effort Slack post; reads SLACK_TOKEN (or ~/.forge-env).
 [ -n "${SLACK_TOKEN:-}" ] || { [ -f "$HOME/.forge-env" ] && . "$HOME/.forge-env"; }
 [ -n "${SLACK_TOKEN:-}" ] || { echo "slack-notify: SLACK_TOKEN unset" >&2; exit 0; }
 ch="${1:-#server-messages}"; text="${2:-}"
@@ -54,7 +54,7 @@ SN
 sudo chmod +x /usr/local/bin/slack-notify
 if [ -n "${SLACK_TOKEN:-}" ]; then
   ( umask 077; cat > "$HOME/.forge-env" <<EOF
-# Slack token for box build notifications — injected at provision time, NOT committed. chmod 600.
+# Slack token for box build notifications  -  injected at provision time, NOT committed. chmod 600.
 export SLACK_TOKEN='${SLACK_TOKEN}'
 export SLACK_SERVER_CH='${SLACK_SERVER_CH:-#server-messages}'
 export SLACK_FORGE_CH='${SLACK_FORGE_CH:-#forge-errors}'
@@ -64,7 +64,7 @@ EOF
   for rc in "$HOME/.bashrc" "$HOME/.profile"; do grep -q forge-env "$rc" 2>/dev/null || echo '[ -f ~/.forge-env ] && . ~/.forge-env' >> "$rc"; done
   echo "  slack: SLACK_TOKEN persisted to ~/.forge-env; slack-notify ready" | tee -a "$LOG"
 else
-  echo "  slack: SLACK_TOKEN not in provision env — helper installed but DISABLED (export SLACK_TOKEN and re-run to enable)" | tee -a "$LOG"
+  echo "  slack: SLACK_TOKEN not in provision env  -  helper installed but DISABLED (export SLACK_TOKEN and re-run to enable)" | tee -a "$LOG"
 fi
 
 echo ">>> versions" | tee -a "$LOG"

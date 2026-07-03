@@ -7,8 +7,8 @@ namespace Foundry.Core.Areas.Admin.Services;
 
 /// <summary>
 /// Defence-in-depth: forces EVERY controller in the Admin area to require an authenticated user in the
-/// <see cref="AdminOptions.RoleName"/> role — even if a future admin controller forgets its
-/// <c>[Authorize(Roles = "Admin")]</c> attribute — so the area fails CLOSED rather than open.
+/// <see cref="AdminOptions.RoleName"/> role  -  even if a future admin controller forgets its
+/// <c>[Authorize(Roles = "Admin")]</c> attribute  -  so the area fails CLOSED rather than open.
 ///
 /// A global <c>FallbackPolicy</c> would be wrong here: the site has a large ANONYMOUS public surface
 /// (marketing, docs, status), so requiring auth everywhere would break it. This convention scopes the

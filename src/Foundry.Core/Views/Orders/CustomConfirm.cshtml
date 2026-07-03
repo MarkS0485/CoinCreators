@@ -18,7 +18,7 @@
                     Order <strong class="text-secondary dark:text-accent">@order.OrderNumber</strong>
                     @if (!string.IsNullOrWhiteSpace(Model.CoinName))
                     {
-                        <span>— @Model.CoinName (@Model.CoinTicker)</span>
+                        <span> -  @Model.CoinName (@Model.CoinTicker)</span>
                     }
                 </p>
             </div>
@@ -52,12 +52,12 @@
                     <strong>@order.UpdateSessionsTotal update session@(order.UpdateSessionsTotal == 1 ? "" : "s")</strong>
                     @if (order.SupportUntilUtc is { } until)
                     {
-                        <span>· support &amp; updates window to <strong>@until.ToString("yyyy-MM-dd")</strong></span>
+                        <span>. support &amp; updates window to <strong>@until.ToString("yyyy-MM-dd")</strong></span>
                     }
                 </p>
                 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
                     An update session is a full day (8 hours) of bug-fixing per month, after which you receive
-                    fresh code and rebuilt clients. Custom builds are fulfilled by hand — our team will be in touch.
+                    fresh code and rebuilt clients. Custom builds are fulfilled by hand  -  our team will be in touch.
                 </p>
             </div>
 
@@ -77,7 +77,7 @@
                     </div>
                     <p class="text-tagline-3 text-secondary/50 dark:text-accent/70 border-t border-stroke-1 dark:border-stroke-8 pt-3">
                         Token cost is rounded <strong>down</strong> to a whole token, except a fraction of
-                        <strong>.85 or more</strong> rounds up (so @Model.RawTokens.ToString("0.00") → @Model.TokenCost).
+                        <strong>.85 or more</strong> rounds up (so @Model.RawTokens.ToString("0.00") -> @Model.TokenCost).
                     </p>
                     @if (Model.InsufficientTokens)
                     {
@@ -94,7 +94,7 @@
                     <span class="badge badge-yellow">Payment</span>
                     <p class="text-secondary dark:text-accent font-medium"><strong>Settled in @coinName.</strong></p>
                     <p class="text-secondary/60 dark:text-accent/60">
-                        ≈ @Model.TotalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(Model.RateGbpPerCoin) / @coinTicker (live).
+                        ~= @Model.TotalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(Model.RateGbpPerCoin) / @coinTicker (live).
                         The exact @coinTicker amount is locked when you confirm.
                     </p>
                 </div>

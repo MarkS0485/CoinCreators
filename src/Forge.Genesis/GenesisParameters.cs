@@ -7,7 +7,7 @@ namespace Forge.Genesis;
 /// a Bitcoin-family <c>CreateGenesisBlock(...)</c> call takes in <c>chainparams.cpp</c>.
 /// </summary>
 /// <param name="TimestampMessage">
-/// The coinbase <c>pszTimestamp</c> — a human-readable string embedded in the genesis coinbase
+/// The coinbase <c>pszTimestamp</c>  -  a human-readable string embedded in the genesis coinbase
 /// scriptSig (Bitcoin's was the famous Times headline).
 /// </param>
 /// <param name="OutputPubKey">
@@ -24,7 +24,7 @@ namespace Forge.Genesis;
 /// </param>
 /// <remarks>
 /// Each field is validated in its <c>init</c> setter, so a malformed recipe fails fast and loudly
-/// — at direct construction <i>and</i> through <c>with</c> copies — rather than producing a subtly
+///  -  at direct construction <i>and</i> through <c>with</c> copies  -  rather than producing a subtly
 /// wrong genesis block whose daemon aborts at startup. All correct-path values (real Bitcoin-style
 /// genesis parameters) pass unchanged; the golden-vector tests prove the byte output is untouched.
 /// </remarks>
@@ -144,7 +144,7 @@ public sealed record GenesisParameters
         get => _bits;
         init
         {
-            // nBits == 0 expands to a zero target, which no hash can meet — the miner would spin
+            // nBits == 0 expands to a zero target, which no hash can meet  -  the miner would spin
             // the whole nonce space and throw. Reject it here with a field-specific message.
             if (value == 0)
             {

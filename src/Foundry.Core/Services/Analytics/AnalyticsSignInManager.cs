@@ -14,8 +14,8 @@ namespace Foundry.Core.Services.Analytics;
 /// Drop-in replacement for the default <see cref="SignInManager{TUser}"/> that
 /// records every authentication outcome into the analytics pipeline. Identity
 /// (and the scaffolded Razor pages) always go through this class, so we
-/// instrument the entire surface — interactive password sign-in, external
-/// schemes, two-factor, lockouts and sign-out — in one place.
+/// instrument the entire surface  -  interactive password sign-in, external
+/// schemes, two-factor, lockouts and sign-out  -  in one place.
 /// </summary>
 public class AnalyticsSignInManager : SignInManager<IdentityUser>
 {
@@ -128,7 +128,7 @@ public class AnalyticsSignInManager : SignInManager<IdentityUser>
         var ip  = ctx?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var ua  = ctx?.Request.Headers.UserAgent.ToString()  ?? "";
         var nowUtc = DateTime.UtcNow;
-        // Recipient + naming come from the configured business identity — never hardcoded.
+        // Recipient + naming come from the configured business identity  -  never hardcoded.
         var operatorTo = _business.Email;
         var businessName = _business.Name;
 
@@ -176,7 +176,7 @@ public class AnalyticsSignInManager : SignInManager<IdentityUser>
         var lastUid = await _an.GetLastUserIdForVisitorAsync(vid);
         if (lastUid is not null && !string.Equals(lastUid, userId, StringComparison.Ordinal))
         {
-            // Different user signing in on the same browser — rotate the cookie
+            // Different user signing in on the same browser  -  rotate the cookie
             // so future activity starts a fresh visitor lineage. Skip backfill;
             // any pre-login anon sessions stay anonymous rather than getting
             // incorrectly attributed to the new user.
@@ -240,6 +240,6 @@ public class AnalyticsSignInManager : SignInManager<IdentityUser>
                 UserAgent      = ctx?.Request.Headers.UserAgent.ToString(),
             });
         }
-        catch { /* swallow — must never break auth */ }
+        catch { /* swallow  -  must never break auth */ }
     }
 }

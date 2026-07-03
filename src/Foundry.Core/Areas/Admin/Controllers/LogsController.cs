@@ -8,7 +8,7 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// Read-only viewer for the Serilog daily rolling files (<c>foundry-YYYYMMDD.log</c>). Resolves the SAME log
 /// directory Program.cs configures (<c>Serilog:LogDir</c>, default ContentRoot-relative <c>logs/</c>), lists
 /// the available files newest-first, and tails the selected (or most recent) file with an optional level
-/// filter (INF/WRN/ERR — a simple substring match on the Serilog line). <see cref="Tail"/> returns the last N
+/// filter (INF/WRN/ERR  -  a simple substring match on the Serilog line). <see cref="Tail"/> returns the last N
 /// lines as JSON for the view's live poll. Every file is opened with <see cref="FileShare.ReadWrite"/> so a
 /// read never locks Serilog's writer.
 /// </summary>

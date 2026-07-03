@@ -2,13 +2,13 @@ namespace Forge.Genesis;
 
 /// <summary>
 /// Minimal Bitcoin wire-format writer: little-endian integers, CompactSize varints, and
-/// length-prefixed byte vectors. Byte-exact with Bitcoin Core's serialization — the genesis
+/// length-prefixed byte vectors. Byte-exact with Bitcoin Core's serialization  -  the genesis
 /// block we build here must hash identically to the one the generated daemon computes.
 /// </summary>
 internal static class BitcoinWriter
 {
     // Note: the codebase compiles with CheckForOverflowUnderflow, so each byte must be masked
-    // (& 0xFF) before the cast — truncating a wider value straight to byte would throw.
+    // (& 0xFF) before the cast  -  truncating a wider value straight to byte would throw.
     public static void WriteUInt16LE(Stream s, ushort v)
     {
         ArgumentNullException.ThrowIfNull(s);

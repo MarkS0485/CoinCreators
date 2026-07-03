@@ -5,7 +5,7 @@ namespace Foundry.Core.Services.Settings;
 /// <summary>
 /// Protects/unprotects secret <c>AppSetting</c> values at rest using ASP.NET DataProtection. Like the
 /// reseller API secret, settings secrets (the SMTP token, an optional GitHub PAT override) must be
-/// RECOVERABLE — the SMTP client and the <c>gh</c> CLI need the plaintext — so they are encrypted, not
+/// RECOVERABLE  -  the SMTP client and the <c>gh</c> CLI need the plaintext  -  so they are encrypted, not
 /// hashed. Mirrors <see cref="Foundry.Core.Services.Api.ResellerSecretProtector"/> exactly, with a
 /// distinct purpose string so the two key rings never cross.
 /// </summary>

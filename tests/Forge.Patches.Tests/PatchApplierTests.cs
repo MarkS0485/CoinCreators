@@ -41,7 +41,7 @@ public sealed class PatchApplierTests
         string block = UnifiedDiff.Generate("f", "f", oldBase, coin)!;
 
         using var t = new TempTree();
-        // Upstream removed/rewrote the context entirely — the hunk can't be located.
+        // Upstream removed/rewrote the context entirely  -  the hunk can't be located.
         t.Write("f", "completely\ndifferent\nupstream\nfile\n");
 
         ApplyResult r = PatchApplier.Apply(block, t.Root, writeFiles: false);

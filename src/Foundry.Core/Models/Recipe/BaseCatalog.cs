@@ -17,13 +17,13 @@ public enum BaseStatus
 
 /// <summary>
 /// One base chain the foundry can fork: which family it belongs to, the pinned upstream version,
-/// the (primary) hash algorithm, its availability, a short marketing hook, and — for Available
-/// bases — the exact repo/tag/commit the build engine clones. Mirrors the Forge library
+/// the (primary) hash algorithm, its availability, a short marketing hook, and  -  for Available
+/// bases  -  the exact repo/tag/commit the build engine clones. Mirrors the Forge library
 /// manifest (<c>templates/bases/manifest.json</c>): <see cref="BaseStatus.Available"/> ==
 /// manifest <c>status:"current"</c> or a candidate with a proven generator; everything else is
 /// <see cref="BaseStatus.ComingSoon"/>.
 /// </summary>
-/// <param name="Name">Base chain name — the exact key used by CoinTypeCatalog, the recipe <c>base</c>
+/// <param name="Name">Base chain name  -  the exact key used by CoinTypeCatalog, the recipe <c>base</c>
 /// field and the BuildEngine:BaseTrees config (e.g. <c>Bitcoin</c>, <c>Litecoin</c>, <c>DigiByte</c>).</param>
 /// <param name="Family">The <see cref="CoinFamily"/> this base belongs to.</param>
 /// <param name="BaseVersion">Pinned upstream version/tag, e.g. <c>v29.1</c>.</param>
@@ -47,7 +47,7 @@ public readonly record struct BaseInfo(
 }
 
 /// <summary>
-/// The catalog of every base chain the foundry knows about — 48 bases, each backed by a real
+/// The catalog of every base chain the foundry knows about  -  48 bases, each backed by a real
 /// generator and marked <see cref="BaseStatus.Available"/> (orderable). The first 22 are
 /// compile/self-mine/regtest-proven on the build box; the 2026-06-14 inflight batch (Qtum..Raptoreum)
 /// and the masternode-expansion batch (GoByte..Phore) are generator-authored with chainparams anchors
@@ -69,7 +69,7 @@ public static class BaseCatalog
     {
         // ---- The 4 originals (one DEFAULT per family) ----
         new("Bitcoin", CoinFamily.Pow, "v29.1", "sha256d", BaseStatus.Available,
-            "The reference proof-of-work chain — a faithful SHA-256d clone, the same wallet, RPC and everything.",
+            "The reference proof-of-work chain  -  a faithful SHA-256d clone, the same wallet, RPC and everything.",
             "https://github.com/bitcoin/bitcoin.git", "fd784f277427aea7b25a8cdcd328b18a9fa64c0d"),
         new("Dash", CoinFamily.Masternode, "v23.1.3", "x11", BaseStatus.Available,
             "Collateral-backed masternode tier (DIP3/ProTx) for incentivised services and governance.",
@@ -227,7 +227,7 @@ public static class BaseCatalog
             "https://github.com/phoreproject/Phore.git", "0e345720c8ae97398df91ccdfb9a87d9e99faaa9"),
     };
 
-    /// <summary>Every known base (Available + ComingSoon), in declaration order — for the showcase.</summary>
+    /// <summary>Every known base (Available + ComingSoon), in declaration order  -  for the showcase.</summary>
     public static IReadOnlyList<BaseInfo> All => Bases;
 
     /// <summary>Look up a base by its (case-insensitive) name; null if unknown.</summary>

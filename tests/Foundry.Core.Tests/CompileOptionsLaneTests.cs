@@ -3,7 +3,7 @@ using Foundry.Core.Services.Build.Compile;
 namespace Foundry.Core.Tests;
 
 /// <summary>
-/// <see cref="CompileOptions.EffectiveLanes"/> — the compile box POOL derivation used by the BuildWorker
+/// <see cref="CompileOptions.EffectiveLanes"/>  -  the compile box POOL derivation used by the BuildWorker
 /// to run one concurrent build lane per box. Verifies the legacy single-box default and the multi-box
 /// inheritance/override rules (each lane inherits Enabled/Targets/Timeout and overrides Mode/Jobs/Ssh/image).
 /// </summary>
@@ -47,7 +47,7 @@ public sealed class CompileOptionsLaneTests
 
         Assert.Equal(2, lanes.Count);
 
-        // Lane 0 — local Norway, inherits the shared image/targets/timeout/enabled.
+        // Lane 0  -  local Norway, inherits the shared image/targets/timeout/enabled.
         Assert.True(lanes[0].IsLocal);
         Assert.Equal(4, lanes[0].Jobs);
         Assert.True(lanes[0].Enabled);
@@ -55,7 +55,7 @@ public sealed class CompileOptionsLaneTests
         Assert.Equal(7200, lanes[0].CommandTimeoutSeconds);
         Assert.Equal(new[] { "linux", "windows" }, lanes[0].Targets);
 
-        // Lane 1 — ssh Canada, overrides Jobs + Ssh, still inherits the shared image.
+        // Lane 1  -  ssh Canada, overrides Jobs + Ssh, still inherits the shared image.
         Assert.True(lanes[1].IsSsh);
         Assert.Equal(24, lanes[1].Jobs);
         Assert.Equal("62.169.159.168", lanes[1].Ssh.Host);
@@ -74,7 +74,7 @@ public sealed class CompileOptionsLaneTests
 
         var lane = Assert.Single(opts.EffectiveLanes());
 
-        Assert.Equal(8, lane.Jobs);                              // 0 ⇒ inherit
-        Assert.Equal("coin-build:focal2", lane.AutotoolsDockerImage); // null ⇒ inherit
+        Assert.Equal(8, lane.Jobs);                              // 0 => inherit
+        Assert.Equal("coin-build:focal2", lane.AutotoolsDockerImage); // null => inherit
     }
 }

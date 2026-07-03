@@ -42,7 +42,7 @@ public sealed class DifficultyMapper : IRecipeSectionMapper
             difficulty["noRetargeting"] = noRetargeting;
         }
 
-        // All fields null/non-capable → keep the base chain's difficulty; emit no block at all.
+        // All fields null/non-capable -> keep the base chain's difficulty; emit no block at all.
         if (difficulty.Count == 0)
         {
             return;

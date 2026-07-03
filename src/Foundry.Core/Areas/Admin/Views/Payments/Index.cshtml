@@ -19,7 +19,7 @@
         {
             <div class="inline-flex items-center gap-2 whitespace-nowrap px-4">
                 <span class="text-tagline-1 font-semibold text-secondary dark:text-accent">@chip.Ticker</span>
-                <span class="text-tagline-2 text-secondary dark:text-accent">@chip.GbpPerCoin.ToString("£#,##0.00") / @chip.Ticker</span>
+                <span class="text-tagline-2 text-secondary dark:text-accent">@chip.GbpPerCoin.ToString("GBP#,##0.00") / @chip.Ticker</span>
                 <span class="badge @(chip.IsLive ? "badge-green" : "badge-yellow")">@(chip.IsLive ? "live" : "fallback")</span>
                 <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(chip.UpdatedUtc.HasValue ? "updated " + chip.UpdatedUtc.Value.ToString("HH:mm") + " UTC" : "never fetched")</span>
             </div>
@@ -42,7 +42,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-5">
     <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h2>
+        <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue  -  last 30 days</h2>
         <div id="pay-revenue-gbp" class="admin-chart"></div>
         <div id="pay-revenue-btc" class="admin-chart mt-2"></div>
     </div>
@@ -57,15 +57,15 @@
     <div class="col-span-6 md:col-span-3">
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
             <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">GBP orders (Paid)</div>
-            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@acc.PaidOrdersTotalGbp.ToString("£#,##0.00")</div>
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@acc.PaidOrdersCount order(s) · awaiting @acc.AwaitingOrdersTotalGbp.ToString("£#,##0.00")</div>
+            <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@acc.PaidOrdersTotalGbp.ToString("GBP#,##0.00")</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@acc.PaidOrdersCount order(s) . awaiting @acc.AwaitingOrdersTotalGbp.ToString("GBP#,##0.00")</div>
         </div>
     </div>
     <div class="col-span-6 md:col-span-3">
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 h-full">
             <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">Total revenue (Paid)</div>
             <div class="text-heading-6 font-semibold text-secondary dark:text-accent mt-1">@Sats.ToBtc(acc.TotalRevenueSatoshis) BTC</div>
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TotalRevenueSatoshis) sats · @acc.PaidCount paid</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Sats.Format(acc.TotalRevenueSatoshis) sats . @acc.PaidCount paid</div>
         </div>
     </div>
     <div class="col-span-6 md:col-span-3">
@@ -89,7 +89,7 @@
             {
                 <div class="text-tagline-3 flex justify-between text-secondary dark:text-accent">
                     <span>@st.Status</span>
-                    <span>@st.Count · @Sats.ToBtc(st.ReceivedSatoshis)</span>
+                    <span>@st.Count . @Sats.ToBtc(st.ReceivedSatoshis)</span>
                 </div>
             }
         </div>
@@ -133,8 +133,8 @@
                 <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(p.Status)">@p.Status.Humanize()</span></td>
                 <td class="px-3 py-2 text-tagline-3">@p.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 <td class="px-3 py-2 text-tagline-3">@p.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                <td class="px-3 py-2 text-tagline-3">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                <td class="px-3 py-2 text-tagline-3">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? "—" : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "…")</td>
+                <td class="px-3 py-2 text-tagline-3">@(p.ConfirmedUtc?.ToString("yyyy-MM-dd HH:mm") ?? " - ")</td>
+                <td class="px-3 py-2 text-tagline-3">@(string.IsNullOrEmpty(p.ConfirmedTxId) ? " - " : p.ConfirmedTxId![..Math.Min(10, p.ConfirmedTxId!.Length)] + "...")</td>
                 <td class="px-3 py-2"><a class="@AdminUi.ButtonClass(UiIntent.Info)" asp-action="Details" asp-route-id="@p.Id"><span>Details</span></a></td>
             </tr>
         }
@@ -183,7 +183,7 @@
             AdminCharts.line('pay-revenue-gbp', {
                 categories: days,
                 series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
-            }, { yTitle: '£', area: true, height: 200 });
+            }, { yTitle: 'GBP', area: true, height: 200 });
 
             AdminCharts.line('pay-revenue-btc', {
                 categories: days,

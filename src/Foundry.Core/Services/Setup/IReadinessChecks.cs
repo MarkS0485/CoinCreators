@@ -14,7 +14,7 @@ public sealed record ReadinessItem(string Key, string Label, bool Ok, string? De
 /// </summary>
 public sealed record ReadinessReport(IReadOnlyList<ReadinessItem> Items, bool RequiredMet)
 {
-    /// <summary>The checks that are NOT yet satisfied — the operator's to-do list.</summary>
+    /// <summary>The checks that are NOT yet satisfied  -  the operator's to-do list.</summary>
     public IReadOnlyList<ReadinessItem> Gaps => Items.Where(i => !i.Ok).ToList();
 }
 
@@ -22,7 +22,7 @@ public sealed record ReadinessReport(IReadOnlyList<ReadinessItem> Items, bool Re
 /// Computes go-live readiness as a reusable, structured report. Shared by the boot-time
 /// <c>StartupValidator</c> (which logs the gaps as warnings) and the first-run setup wizard + gate
 /// (which block on <see cref="ReadinessReport.RequiredMet"/>). Reads the LIVE overlaid options, so it
-/// reflects operator edits immediately — no restart.
+/// reflects operator edits immediately  -  no restart.
 /// </summary>
 public interface IReadinessChecks
 {

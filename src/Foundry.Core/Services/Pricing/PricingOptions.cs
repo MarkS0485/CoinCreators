@@ -12,7 +12,7 @@ public sealed class PricingOptions
 
     /// <summary>
     /// Last-ditch static GBP/LTC rate used only if every LTC source fails AND a live LTC rate was
-    /// never fetched. Keeps the order flow alive without crashing. Default £60/LTC.
+    /// never fetched. Keeps the order flow alive without crashing. Default GBP60/LTC.
     /// </summary>
     public decimal LitecoinFallbackGbp { get; set; } = 60m;
 

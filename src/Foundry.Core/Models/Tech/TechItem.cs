@@ -9,7 +9,7 @@ public enum TechStatus
     /// <summary>Running in production today.</summary>
     Live,
 
-    /// <summary>Actively being built — not yet shipped.</summary>
+    /// <summary>Actively being built  -  not yet shipped.</summary>
     InDevelopment,
 
     /// <summary>On the roadmap; design known, build not started.</summary>
@@ -18,18 +18,18 @@ public enum TechStatus
 
 /// <summary>
 /// One package in the platform, as presented on the public Technology section. This is a
-/// pure content record — all the prose lives in <see cref="TechCatalog"/>, so the owner can
+/// pure content record  -  all the prose lives in <see cref="TechCatalog"/>, so the owner can
 /// refine copy in exactly one place. A single detail-view template renders any item.
 /// </summary>
 /// <param name="Id">URL slug, lower-case (e.g. <c>"coingenerators"</c>). Used in the route.</param>
 /// <param name="Name">Public product name (e.g. <c>"CoinCreators"</c>).</param>
 /// <param name="Codename">Engineering codename (e.g. <c>"Foundry.Core"</c>); may be empty.</param>
 /// <param name="Group">Which part of the platform this belongs to (e.g. "The foundry").</param>
-/// <param name="Status">Lifecycle status — drives the badge.</param>
+/// <param name="Status">Lifecycle status  -  drives the badge.</param>
 /// <param name="Tagline">One-line summary shown under the name.</param>
-/// <param name="WhatItIs">"What it is" — one or more paragraphs.</param>
-/// <param name="WhatItDoes">"What it does" — bullet points.</param>
-/// <param name="HowItWorks">"How it works" — one or more paragraphs (high level).</param>
+/// <param name="WhatItIs">"What it is"  -  one or more paragraphs.</param>
+/// <param name="WhatItDoes">"What it does"  -  bullet points.</param>
+/// <param name="HowItWorks">"How it works"  -  one or more paragraphs (high level).</param>
 /// <param name="PartOf">Optional one-line note on what larger thing this is part of.</param>
 /// <param name="RelatedIds">Slugs of related items to cross-link to.</param>
 public sealed record TechItem(

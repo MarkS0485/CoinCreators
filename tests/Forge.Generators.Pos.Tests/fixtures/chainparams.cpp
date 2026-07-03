@@ -1,6 +1,6 @@
 // Minimal real subset of PIVX v5.6.1 src/chainparams.cpp containing exactly the lines the
 // PivxPosGenerator patches. Region boundaries (leading "class ") match the patch engine's scoping.
-// Copyright (c) 2015-2022 The PIVX Core developers — MIT.
+// Copyright (c) 2015-2022 The PIVX Core developers  -  MIT.
 
 #include "chainparams.h"
 

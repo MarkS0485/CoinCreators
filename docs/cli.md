@@ -1,4 +1,4 @@
-# CLI reference — `forge`
+# CLI reference  -  `forge`
 
 The `forge` command-line tool turns a JSON recipe into a complete, buildable cryptocurrency
 daemon source tree, and maintains coins against upstream changes. It is a .NET 10 console app
@@ -12,7 +12,7 @@ Related references: [recipe schema](RECIPE-REFERENCE.md), [coin types](coin-type
 
 ## Installing / running
 
-No install is required — run from source:
+No install is required  -  run from source:
 
 ```bash
 dotnet run --project src/Forge.Cli -- <command> [options]
@@ -47,7 +47,7 @@ The seven commands are `new`, `update`, `patchset`, `apply`, `validate`, `algos`
 The built-in usage text:
 
 ```
-forge — a from-scratch coin foundry
+forge  -  a from-scratch coin foundry
 
 Usage:
   forge new --recipe <recipe.json> --base <source-tree> --out <dir> [--patchset <file>]
@@ -56,12 +56,12 @@ Usage:
   forge apply --patch <file> --onto <upstream-tree>
   forge validate --recipe <recipe.json>
   forge algos
-  forge address-prefix <char>   (e.g. M — solves the base58 version byte)
+  forge address-prefix <char>   (e.g. M  -  solves the base58 version byte)
 ```
 
 ---
 
-## `new` — generate a coin
+## `new`  -  generate a coin
 
 Generates a complete, buildable coin source tree from a recipe.
 
@@ -73,10 +73,10 @@ forge new --recipe <recipe.json> --base <source-tree> --out <dir> [--patchset <f
 
 | Flag | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `--recipe <f>` | path | yes | — | Recipe JSON (`coincreators-recipe/v1`). |
-| `--base <dir>` | path | yes | — | Unpacked base-chain source tree at the pinned tag (e.g. Bitcoin `v29.1`). |
-| `--out <dir>` | path | yes | — | Output directory; created if absent. |
-| `--patchset <f>` | path | no | — | Also write a unified diff of Forge's changes (scoped to the touched files) to this file. |
+| `--recipe <f>` | path | yes |  -  | Recipe JSON (`coincreators-recipe/v1`). |
+| `--base <dir>` | path | yes |  -  | Unpacked base-chain source tree at the pinned tag (e.g. Bitcoin `v29.1`). |
+| `--out <dir>` | path | yes |  -  | Output directory; created if absent. |
+| `--patchset <f>` | path | no |  -  | Also write a unified diff of Forge's changes (scoped to the touched files) to this file. |
 
 ### Behaviour
 
@@ -101,8 +101,8 @@ forge new --recipe <recipe.json> --base <source-tree> --out <dir> [--patchset <f
 | Code | When |
 |------|------|
 | `0` | Tree generated successfully. |
-| `1` | Generation failed — validation errors, no matching generator, an unknown algorithm, or a **patch anchor not found** (base tree drifted). Diagnostics print to stderr. |
-| `2` | Usage error — a required option missing, recipe not found, malformed JSON. |
+| `1` | Generation failed  -  validation errors, no matching generator, an unknown algorithm, or a **patch anchor not found** (base tree drifted). Diagnostics print to stderr. |
+| `2` | Usage error  -  a required option missing, recipe not found, malformed JSON. |
 
 ### Example
 
@@ -114,9 +114,9 @@ Output (Bitcoin/PoW, managed-mined):
 
 ```
 Generated MoonCoin (MOON) into out/moon
-  main     genesis 000000abc… (nonce 12345)
-  testnet  genesis 000000def… (nonce 67890)
-  regtest  genesis 0f9188f1… (nonce 2)
+  main     genesis 000000abc... (nonce 12345)
+  testnet  genesis 000000def... (nonce 67890)
+  regtest  genesis 0f9188f1... (nonce 2)
   2334 files written.
   patch set written to out/moon.patch (48211 bytes).
 ```
@@ -131,7 +131,7 @@ Generated MoonCoin Masternode (MOOND) into out/moondash
 
 ---
 
-## `update` — re-derive against a newer upstream
+## `update`  -  re-derive against a newer upstream
 
 Re-runs a coin's recipe against a *newer* upstream base tree and classifies the outcome. Because
 Forge patches by exact anchors, re-generation **is** the update: it either re-applies cleanly or
@@ -145,11 +145,11 @@ forge update --recipe <recipe.json> --base <new-upstream-tree> --out <dir> [--pr
 
 | Flag | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `--recipe <f>` | path | yes | — | The coin's recipe. |
-| `--base <dir>` | path | yes | — | The **new** upstream checkout to re-derive against. |
-| `--out <dir>` | path | yes | — | Output directory for the regenerated tree. |
-| `--prev-base <dir>` | path | no | — | The previous upstream checkout. When supplied, lets the tool distinguish `Updated` (upstream touched a patched file) from `UpToDate` (it did not). |
-| `--patchset <f>` | path | no | — | Write the coin's patch set against the new base (only when the outcome is producible). |
+| `--recipe <f>` | path | yes |  -  | The coin's recipe. |
+| `--base <dir>` | path | yes |  -  | The **new** upstream checkout to re-derive against. |
+| `--out <dir>` | path | yes |  -  | Output directory for the regenerated tree. |
+| `--prev-base <dir>` | path | no |  -  | The previous upstream checkout. When supplied, lets the tool distinguish `Updated` (upstream touched a patched file) from `UpToDate` (it did not). |
+| `--patchset <f>` | path | no |  -  | Write the coin's patch set against the new base (only when the outcome is producible). |
 
 ### Behaviour and status
 
@@ -159,7 +159,7 @@ forge update --recipe <recipe.json> --base <new-upstream-tree> --out <dir> [--pr
 |--------|---------|------|
 | `Updated` | Re-applied cleanly; upstream changed one or more patched files. | `0` |
 | `UpToDate` | Re-applied cleanly; upstream touched none of the coin's patched files (needs `--prev-base` to detect). | `0` |
-| `BlockedOnUpstream` | Upstream moved/removed an anchor Forge depends on — cannot re-apply. Wait for upstream or update the generator. | `3` |
+| `BlockedOnUpstream` | Upstream moved/removed an anchor Forge depends on  -  cannot re-apply. Wait for upstream or update the generator. | `3` |
 | `Failed` | A recipe/validation error unrelated to upstream drift. | `1` |
 
 It prints `<name>: <Status>`, then each upstream-changed file as `upstream changed: <path>`, then
@@ -181,7 +181,7 @@ MoonCoin: Updated
 
 ---
 
-## `patchset` — diff two trees
+## `patchset`  -  diff two trees
 
 Emits a unified diff of every difference between an upstream tree and a generated tree.
 
@@ -213,7 +213,7 @@ and VCS metadata, not source). Prints either `No differences between the trees.`
 
 ---
 
-## `apply` — apply a unified patch
+## `apply`  -  apply a unified patch
 
 Applies a unified patch onto an upstream tree, locating hunks by context (so the patch survives
 unrelated upstream insertions/removals above the change).
@@ -232,10 +232,10 @@ forge apply --patch <file> --onto <upstream-tree>
 ### Behaviour
 
 `PatchApplier.Apply(...)` locates each hunk by its context lines with an **offset search**
-(window ≤ 50,000 lines). A hunk whose context can no longer be found is **rejected** (never
+(window <= 50,000 lines). A hunk whose context can no longer be found is **rejected** (never
 force-applied). A file is written back only if **all** its hunks apply. New-file hunks
 (`--- /dev/null`) are written verbatim. Every target path is **containment-checked** against the
-target root — a `+++ b/../../etc/...` or absolute path is rejected, not written. Per file it
+target root  -  a `+++ b/../../etc/...` or absolute path is rejected, not written. Per file it
 prints `<path>: ok|REJECTED (<reason>) [<n> applied, <m> rejected]`, then a final line.
 
 ### Exit codes
@@ -243,7 +243,7 @@ prints `<path>: ok|REJECTED (<reason>) [<n> applied, <m> rejected]`, then a fina
 | Code | When |
 |------|------|
 | `0` | Patch applied cleanly (every hunk applied). |
-| `3` | One or more hunks were rejected — "blocked on upstream". |
+| `3` | One or more hunks were rejected  -  "blocked on upstream". |
 | `2` | A required option missing. |
 
 ### Example
@@ -260,7 +260,7 @@ Patch applied cleanly.
 
 ---
 
-## `validate` — check a recipe
+## `validate`  -  check a recipe
 
 Validates a recipe without generating anything; useful as a pre-flight check or in CI.
 
@@ -291,7 +291,7 @@ ERROR networks.main.p2pPort: port 0 is out of range (1..65535)
 
 ---
 
-## `algos` — list algorithms
+## `algos`  -  list algorithms
 
 Lists the PoW algorithm catalogue. Takes no options; always exits `0`.
 
@@ -316,7 +316,7 @@ for the full list.
 
 ---
 
-## `address-prefix` — solve a base58 version byte
+## `address-prefix`  -  solve a base58 version byte
 
 Solves the base58 version byte that makes P2PKH/P2SH addresses on the chain start with a chosen
 leading character.
@@ -332,7 +332,7 @@ the byte whose leading character is the requested one for **every** sample (i.e.
 hash space). On success it prints the byte (decimal + hex) and an example address; if no byte is
 stable it prints an explanation and exits `1`.
 
-### Example — found
+### Example  -  found
 
 ```bash
 forge address-prefix M
@@ -347,7 +347,7 @@ Leading 'M'  ->  base58 version byte 50 (0x32)
 Copy the byte into the recipe, or use the ergonomic `pubkeyLeadingChar: "M"` shorthand directly
 (the loader runs the same solver).
 
-### Example — not found
+### Example  -  not found
 
 ```bash
 forge address-prefix 0
@@ -370,7 +370,7 @@ wallet vanity grind, not a chain setting.
 | `2` | No character given, or more than one. |
 
 **Notes:** Only the *first* character is chain-wide (a function of the version byte alone).
-Subsequent characters depend on the per-address hash and cannot be fixed chain-wide — a
+Subsequent characters depend on the per-address hash and cannot be fixed chain-wide  -  a
 multi-character prefix is a wallet-time vanity grind. `0`, `O`, `I`, `l` are not in the base58
 alphabet. Some characters occur only at unstable byte boundaries and are rejected.
 
@@ -381,27 +381,27 @@ alphabet. Some characters occur only at unstable byte boundaries and are rejecte
 | Code | Meaning |
 |------|---------|
 | `0` | Success. |
-| `1` | Operation failure — `new`/`validate` problems, `update` `Failed`. |
+| `1` | Operation failure  -  `new`/`validate` problems, `update` `Failed`. |
 | `2` | Usage / input error (`error: <msg>` on stderr). |
-| `3` | Blocked on upstream — `update` `BlockedOnUpstream`, `apply` rejected hunks. |
+| `3` | Blocked on upstream  -  `update` `BlockedOnUpstream`, `apply` rejected hunks. |
 
 ---
 
 ## Troubleshooting
 
-**`generation failed: … patch … anchor`** — the base tree is not the pinned version. Generators
+**`generation failed: ... patch ... anchor`**  -  the base tree is not the pinned version. Generators
 match each anchor exactly once in its region; if the base drifted, the anchor is not found and
 generation aborts (exit `1`) rather than emitting a broken tree. Re-clone the pinned tag into a
 fresh `--out`. Pinned tags are recorded in `templates/bases/manifest.json` (Bitcoin `v29.1`, Dash
 `v23.1.3`, PIVX `v5.6.1`, Ravencoin `v4.6.1`, and the candidate bases).
 
-**`new` hangs / "exhausted the 32-bit nonce space"** — Bitcoin/SHA-256d only. An easy `nBits`
+**`new` hangs / "exhausted the 32-bit nonce space"**  -  Bitcoin/SHA-256d only. An easy `nBits`
 (large target, e.g. `0x1e0ffff0`/`0x207fffff`) is found in seconds; a hard mainnet target
 (`0x1d00ffff`) can require billions of hashes. Use an easier `nBits` or adjust `nTime`.
 
-**Daemon rejects its genesis at startup** — should not happen on a freshly generated tree; almost
+**Daemon rejects its genesis at startup**  -  should not happen on a freshly generated tree; almost
 always a hand-edited or stale `--out`. Regenerate into a clean directory.
 
-**Exotic-base daemon shows no `GENESISMINE` line** — for PIVX, the Sapling `*.params` must be in
+**Exotic-base daemon shows no `GENESISMINE` line**  -  for PIVX, the Sapling `*.params` must be in
 `~/.pivx-params` (or the rebranded `~/<binaryName>-params`); check `regtest-console.log` for a
 missing-dependency error. See [BUILDING.md](BUILDING.md).

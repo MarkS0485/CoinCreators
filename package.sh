@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# package.sh — produce PRODUCTION, hardened+stripped artifacts for Forge:
-#   1. the `forge` CLI            — self-contained, ReadyToRun, no PDBs
-#   2. the Forge.Agent box agent  — self-contained, ReadyToRun, no PDBs
-#   3. the foundry libraries       — `dotnet pack` nupkgs (Forge.Core + the four
+# package.sh  -  produce PRODUCTION, hardened+stripped artifacts for Forge:
+#   1. the `forge` CLI             -  self-contained, ReadyToRun, no PDBs
+#   2. the Forge.Agent box agent   -  self-contained, ReadyToRun, no PDBs
+#   3. the foundry libraries        -  `dotnet pack` nupkgs (Forge.Core + the four
 #      generators) for the eventual NuGet flip that Foundry consumes.
 #
 # The whole solution builds with TreatWarningsAsErrors + the security/reliability
@@ -40,7 +40,7 @@ publish_selfcontained () { # <projPath> <rid> <name>
 publish_selfcontained "$HERE/src/Forge.Cli/Forge.Cli.csproj" "$RID" "forge-cli"
 [ "$RID" = "linux-x64" ] && publish_selfcontained "$HERE/src/Forge.Cli/Forge.Cli.csproj" "win-x64" "forge-cli"
 
-# 2) Forge.Agent box agent (linux only — it runs on build nodes).
+# 2) Forge.Agent box agent (linux only  -  it runs on build nodes).
 publish_selfcontained "$HERE/src/Forge.Agent/Forge.Agent.csproj" "linux-x64" "forge-agent"
 
 # 3) Library nupkgs for the NuGet flip (Foundry consumes these).

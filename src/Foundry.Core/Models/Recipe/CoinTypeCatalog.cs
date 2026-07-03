@@ -28,13 +28,13 @@ public static class CoinTypeCatalog
     private static readonly IReadOnlyDictionary<CoinFamily, CoinTypeDefaults> Map =
         new Dictionary<CoinFamily, CoinTypeDefaults>
         {
-            // mvp-moon.json     — classic proof-of-work
+            // mvp-moon.json      -  classic proof-of-work
             [CoinFamily.Pow] = new("Bitcoin", "v29.1", "sha256d", 5_000_000_000),
-            // mvp-moondash.json — masternode coin
+            // mvp-moondash.json  -  masternode coin
             [CoinFamily.Masternode] = new("Dash", "v23.1.3", "x11", 5_000_000_000),
-            // mvp-moonstake.json — proof-of-stake coin
+            // mvp-moonstake.json  -  proof-of-stake coin
             [CoinFamily.Pos] = new("Pivx", "v5.6.1", "quark", 25_000_000_000),
-            // mvp-moontoken.json — asset/token-layer coin
+            // mvp-moontoken.json  -  asset/token-layer coin
             [CoinFamily.Token] = new("Ravencoin", "v4.6.1", "x16r", 500_000_000_000),
         };
 
@@ -45,6 +45,6 @@ public static class CoinTypeCatalog
     /// <summary>True if the family has an explicit entry in the catalog.</summary>
     public static bool Contains(CoinFamily family) => Map.ContainsKey(family);
 
-    /// <summary>Every family with its defaults, in declaration order — for rendering the selector.</summary>
+    /// <summary>Every family with its defaults, in declaration order  -  for rendering the selector.</summary>
     public static IReadOnlyDictionary<CoinFamily, CoinTypeDefaults> All => Map;
 }

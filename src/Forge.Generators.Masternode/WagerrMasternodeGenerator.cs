@@ -11,13 +11,13 @@ namespace Forge.Generators.Masternode;
 
 /// <summary>
 /// Generates a Wagerr (WGR) clone. Wagerr is a PIVX-lineage Proof-of-Stake coin with legacy
-/// (pre-DIP3) masternodes — plus Oracle masternodes and a betting/zerocoin layer — built from an
+/// (pre-DIP3) masternodes  -  plus Oracle masternodes and a betting/zerocoin layer  -  built from an
 /// OLD PIVX/Dash-0.12-era autotools tree (the chainparams still use <c>uint256(...)</c> asserts,
 /// inline genesis construction, <c>boost::assign</c> prefixes and a quote-form
 /// <c>#include "chainparams.h"</c>). The genesis block (height 0) is a <b>Quark</b> Proof-of-Work
 /// block: <c>CBlockHeader::GetHash()</c> dispatches on <c>nVersion</c> and the genesis is
 /// <c>nVersion == 1</c> (<c>&lt; 4</c>), so <c>GetHash() == HashQuark(...)</c>. Quark cannot be mined
-/// in managed C#, so — exactly as with the Dash/Chaincoin/PIVX generators — this generator copies the
+/// in managed C#, so  -  exactly as with the Dash/Chaincoin/PIVX generators  -  this generator copies the
 /// base tree, rewrites the chain identity in <c>src/chainparams.cpp</c> per network, and turns every
 /// genesis-hash assert into a self-mining loop so the daemon mines its own Quark genesis on first
 /// start. The result carries an empty genesis dictionary; the real constants are emitted by the
@@ -28,10 +28,10 @@ namespace Forge.Generators.Masternode;
 /// (<c>CMainParams</c>/<c>CTestNetParams</c>/<c>CRegTestParams</c>/<c>CUnitTestParams</c>); only the
 /// three real networks are re-identified (the unit-test params inherit <c>CMainParams</c> and carry
 /// no literal identity). <c>CTestNetParams : CMainParams</c> and <c>CRegTestParams : CTestNetParams</c>,
-/// so each subclass only overrides what differs — regtest carries NO base58 prefixes of its own
+/// so each subclass only overrides what differs  -  regtest carries NO base58 prefixes of its own
 /// (it inherits testnet's), so no base58 anchors are applied to the regtest region.</para>
 /// <para>This base predates the modern <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c>
-/// form that <see cref="GenesisH0"/> targets — Wagerr writes the OLD
+/// form that <see cref="GenesisH0"/> targets  -  Wagerr writes the OLD
 /// <c>assert(hashGenesisBlock == uint256("0x..."))</c> (no <c>consensus.</c> qualifier, <c>uint256</c>
 /// not <c>uint256S</c>). So <see cref="GenesisH0"/> is NOT used here; this generator injects its own
 /// Quark self-mining loop by replacing each network's
@@ -39,24 +39,24 @@ namespace Forge.Generators.Masternode;
 /// following hash assert plus the single merkle assert.</para>
 /// <para>PoS-genesis quirks, handled vs. left to the box:
 /// <list type="bullet">
-/// <item><b>Genesis reward cap (bad-cb-amount):</b> NOT an issue — Wagerr's genesis coinbase output is
+/// <item><b>Genesis reward cap (bad-cb-amount):</b> NOT an issue  -  Wagerr's genesis coinbase output is
 /// already <c>nValue = 0 * COIN</c> (inline, no reward argument), so the mined PoW genesis cannot
 /// exceed any coinbase ceiling. The recipe reward governs ordinary block subsidy, not genesis, and is
 /// not threaded into the genesis here.</item>
-/// <item><b>Regtest hard target:</b> NOT needed — regtest already ships <c>genesis.nBits = 0x207fffff</c>
+/// <item><b>Regtest hard target:</b> NOT needed  -  regtest already ships <c>genesis.nBits = 0x207fffff</c>
 /// (the trivial target) and <c>fSkipProofOfWorkCheck = true</c>, so the regtest Quark grind is instant.
 /// Mainnet keeps the recipe's nBits (a real Quark grind the daemon does once, like Kobocoin mainnet).</item>
 /// <item><b>Height-0 stake-modifier checkpoint:</b> NONE in this base's chainparams (the deterministic
 /// stake-modifier maps of modern PIVX/Peercoin are absent here), so nothing to neutralise. The genesis
 /// is PoW (<c>nVersion == 1</c>), so reaching height 0 needs no staking.</item>
-/// <item><b>Zerocoin/accumulator genesis assert:</b> none gate a fresh genesis here — zerocoin only
-/// activates at <c>nZerocoinStartHeight</c> (≥ 50), well above genesis. (Box-remaining: if Wagerr's
+/// <item><b>Zerocoin/accumulator genesis assert:</b> none gate a fresh genesis here  -  zerocoin only
+/// activates at <c>nZerocoinStartHeight</c> (>= 50), well above genesis. (Box-remaining: if Wagerr's
 /// betting/zerocoin <c>ConnectBlock</c> rejects the new genesis, that is a deeper Wagerr-specific step,
 /// mirroring the Veil note.)</item>
 /// </list></para>
 /// <para>No SegWit <c>bech32_hrp</c> exists in this base, so none is patched.
 /// <c>nStartMasternodePayments</c> here is a Unix <i>timestamp</i> (not a start height), so it is left
-/// untouched — there is no <c>nMasternodePaymentsStartBlock</c> in this lineage.</para>
+/// untouched  -  there is no <c>nMasternodePaymentsStartBlock</c> in this lineage.</para>
 /// </remarks>
 public sealed class WagerrMasternodeGenerator : ICoinGenerator
 {
@@ -81,7 +81,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
     // the base's own CheckProofOfWork uses exactly this pattern:
     //   uint256 bnTarget; bnTarget.SetCompact(nBits, &fNegative, &fOverflow); if (hash > bnTarget) ...
     // So the genesis grind compares genesis.GetHash() (a uint256) directly against a uint256 target. No
-    // arith_uint256/UintToArith256 anywhere — that header does not exist in this lineage.
+    // arith_uint256/UintToArith256 anywhere  -  that header does not exist in this lineage.
     private const string MiningLoop =
         "{ uint256 bnT; bool fN, fO; bnT.SetCompact(genesis.nBits, &fN, &fO); "
         + "while (genesis.GetHash() > bnT) { ++genesis.nNonce; if (genesis.nNonce == 0) { ++genesis.nTime; } } "
@@ -157,7 +157,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
             origPubkeyPrefix: 73, origScriptPrefix: 63, origSecretPrefix: 199,
             origFixedSeeds: "pnSeed6_main");
 
-        // CTestNetParams : CMainParams — overrides nTime + nNonce only (inherits nBits from main, so its
+        // CTestNetParams : CMainParams  -  overrides nTime + nNonce only (inherits nBits from main, so its
         // genesis call has NO nBits line); has its own base58 prefixes and pnSeed6_test.
         c = PatchNetwork(c, "class CTestNetParams", spec.Networks["testnet"],
             origMagic: [0x87, 0x9e, 0xd1, 0x99], origPort: 55004,
@@ -165,7 +165,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
             origPubkeyPrefix: 65, origScriptPrefix: 125, origSecretPrefix: 177,
             origFixedSeeds: "pnSeed6_test");
 
-        // CRegTestParams : CTestNetParams — overrides nTime + nBits + nNonce; inherits testnet's base58
+        // CRegTestParams : CTestNetParams  -  overrides nTime + nBits + nNonce; inherits testnet's base58
         // prefixes (no own base58 lines), and clears seeds itself (no fixed-seeds anchor). Its nBits is
         // already 0x207fffff (trivial) and fSkipProofOfWorkCheck=true, so the grind is instant; we still
         // apply the recipe nBits so the regtest target follows the recipe.
@@ -195,7 +195,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
             @"genesis\.nTime\s*=\s*\d+;",
             $"genesis.nTime = {net.NTime.ToString(CultureInfo.InvariantCulture)};");
 
-        // Genesis nBits — only main and regtest set it explicitly (testnet inherits main's).
+        // Genesis nBits  -  only main and regtest set it explicitly (testnet inherits main's).
         if (patchBits)
         {
             c = PatchSetEngine.ReplaceInRegionRegex(c, region,
@@ -264,8 +264,8 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
     /// cannot be used. Each network constructor finalises the genesis with
     /// <c>hashGenesisBlock = genesis.GetHash();</c> (exactly 3 occurrences: main/testnet/regtest); we
     /// replace each with a nonce-grinding loop that meets the compact target, prints
-    /// <c>GENESISMINE …</c> and re-sets <c>hashGenesisBlock</c>. The original
-    /// <c>assert(hashGenesisBlock == uint256("0x..."))</c> (3×) and the single
+    /// <c>GENESISMINE ...</c> and re-sets <c>hashGenesisBlock</c>. The original
+    /// <c>assert(hashGenesisBlock == uint256("0x..."))</c> (3x) and the single
     /// <c>assert(genesis.hashMerkleRoot == uint256("0x..."))</c> must then be dropped, because the
     /// coinbase identity (and so both hashes) change once the timestamp/pubkey are patched.
     /// </summary>
@@ -277,7 +277,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
         if (hashCount != 3)
         {
             throw new InvalidOperationException(
-                $"expected exactly 3 `{OrigHashGenesisLine}` lines (main/testnet/regtest), found {hashCount} — wrong base or already patched.");
+                $"expected exactly 3 `{OrigHashGenesisLine}` lines (main/testnet/regtest), found {hashCount}  -  wrong base or already patched.");
         }
 
         c = hashRx.Replace(c, MiningLoop);
@@ -290,7 +290,7 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
         if (assertCount != 3)
         {
             throw new InvalidOperationException(
-                $"expected exactly 3 `assert(hashGenesisBlock == uint256(\"0x...\"))` lines, found {assertCount} — wrong base or already patched.");
+                $"expected exactly 3 `assert(hashGenesisBlock == uint256(\"0x...\"))` lines, found {assertCount}  -  wrong base or already patched.");
         }
 
         c = hashAssertRx.Replace(c, string.Empty);
@@ -309,13 +309,13 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
     /// Injects the single header the self-mining loop needs after Wagerr's quote-form
     /// <c>#include "chainparams.h"</c>: <c>&lt;cstdio&gt;</c> (a standard-library header for
     /// <c>fprintf</c>). Crucially this base has <b>NO</b> <c>arith_uint256.h</c> and <b>NO</b>
-    /// <c>bignum.h</c> — both 404 at this commit (this is an old PIVX/Dash-0.12-era tree that predates the
+    /// <c>bignum.h</c>  -  both 404 at this commit (this is an old PIVX/Dash-0.12-era tree that predates the
     /// <c>arith_uint256</c>/<c>UintToArith256</c> split). The compact-target API lives directly on
     /// <c>uint256</c> here (<c>uint256::SetCompact</c>/<c>GetCompact</c> plus the comparison operators),
     /// exactly as the base's own <c>CheckProofOfWork</c> uses it
-    /// (<c>uint256 bnTarget; bnTarget.SetCompact(nBits, &amp;fNeg, &amp;fOver); if (hash &gt; bnTarget)…</c>),
+    /// (<c>uint256 bnTarget; bnTarget.SetCompact(nBits, &amp;fNeg, &amp;fOver); if (hash &gt; bnTarget)...</c>),
     /// and <c>uint256.h</c> is already reachable via <c>chainparams.h</c>. So the mining loop needs no
-    /// extra arithmetic header at all — adding <c>"arith_uint256.h"</c> would itself be the
+    /// extra arithmetic header at all  -  adding <c>"arith_uint256.h"</c> would itself be the
     /// <c>fatal error: arith_uint256.h: No such file or directory</c>. We add only <c>&lt;cstdio&gt;</c>
     /// for <c>fprintf</c>, guarding against a duplicate.
     /// </summary>
@@ -389,12 +389,12 @@ public sealed class WagerrMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Wagerr ").Append(spec.BaseVersion)
-            .Append(" — PIVX-lineage masternode chain (legacy + Oracle masternodes, betting/zerocoin), ")
+            .Append("  -  PIVX-lineage masternode chain (legacy + Oracle masternodes, betting/zerocoin), ")
             .Append("genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box** (Quark `GetHash()` cannot be mined in C#).");
         sb.AppendLine("The genesis is `nVersion == 1`, so `CBlockHeader::GetHash() == HashQuark(...)`. On first");
-        sb.AppendLine("start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

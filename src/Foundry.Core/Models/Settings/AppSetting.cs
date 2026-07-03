@@ -10,10 +10,10 @@ namespace Foundry.Core.Models.Settings;
 /// Precedence: config/env seeds the table ONCE (see <c>SettingsSeeder</c>); thereafter the DB value is
 /// authoritative. Non-secret rows are surfaced into <c>IConfiguration</c> by the
 /// <c>AppSettingsConfigurationProvider</c> (so every bound options type sees them live); secret rows resolve
-/// through <c>ISecretResolver</c> (DB-encrypted-first → env) and are never placed into plaintext config.
+/// through <c>ISecretResolver</c> (DB-encrypted-first -> env) and are never placed into plaintext config.
 ///
 /// For secret keys (<see cref="IsSecret"/> = true) the <see cref="Value"/> holds DataProtection-encrypted
-/// ciphertext — never plaintext — recoverable because the consumers (SMTP auth, gh CLI) need the secret
+/// ciphertext  -  never plaintext  -  recoverable because the consumers (SMTP auth, gh CLI) need the secret
 /// itself, not a one-way hash. Plaintext secrets are never stored, never sent to the view, and never logged.
 /// </summary>
 public class AppSetting

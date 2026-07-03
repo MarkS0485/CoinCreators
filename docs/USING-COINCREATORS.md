@@ -1,6 +1,6 @@
 # Using Forge
 
-A user guide for the `forge` command-line tool — the .NET 10 "coin foundry"
+A user guide for the `forge` command-line tool  -  the .NET 10 "coin foundry"
 that turns a recipe into a complete, buildable cryptocurrency daemon source tree.
 
 For the big-picture overview of the project, see [`../README.md`](../README.md). For the
@@ -33,9 +33,9 @@ genesis coinbase message), and either mines a fresh genesis block in managed C# 
 only) or injects a self-mining loop so the daemon mines its own genesis on the build box
 (Dash/X11, PIVX/Quark, Ravencoin/X16R).
 
-The foundry is fully standalone — no dependency on any external crypto library. It runs on
+The foundry is fully standalone  -  no dependency on any external crypto library. It runs on
 Windows or any .NET 10 host. Compiling the generated C++ daemon is a separate Linux/Docker job
-— see [step 5](#5-end-to-end-workflow) and [`CI.md`](CI.md).
+ -  see [step 5](#5-end-to-end-workflow) and [`CI.md`](CI.md).
 
 ---
 
@@ -47,7 +47,7 @@ consistently.
 
 ### Run from source with `dotnet run`
 
-No install required — run the CLI project directly. Everything after `--` is passed to the
+No install required  -  run the CLI project directly. Everything after `--` is passed to the
 tool:
 
 ```bash
@@ -100,19 +100,19 @@ forge validate --recipe samples/mvp-moon.json
 Running `forge` with no arguments (or `-h` / `--help` / `help`) prints usage:
 
 ```text
-forge — a from-scratch coin foundry
+forge  -  a from-scratch coin foundry
 
 Usage:
   forge new --recipe <recipe.json> --base <bitcoin-source-tree> --out <dir>
   forge validate --recipe <recipe.json>
   forge algos
-  forge address-prefix <char>   (e.g. M — solves the base58 version byte)
+  forge address-prefix <char>   (e.g. M  -  solves the base58 version byte)
 ```
 
 Options are passed as `--name value` pairs (space-separated; `--name=value` is not
 supported). Order does not matter.
 
-### `new` — generate a coin
+### `new`  -  generate a coin
 
 Generate a complete, buildable coin source tree from a recipe.
 
@@ -163,7 +163,7 @@ Generated MoonCoin (MOON) into out/moon
 
 (The exact genesis hashes, nonces and file count depend on your recipe and base tree.)
 
-### `validate` — check a recipe
+### `validate`  -  check a recipe
 
 Validate a recipe without generating anything. Useful as a fast pre-flight before a `new`
 run or in CI.
@@ -187,7 +187,7 @@ Parses the recipe and runs every validation rule (see
 and exits `0`. On failure it prints one structured diagnostic per problem to **stderr** and
 exits `1`.
 
-**Example — valid recipe**
+**Example  -  valid recipe**
 
 ```bash
 forge validate --recipe samples/mvp-moon.json
@@ -197,7 +197,7 @@ forge validate --recipe samples/mvp-moon.json
 OK: MoonCoin recipe is valid.
 ```
 
-**Example — invalid recipe** (diagnostics go to stderr, format `SEVERITY code: message`):
+**Example  -  invalid recipe** (diagnostics go to stderr, format `SEVERITY code: message`):
 
 ```text
 ERROR identity.genesisPubKeyHex: must be a 130-hex-char uncompressed public key starting with '04'
@@ -205,7 +205,7 @@ ERROR networks.main.magicBytes: must be exactly 8 hex characters (4 bytes)
 ERROR networks.main.p2pPort: port 0 is out of range (1..65535)
 ```
 
-### `algos` — list algorithms
+### `algos`  -  list algorithms
 
 List the proof-of-work algorithms the foundry knows about. Takes no options.
 
@@ -229,7 +229,7 @@ The columns are the recipe `algorithm` id, the algorithm's design class, and its
 `sha256d` is the only algorithm mined in managed code. `x11`, `quark`, and `x16r` are registered
 so recipes validate correctly; their genesis is mined by the daemon at build time.
 
-### `address-prefix` — solve a base58 version byte
+### `address-prefix`  -  solve a base58 version byte
 
 Solve the base58 version byte that makes every P2PKH / P2SH address on the chain start with a
 desired leading character.
@@ -240,7 +240,7 @@ desired leading character.
 forge address-prefix <char>
 ```
 
-**Example — character found**
+**Example  -  character found**
 
 ```bash
 forge address-prefix M
@@ -255,7 +255,7 @@ Leading 'M'  ->  base58 version byte 50 (0x32)
 Copy the byte into the recipe (`pubkeyAddressPrefix: 50`), or use the shorthand directly
 (`pubkeyLeadingChar: "M"`).
 
-**Example — character not found** (exits `1`):
+**Example  -  character not found** (exits `1`):
 
 ```text
 No chain-wide address can start with '0'.
@@ -302,7 +302,7 @@ For the complete field-by-field reference and all constraints, see
   },
   "base": "Bitcoin",                            // Bitcoin/Dash/Pivx/Ravencoin
   "baseVersion": "v29.1",                       // pinned base version (must match --base tree)
-  "algorithm": "sha256d",                       // sha256d/x11/quark/x16r — must match base
+  "algorithm": "sha256d",                       // sha256d/x11/quark/x16r  -  must match base
   "genesisRewardSatoshis": 5000000000,          // genesis coinbase reward (must be > 0)
   "networks": {
     "main": {                                   // all three networks are required
@@ -329,7 +329,7 @@ For the complete field-by-field reference and all constraints, see
     },
     "regtest": {
       "nTime": 1733904000,
-      "nBits": "0x207fffff",                    // very easy target ⇒ near-instant genesis
+      "nBits": "0x207fffff",                    // very easy target  near-instant genesis
       "magicBytes": "4d4f4e52",
       "p2pPort": 19444,
       "rpcPort": 19443,
@@ -351,7 +351,7 @@ For the complete field-by-field reference and all constraints, see
 ## 5. End-to-end workflow
 
 The foundry runs on Windows (or any .NET 10 host). Compiling the generated C++ daemon is a
-Linux/Docker job — Bitcoin Core builds with CMake. Below is the full path from base tree to
+Linux/Docker job  -  Bitcoin Core builds with CMake. Below is the full path from base tree to
 a running regtest node.
 
 ### 1. Get a Bitcoin v29.1 base tree
@@ -391,7 +391,7 @@ client is `out/moon/build/bin/bitcoin-cli`.
 
 ### 5. Regtest smoke check
 
-Start a fresh regtest node and confirm its best block is the genesis the foundry mined — a
+Start a fresh regtest node and confirm its best block is the genesis the foundry mined  -  a
 brand-new node's best block *is* its genesis:
 
 ```bash
@@ -399,16 +399,16 @@ out/moon/build/bin/bitcoind -regtest -datadir=/tmp/rt -daemon
 out/moon/build/bin/bitcoin-cli -regtest -datadir=/tmp/rt getblockchaininfo
 ```
 
-The reported `bestblockhash` should equal the `regtest` → `hash` value in
+The reported `bestblockhash` should equal the `regtest` -> `hash` value in
 `out/moon/genesis.json`. If the daemon starts at all, it has already passed the startup
-`assert` on its genesis hash and merkle root — the generated constants were correct.
+`assert` on its genesis hash and merkle root  -  the generated constants were correct.
 
 ### Cross-platform story (high level)
 
-- **Linux** — native; the build commands above run directly.
-- **Windows** — the generation host. Compiling the generated coin for Windows is done via
+- **Linux**  -  native; the build commands above run directly.
+- **Windows**  -  the generation host. Compiling the generated coin for Windows is done via
   Bitcoin's `depends` system + mingw cross-compilation (or simply build inside WSL2).
-- **macOS** — native, or via CI.
+- **macOS**  -  native, or via CI.
 
 The point of CI is that *a laptop never has to compile a C++ coin daemon*: GitHub Actions
 (Ubuntu) generates the coin and compiles the real `bitcoind`, then runs the regtest smoke
@@ -427,17 +427,17 @@ unchanged.
 Region-scoped per network class (`class CMainParams` / `class CTestNetParams` /
 `class CRegTestParams`), the generator rewrites:
 
-- `consensus.powLimit` → the 64-hex target implied by that network's `nBits`
+- `consensus.powLimit` -> the 64-hex target implied by that network's `nBits`
   (`powLimit == target(nBits)`, uniformly).
 - The shared genesis coinbase message and output pubkey (two global edits to the 2-arg
   `CreateGenesisBlock` helper).
 - `genesis = CreateGenesisBlock(nTime, minedNonce, nBits, 1, reward)`.
 - `assert(consensus.hashGenesisBlock == ...)` and `assert(genesis.hashMerkleRoot == ...)`
-  → the mined constants.
-- `pchMessageStart[0..3]` → the four magic bytes.
-- `nDefaultPort` → `p2pPort`.
-- `base58Prefixes[PUBKEY_ADDRESS|SCRIPT_ADDRESS|SECRET_KEY]` → the prefixes.
-- `bech32_hrp` → the HRP.
+  -> the mined constants.
+- `pchMessageStart[0..3]` -> the four magic bytes.
+- `nDefaultPort` -> `p2pPort`.
+- `base58Prefixes[PUBKEY_ADDRESS|SCRIPT_ADDRESS|SECRET_KEY]` -> the prefixes.
+- `bech32_hrp` -> the HRP.
 - Compiled-in fixed seed nodes are cleared (`vFixedSeeds.clear();`) so the new chain never
   dials Bitcoin's seeds (regtest already had none).
 
@@ -456,7 +456,7 @@ A human-readable summary. Shape:
 ```markdown
 # MoonCoin (MOON)
 
-Generated by Forge from Bitcoin v29.1 — algorithm `sha256d`.
+Generated by Forge from Bitcoin v29.1  -  algorithm `sha256d`.
 
 Genesis coinbase: `MoonCoin 08/Jun/2026 a from-scratch SHA-256d demonstration coin`
 
@@ -506,7 +506,7 @@ non-building tree. Fix: re-clone the pinned v29.1 tag (see
 
 ### The daemon `assert`s on its genesis hash at startup
 
-This should not happen with a tree produced by `new` — the foundry mines genesis with the
+This should not happen with a tree produced by `new`  -  the foundry mines genesis with the
 same library that the daemon recomputes, and writes the matching asserts. If you see it,
 you are almost certainly running a tree that was **hand-edited after generation** or built
 from a stale `--out`. Regenerate into a clean directory and rebuild.
@@ -514,13 +514,13 @@ from a stale `--out`. Regenerate into a clean directory and rebuild.
 ### "Difficulty too hard" / `new` hangs while mining
 
 Genesis is mined by incrementing the nonce until the PoW hash meets the target implied by
-`nBits`. An **easy** `powLimit` (large target — e.g. regtest's `0x207fffff`) is found in a
+`nBits`. An **easy** `powLimit` (large target  -  e.g. regtest's `0x207fffff`) is found in a
 handful of nonces; a **mainnet-difficulty** `nBits` (e.g. `0x1d00ffff`) can require billions
 of hashes and minutes-to-much-longer to mine. For demonstrations, use an easy target such
 as `0x1e0ffff0` (mainnet/testnet in the sample) or `0x207fffff` (regtest). If no nonce in
 the 32-bit space satisfies the target, mining throws
 `exhausted the 32-bit nonce space without meeting the target; raise the powLimit (nBits) or adjust nTime.`
-— surfaced as an exit `2` `error:` message. Fix: raise `powLimit` (use a larger/easier
+ -  surfaced as an exit `2` `error:` message. Fix: raise `powLimit` (use a larger/easier
 `nBits`) or change `nTime`.
 
 ### `validate` reports problems
@@ -541,7 +541,7 @@ identifies the cause.
 
 The foundry currently generates four coin types (Bitcoin/PoW, Dash/Masternode, PIVX/PoS,
 Ravencoin/Token) and all are proven end-to-end in CI. Items below are **planned, not yet
-implemented** — do not rely on them.
+implemented**  -  do not rely on them.
 
 - **Multi-algorithm PoW for Bitcoin base:** only `sha256d` is managed-mined today. The
   catalogue registers `x11`, `quark`, and `x16r` as compile-mined stubs (validated, not

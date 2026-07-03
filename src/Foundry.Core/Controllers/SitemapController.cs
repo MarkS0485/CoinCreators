@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Foundry.Core.Controllers;
 
 /// <summary>
-/// Serves <c>/sitemap.xml</c> for search engines. Lists the PUBLIC, indexable routes only —
+/// Serves <c>/sitemap.xml</c> for search engines. Lists the PUBLIC, indexable routes only  -
 /// authenticated/admin areas are excluded here and in <c>wwwroot/robots.txt</c>. URLs are built
 /// off <see cref="SiteInfo.SiteUrl"/> (the public base), so they stay correct if the domain moves.
 /// Keep <see cref="PublicPaths"/> in sync with the public nav/footer.

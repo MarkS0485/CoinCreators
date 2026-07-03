@@ -257,7 +257,7 @@ public sealed class ResellerService(
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
             // A concurrent settlement granted this order first (unique (ResellerId, Kind,
-            // RelatedOrderId) guard). Revert our optimistic edits and report it as already granted —
+            // RelatedOrderId) guard). Revert our optimistic edits and report it as already granted  -
             // the DB constraint, not the earlier Any() check, is the real double-grant guarantee.
             db.Entry(entry).State = EntityState.Detached;
             await db.Entry(reseller).ReloadAsync(ct);

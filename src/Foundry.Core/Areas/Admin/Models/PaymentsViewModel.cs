@@ -12,7 +12,7 @@ public sealed class PaymentsIndexViewModel
     /// <summary>The current live GBP/BTC rate the order pipeline is charging at.</summary>
     public decimal LiveRateGbpPerBtc { get; set; }
 
-    /// <summary>True if a live BTC rate has been fetched (else the static £40,000 fallback is in use).</summary>
+    /// <summary>True if a live BTC rate has been fetched (else the static GBP40,000 fallback is in use).</summary>
     public bool RateIsLive { get; set; }
 
     public DateTime? RateUpdatedUtc { get; set; }
@@ -25,10 +25,10 @@ public sealed class PaymentsIndexViewModel
 
     public DateTime? LtcRateUpdatedUtc { get; set; }
 
-    /// <summary>Daily revenue points for the last 30 days (oldest → newest): GBP + sats.</summary>
+    /// <summary>Daily revenue points for the last 30 days (oldest -> newest): GBP + sats.</summary>
     public IReadOnlyList<PaymentRevenueDay> RevenueDays { get; set; } = [];
 
-    /// <summary>Live-rate chips for the marquee, one per coin — trivially extensible to N coins.</summary>
+    /// <summary>Live-rate chips for the marquee, one per coin  -  trivially extensible to N coins.</summary>
     public IReadOnlyList<CoinRateChip> RateChips { get; set; } = [];
 }
 

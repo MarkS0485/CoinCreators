@@ -1,9 +1,9 @@
 /* =========================================================================
- * analytics.js — Foundry first-party analytics + session replay collector
+ * analytics.js  -  Foundry first-party analytics + session replay collector
  * Single beacon endpoint at /api/analytics/ingest.
  * No third-party calls. Designed to never block the user.
  * Session/visitor ids are server-side HttpOnly cookies (foundry_an_sid /
- * foundry_an_vid) — this script never reads or writes them.
+ * foundry_an_vid)  -  this script never reads or writes them.
  * =======================================================================*/
 (function () {
   'use strict';
@@ -131,7 +131,7 @@
     push('perf', { metric: name, value: Math.round(value), rating: rating || null });
   }
 
-  // Web Vitals — LCP, CLS, INP — observed live where supported.
+  // Web Vitals  -  LCP, CLS, INP  -  observed live where supported.
   function observeVitals() {
     safeObserve('largest-contentful-paint', function(list){
       var entries = list.getEntries();
@@ -183,7 +183,7 @@
     push('error', { source: 'unhandledrejection', message: msg, stack: stack, severity: 'error' });
   });
 
-  // Wrap console.error / console.warn — keep the original behaviour intact.
+  // Wrap console.error / console.warn  -  keep the original behaviour intact.
   ['error', 'warn'].forEach(function (lvl) {
     var orig = console[lvl];
     console[lvl] = function () {
@@ -247,7 +247,7 @@
     push('scroll', { pct: pct, y: window.scrollY|0 });
   }, { passive: true });
 
-  // Throttled mousemove — small footprint, useful for replay heatmaps.
+  // Throttled mousemove  -  small footprint, useful for replay heatmaps.
   var lastMoveAt = 0;
   document.addEventListener('mousemove', function (e) {
     var now = Date.now();

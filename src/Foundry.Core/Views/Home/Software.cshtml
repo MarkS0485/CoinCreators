@@ -3,7 +3,7 @@
     ViewData["MetaDescription"] = "The software stack behind CoinCreators - the site you're on and the Forge foundry library that turns a description into a complete, forkable coin. Both are running live today.";
 }
 @*
-    Software page — the stack behind the platform. The product identity (name, codename,
+    Software page  -  the stack behind the platform. The product identity (name, codename,
     status, tagline) is rendered FROM TechCatalog so this page can never drift from the
     Technology section: it loops TechCatalog.InGroup("The foundry").
     The narrative around the cards (the foundry is live) is page-specific copy.
@@ -35,7 +35,7 @@
 </section>
 
 <!-- =========================
-     The foundry — cards rendered from TechCatalog ("The foundry")
+     The foundry  -  cards rendered from TechCatalog ("The foundry")
 ========================== -->
 <section class="lg:py-[100px] py-[50px] bg-background-3 dark:bg-background-7">
     <div class="main-container">
@@ -79,7 +79,7 @@
 </section>
 
 <!-- =========================
-     What the stack guarantees — capability grid
+     What the stack guarantees  -  capability grid
 ========================== -->
 <section class="lg:py-[100px] py-[50px]">
     <div class="main-container">
@@ -91,11 +91,11 @@
             @{
                 var caps = new (string Title, string Body)[]
                 {
-                    ("Deterministic by design", "The same recipe produces the same coin every time, so a rebuild months later is reproducible byte-for-byte — that's what makes safe updates possible."),
-                    ($"{SiteInfo.BaseCount} build-proven bases", "Real forks of battle-tested chains across four consensus families — proof-of-work, masternode, proof-of-stake and token — each with its own tunable knobs."),
-                    ("Real proof-of-work genesis", "The engine mines a genuine genesis block for your chain, and the generated daemon asserts those constants on startup — a wrong bit fails fast, not silently."),
+                    ("Deterministic by design", "The same recipe produces the same coin every time, so a rebuild months later is reproducible byte-for-byte  -  that's what makes safe updates possible."),
+                    ($"{SiteInfo.BaseCount} build-proven bases", "Real forks of battle-tested chains across four consensus families  -  proof-of-work, masternode, proof-of-stake and token  -  each with its own tunable knobs."),
+                    ("Real proof-of-work genesis", "The engine mines a genuine genesis block for your chain, and the generated daemon asserts those constants on startup  -  a wrong bit fails fast, not silently."),
                     ("Anchor-based source patching", "Your changes are applied to exact code anchors in the C++ source, never a fill-in-the-blanks template; if an anchor moves upstream the build rejects loudly."),
-                    ("Custody-free crypto checkout", "Pay in BTC or LTC to receive-only pools — the platform holds no wallets. Every build lands in a private GitHub repo that's yours to fork."),
+                    ("Custody-free crypto checkout", "Pay in BTC or LTC to receive-only pools  -  the platform holds no wallets. Every build lands in a private GitHub repo that's yours to fork."),
                     ("Signed build API & white-label", "Resellers drive the same foundry programmatically over an HMAC-signed API with prepaid build tokens, same guarantees as a retail build."),
                 };
                 var cDelay = 0.1;

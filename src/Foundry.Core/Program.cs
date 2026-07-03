@@ -60,8 +60,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 //      so it wins at bind time. It runs during the configuration build (before DI), opening its own SQLite
 //      connection; a missing table on a fresh DB is swallowed (it loads empty, then the seeder reloads it).
 //      The single built provider instance is captured on the source so the seeder (post-seed) and the
-//      change-token binder (post-edit) reload that SAME instance. Secrets are excluded — they go through
-//      ISecretResolver (DB-encrypted-first → env), never plaintext config.
+//      change-token binder (post-edit) reload that SAME instance. Secrets are excluded  -  they go through
+//      ISecretResolver (DB-encrypted-first -> env), never plaintext config.
 var appSettingsConfigSource = new Foundry.Core.Services.Settings.AppSettingsConfigurationSource(connectionString);
 // builder.Configuration is a ConfigurationManager; add the source via its IConfigurationBuilder face so it
 // builds immediately (capturing the provider instance on the source) and sits LAST in the precedence chain.
@@ -93,7 +93,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews(options =>
     // Belt-and-braces: every Admin-area controller requires the Admin role even if one forgets the
-    // attribute (the area fails closed). Scoped to the Admin area — the public site stays anonymous.
+    // attribute (the area fails closed). Scoped to the Admin area  -  the public site stays anonymous.
     options.Conventions.Add(new AdminAreaAuthorizeConvention()));
 builder.Services.AddRazorPages();
 
@@ -109,7 +109,7 @@ builder.Services.AddCoinGeneratorsOpenApi();
 // (no view edits needed). We ONLY touch the site's own, non-prebuilt assets:
 //   wwwroot/assets/theme-extras.css, /assets/nav-toggle.js, /assets/submit-pricing.js.
 // We deliberately do NOT minify the already-minified theme bundles (main.css/main.js) or any
-// prebuilt vendor/*.min.js — re-mangling those would risk breaking the site.
+// prebuilt vendor/*.min.js  -  re-mangling those would risk breaking the site.
 // Minification is disabled in Development (serve readable originals) and ON otherwise.
 builder.Services.AddWebOptimizer(pipeline =>
 {
@@ -151,9 +151,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 // ---- Rate limiting ----
-// "auth"    — the Identity endpoints (login/register/forgot), applied by route below.
-// "public"  — anonymous, cheap-to-spam reads/writes (the live /stats probe, coin Submit).
-// "contact" — endpoints that send mail / write rows from anonymous input (contact form, newsletter).
+// "auth"     -  the Identity endpoints (login/register/forgot), applied by route below.
+// "public"   -  anonymous, cheap-to-spam reads/writes (the live /stats probe, coin Submit).
+// "contact"  -  endpoints that send mail / write rows from anonymous input (contact form, newsletter).
 // All partition on the real client IP (correct now that UseForwardedHeaders runs first).
 builder.Services.AddRateLimiter(options =>
 {
@@ -206,9 +206,9 @@ builder.Services.AddMemoryCache();
 // Stable application name so the DataProtection key ring is consistent across instances/restarts
 // (reseller API + settings secrets are protected with it; a drifting name would make stored secrets
 // unverifiable). PERSIST the key ring to disk (App_Data/keys) so a process restart / republish keeps the
-// SAME ring — otherwise a regenerated in-memory ring would make every encrypted AppSetting undecryptable.
+// SAME ring  -  otherwise a regenerated in-memory ring would make every encrypted AppSetting undecryptable.
 // CRITICAL: the key ring MUST live OUTSIDE the app dir. "App_Data/keys" resolves against the content
-// root, which a publish/symlink-swap deploy REPLACES — so every deploy minted a brand-new ring and made
+// root, which a publish/symlink-swap deploy REPLACES  -  so every deploy minted a brand-new ring and made
 // every previously-encrypted AppSetting (Slack/Discord/GitHub tokens) permanently undecryptable. Allow an
 // absolute override (DataProtection:KeysDir, e.g. a stable /home/ubuntu/foundry/data/dpkeys) so the ring
 // persists across deploys; fall back to the in-app dir only when unset (dev).
@@ -217,14 +217,14 @@ if (string.IsNullOrWhiteSpace(dataProtectionKeysDir))
 {
     // In Production this MUST be set to a stable directory outside the app folder. Falling back to the
     // in-app App_Data/keys would let a publish/redeploy replace the key ring and make every encrypted
-    // setting (Slack/Discord/GitHub tokens) permanently undecryptable — so fail fast instead of
+    // setting (Slack/Discord/GitHub tokens) permanently undecryptable  -  so fail fast instead of
     // silently re-keying. Dev keeps the convenient in-app fallback.
     if (!builder.Environment.IsDevelopment())
     {
         throw new InvalidOperationException(
             "DataProtection:KeysDir must be set in Production to a STABLE path outside the app directory " +
             "(e.g. /home/ubuntu/foundry/data/dpkeys). Without it the key ring lands in App_Data/keys, which a " +
-            "redeploy replaces — re-keying the app and orphaning every encrypted setting. Set the " +
+            "redeploy replaces  -  re-keying the app and orphaning every encrypted setting. Set the " +
             "DataProtection__KeysDir environment variable and restart.");
     }
     dataProtectionKeysDir = ResolvePath(builder, "App_Data/keys");
@@ -245,8 +245,8 @@ builder.Services.AddHostedService<WhitelabelRoleSeeder>();
 // IMemoryCache + DataProtection are already registered above. The SettingsService is SCOPED (uses the
 // DbContext). Non-secret edits now flow through the AppSettingsConfigurationProvider added to
 // builder.Configuration above: a write trips SettingsService's change token, the reload binder reloads the
-// provider, and every IOptionsMonitor re-binds — generalised to ALL options, not just Email/GitHub. Secrets
-// resolve through ISecretResolver (DB-encrypted-first → env), so no plaintext secret ever enters config.
+// provider, and every IOptionsMonitor re-binds  -  generalised to ALL options, not just Email/GitHub. Secrets
+// resolve through ISecretResolver (DB-encrypted-first -> env), so no plaintext secret ever enters config.
 builder.Services.AddSingleton<Foundry.Core.Services.Settings.SettingsSecretProtector>();
 builder.Services.AddScoped<Foundry.Core.Services.Settings.SettingsService>();
 builder.Services.AddSingleton<Foundry.Core.Services.Settings.ISecretResolver, Foundry.Core.Services.Settings.SecretResolver>();
@@ -258,7 +258,7 @@ builder.Services.AddSingleton<IHostedService>(sp =>
     new Foundry.Core.Services.Settings.AppSettingsConfigReloadBinder(
         appSettingsConfigSource, sp.GetRequiredService<IServiceScopeFactory>()));
 // NOTE: the factory-default settings seed (SettingsSeeder.ApplySeedAsync) runs INLINE in the startup
-// scope right after Migrate (below), not as a hosted service — it must complete BEFORE the eagerly-built
+// scope right after Migrate (below), not as a hosted service  -  it must complete BEFORE the eagerly-built
 // payment pools and the background workers bind their options.
 
 // ---- First-run setup: readiness checks + setup-state authority + hard gate ----
@@ -329,7 +329,7 @@ builder.Services.Configure<BuildFolderOptions>("BuildOutput", o =>
     o.Path = ResolvePath(builder, builder.Configuration["BuildOutput:Path"] ?? "App_Data/output"));
 
 // ---- Background-worker heartbeat registry (admin "Worker health" board) ----
-// A singleton, in-memory map of worker name → last tick/status/error. Each long-running hosted service
+// A singleton, in-memory map of worker name -> last tick/status/error. Each long-running hosted service
 // beats once per loop iteration and reports errors from its catch blocks; the admin board reads a snapshot.
 // Cheap (a couple of dictionary writes per cycle, no DB) and has no effect on the workers' behaviour.
 builder.Services.AddSingleton<Foundry.Core.Services.Diagnostics.IWorkerHeartbeatRegistry,
@@ -369,7 +369,7 @@ builder.Services.PostConfigure<BuildEngineOptions>(opts =>
 });
 builder.Services.AddSingleton<BaseTreeProvider>();
 // In Development the real foundry pipeline is disabled: the StubGenerationRunner returns a successful
-// no-op so the build workflow (queue → build → zip → Ready → download) stays intact while debugging.
+// no-op so the build workflow (queue -> build -> zip -> Ready -> download) stays intact while debugging.
 // The core foundry is proven separately; any faults under test here are website-side implementation.
 if (builder.Environment.IsDevelopment())
 {
@@ -384,7 +384,7 @@ builder.Services.AddHostedService<BuildWorker>();
 // ---- Build boxes (RemoteServers) + the additive Work Scheduler ----
 // The website is the orchestrator: the BuildScheduler ASSIGNS Queued builds across the in-app library
 // (the Internal box, capacity fixed 1) and remote Forge agents (capacity sized by hardware). It is an
-// additive assignment layer — the BuildWorker above remains the single owner of EXECUTING internal
+// additive assignment layer  -  the BuildWorker above remains the single owner of EXECUTING internal
 // builds, so with zero remote servers / no FORGE_LIB the legacy single-build path is preserved exactly.
 // RemoteServerService is SCOPED (uses the DbContext); the seeder/endpoint resolve it via a fresh scope.
 builder.Services.AddScoped<RemoteServerService>();
@@ -392,10 +392,10 @@ builder.Services.AddHostedService<RemoteServerSeeder>();
 builder.Services.AddHostedService<BuildScheduler>();
 
 // Post-build support services (WS6): GitHub repo automation + wallet compilation. CLI-tool based
-// (gh/git/ssh/scp/cmake via ProcessRunner) — no NuGet client libs. Both features are DISABLED by
+// (gh/git/ssh/scp/cmake via ProcessRunner)  -  no NuGet client libs. Both features are DISABLED by
 // default and degrade gracefully (clear-logged no-op) until an operator configures them:
-//   GitHub  → set GitHub:Enabled + GitHub:Org + the GH_TOKEN env var.
-//   Compile → set Compile:Enabled + Compile:Mode and (for ssh) Compile:Ssh:{Host,User,KeyPath}.
+//   GitHub  -> set GitHub:Enabled + GitHub:Org + the GH_TOKEN env var.
+//   Compile -> set Compile:Enabled + Compile:Mode and (for ssh) Compile:Ssh:{Host,User,KeyPath}.
 // The IPostBuildStep implementations (GitHubProvisionStep / CompileStep) auto-register via the scan
 // below; these are the services they consume.
 builder.Services.Configure<Foundry.Core.Services.Github.GitHubOptions>(
@@ -416,7 +416,7 @@ builder.Services.AddHttpClient(Foundry.Core.Services.Github.GitHubTokenValidator
 });
 builder.Services.AddSingleton<Foundry.Core.Services.Github.GitHubTokenValidator>();
 
-// Post-build steps (GitHub repo provisioning, wallet compilation, …) — auto-discovered so new
+// Post-build steps (GitHub repo provisioning, wallet compilation, ...)  -  auto-discovered so new
 // steps register by simply implementing IPostBuildStep. Scoped (run inside the build's job scope).
 foreach (var stepType in typeof(Program).Assembly.GetTypes()
     .Where(t => typeof(Foundry.Core.Services.Build.IPostBuildStep).IsAssignableFrom(t)
@@ -430,7 +430,7 @@ foreach (var stepType in typeof(Program).Assembly.GetTypes()
 // DISABLED by default: with no ForgeAgents configured the endpoint accepts nothing. Per-agent shared
 // secrets are read from the environment (never config/repo/logs); every frame is HMAC-verified +
 // replay-guarded. The transport types are #if FORGE_LIB-guarded so the site still builds without the
-// engine — when absent, IForgeDispatcher is a no-op and the endpoint returns 503.
+// engine  -  when absent, IForgeDispatcher is a no-op and the endpoint returns 503.
 builder.Services.Configure<Foundry.Core.Services.Forge.ForgeAgentOptions>(
     builder.Configuration.GetSection(Foundry.Core.Services.Forge.ForgeAgentOptions.SectionName));
 builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeAgentRegistry>();
@@ -442,7 +442,7 @@ builder.Services.AddSingleton<Foundry.Core.Services.Forge.ForgeChannelEndpoint>(
 // ---- On-demand cloud build farm (Hyperstack provisioner + dynamic per-box agent secret) ----
 // DISABLED by default: with Hyperstack:Enabled=false the provisioner makes NO HTTP calls (every method
 // throws CloudProvisioningException before touching the network), and with no per-box secrets minted the
-// cloud secret store always misses — so the Forge Hello resolves exactly as today (static agents only).
+// cloud secret store always misses  -  so the Forge Hello resolves exactly as today (static agents only).
 // Both are always SAFE to register: the typed HttpClient is created but never used while disabled, and
 // the secret store is a singleton that resolves the scoped DbContext through a fresh scope per call.
 builder.Services.Configure<Foundry.Core.Services.Build.Cloud.HyperstackOptions>(
@@ -458,13 +458,13 @@ builder.Services.AddSingleton<Foundry.Core.Services.Forge.ICloudAgentSecretStore
 
 // COGS cost ledger (P9): a build box is an operating cost; this SCOPED service (it uses AppDbContext) opens a
 // ledger line when a box is provisioned (hooked from RemoteServerService.UpsertCloudBoxAsync) and closes it
-// (rate × hours) when the box is torn down (MarkCloudBoxTerminatedAsync). Cost is COMPUTED here — never billed
-// from an API — so it always works, incl. while the provider is disabled / under test. Always SAFE to register.
+// (rate x hours) when the box is torn down (MarkCloudBoxTerminatedAsync). Cost is COMPUTED here  -  never billed
+// from an API  -  so it always works, incl. while the provider is disabled / under test. Always SAFE to register.
 builder.Services.AddScoped<Foundry.Core.Services.Build.Cloud.ICostLedger, Foundry.Core.Services.Build.Cloud.CostLedger>();
 
 // BEST-EFFORT balance guard (P9): tries a configurable set of candidate billing endpoints (any/all may 404)
 // and/or a MANUAL override balance, and blocks provisioning only when the balance is KNOWN and below the
-// threshold. OFF BY DEFAULT — with no manual balance and no candidate endpoints the balance is always unknown
+// threshold. OFF BY DEFAULT  -  with no manual balance and no candidate endpoints the balance is always unknown
 // and provisioning is never blocked. It degrades silently to "unknown" on any failure, so it can never ground
 // the farm by failing to read. Bound from Hyperstack:BalanceGuard.
 builder.Services.Configure<Foundry.Core.Services.Build.Cloud.BalanceGuardOptions>(
@@ -484,13 +484,13 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxAllocat
 // builds the box's cloud-init, allocates a box, and records the on-demand RemoteServer row on success
 // (invalidating the secret with no row on exhaustion). Always SAFE to register: it does nothing until
 // invoked, the cloud-init builder is a pure deterministic template, and it stays inert while disabled
-// (the allocator exhausts via the disabled provisioner — no HTTP, no box, no leaked secret).
+// (the allocator exhausts via the disabled provisioner  -  no HTTP, no box, no leaked secret).
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.CloudInitBuilder>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IAgentIdentityFactory, Foundry.Core.Services.Build.Cloud.AgentIdentityFactory>();
 builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.IBuildBoxProvisioner, Foundry.Core.Services.Build.Cloud.BuildBoxProvisioner>();
 
 // Autoscaling state machine (FarmScaler): grows/shrinks the on-demand cloud farm in response to the queued
-// build backlog. INERT BY DEFAULT — it provisions/terminates NOTHING unless BOTH AutoScaling:Enabled AND
+// build backlog. INERT BY DEFAULT  -  it provisions/terminates NOTHING unless BOTH AutoScaling:Enabled AND
 // Hyperstack:Enabled are true; with the defaults it is registered but every cycle is a no-op. Always SAFE to
 // register: it gates on the two flags at the top of every cycle and resolves a fresh DB scope per cycle.
 builder.Services.Configure<Foundry.Core.Services.Build.Cloud.AutoScalingOptions>(
@@ -502,17 +502,17 @@ builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FarmScaler>(
 // not the DB. Each cycle it reaps orphaned / past-hard-cap / stale-row boxes, reconciles DB rows whose box
 // vanished out-of-band, and ALARMS when the live fleet $/hr exceeds the spend ceiling (without killing healthy
 // paid boxes). GATED: it makes provider API calls, so a cycle is a NO-OP unless BOTH Reaper:Enabled AND
-// Hyperstack:Enabled are true — and Hyperstack ships off, so it is registered but inert by default. Always
+// Hyperstack:Enabled are true  -  and Hyperstack ships off, so it is registered but inert by default. Always
 // SAFE to register: it gates at the top of every cycle and resolves a fresh DB scope per cycle.
 builder.Services.Configure<Foundry.Core.Services.Build.Cloud.ReaperOptions>(
     builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.ReaperOptions.SectionName));
 builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.FleetReaper>();
 
 // Opportunistic BACKFILL scheduler (P3b): rides a PAID box's idle, already-paid-for time to run best-effort
-// maintenance (publish base bundle, …). INERT BY DEFAULT — with Backfill:Enabled=false the hosted service is
+// maintenance (publish base bundle, ...). INERT BY DEFAULT  -  with Backfill:Enabled=false the hosted service is
 // registered but every cycle is a no-op: it claims no task, calls no executor, and NEVER provisions or
 // terminates anything (it only rides EXISTING boxes). The queue is scoped (uses AppDbContext); the registry
-// resolves an executor by kind — BaseBundlePublish is REAL, the other kinds resolve to a NoOp stub for now.
+// resolves an executor by kind  -  BaseBundlePublish is REAL, the other kinds resolve to a NoOp stub for now.
 builder.Services.Configure<Foundry.Core.Services.Build.Cloud.BackfillOptions>(
     builder.Configuration.GetSection(Foundry.Core.Services.Build.Cloud.BackfillOptions.SectionName));
 builder.Services.AddScoped<Foundry.Core.Services.Build.Cloud.IBackfillQueue, Foundry.Core.Services.Build.Cloud.BackfillQueue>();
@@ -536,8 +536,8 @@ builder.Services.AddHostedService<Foundry.Core.Services.Build.Cloud.BackfillSche
 
 // ---- Day-ahead capacity planner (P11) ----
 // Forecasts the next day's expected build/update volume, PULLS scheduled update/maintenance jobs FORWARD
-// onto idle/spot capacity (NEVER more than 24h early — enforced on enqueue AND in the BackfillQueue claim),
-// and emits ADVISORY peak-capacity sizing (it does NOT override the reactive FarmScaler). INERT BY DEFAULT —
+// onto idle/spot capacity (NEVER more than 24h early  -  enforced on enqueue AND in the BackfillQueue claim),
+// and emits ADVISORY peak-capacity sizing (it does NOT override the reactive FarmScaler). INERT BY DEFAULT  -
 // with Planner:Enabled=false the hosted service is registered but every cycle is a no-op (no forecast, no
 // enqueue, no change). Pulled-forward work rides the opportunistic backfill path: best-effort, spot/idle, and
 // preempted by paid demand. Registered as a singleton so an admin view can read its CurrentPlan forecast.
@@ -548,11 +548,11 @@ builder.Services.AddHostedService(sp =>
     sp.GetRequiredService<Foundry.Core.Services.Build.Cloud.DayAheadPlanner>());
 
 // ---- Maintenance-fallback guard (P5) ----
-// Most base maintenance (base-tree refresh + base-bundle publish) runs FREE via the day-ahead planner (P11) →
+// Most base maintenance (base-tree refresh + base-bundle publish) runs FREE via the day-ahead planner (P11) ->
 // backfill (P3b) on idle/spot capacity. P5 covers the gap on a BUSY farm where backfill never gets idle
 // capacity: when the base bundle is overdue it (1) re-enqueues the maintenance Backfill task (idempotent per
-// day) so an idle farm runs it for free, and (2) ONLY as a last resort — gated by Hyperstack:Enabled AND a
-// positive Maintenance:ProvisionWhenBusyMinutes — provisions ONE cheap spot box (tier cpu + Testing ⇒ ≤$0.50
+// day) so an idle farm runs it for free, and (2) ONLY as a last resort  -  gated by Hyperstack:Enabled AND a
+// positive Maintenance:ProvisionWhenBusyMinutes  -  provisions ONE cheap spot box (tier cpu + Testing => <=$0.50
 // cap) via the BuildBoxProvisioner so the backfill executors have somewhere to run; the FleetReaper tears it
 // down once idle past the floor. It NEVER builds its own provisioning/termination and never interferes with
 // paid capacity. INERT BY DEFAULT (Maintenance:Enabled=false). Registered as a singleton so an admin view can
@@ -578,7 +578,7 @@ builder.Services.AddSingleton<Foundry.Core.Services.Build.Cloud.ArtifactEndpoint
 // Each paid order on a maintenance plan (Monthly/Weekly/Daily) has its coin re-derived against newer
 // upstream on its cadence, at the same time each period. DISABLED by default until Forge agents are
 // wired; degrades gracefully (no-op) when off or when no agent is connected (Update dispatch returns
-// Failed → recorded + retried later). Mirrors the BuildWorker scoped-DbContext + idempotent-claim pattern.
+// Failed -> recorded + retried later). Mirrors the BuildWorker scoped-DbContext + idempotent-claim pattern.
 builder.Services.Configure<Foundry.Core.Services.Update.CoinUpdateOptions>(
     builder.Configuration.GetSection(Foundry.Core.Services.Update.CoinUpdateOptions.SectionName));
 builder.Services.AddHostedService<Foundry.Core.Services.Update.CoinUpdateScheduler>();
@@ -640,7 +640,7 @@ builder.Services.AddHostedService<Foundry.Core.Services.Analytics.AnalyticsWrite
 // ---- Discord (user-facing per-coin channels) + Slack (ops/forge errors) notifications ----
 // DISABLED by default: with Discord:Enabled / Slack:Enabled false the clients make no HTTP calls, the
 // drain writer discards, and the Slack channel initializer is a no-op. Secrets (bot token, OAuth client
-// secret, Slack token) are read from the environment at call time — only their env-var NAMES are configured.
+// secret, Slack token) are read from the environment at call time  -  only their env-var NAMES are configured.
 Foundry.Core.Services.Notifications.NotificationsServiceCollectionExtensions
     .AddNotifications(builder.Services, builder.Configuration);
 
@@ -679,8 +679,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Seed the DB-backed settings from the committed seed-data files (absent-only), then reload the overlay.
-// Runs in its OWN scope, DECOUPLED from the migration block above — a pending-migration warning must not
-// skip the seed on an existing DB — but BEFORE the eager payment-pool resolve below and before any
+// Runs in its OWN scope, DECOUPLED from the migration block above  -  a pending-migration warning must not
+// skip the seed on an existing DB  -  but BEFORE the eager payment-pool resolve below and before any
 // hosted/background consumer binds its options, so the seeded values are already visible.
 using (var seedScope = app.Services.CreateScope())
 {
@@ -734,10 +734,10 @@ app.UseSecurityHeaders();
 
 // Bundling/minification must run BEFORE static-file serving so it can intercept and serve the
 // minified output at the original request path (minify-in-place). Configured to touch only the
-// site's own non-prebuilt assets — see AddWebOptimizer above.
+// site's own non-prebuilt assets  -  see AddWebOptimizer above.
 app.UseWebOptimizer();
 
-// Cookie policy (Secure/HttpOnly/SameSite) — before routing/auth so it covers all cookies.
+// Cookie policy (Secure/HttpOnly/SameSite)  -  before routing/auth so it covers all cookies.
 app.UseCookiePolicy();
 
 // WebSockets (Forge command channel at /forge/agent). The handler itself refuses any non-HTTPS
@@ -794,7 +794,7 @@ app.Map(Foundry.Core.Services.Forge.ForgeChannelEndpoint.Path, async context =>
 });
 
 // Build-farm artifact serving: a booting box fetches its self-contained forge-agent + base bundle here,
-// gated by a short-lived HMAC-signed bearer token (NOT gated on Hyperstack:Enabled — a box boots regardless;
+// gated by a short-lived HMAC-signed bearer token (NOT gated on Hyperstack:Enabled  -  a box boots regardless;
 // useless without a valid token). 401 on a bad/expired/absent token; 404 when the artifact file is missing.
 app.Map(Foundry.Core.Services.Build.Cloud.ArtifactEndpoint.Path, async (HttpContext context, string? name) =>
 {

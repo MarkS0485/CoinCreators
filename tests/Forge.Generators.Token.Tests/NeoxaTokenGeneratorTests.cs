@@ -115,7 +115,7 @@ public sealed class NeoxaTokenGeneratorTests : IDisposable
         Assert.Contains("bin_PROGRAMS += moonneod", mk, StringComparison.Ordinal);
         Assert.Contains("bin_PROGRAMS += moonneo-cli #neoxa-tx", mk, StringComparison.Ordinal);
 
-        // Per-program variables rebranded — INCLUDING neoxa_tx_* even though its entry is commented out.
+        // Per-program variables rebranded  -  INCLUDING neoxa_tx_* even though its entry is commented out.
         Assert.Contains("moonneod_SOURCES = neoxad.cpp", mk, StringComparison.Ordinal);
         Assert.Contains("moonneo_cli_SOURCES = bitcoin-cli.cpp", mk, StringComparison.Ordinal);
         Assert.Contains("moonneo_tx_SOURCES = bitcoin-tx.cpp", mk, StringComparison.Ordinal);

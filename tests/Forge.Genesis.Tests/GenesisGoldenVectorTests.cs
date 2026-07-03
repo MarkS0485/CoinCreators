@@ -65,7 +65,7 @@ public sealed class GenesisGoldenVectorTests
         // At regtest's trivial target many nonces qualify, so the miner returns the first
         // (smallest) valid one rather than the chain's recorded nNonce=2. This proves the
         // search is correct (meets target), self-consistent, and deterministic; reproducing a
-        // chain's *exact* recorded nonce only holds at real difficulty — see the mainnet slow test.
+        // chain's *exact* recorded nonce only holds at real difficulty  -  see the mainnet slow test.
         GenesisParameters p = Params(1296688602u, 0x207fffffu);
         var algo = new Sha256dAlgorithm();
 

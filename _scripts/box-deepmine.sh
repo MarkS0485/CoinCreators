@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Deep-mine validation for a generated coin: start its daemon on regtest, mine N blocks to a
 # computed burn address, and validate chain growth + subsidy. This goes far beyond genesis
-# acceptance — it exercises real block production (the coin's PoW solver at the trivial regtest
+# acceptance  -  it exercises real block production (the coin's PoW solver at the trivial regtest
 # target), the subsidy schedule, difficulty retargeting, and reorg-free chain progression.
 #
 # CPU-only and fast: regtest difficulty is the max-easy target, so every algorithm (scrypt, groestl,
-# x16r, lyra2rev2, neoscrypt, sha256d, …) finds a block in ~1 nonce. The GPU / mainnet-difficulty
-# sampling path is separate — see docs/design/deep-validation.md.
+# x16r, lyra2rev2, neoscrypt, sha256d, ...) finds a block in ~1 nonce. The GPU / mainnet-difficulty
+# sampling path is separate  -  see docs/design/deep-validation.md.
 #
 # Works on the lean (--disable-wallet) daemons: `generatetoaddress` is a NODE rpc and needs only a
 # valid address string (computed here from the recipe's regtest pubkey prefix), not a wallet.
 #
 #   box-deepmine.sh <daemon> <cli> <regtestPubkeyPrefixDecimal> [N=300]
 #
-# Exit 0 + "DEEPMINE_OK height=N …" on success; non-zero + "DEEPMINE_FAIL …" otherwise.
+# Exit 0 + "DEEPMINE_OK height=N ..." on success; non-zero + "DEEPMINE_FAIL ..." otherwise.
 set -uo pipefail
 DAEMON="${1:?daemon path}"; CLI="${2:?cli path}"; PREFIX="${3:?regtest pubkey prefix (decimal)}"; N="${4:-300}"
 DD="/tmp/dm_$(basename "$DAEMON")_$$"
@@ -37,7 +37,7 @@ echo "[$NAME] deepmine: $N regtest blocks -> $ADDR (prefix $PREFIX)"
 rm -rf "$DD"; mkdir -p "$DD"
 # Run the daemon as a TRACKED background process (NOT -daemon): a fork-and-detach can fail silently
 # under load and leave the script waiting forever. This mirrors the proven regtest_native pattern in
-# box-build-queue.sh — capture the PID, and bail early if the daemon dies instead of waiting the full
+# box-build-queue.sh  -  capture the PID, and bail early if the daemon dies instead of waiting the full
 # window. (-server is the default on regtest but set explicitly for clarity.)
 "$DAEMON" -regtest -datadir="$DD" -server -printtoconsole >"$DD/daemon.out" 2>&1 &
 DPID=$!

@@ -1,7 +1,7 @@
-# API — `Forge.Protocol`
+# API  -  `Forge.Protocol`
 
 The WSS command-channel wire types, shared by `forge-agent` and any portal. Namespace
-`Forge.Protocol`. Source: `src/Forge.Protocol/`. Standalone — depends only on `System.Text.Json`.
+`Forge.Protocol`. Source: `src/Forge.Protocol/`. Standalone  -  depends only on `System.Text.Json`.
 
 For the protocol semantics (transport, lifecycle, verb behaviour) see
 [COMMAND-CHANNEL.md](../COMMAND-CHANNEL.md). This page is the type surface.
@@ -37,7 +37,7 @@ public sealed class ReplayGuard
 }
 ```
 
-Rejects a frame outside `±WindowSeconds` of `nowUnix` or whose nonce was already seen in the window.
+Rejects a frame outside `+/-WindowSeconds` of `nowUnix` or whose nonce was already seen in the window.
 Retains at most 1,000,000 nonces; refuses new ones when saturated (degrades to rejection, never
 OOM). Thread-safe.
 

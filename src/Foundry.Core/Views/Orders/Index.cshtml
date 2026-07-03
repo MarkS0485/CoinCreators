@@ -24,7 +24,7 @@
         </div>
 
         <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-5 mb-8 text-tagline-2 text-secondary/70 dark:text-accent/70" data-ns-animate data-delay="0.15">
-            <strong class="text-secondary dark:text-accent">Custom coin</strong> — built to your spec by our team:
+            <strong class="text-secondary dark:text-accent">Custom coin</strong>  -  built to your spec by our team:
             Wallet (@Pricing.Gbp(Pricing.CustomWalletGbp)) or Full Suite (@Pricing.Gbp(Pricing.CustomFullSuiteGbp)).
         </div>
 
@@ -75,9 +75,9 @@
                                 @if (o.IsCustom)
                                 {
                                     <span class="block text-tagline-3 text-secondary/50 dark:text-accent/70">
-                                        @o.UpdateSessionsUsed/@o.UpdateSessionsTotal update sessions used@(o.SupportUntilUtc is { } supportUntil ? $" · updates to {supportUntil:yyyy-MM-dd}" : "")
+                                        @o.UpdateSessionsUsed/@o.UpdateSessionsTotal update sessions used@(o.SupportUntilUtc is { } supportUntil ? $" . updates to {supportUntil:yyyy-MM-dd}" : "")
                                     </span>
-                                    <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Manual fulfilment — built by our team.</span>
+                                    <span class="block text-tagline-3 text-secondary/40 dark:text-accent/70">Manual fulfilment  -  built by our team.</span>
                                 }
                             </td>
                             <td class="py-4 px-3 text-secondary dark:text-accent whitespace-nowrap">

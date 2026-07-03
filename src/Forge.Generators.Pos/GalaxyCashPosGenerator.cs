@@ -10,8 +10,8 @@ namespace Forge.Generators.Pos;
 
 /// <summary>
 /// Generates a GalaxyCash clone. GalaxyCash is a PoW/PoS-hybrid whose block <c>GetHash()</c>
-/// DISPATCHES on <c>nVersion</c> (X11=10, X13=11, SHA256d=12, Blake2s=13, and the DEFAULT — which the
-/// genesis's <c>nVersion=9</c> falls into — is <b>X12</b>). The genesis therefore hashes X12, which
+/// DISPATCHES on <c>nVersion</c> (X11=10, X13=11, SHA256d=12, Blake2s=13, and the DEFAULT  -  which the
+/// genesis's <c>nVersion=9</c> falls into  -  is <b>X12</b>). The genesis therefore hashes X12, which
 /// cannot be mined in managed code, so this generator uses <see cref="GenesisH0"/> to turn the
 /// (single) genesis-hash assert into a self-mining loop and lets the daemon mine its own X12 genesis
 /// on first start.
@@ -20,12 +20,12 @@ namespace Forge.Generators.Pos;
 /// <para>GalaxyCash diverges from the other PoS generators in several ways the patches account for:
 /// <list type="bullet">
 /// <item>Its <c>CreateGenesisBlock</c> convenience overload is an UNUSUAL 5-arg form
-/// <c>(nTimeTx, nTimeBlock, nNonce, nBits, nVersion)</c> — two separate time fields (transaction time
+/// <c>(nTimeTx, nTimeBlock, nNonce, nBits, nVersion)</c>  -  two separate time fields (transaction time
 /// and block time), NO genesis-reward arg, and an EMPTY <c>genesisOutputScript</c> (so there is NO
 /// genesis output pubkey to patch). Only <c>pszTimestamp</c> is rewritten on the shared helper.</item>
 /// <item>Main/testnet pass <c>UintToArith256(consensus.powLimit).GetCompact()</c> as the nBits arg
-/// (not a literal), with <c>nVersion=9</c> (→ X12). Regtest passes a literal <c>0x1d0fffff</c> with
-/// <c>nVersion=1</c> (1 also falls into the default → X12 branch). The generator repoints every
+/// (not a literal), with <c>nVersion=9</c> (-> X12). Regtest passes a literal <c>0x1d0fffff</c> with
+/// <c>nVersion=1</c> (1 also falls into the default -> X12 branch). The generator repoints every
 /// per-network genesis call to the recipe's nTime/nBits with the nonce zeroed (the self-mining loop
 /// increments it), keeping <c>nVersion=9</c> so all networks self-mine X12 consistently. The recipe's
 /// regtest nBits should be <c>0x207fffff</c> for an instant grind.</item>
@@ -33,12 +33,12 @@ namespace Forge.Generators.Pos;
 /// assert; testnet/regtest have NO genesis assert and self-accept via
 /// <c>consensus.hashGenesisBlock = genesis.GetHash()</c>. <see cref="GenesisH0"/> injects one mining
 /// loop (mainnet) and drops the one merkle assert.</item>
-/// <item>CRITICAL — every other reference to the OLD genesis chain that the daemon would assert
+/// <item>CRITICAL  -  every other reference to the OLD genesis chain that the daemon would assert
 /// against is neutralised, or the daemon aborts at startup: main+testnet <c>nMinimumChainWork</c>
-/// (real work) → <c>0x00</c>; main+testnet <c>defaultAssumeValid</c> (note the base uses
-/// <c>uint256(...)</c>, NOT <c>uint256S</c>) → <c>uint256S("0x00")</c>; mainnet <c>BIP34Hash</c>
-/// (a real height-1 hash) → <c>uint256()</c>; mainnet (12-entry, includes the height-0 old genesis)
-/// and testnet (height-0 old genesis) <c>checkpointData</c> maps → emptied.</item>
+/// (real work) -> <c>0x00</c>; main+testnet <c>defaultAssumeValid</c> (note the base uses
+/// <c>uint256(...)</c>, NOT <c>uint256S</c>) -> <c>uint256S("0x00")</c>; mainnet <c>BIP34Hash</c>
+/// (a real height-1 hash) -> <c>uint256()</c>; mainnet (12-entry, includes the height-0 old genesis)
+/// and testnet (height-0 old genesis) <c>checkpointData</c> maps -> emptied.</item>
 /// <item>ANGLE-bracket includes with <c>&lt;arith_uint256.h&gt;</c> already present, so
 /// <see cref="GenesisH0"/> auto-adds <c>&lt;cstdio&gt;</c> for the loop's <c>fprintf</c> itself.</item>
 /// <item>Binaries are <c>galaxycashd</c>/<c>galaxycash-cli</c>/<c>galaxycash-tx</c>; no masternode,
@@ -56,10 +56,10 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
     // `#include "scratch.h"` and the tree uses the FRAME-based scratch API
     // (secp256k1_scratch_allocate_frame / _deallocate_frame / _alloc(scratch,size) / _max_allocation,
     // and secp256k1.c calls secp256k1_scratch_create(&ctx->error_callback, max_size) /
-    // secp256k1_scratch_destroy(scratch)) — but scratch.h AND scratch_impl.h are MISSING from their
+    // secp256k1_scratch_destroy(scratch))  -  but scratch.h AND scratch_impl.h are MISSING from their
     // tree, so the build dies with "scratch.h: No such file or directory". The matching upstream is
     // bitcoin-core/secp256k1 @ 6fe50439ae54abee820d2c1a9c686e5c0b2730f3 ("scratch: add stack frame
-    // support", 2018-03-20) — the era BEFORE error_callback was threaded into every scratch fn
+    // support", 2018-03-20)  -  the era BEFORE error_callback was threaded into every scratch fn
     // (c2b028a2, 2019) and BEFORE frames were replaced by checkpoints (98836b11, 2019). Its
     // signatures match GalaxyCash's call sites exactly (secp256k1_callback{fn,data},
     // checked_malloc(cb,size), secp256k1_scratch_space typedef alias all line up), so dropping these
@@ -237,8 +237,8 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
             files.Add(new GeneratedFile(MakefileAmRel, "daemon/cli/tx program names rebranded (autotools)"));
 
             WriteVendoredScratchHeaders(context.OutputPath);
-            files.Add(new GeneratedFile(SecpSrcRel + "/scratch.h", "vendored libsecp256k1 scratch.h restored (frame-era, upstream 6fe50439) — GalaxyCash's tree omitted it"));
-            files.Add(new GeneratedFile(SecpSrcRel + "/scratch_impl.h", "vendored libsecp256k1 scratch_impl.h restored (frame-era, upstream 6fe50439) — GalaxyCash's tree omitted it"));
+            files.Add(new GeneratedFile(SecpSrcRel + "/scratch.h", "vendored libsecp256k1 scratch.h restored (frame-era, upstream 6fe50439)  -  GalaxyCash's tree omitted it"));
+            files.Add(new GeneratedFile(SecpSrcRel + "/scratch_impl.h", "vendored libsecp256k1 scratch_impl.h restored (frame-era, upstream 6fe50439)  -  GalaxyCash's tree omitted it"));
 
             WriteGenesisMiningJson(spec, context.OutputPath);
             files.Add(new GeneratedFile("genesis-mining.json", "per-network genesis mining inputs (mined by the daemon on the box)"));
@@ -269,7 +269,7 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
         string path = Path.Combine(outRoot, ChainParamsRel.Replace('/', Path.DirectorySeparatorChar));
         string c = File.ReadAllText(path);
 
-        // pszTimestamp only — the 5-arg helper has no genesis output pubkey/reward to patch.
+        // pszTimestamp only  -  the 5-arg helper has no genesis output pubkey/reward to patch.
         c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
 
         c = PatchNetwork(c, "class CMainParams", spec.Networks["main"],
@@ -300,8 +300,8 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
             hasGenesisCheckpoint: false, hasBip34Hash: false, hasChainWork: false, hasAssumeValid: false);
 
         // Let the daemon mine its own X12 genesis. Only CMainParams has a hashGenesisBlock assert;
-        // GenesisH0 turns it into a self-mining loop, drops the (one) merkle assert, and — since
-        // GalaxyCash uses angle-bracket includes with <arith_uint256.h> already present — auto-adds
+        // GenesisH0 turns it into a self-mining loop, drops the (one) merkle assert, and  -  since
+        // GalaxyCash uses angle-bracket includes with <arith_uint256.h> already present  -  auto-adds
         // <cstdio> for the loop's fprintf. GetHash() returns X12 for nVersion=9, so no loop preamble.
         (c, _) = GenesisH0.InjectMiningLoops(c);
 
@@ -368,7 +368,7 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
                 "consensus.nMinimumChainWork = uint256S(\"0x00\");");
         }
 
-        // defaultAssumeValid: NOTE the base uses uint256(...) (not uint256S) here — normalise to a
+        // defaultAssumeValid: NOTE the base uses uint256(...) (not uint256S) here  -  normalise to a
         // zero uint256S so no real ancestor hash survives.
         if (hasAssumeValid)
         {
@@ -379,7 +379,7 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
 
         // BIP34Hash: a real height-1 block hash on the old chain; clear it for a fresh chain.
         // NOTE: GalaxyCash writes the BIP34Hash literal WITHOUT a 0x prefix
-        // (uint256S("000002e5...")), unlike its defaultAssumeValid which does carry 0x — so the
+        // (uint256S("000002e5...")), unlike its defaultAssumeValid which does carry 0x  -  so the
         // 0x is OPTIONAL here, or the anchor finds 0 matches and the whole generation aborts.
         if (hasBip34Hash)
         {
@@ -434,7 +434,7 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
     /// <summary>
     /// GalaxyCash's vendored <c>src/secp256k1</c> is an incomplete/transitional copy: its
     /// <c>ecmult.h</c> does <c>#include "scratch.h"</c> and the tree uses the frame-based scratch API,
-    /// but neither <c>scratch.h</c> nor <c>scratch_impl.h</c> was committed — the build fails with
+    /// but neither <c>scratch.h</c> nor <c>scratch_impl.h</c> was committed  -  the build fails with
     /// <c>scratch.h: No such file or directory</c>. We restore both from the matching upstream era
     /// (bitcoin-core/secp256k1 @ 6fe50439, "scratch: add stack frame support"), whose signatures match
     /// GalaxyCash's call sites exactly. Overwrite-safe and idempotent: re-running just rewrites the
@@ -489,11 +489,11 @@ public sealed class GalaxyCashPosGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from GalaxyCash ").Append(spec.BaseVersion)
-            .Append(" — PoW/PoS hybrid, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  PoW/PoS hybrid, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
-        sb.AppendLine("Genesis is **mined by the daemon on the box** — GalaxyCash `GetHash()` dispatches on");
+        sb.AppendLine("Genesis is **mined by the daemon on the box**  -  GalaxyCash `GetHash()` dispatches on");
         sb.AppendLine("`nVersion`, and the genesis (`nVersion=9`) hashes **X12**, which cannot be mined in C#.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

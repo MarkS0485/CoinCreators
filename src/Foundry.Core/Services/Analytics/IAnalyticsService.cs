@@ -4,7 +4,7 @@ using Foundry.Core.Models.Analytics;
 namespace Foundry.Core.Services.Analytics;
 
 /// <summary>
-/// Façade for the analytics pipeline. All recording methods are fire-and-forget —
+/// Faade for the analytics pipeline. All recording methods are fire-and-forget  -
 /// they enqueue onto an in-memory channel that the <c>AnalyticsWriter</c>
 /// hosted service drains and flushes to the database in batches. Request-path
 /// callers therefore never block on the database.

@@ -11,8 +11,8 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 
 /// <summary>
 /// Operator settings, edited at runtime and persisted to the DB (the <c>AppSetting</c> table) via
-/// <see cref="SettingsService"/>. Edits apply live — the DB overlay re-runs and <c>IOptionsMonitor</c>
-/// re-binds — with no redeploy. Secrets (SMTP token, optional GitHub PAT override) are stored encrypted
+/// <see cref="SettingsService"/>. Edits apply live  -  the DB overlay re-runs and <c>IOptionsMonitor</c>
+/// re-binds  -  with no redeploy. Secrets (SMTP token, optional GitHub PAT override) are stored encrypted
 /// and NEVER sent to the view as plaintext: only a "set / not set" flag and a masked placeholder.
 /// </summary>
 [Area("Admin")]
@@ -44,7 +44,7 @@ public class SettingsController(
         {
             if (string.IsNullOrWhiteSpace(item.Key) || !known.TryGetValue(item.Key, out var def))
             {
-                continue; // ignore unknown / spoofed keys — only catalogue keys are writable
+                continue; // ignore unknown / spoofed keys  -  only catalogue keys are writable
             }
 
             if (def.IsSecret)
@@ -73,7 +73,7 @@ public class SettingsController(
 
                 // Normalise by field kind so what we persist round-trips cleanly through the overlay's
                 // readers and matches the effective value shown on reload. Int/Decimal/MultilineList/Json
-                // are persisted verbatim as text — the AppSettingsConfigurationProvider explodes a
+                // are persisted verbatim as text  -  the AppSettingsConfigurationProvider explodes a
                 // newline-separated list into an indexed array and flattens a JSON blob into config paths.
                 var value = def.Kind switch
                 {
@@ -91,7 +91,7 @@ public class SettingsController(
         }
 
         TempData["Message"] = changed > 0
-            ? $"Saved {changed} setting(s). Changes apply immediately — no restart needed."
+            ? $"Saved {changed} setting(s). Changes apply immediately  -  no restart needed."
             : "No changes to save.";
         return RedirectToAction(nameof(Index));
     }
@@ -126,7 +126,7 @@ public class SettingsController(
 
             await email.SendAsync(to, "Foundry test email", rendered.Html, rendered.Text, ct);
             TempData["Message"] = emailOptions.CurrentValue.LogOnly
-                ? $"Email is in LogOnly mode — the test to {to} was logged, not sent. Set a real SMTP token and turn LogOnly off for live sends."
+                ? $"Email is in LogOnly mode  -  the test to {to} was logged, not sent. Set a real SMTP token and turn LogOnly off for live sends."
                 : $"Test email sent to {to}.";
         }
         catch (Exception ex)
@@ -149,7 +149,7 @@ public class SettingsController(
         var scopes = status.GrantedScopes.Length > 0 ? string.Join(", ", status.GrantedScopes) : "(none reported)";
         if (status.Classification == GitHubTokenClassification.Ok)
         {
-            TempData["Message"] = $"GitHub PAT check: OK — least-privilege (granted: {scopes}).";
+            TempData["Message"] = $"GitHub PAT check: OK  -  least-privilege (granted: {scopes}).";
         }
         else
         {
@@ -222,9 +222,9 @@ public class SettingsController(
                         Choices = def.Choices ?? [],
                         HasValue = hasValue,
                         HelpText = def.HelpText,
-                        // SECRETS: never surface plaintext — value left empty, masked in the view.
+                        // SECRETS: never surface plaintext  -  value left empty, masked in the view.
                         // NON-secrets show the EFFECTIVE value (DB overlay over appsettings/env), exactly
-                        // what the running app's IOptions sees — so e.g. the GitHub toggle matches config.
+                        // what the running app's IOptions sees  -  so e.g. the GitHub toggle matches config.
                         // A MultilineList is stored as a single newline-joined row, so the raw stored value
                         // IS the textarea content; an unset list reads back from config as an empty string.
                         Value = def.IsSecret ? string.Empty : (settings.Get(def.Key) ?? string.Empty),

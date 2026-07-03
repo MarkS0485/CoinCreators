@@ -1,7 +1,7 @@
 @using Foundry.Core.Areas.Admin.Controllers
 @model UserAnalyticsVm
 @{
-    ViewData["Title"]      = "User analytics — " + Model.Email;
+    ViewData["Title"]      = "User analytics  -  " + Model.Email;
     ViewData["ActivePage"] = "Analytics";
     string tile = "bg-background-1 dark:bg-background-6 rounded-[20px] p-5 h-full";
     string label = "text-tagline-3 text-secondary/60 dark:text-accent/60";
@@ -55,18 +55,18 @@
     <div class="@tile"><div class="@label">Page views</div><div class="@value">@Model.TotalPageViews.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">across all sessions</div></div>
     <div class="@tile"><div class="@label">HTTP requests</div><div class="@value">@Model.TotalRequests.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">server hits</div></div>
     <div class="@tile"><div class="@label">Logins</div><div class="@value">@Model.LoginSuccesses.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">successful</div></div>
-    <div class="@tile"><div class="@label">First seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.FirstSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
-    <div class="@tile"><div class="@label">Last seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
+    <div class="@tile"><div class="@label">First seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.FirstSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? " - ")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
+    <div class="@tile"><div class="@label">Last seen</div><div class="text-tagline-1 font-semibold text-secondary dark:text-accent mt-1">@(Model.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? " - ")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">UTC</div></div>
     <div class="@tile"><div class="@label">Errors</div><div class="@value">@Model.TotalErrors.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">across sessions</div></div>
     <div class="@tile"><div class="@label">Events</div><div class="@value">@Model.TotalEvents.ToString("N0")</div><div class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-1">clicks/scroll/etc</div></div>
 </div>
 
 @* ---- Distinct devices/countries ---- *@
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
-    <div class="@card"><h2 class="@h2">Browsers</h2>@if (Model.DistinctBrowsers.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var b in Model.DistinctBrowsers) { <span class="badge badge-gray m-0.5">@b</span> } }</div>
-    <div class="@card"><h2 class="@h2">OS</h2>@if (Model.DistinctOs.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var o in Model.DistinctOs) { <span class="badge badge-gray m-0.5">@o</span> } }</div>
-    <div class="@card"><h2 class="@h2">Devices</h2>@if (Model.DistinctDevices.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var d in Model.DistinctDevices) { <span class="badge badge-gray m-0.5">@d</span> } }</div>
-    <div class="@card"><h2 class="@h2">Countries</h2>@if (Model.DistinctCountries.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40">—</span> } else { foreach (var c in Model.DistinctCountries) { <span class="badge badge-gray m-0.5">@c</span> } }</div>
+    <div class="@card"><h2 class="@h2">Browsers</h2>@if (Model.DistinctBrowsers.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40"> - </span> } else { foreach (var b in Model.DistinctBrowsers) { <span class="badge badge-gray m-0.5">@b</span> } }</div>
+    <div class="@card"><h2 class="@h2">OS</h2>@if (Model.DistinctOs.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40"> - </span> } else { foreach (var o in Model.DistinctOs) { <span class="badge badge-gray m-0.5">@o</span> } }</div>
+    <div class="@card"><h2 class="@h2">Devices</h2>@if (Model.DistinctDevices.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40"> - </span> } else { foreach (var d in Model.DistinctDevices) { <span class="badge badge-gray m-0.5">@d</span> } }</div>
+    <div class="@card"><h2 class="@h2">Countries</h2>@if (Model.DistinctCountries.Count == 0) { <span class="text-tagline-2 text-secondary/40 dark:text-accent/40"> - </span> } else { foreach (var c in Model.DistinctCountries) { <span class="badge badge-gray m-0.5">@c</span> } }</div>
 </div>
 
 @* ---- Sessions table ---- *@
@@ -93,7 +93,7 @@
             <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
                 <td class="px-3 py-2 whitespace-nowrap" data-order="@s.StartedUtc.Ticks">@s.StartedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 <td class="px-3 py-2 text-secondary/70 dark:text-accent/70">@s.IpAddress</td>
-                <td class="px-3 py-2">@(s.Country ?? "—")</td>
+                <td class="px-3 py-2">@(s.Country ?? " - ")</td>
                 <td class="px-3 py-2">@s.BrowserName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.BrowserVersion</span></td>
                 <td class="px-3 py-2">@s.OsName <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">@s.OsVersion</span></td>
                 <td class="px-3 py-2">@s.DeviceType</td>

@@ -9,7 +9,7 @@ using Forge.Templates;
 namespace Forge.Generators.Masternode;
 
 /// <summary>
-/// Generates a Bitcore (BTX) Masternode clone — the LIMXTEC chain
+/// Generates a Bitcore (BTX) Masternode clone  -  the LIMXTEC chain
 /// (<c>github.com/LIMXTEC/BitCore</c>), NOT the BitPay "bitcore" JavaScript library. Bitcore is a
 /// Bitcoin-Core-0.15-base, Dash-0.12-lineage masternode chain (legacy masternode list, NO DIP3/BLS)
 /// whose live PoW is the <c>timetravel10</c> family (<c>HashTimeTravel</c>/<c>Mega_Btx</c>, exposed
@@ -23,14 +23,14 @@ namespace Forge.Generators.Masternode;
 /// </summary>
 /// <remarks>
 /// <para>Bitcore defines THREE network classes (<c>CMainParams</c>/<c>CTestNetParams</c>/
-/// <c>CRegTestParams</c>) — no devnet, so this models on the Chaincoin/Terracoin (3-network)
+/// <c>CRegTestParams</c>)  -  no devnet, so this models on the Chaincoin/Terracoin (3-network)
 /// generators rather than Dash (4-network).</para>
 /// <para><b>Genesis hash is SHA-256d, not timetravel10.</b> Bitcore's
 /// <c>CBlockHeader::GetHash()</c> is the standard <c>SerializeHash(*this)</c> (double-SHA256); the
 /// timetravel10/Mega_Btx algorithm lives in the separate <c>GetPoWHash()</c> and is time-gated by
 /// fork heights. The genesis assert checks <c>consensus.hashGenesisBlock == genesis.GetHash()</c>
-/// (the SHA-256d serialization hash), so the <see cref="GenesisH0"/> loop — which grinds
-/// <c>nNonce</c> until <c>UintToArith256(genesis.GetHash())</c> meets the target — mines the correct
+/// (the SHA-256d serialization hash), so the <see cref="GenesisH0"/> loop  -  which grinds
+/// <c>nNonce</c> until <c>UintToArith256(genesis.GetHash())</c> meets the target  -  mines the correct
 /// SHA-256d genesis with no preamble (the same way the stock genesis was found, nNonce=9377). The
 /// <c>timetravel10</c> algorithm id is recorded in the genesis-mining manifest for the catalogue only.</para>
 /// <para>Quirks vs Terracoin: (1) Bitcore DOES carry a SegWit <c>bech32_hrp</c> per network
@@ -38,7 +38,7 @@ namespace Forge.Generators.Masternode;
 /// recipe supplies one (like Chaincoin). (2) The include is <c>#include &lt;chainparams.h&gt;</c>
 /// (angle-bracket form), which <see cref="GenesisH0"/>'s include-guard matches, so <c>&lt;cstdio&gt;</c>
 /// and <c>&lt;arith_uint256.h&gt;</c> are auto-added for the injected loop. (3) base58 prefixes are
-/// plain <c>std::vector&lt;unsigned char&gt;(1,N)</c> literals — no arithmetic forms. (4) Every
+/// plain <c>std::vector&lt;unsigned char&gt;(1,N)</c> literals  -  no arithmetic forms. (4) Every
 /// genesis/merkle assert already carries the <c>0x</c> prefix, so no normalisation is needed before
 /// <see cref="GenesisH0"/> runs. (5) CMainParams and CRegTestParams ship the IDENTICAL genesis call
 /// (<c>1492973331, 9377, 0x1e0ffff0, 1, 0 * COIN</c>); region-scoped patching keeps them independent.</para>
@@ -140,7 +140,7 @@ public sealed class BitcoreMasternodeGenerator : ICoinGenerator
 
         // Regtest already ships nMasternodePaymentsStartBlock = 240, so its anchor is null. Its seeds are
         // explicitly cleared in the regtest constructor, so there is no fixed-seeds anchor to patch.
-        // NOTE: regtest's genesis call is byte-identical to CMainParams' — region-scoped patching keeps
+        // NOTE: regtest's genesis call is byte-identical to CMainParams'  -  region-scoped patching keeps
         // them independent.
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward,
             origMagic: [0xfa, 0xbf, 0xb5, 0xda], origPort: 19444,
@@ -151,7 +151,7 @@ public sealed class BitcoreMasternodeGenerator : ICoinGenerator
             origBech32: "regtest1btx", origMasternodeStart: null, origFixedSeeds: null);
 
         // Let the daemon mine its own SHA-256d genesis for every network. GetHash() is SHA-256d
-        // (SerializeHash), so no loop preamble is needed — grinding nNonce changes GetHash() directly.
+        // (SerializeHash), so no loop preamble is needed  -  grinding nNonce changes GetHash() directly.
         // Every genesis/merkle assert already carries 0x, so no normalisation is required first;
         // GenesisH0's regexes match them directly. Bitcore uses `#include <chainparams.h>` (angle
         // brackets), so GenesisH0 auto-adds <cstdio> (fprintf) and <arith_uint256.h> (the loop's
@@ -231,7 +231,7 @@ public sealed class BitcoreMasternodeGenerator : ICoinGenerator
     /// <summary>
     /// Renames the autotools program names (<c>bitcored</c>/<c>bitcore-cli</c>/<c>bitcore-tx</c>) to
     /// the coin branding via <see cref="MakefileProgramRenamer"/> (both the <c>bin_PROGRAMS</c> entries
-    /// and the matching per-program automake variable prefixes — <c>bitcored_*</c>, <c>bitcore_cli_*</c>,
+    /// and the matching per-program automake variable prefixes  -  <c>bitcored_*</c>, <c>bitcore_cli_*</c>,
     /// <c>bitcore_tx_*</c>). The underlying source files (<c>bitcoind.cpp</c>/<c>bitcoin-cli.cpp</c>/
     /// <c>bitcoin-tx.cpp</c>) keep their names; autotools still builds the renamed programs from them.
     /// </summary>
@@ -282,12 +282,12 @@ public sealed class BitcoreMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Bitcore ").Append(spec.BaseVersion)
-            .Append(" — Masternode chain, live PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Masternode chain, live PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box** via the GenesisH0 loop. Bitcore's genesis");
         sb.AppendLine("`GetHash()` is SHA-256d (`SerializeHash`); `timetravel10` (HashTimeTravel/Mega_Btx) is the");
-        sb.AppendLine("live PoW exposed via `GetPoWHash()` and is time-gated by fork heights — not a genesis concern.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("live PoW exposed via `GetPoWHash()` and is time-gated by fork heights  -  not a genesis concern.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

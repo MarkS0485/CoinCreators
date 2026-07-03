@@ -10,7 +10,7 @@ public interface IBaseTreeResolver
 /// <summary>
 /// Default resolver: base trees live on the box under a root (default <c>~/base-&lt;id&gt;</c>, overridable
 /// via the <c>FORGE_BASES</c> environment variable as a directory whose children are <c>&lt;id&gt;</c> or
-/// <c>base-&lt;id&gt;</c>). It only resolves what is already on disk — cloning/pinning upstream is the
+/// <c>base-&lt;id&gt;</c>). It only resolves what is already on disk  -  cloning/pinning upstream is the
 /// portal's "resolve latest" responsibility, not a wire-triggered side effect.
 /// </summary>
 public sealed class BaseTreeResolver : IBaseTreeResolver

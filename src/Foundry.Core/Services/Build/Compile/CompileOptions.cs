@@ -15,7 +15,7 @@ public sealed class CompileOptions
 {
     public const string SectionName = "Compile";
 
-    /// <summary>Master switch. Default <c>false</c> — the compile step no-ops until an operator turns it on.</summary>
+    /// <summary>Master switch. Default <c>false</c>  -  the compile step no-ops until an operator turns it on.</summary>
     public bool Enabled { get; set; }
 
     /// <summary>"local" (cmake/make on this box) or "ssh" (offload to a build box). Default "ssh".</summary>
@@ -47,7 +47,7 @@ public sealed class CompileOptions
     /// <summary>
     /// Optional build-box POOL for parallel compilation across several machines. When non-empty, the
     /// BuildWorker runs one concurrent compile lane per box (e.g. box[0] = this host <c>local</c>,
-    /// box[1] = a remote <c>ssh</c> box) — roughly N× throughput on the compile bottleneck. When empty,
+    /// box[1] = a remote <c>ssh</c> box)  -  roughly Nx throughput on the compile bottleneck. When empty,
     /// behaviour is exactly as before: a single box derived from the top-level <see cref="Mode"/>/<see cref="Ssh"/>.
     /// Each box is provisioned identically (see <c>deploy/server-setup.sh</c>) so it runs the SAME recipes.
     /// </summary>
@@ -93,10 +93,10 @@ public sealed class CompileBox
     /// <summary>"local" (build on this host) or "ssh" (offload to <see cref="Ssh"/>).</summary>
     public string Mode { get; set; } = "local";
 
-    /// <summary>Parallel jobs for this box (sized to its cores). 0 ⇒ inherit the top-level Jobs.</summary>
+    /// <summary>Parallel jobs for this box (sized to its cores). 0 => inherit the top-level Jobs.</summary>
     public int Jobs { get; set; }
 
-    /// <summary>Autotools docker image on this box. Empty ⇒ inherit the top-level image.</summary>
+    /// <summary>Autotools docker image on this box. Empty => inherit the top-level image.</summary>
     public string? AutotoolsDockerImage { get; set; }
 
     /// <summary>SSH connection (only used when <see cref="Mode"/> is "ssh").</summary>
@@ -124,7 +124,7 @@ public sealed class SshOptions
     /// <summary>
     /// Remote command that compiles the source at <c>$SRC</c> for one <c>$TARGET</c> and writes
     /// packaged artifacts to <c>$OUT</c>, honouring <c>$JOBS</c>. If set, this OVERRIDES the built-in
-    /// local-Linux cmake recipe used over SSH — point it at the box-build script
+    /// local-Linux cmake recipe used over SSH  -  point it at the box-build script
     /// (see <c>D:\Claude\Forge\_scripts\box-build-*.sh</c>). The step exports SRC/OUT/TARGET/JOBS
     /// then runs this via <c>bash -lc</c>.
     /// </summary>

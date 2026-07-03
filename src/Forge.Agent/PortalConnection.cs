@@ -9,10 +9,10 @@ namespace Forge.Agent;
 /// <summary>
 /// The agent's side of the command channel: it <b>dials out</b> to the portal over WSS (so the build box
 /// needs no inbound ports), authenticates every frame with the shared-secret HMAC envelope, and runs up to
-/// <c>jobSlots</c> jobs concurrently — each streaming <see cref="FrameKind.Log"/> frames and a terminal
+/// <c>jobSlots</c> jobs concurrently  -  each streaming <see cref="FrameKind.Log"/> frames and a terminal
 /// <see cref="FrameKind.Result"/>. Inbound frames that fail the HMAC or the replay window are dropped
 /// silently. A free slot is awaited before the next job is accepted (natural backpressure), so the box
-/// runs as many heavy compiles in parallel as its hardware was sized for — never more.
+/// runs as many heavy compiles in parallel as its hardware was sized for  -  never more.
 /// </summary>
 [SuppressMessage("Reliability", "CA1001",
     Justification = "_sendLock is a SemaphoreSlim used only as an async send-serialization gate; its " +
@@ -20,7 +20,7 @@ namespace Forge.Agent;
         "Making the connection IDisposable would force a CA2000 dance in the reconnect loop for no benefit.")]
 public sealed class PortalConnection
 {
-    /// <summary>Max accepted inbound frame size (bytes) — guards against an endless/huge message exhausting memory.</summary>
+    /// <summary>Max accepted inbound frame size (bytes)  -  guards against an endless/huge message exhausting memory.</summary>
     private const int MaxMessageBytes = 16 * 1024 * 1024;
 
     private readonly Uri _url;
@@ -39,7 +39,7 @@ public sealed class PortalConnection
     private readonly SemaphoreSlim _slots;
     private long _rejected;
 
-    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://…</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime. <paramref name="cores"/>/<paramref name="ramGb"/> are advertised to the portal so it can size this box's build capacity. <paramref name="jobSlots"/> caps concurrent jobs (≥1, should match the portal's computed capacity). <paramref name="slack"/> is an optional box-side ops alert sink.</summary>
+    /// <summary>Creates a connection to <paramref name="portalUrl"/> (a <c>wss://...</c> endpoint) authenticated by <paramref name="secret"/>. <paramref name="jobTimeout"/> bounds a single job's runtime. <paramref name="cores"/>/<paramref name="ramGb"/> are advertised to the portal so it can size this box's build capacity. <paramref name="jobSlots"/> caps concurrent jobs (>=1, should match the portal's computed capacity). <paramref name="slack"/> is an optional box-side ops alert sink.</summary>
     public PortalConnection(Uri portalUrl, byte[] secret, string agentId, JobRunner runner, TimeSpan jobTimeout, int cores, int ramGb, int jobSlots, SlackSink? slack = null)
     {
         _url = portalUrl ?? throw new ArgumentNullException(nameof(portalUrl));
@@ -80,7 +80,7 @@ public sealed class PortalConnection
         }
 
         // Heartbeat: the portal closes any socket that is silent past its idle timeout (default 120s). An
-        // agent that is connected but NOT currently building sends nothing on its own — so it would be
+        // agent that is connected but NOT currently building sends nothing on its own  -  so it would be
         // disconnected every ~120s, and (worse) each disconnect FailAllPendings any job dispatched to it,
         // killing in-flight builds. Keep the socket alive by re-sending a Hello frame well inside the
         // window; the portal already treats a duplicate Hello as a no-op that resets the idle timer.
@@ -110,7 +110,7 @@ public sealed class PortalConnection
                     // Drop silently on the wire (no oracle), but surface a throttled local count so an
                     // operator can see probing / a misconfigured/compromised peer.
                     long n = Interlocked.Increment(ref _rejected);
-                    if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, …
+                    if ((n & (n - 1)) == 0) // powers of two: 1, 2, 4, 8, ...
                     {
                         Console.Error.WriteLine($"forge-agent: dropped {n} unauthenticated/replayed frame(s)");
                         // Surface to ops (throttled): probing / a misconfigured or compromised peer.
@@ -124,7 +124,7 @@ public sealed class PortalConnection
                 try { job = ProtocolJson.Deserialize<JobRequest>(env.Payload); }
                 catch (FormatException) { continue; }
 
-                // Block here until a build slot frees — never accept more concurrent jobs than the box is
+                // Block here until a build slot frees  -  never accept more concurrent jobs than the box is
                 // sized for. The portal's capacity guard already limits dispatch; this is belt-and-braces.
                 await _slots.WaitAsync(ct).ConfigureAwait(false);
                 var jobTask = RunJobWithSlotAsync(ws, job, ct);
@@ -145,7 +145,7 @@ public sealed class PortalConnection
         }
     }
 
-    /// <summary>Interval between keepalive Hellos — comfortably under the portal's 120s default idle timeout.</summary>
+    /// <summary>Interval between keepalive Hellos  -  comfortably under the portal's 120s default idle timeout.</summary>
     private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(40);
 
     /// <summary>
@@ -275,7 +275,7 @@ public sealed class PortalConnection
             ms.Write(buffer, 0, r.Count);
             if (ms.Length > MaxMessageBytes)
             {
-                return null; // oversized / never-ending frame — drop the connection rather than OOM
+                return null; // oversized / never-ending frame  -  drop the connection rather than OOM
             }
 
             if (r.EndOfMessage)
@@ -301,7 +301,7 @@ public sealed class PortalConnection
         public HostMetricsSample? Metrics { get; init; }
     }
 
-    /// <summary>Builds a Hello payload with a FRESH host-metrics sample — call per send so the heartbeat carries live telemetry.</summary>
+    /// <summary>Builds a Hello payload with a FRESH host-metrics sample  -  call per send so the heartbeat carries live telemetry.</summary>
     private HelloPayload BuildHello() => new()
     {
         AgentId = _agentId,

@@ -104,7 +104,7 @@ public static class RecipeLoader
                 }
             }
 
-            // Auto-anchor directive (Tier-2 build-pipeline instruction). Absent → false/3 (backward-compatible).
+            // Auto-anchor directive (Tier-2 build-pipeline instruction). Absent -> false/3 (backward-compatible).
             // The count is clamped to 1..3 to match the website form's [Range(1,3)] contract; a hand-edited
             // recipe with an out-of-range value is coerced rather than rejected.
             bool autoAnchor = GetOptionalBool(cp, "autoAnchor") ?? false;

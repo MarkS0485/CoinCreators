@@ -27,8 +27,8 @@
         <dt class="text-secondary/60 dark:text-accent/60">Received</dt><dd class="col-span-2 text-secondary dark:text-accent">@Sats.ToBtc(i.ReceivedSatoshis) @ticker (@Sats.Format(i.ReceivedSatoshis) @unit)</dd>
         <dt class="text-secondary/60 dark:text-accent/60">Created</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
         <dt class="text-secondary/60 dark:text-accent/60">Expires</dt><dd class="col-span-2 text-secondary dark:text-accent">@i.ExpiresUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
-        <dt class="text-secondary/60 dark:text-accent/60">Confirmed</dt><dd class="col-span-2 text-secondary dark:text-accent">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : "—")</dd>
-        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? "—" : i.ConfirmedTxId)</code></dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Confirmed</dt><dd class="col-span-2 text-secondary dark:text-accent">@(i.ConfirmedUtc is { } cu ? cu.ToString("yyyy-MM-dd HH:mm:ss") + " UTC" : " - ")</dd>
+        <dt class="text-secondary/60 dark:text-accent/60">Tx id</dt><dd class="col-span-2"><code class="text-tagline-3 break-all text-secondary dark:text-accent">@(string.IsNullOrEmpty(i.ConfirmedTxId) ? " - " : i.ConfirmedTxId)</code></dd>
     </dl>
 </div>
 
@@ -37,7 +37,7 @@
     <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 max-w-[720px] mt-6">
         <div class="text-tagline-1 font-medium text-secondary dark:text-accent mb-1">Manual approval</div>
         <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-4">
-            Settle this intent as if the full expected amount were received on chain — marks it Paid and
+            Settle this intent as if the full expected amount were received on chain  -  marks it Paid and
             queues the build. Use for out-of-band settlements or for driving payments while debugging.
         </p>
         <form asp-action="Approve" asp-route-id="@i.Id" method="post"

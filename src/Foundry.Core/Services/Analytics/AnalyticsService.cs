@@ -8,9 +8,9 @@ using Foundry.Core.Models.Analytics;
 namespace Foundry.Core.Services.Analytics;
 
 /// <summary>
-/// Default implementation. Singleton — channels stay open for the lifetime of
+/// Default implementation. Singleton  -  channels stay open for the lifetime of
 /// the app and the <see cref="AnalyticsWriter"/> hosted service drains them.
-/// All recording calls are O(1) — they just write to an in-memory channel.
+/// All recording calls are O(1)  -  they just write to an in-memory channel.
 /// </summary>
 public sealed class AnalyticsService : IAnalyticsService
 {
@@ -45,7 +45,7 @@ public sealed class AnalyticsService : IAnalyticsService
     // API-key callers can't carry cookies, so we key their analytics sessions
     // by the ApiKeyId claim instead. One rolling session per key, recreated
     // when it goes stale (same idle / max-age windows as cookie sessions).
-    // The map only holds the live session id — the actual row lives in DB.
+    // The map only holds the live session id  -  the actual row lives in DB.
     private readonly ConcurrentDictionary<Guid, Guid> _apiKeySessions = new();
 
     private static Channel<T> MakeChannel<T>() =>
@@ -73,7 +73,7 @@ public sealed class AnalyticsService : IAnalyticsService
 
         // API-key callers (the reseller API, future scripts) never carry cookies.
         // Key their sessions by the ApiKeyId claim so each key gets one rolling
-        // session that aggregates its request stream — exactly the way a browser
+        // session that aggregates its request stream  -  exactly the way a browser
         // cookie does for users on the frontend.
         if (TryGetApiKeyId(ctx, out var apiKeyId))
         {
@@ -157,7 +157,7 @@ public sealed class AnalyticsService : IAnalyticsService
         }
         else if (ctx.User.Identity?.IsAuthenticated == true && string.IsNullOrEmpty(session.UserId))
         {
-            // Anon session became authenticated mid-flight — promote now.
+            // Anon session became authenticated mid-flight  -  promote now.
             var userId = ctx.User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (!string.IsNullOrEmpty(userId))
                 UserPromotions[session.SessionId] = (userId, ctx.User.Identity.Name ?? "");
@@ -179,7 +179,7 @@ public sealed class AnalyticsService : IAnalyticsService
     /// Returns the live <see cref="AnalyticsSession"/> for an API-key caller,
     /// creating one (and closing any stale predecessor) when needed. Mirrors
     /// the cookie path but keyed off the ApiKeyId claim instead of a cookie.
-    /// No cookies are written — the API client can't read them.
+    /// No cookies are written  -  the API client can't read them.
     /// </summary>
     private async Task<AnalyticsSession> EnsureApiKeySessionAsync(
         HttpContext ctx, Guid apiKeyId, DateTime now, CancellationToken ct)
@@ -243,7 +243,7 @@ public sealed class AnalyticsService : IAnalyticsService
 
     /// <summary>
     /// Read the long-lived visitor cookie or issue a fresh one. Always returns a
-    /// usable Guid. Cookie is HttpOnly and IsEssential — sent before any consent
+    /// usable Guid. Cookie is HttpOnly and IsEssential  -  sent before any consent
     /// banner, like the existing session cookie.
     /// </summary>
     private static Guid ReadOrIssueVisitorCookie(HttpContext ctx)
@@ -328,7 +328,7 @@ public sealed class AnalyticsService : IAnalyticsService
     private void Try<T>(ChannelWriter<T> w, T item)
     {
         if (!w.TryWrite(item))
-            _log.LogWarning("Analytics channel for {Type} is full — dropping record.", typeof(T).Name);
+            _log.LogWarning("Analytics channel for {Type} is full  -  dropping record.", typeof(T).Name);
     }
 
     private static string? TrimNullable(string? s, int max) =>

@@ -7,15 +7,15 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// Serves a named build-farm artifact (<c>GET /forge/artifacts/{name}</c>) to a booting box, gated by a
 /// short-lived HMAC-signed bearer token minted by <see cref="IArtifactUrlSigner"/>. Mapped in Program.cs
-/// (not browser-facing). NOT gated on <c>Hyperstack:Enabled</c> — a box boots and fetches regardless — but
+/// (not browser-facing). NOT gated on <c>Hyperstack:Enabled</c>  -  a box boots and fetches regardless  -  but
 /// useless without a valid token:
 /// <list type="bullet">
 /// <item>401 (with a ProblemDetails-style body) when the <c>Authorization: Bearer</c> token is absent/expired/forged;</item>
 /// <item>404 when the artifact file is not present (e.g. <c>publish-agent.ps1</c> was never run);</item>
 /// <item>200 streaming the file with its content-type otherwise.</item>
 /// </list>
-/// The <c>{name}</c> maps to a path UNDER the configured artifacts directory only: <c>forge-agent</c> ⇒
-/// <c>{dir}/forge-agent/forge-agent</c>; <c>base-bundle/&lt;id&gt;</c> ⇒ <c>{dir}/base-bundle/&lt;id&gt;.tar.gz</c>.
+/// The <c>{name}</c> maps to a path UNDER the configured artifacts directory only: <c>forge-agent</c> =>
+/// <c>{dir}/forge-agent/forge-agent</c>; <c>base-bundle/&lt;id&gt;</c> => <c>{dir}/base-bundle/&lt;id&gt;.tar.gz</c>.
 /// Any name that escapes the directory (traversal, rooted, bad chars) is rejected as 404.
 /// </summary>
 public sealed class ArtifactEndpoint(
@@ -37,7 +37,7 @@ public sealed class ArtifactEndpoint(
             return;
         }
 
-        // Validate the bearer token FIRST (constant-time, expiry-checked) — before touching the filesystem,
+        // Validate the bearer token FIRST (constant-time, expiry-checked)  -  before touching the filesystem,
         // so an unauthenticated caller cannot probe which artifacts exist.
         var token = ExtractBearer(context.Request);
         var tokenResult = signer.Validate(name, token);
@@ -83,8 +83,8 @@ public sealed class ArtifactEndpoint(
     }
 
     /// <summary>
-    /// Map an artifact name to a concrete file UNDER the artifacts directory. <c>forge-agent</c> ⇒ the
-    /// single-file binary; <c>base-bundle/&lt;id&gt;</c> ⇒ the bundle tarball. Returns false (caller ⇒ 404)
+    /// Map an artifact name to a concrete file UNDER the artifacts directory. <c>forge-agent</c> => the
+    /// single-file binary; <c>base-bundle/&lt;id&gt;</c> => the bundle tarball. Returns false (caller => 404)
     /// for any name that resolves outside the artifacts root.
     /// </summary>
     private bool TryResolvePath(string name, out string path)
@@ -147,7 +147,7 @@ public sealed class ArtifactEndpoint(
             ArtifactTokenError.Expired => "The artifact token has expired.",
             ArtifactTokenError.BadSignature => "The artifact token signature is invalid.",
             ArtifactTokenError.NoKey => "Artifact signing is not configured on the server.",
-            _ => "A valid signed artifact token is required (Authorization: Bearer …).",
+            _ => "A valid signed artifact token is required (Authorization: Bearer ...).",
         });
         var json =
             $"{{\"type\":\"https://httpstatuses.com/401\",\"title\":\"Unauthorized\",\"status\":401,\"code\":\"{code}\",\"detail\":\"{detail}\"}}";

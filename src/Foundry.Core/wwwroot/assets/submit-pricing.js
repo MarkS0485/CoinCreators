@@ -1,13 +1,13 @@
-// submit-pricing.js — LIVE price estimate for the coin Submit form.
+// submit-pricing.js  -  LIVE price estimate for the coin Submit form.
 //
 // Display-only running estimate (the server stays authoritative at checkout). Mirrors the per-BLOCK
-// pricing model: the £25 base, plus a flat £5 for EACH paid "block" the customer changes from the
-// base defaults — Economics (step 4), Difficulty (5), Checkpointing (6) and Networks/Rewards (8).
-// Changing many fields inside one block still costs a single £5 for that block. Steps 1–3 (Base,
+// pricing model: the GBP25 base, plus a flat GBP5 for EACH paid "block" the customer changes from the
+// base defaults  -  Economics (step 4), Difficulty (5), Checkpointing (6) and Networks/Rewards (8).
+// Changing many fields inside one block still costs a single GBP5 for that block. Steps 1-3 (Base,
 // Branding, Genesis key) are free. The Updates step (7) adds the chosen maintenance cadence
 // (Weekly/Daily) as a yearly line. Demo / Free Sample zeroes everything (struck through).
 //
-// No prices are hardcoded here — they come from the #pricing-data blob the server emits.
+// No prices are hardcoded here  -  they come from the #pricing-data blob the server emits.
 (function () {
     "use strict";
 
@@ -20,16 +20,16 @@
     try {
         pricing = JSON.parse(dataEl.textContent || "{}");
     } catch (e) {
-        return; // Malformed blob — leave the static panel as rendered.
+        return; // Malformed blob  -  leave the static panel as rendered.
     }
 
     var basePrice = typeof pricing.basePriceGbp === "number" ? pricing.basePriceGbp : 0;
-    // Flat £5 per CHANGED BLOCK (mirrors Pricing.ModificationGroupGbp).
+    // Flat GBP5 per CHANGED BLOCK (mirrors Pricing.ModificationGroupGbp).
     var modificationGroupGbp = typeof pricing.modificationGroupGbp === "number" ? pricing.modificationGroupGbp : 5;
     var demoTierValue = pricing.demoTierValue || "Demo";
-    // £ per unsafe (out-of-safe-range) knob value — paid tiers only (mirrors Pricing.UnsafeOverrideGbp).
+    // GBP per unsafe (out-of-safe-range) knob value  -  paid tiers only (mirrors Pricing.UnsafeOverrideGbp).
     var unsafeOverride = typeof pricing.unsafeOverrideGbp === "number" ? pricing.unsafeOverrideGbp : 10;
-    // Updates (step 7) cadence — yearly fees (Monthly is included / £0).
+    // Updates (step 7) cadence  -  yearly fees (Monthly is included / GBP0).
     var maintenanceWeeklyGbp = typeof pricing.maintenanceWeeklyGbp === "number" ? pricing.maintenanceWeeklyGbp : 0;
     var maintenanceDailyGbp = typeof pricing.maintenanceDailyGbp === "number" ? pricing.maintenanceDailyGbp : 0;
 
@@ -53,8 +53,8 @@
     var tierControl = form.querySelector("[name='Tier']");
 
     // ---- The four PAID blocks and the field-name prefixes that belong to each ----
-    // Steps 1–3 (Base, Branding, Genesis key) are FREE, so their fields are never watched. Each
-    // block is a flat £5 if ANY of its fields differs from the base default, no matter how many.
+    // Steps 1-3 (Base, Branding, Genesis key) are FREE, so their fields are never watched. Each
+    // block is a flat GBP5 if ANY of its fields differs from the base default, no matter how many.
     var PAID_BLOCKS = [
         { key: "Economics", prefixes: ["Economics.", "Masternode."] },
         { key: "Difficulty", prefixes: ["Difficulty."] },
@@ -102,7 +102,7 @@
     function gbp(amount) {
         var n = Number(amount) || 0;
         var whole = Math.round(n) === n;
-        return "£" + n.toLocaleString(undefined, {
+        return "GBP" + n.toLocaleString(undefined, {
             minimumFractionDigits: whole ? 0 : 2,
             maximumFractionDigits: 2
         });
@@ -110,7 +110,7 @@
 
     // How many of the four paid blocks have ANY changed (enabled) field. A field gated out
     // (disabled by policy-gating, e.g. the masternode split on a non-masternode base) does not
-    // count — it won't be emitted.
+    // count  -  it won't be emitted.
     function changedBlocks() {
         var changed = {};
         for (var i = 0; i < watched.length; i++) {
@@ -137,8 +137,8 @@
 
     // Count the visible, capable, ENABLED numeric knobs currently holding an unsafe (out-of-safe-
     // range) value. policy-gating.js flags those inputs with data-policy-unsafe="true". The
-    // reward-split percents (data-reward-split) are EXCLUDED — their 0–100 bound is a validation
-    // warning, not a £10 unsafe surcharge.
+    // reward-split percents (data-reward-split) are EXCLUDED  -  their 0-100 bound is a validation
+    // warning, not a GBP10 unsafe surcharge.
     function countUnsafe() {
         var count = 0;
         var flagged = form.querySelectorAll('[data-policy-unsafe="true"]');
@@ -158,7 +158,7 @@
         var modsGbp = blocks * modificationGroupGbp;
         var demo = isDemo();
 
-        // Unsafe override: £10 each, PAID tiers only (Demo previews the badge but is not charged).
+        // Unsafe override: GBP10 each, PAID tiers only (Demo previews the badge but is not charged).
         var unsafeCount = countUnsafe();
         var unsafeGbp = demo ? 0 : unsafeOverride * unsafeCount;
         var maint = maintenanceCost();
@@ -178,7 +178,7 @@
             elUnsafe.textContent = gbp(demo ? unsafeOverride * unsafeCount : unsafeGbp);
         }
         if (elUnsafeLabel) {
-            elUnsafeLabel.textContent = "Unsafe value override (" + gbp(unsafeOverride) + " × " +
+            elUnsafeLabel.textContent = "Unsafe value override (" + gbp(unsafeOverride) + " x " +
                 unsafeCount + ")";
         }
 
@@ -195,9 +195,9 @@
         }
         if (elTierNote) {
             if (blocks <= 0) {
-                elTierNote.textContent = "No changes yet — a straight clone is the " + gbp(basePrice) + " base.";
+                elTierNote.textContent = "No changes yet  -  a straight clone is the " + gbp(basePrice) + " base.";
             } else {
-                elTierNote.textContent = blocks + " of 4 paid blocks changed — " + gbp(modificationGroupGbp) + " each.";
+                elTierNote.textContent = blocks + " of 4 paid blocks changed  -  " + gbp(modificationGroupGbp) + " each.";
             }
         }
 

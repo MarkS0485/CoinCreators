@@ -12,15 +12,15 @@ public readonly record struct CompiledArtifact(string Platform, string FileName,
 
 /// <summary>
 /// Compiles a generated coin source tree into per-platform wallet packages using CLI tools via
-/// <see cref="ProcessRunner"/> — never NuGet build libraries. Two modes (see <see cref="CompileOptions"/>):
+/// <see cref="ProcessRunner"/>  -  never NuGet build libraries. Two modes (see <see cref="CompileOptions"/>):
 ///
-///  • <b>local</b>: run <c>cmake</c>/<c>make</c> on this box for the host platform only (best-effort —
+///  - <b>local</b>: run <c>cmake</c>/<c>make</c> on this box for the host platform only (best-effort  -
 ///    typically the Linux daemon, mirroring the box-build cmake recipe), then tar.gz the produced binaries.
-///  • <b>ssh</b> (primary): <c>scp</c> the source to the build box, run the box-build recipe per target
+///  - <b>ssh</b> (primary): <c>scp</c> the source to the build box, run the box-build recipe per target
 ///    with <c>-j{Jobs}</c>, then <c>scp</c> the packaged artifact back.
 ///
 /// GRACEFUL DEGRADATION is the contract: missing toolchain, missing <c>ssh</c>/<c>scp</c>, an
-/// unreachable box, or a failed target each yield a clear log line and are simply skipped — the method
+/// unreachable box, or a failed target each yield a clear log line and are simply skipped  -  the method
 /// returns whatever it managed to build (possibly nothing) and never throws for a build failure.
 /// </summary>
 public sealed class WalletCompiler(
@@ -38,7 +38,7 @@ public sealed class WalletCompiler(
 
     /// <summary>
     /// As <see cref="CompileAsync(string,string,string,StringBuilder,CancellationToken)"/> but with an
-    /// EXPLICIT options snapshot — used by the parallel box-pool so each lane can target a different box
+    /// EXPLICIT options snapshot  -  used by the parallel box-pool so each lane can target a different box
     /// (one <c>local</c>, one <c>ssh</c>) from the same shared config.
     /// </summary>
     public async Task<IReadOnlyList<CompiledArtifact>> CompileAsync(
@@ -46,12 +46,12 @@ public sealed class WalletCompiler(
     {
         if (!opts.Enabled)
         {
-            log.AppendLine("Compile: disabled (Compile:Enabled=false) — skipping wallet compilation.");
+            log.AppendLine("Compile: disabled (Compile:Enabled=false)  -  skipping wallet compilation.");
             return [];
         }
         if (!Directory.Exists(sourceDir))
         {
-            log.AppendLine($"Compile: source dir '{sourceDir}' is missing — cannot compile.");
+            log.AppendLine($"Compile: source dir '{sourceDir}' is missing  -  cannot compile.");
             return [];
         }
 
@@ -63,7 +63,7 @@ public sealed class WalletCompiler(
             .ToList();
         if (targets.Count == 0)
         {
-            log.AppendLine("Compile: no valid targets configured — nothing to compile.");
+            log.AppendLine("Compile: no valid targets configured  -  nothing to compile.");
             return [];
         }
 
@@ -78,7 +78,7 @@ public sealed class WalletCompiler(
             return await CompileLocallyAsync(sourceDir, artifactDir, binaryName, targets, opts, log, ct);
         }
 
-        log.AppendLine($"Compile: unknown Mode '{opts.Mode}' (expected 'local' or 'ssh') — skipping.");
+        log.AppendLine($"Compile: unknown Mode '{opts.Mode}' (expected 'local' or 'ssh')  -  skipping.");
         return [];
     }
 
@@ -101,7 +101,7 @@ public sealed class WalletCompiler(
         var cmakeCheck = await runner.RunAsync("cmake", ["--version"], timeoutSeconds: 30, ct: ct);
         if (!cmakeCheck.Started)
         {
-            log.AppendLine("Compile(local): 'cmake' not installed/on PATH — skipping local compilation (configure SSH mode for full builds).");
+            log.AppendLine("Compile(local): 'cmake' not installed/on PATH  -  skipping local compilation (configure SSH mode for full builds).");
             return [];
         }
 
@@ -124,7 +124,7 @@ public sealed class WalletCompiler(
             }
             else
             {
-                log.AppendLine($"Compile(local): target '{target}' needs the build box's cross-toolchain — skipped (host is '{host}').");
+                log.AppendLine($"Compile(local): target '{target}' needs the build box's cross-toolchain  -  skipped (host is '{host}').");
             }
 
             if (art is not null) produced.Add(art.Value);
@@ -149,7 +149,7 @@ public sealed class WalletCompiler(
             workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
         if (!configure.Success)
         {
-            log.AppendLine($"Compile(local): cmake configure failed ({configure.Summary}) — skipping '{target}'.");
+            log.AppendLine($"Compile(local): cmake configure failed ({configure.Summary})  -  skipping '{target}'.");
             return null;
         }
 
@@ -158,14 +158,14 @@ public sealed class WalletCompiler(
             workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
         if (!build.Success)
         {
-            log.AppendLine($"Compile(local): cmake build failed ({build.Summary}) — skipping '{target}'.");
+            log.AppendLine($"Compile(local): cmake build failed ({build.Summary})  -  skipping '{target}'.");
             return null;
         }
 
         var binDir = Path.Combine(buildDir, "bin");
         if (!Directory.Exists(binDir))
         {
-            log.AppendLine($"Compile(local): expected bin dir '{binDir}' missing after build — skipping '{target}'.");
+            log.AppendLine($"Compile(local): expected bin dir '{binDir}' missing after build  -  skipping '{target}'.");
             return null;
         }
 
@@ -181,14 +181,14 @@ public sealed class WalletCompiler(
         }
 
         var size = new FileInfo(pkgPath).Length;
-        log.AppendLine($"Compile(local): built + packaged '{target}' → {pkgName} ({size:N0} bytes).");
+        log.AppendLine($"Compile(local): built + packaged '{target}' -> {pkgName} ({size:N0} bytes).");
         return new CompiledArtifact(target, pkgName, pkgPath, size);
     }
 
     /// <summary>
     /// Cross-compile a Windows (x86_64) wallet from a Linux host using the Bitcoin <c>depends</c> system +
     /// mingw-w64 (matching box-build-windows). Builds depends for the mingw HOST (daemon-only: no Qt/QR/
-    /// UPnP/NAT-PMP/ZMQ/USDT — long, cached under <c>depends/&lt;triplet&gt;</c>), then cross-builds either
+    /// UPnP/NAT-PMP/ZMQ/USDT  -  long, cached under <c>depends/&lt;triplet&gt;</c>), then cross-builds either
     /// via the depends cmake toolchain (cmake bases) or the depends <c>config.site</c> (autotools bases),
     /// and zips the produced <c>.exe</c>s. Best-effort: null (clear log) when mingw/depends/build fail.
     /// </summary>
@@ -200,7 +200,7 @@ public sealed class WalletCompiler(
 
         if (!Directory.Exists(Path.Combine(sourceDir, "depends")))
         {
-            log.AppendLine("Compile(local): windows — source has no depends/ dir; skipped.");
+            log.AppendLine("Compile(local): windows  -  source has no depends/ dir; skipped.");
             return null;
         }
 
@@ -215,11 +215,11 @@ public sealed class WalletCompiler(
         ProcessResult run;
         if (isCmake)
         {
-            // Modern cmake base → cross-compile on the HOST (its mingw GCC is new enough for modern code).
+            // Modern cmake base -> cross-compile on the HOST (its mingw GCC is new enough for modern code).
             var mingw = await runner.RunAsync($"{Triplet}-g++", ["--version"], timeoutSeconds: 30, ct: ct);
             if (!mingw.Started)
             {
-                log.AppendLine($"Compile(local): windows — host mingw ({Triplet}-g++) not installed; skipped.");
+                log.AppendLine($"Compile(local): windows  -  host mingw ({Triplet}-g++) not installed; skipped.");
                 return null;
             }
             var recipe =
@@ -228,29 +228,29 @@ public sealed class WalletCompiler(
                 $"cmake --build build-win -j{opts.Jobs}; " +
                 "exes=$(ls build-win/bin/*.exe 2>/dev/null); [ -n \"$exes\" ] || { echo 'no .exe produced' 1>&2; exit 9; }; " +
                 $"(cd build-win/bin && zip -j '{pkgPath}' *.exe)";
-            log.AppendLine($"Compile(local): windows cross-compile (host mingw {Triplet}) — depends + daemon (long stage)…");
+            log.AppendLine($"Compile(local): windows cross-compile (host mingw {Triplet})  -  depends + daemon (long stage)...");
             run = await runner.RunAsync("bash", ["-lc", recipe],
                 workingDir: sourceDir, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
         }
         else
         {
-            // Autotools base → cross-compile INSIDE the docker image: its older mingw GCC is lenient
+            // Autotools base -> cross-compile INSIDE the docker image: its older mingw GCC is lenient
             // enough for old Bitcoin code that the modern host GCC rejects (e.g. missing transitive
             // includes for std::max). Uses the depends config.site, binaries land in src/.
             var image = opts.AutotoolsDockerImage;
             if (string.IsNullOrWhiteSpace(image))
             {
-                log.AppendLine("Compile(local): windows autotools — no AutotoolsDockerImage configured; skipped.");
+                log.AppendLine("Compile(local): windows autotools  -  no AutotoolsDockerImage configured; skipped.");
                 return null;
             }
             var dockerCheck = await runner.RunAsync("docker", ["--version"], timeoutSeconds: 30, ct: ct);
             if (!dockerCheck.Started)
             {
-                log.AppendLine("Compile(local): windows autotools needs docker, but 'docker' is not on PATH — skipped.");
+                log.AppendLine("Compile(local): windows autotools needs docker, but 'docker' is not on PATH  -  skipped.");
                 return null;
             }
             var recipe = AutotoolsWindowsBody(pkgName, opts.Jobs, Triplet, dependsMake);
-            log.AppendLine($"Compile(local): windows cross-compile (docker {image}, mingw {Triplet}) — depends + daemon (long stage)…");
+            log.AppendLine($"Compile(local): windows cross-compile (docker {image}, mingw {Triplet})  -  depends + daemon (long stage)...");
             run = await runner.RunAsync("docker",
                 ["run", "--rm", "--user", "1000:1000", "-e", "HOME=/tmp",
                  "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
@@ -264,7 +264,7 @@ public sealed class WalletCompiler(
         }
 
         var size = new FileInfo(pkgPath).Length;
-        log.AppendLine($"Compile(local): built + packaged 'windows' → {pkgName} ({size:N0} bytes).");
+        log.AppendLine($"Compile(local): built + packaged 'windows' -> {pkgName} ({size:N0} bytes).");
         return new CompiledArtifact("windows", pkgName, pkgPath, size);
     }
 
@@ -272,7 +272,7 @@ public sealed class WalletCompiler(
     /// Compile an AUTOTOOLS coin source (older Bitcoin forks) inside the configured docker image
     /// (<see cref="CompileOptions.AutotoolsDockerImage"/>, default <c>coin-build:focal</c>), which carries
     /// the boost1.71/bdb-era toolchain the host lacks. Mirrors the proven box recipe
-    /// (<c>autogen → configure --without-gui --disable-wallet --disable-tests --disable-bench → make</c>),
+    /// (<c>autogen -> configure --without-gui --disable-wallet --disable-tests --disable-bench -> make</c>),
     /// then packages the daemon + cli + tx (which land in <c>src/</c>) as a tar.gz. Best-effort: returns
     /// null (with a clear log line) when docker/the image is unavailable or the build fails.
     /// </summary>
@@ -283,14 +283,14 @@ public sealed class WalletCompiler(
         var image = opts.AutotoolsDockerImage;
         if (string.IsNullOrWhiteSpace(image))
         {
-            log.AppendLine("Compile(local): autotools coin but no AutotoolsDockerImage configured — skipped.");
+            log.AppendLine("Compile(local): autotools coin but no AutotoolsDockerImage configured  -  skipped.");
             return null;
         }
 
         var dockerCheck = await runner.RunAsync("docker", ["--version"], timeoutSeconds: 30, ct: ct);
         if (!dockerCheck.Started)
         {
-            log.AppendLine("Compile(local): autotools coin needs docker, but 'docker' is not on PATH — skipped.");
+            log.AppendLine("Compile(local): autotools coin needs docker, but 'docker' is not on PATH  -  skipped.");
             return null;
         }
 
@@ -301,9 +301,9 @@ public sealed class WalletCompiler(
         // Daemon-name-agnostic autotools build inside the container (see AutotoolsLinuxBody).
         var recipe = AutotoolsLinuxBody(pkgName, opts.Jobs);
 
-        log.AppendLine($"Compile(local): autotools coin → building in {image} (-j{opts.Jobs})…");
+        log.AppendLine($"Compile(local): autotools coin -> building in {image} (-j{opts.Jobs})...");
         // Run as the host's ubuntu user (uid/gid 1000) with a writable HOME so build artifacts under the
-        // mounted /src stay host-owned (not root) — otherwise the work dir can't be cleaned on the host.
+        // mounted /src stay host-owned (not root)  -  otherwise the work dir can't be cleaned on the host.
         var run = await runner.RunAsync("docker",
             ["run", "--rm", "--user", "1000:1000", "-e", "HOME=/tmp",
              "-v", $"{sourceDir}:/src", "-v", $"{artifactDir}:/out", image, "bash", "-lc", recipe],
@@ -316,7 +316,7 @@ public sealed class WalletCompiler(
         }
 
         var size = new FileInfo(pkgPath).Length;
-        log.AppendLine($"Compile(local): built + packaged '{target}' in {image} → {pkgName} ({size:N0} bytes).");
+        log.AppendLine($"Compile(local): built + packaged '{target}' in {image} -> {pkgName} ({size:N0} bytes).");
         return new CompiledArtifact(target, pkgName, pkgPath, size);
     }
 
@@ -334,7 +334,7 @@ public sealed class WalletCompiler(
         var ssh = opts.Ssh;
         if (!ssh.IsConfigured)
         {
-            log.AppendLine("Compile(ssh): no build box Host configured — skipping (set Compile:Ssh:Host).");
+            log.AppendLine("Compile(ssh): no build box Host configured  -  skipping (set Compile:Ssh:Host).");
             return [];
         }
 
@@ -342,7 +342,7 @@ public sealed class WalletCompiler(
         var sshCheck = await runner.RunAsync("ssh", ["-V"], timeoutSeconds: 30, ct: ct);
         if (!sshCheck.Started)
         {
-            log.AppendLine("Compile(ssh): 'ssh' not installed/on PATH — skipping SSH compilation.");
+            log.AppendLine("Compile(ssh): 'ssh' not installed/on PATH  -  skipping SSH compilation.");
             return [];
         }
 
@@ -362,7 +362,7 @@ public sealed class WalletCompiler(
         // 1) Prepare the remote dirs.
         if (!await RunRemoteAsync(sshArgs, remoteSpec, $"mkdir -p '{remoteSrc}' '{remoteOut}'", opts, log, ct))
         {
-            log.AppendLine("Compile(ssh): could not reach the build box / create remote dirs — skipping.");
+            log.AppendLine("Compile(ssh): could not reach the build box / create remote dirs  -  skipping.");
             return [];
         }
 
@@ -374,7 +374,7 @@ public sealed class WalletCompiler(
                 timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
             if (!tarUp.Success || !File.Exists(localTar))
             {
-                log.AppendLine($"Compile(ssh): could not tar the source ({tarUp.Summary}) — skipping.");
+                log.AppendLine($"Compile(ssh): could not tar the source ({tarUp.Summary})  -  skipping.");
                 return [];
             }
 
@@ -384,7 +384,7 @@ public sealed class WalletCompiler(
                 timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
             if (!scpUp.Success)
             {
-                log.AppendLine($"Compile(ssh): scp source up failed ({scpUp.Summary}): {Tail(scpUp.StdErr)} — skipping.");
+                log.AppendLine($"Compile(ssh): scp source up failed ({scpUp.Summary}): {Tail(scpUp.StdErr)}  -  skipping.");
                 return [];
             }
 
@@ -392,7 +392,7 @@ public sealed class WalletCompiler(
             if (!await RunRemoteAsync(sshArgs, remoteSpec,
                     $"tar -xzf '{remoteTar}' -C '{remoteSrc}'", opts, log, ct))
             {
-                log.AppendLine("Compile(ssh): could not unpack source on the build box — skipping.");
+                log.AppendLine("Compile(ssh): could not unpack source on the build box  -  skipping.");
                 return [];
             }
 
@@ -402,12 +402,12 @@ public sealed class WalletCompiler(
             {
                 var isWindows = target == "windows";
                 var remoteScript = BuildRemoteScript(opts, binaryName, target, isCmake, remoteSrc, remoteOut);
-                log.AppendLine($"Compile(ssh): building '{target}' ({(isCmake ? "cmake" : "autotools")}) on {ssh.Host} (-j{opts.Jobs})…");
+                log.AppendLine($"Compile(ssh): building '{target}' ({(isCmake ? "cmake" : "autotools")}) on {ssh.Host} (-j{opts.Jobs})...");
 
                 var built = await RunRemoteAsync(sshArgs, remoteSpec, remoteScript, opts, log, ct);
                 if (!built)
                 {
-                    log.AppendLine($"Compile(ssh): remote build of '{target}' failed — skipping this platform.");
+                    log.AppendLine($"Compile(ssh): remote build of '{target}' failed  -  skipping this platform.");
                     continue;
                 }
 
@@ -427,7 +427,7 @@ public sealed class WalletCompiler(
                 }
 
                 var size = new FileInfo(localPkg).Length;
-                log.AppendLine($"Compile(ssh): retrieved '{target}' → {pkgName} ({size:N0} bytes).");
+                log.AppendLine($"Compile(ssh): retrieved '{target}' -> {pkgName} ({size:N0} bytes).");
                 produced.Add(new CompiledArtifact(target, pkgName, localPkg, size));
             }
 
@@ -445,10 +445,10 @@ public sealed class WalletCompiler(
     /// <summary>
     /// The remote shell snippet that compiles one target on the build box and writes a single package to
     /// <c>{remoteOut}/{pkg}</c>. MIRRORS the local recipes (<see cref="CompileCmakeHostAsync"/>,
-    /// <see cref="CompileAutotoolsInDockerAsync"/>, <see cref="CrossCompileWindowsAsync"/>) — the box is
+    /// <see cref="CompileAutotoolsInDockerAsync"/>, <see cref="CrossCompileWindowsAsync"/>)  -  the box is
     /// provisioned identically (<c>deploy/server-setup.sh</c>: host cmake/mingw + the <c>coin-build:focal2</c>
     /// autotools image), so the same four recipes apply. Recipes use ABSOLUTE paths and explicit binary
-    /// names (no <c>$</c>-expansion, no loop vars) so the ssh→bash→docker→bash hops stay quoting-safe. An
+    /// names (no <c>$</c>-expansion, no loop vars) so the ssh->bash->docker->bash hops stay quoting-safe. An
     /// operator <see cref="SshOptions.RemoteBuildCommand"/> still overrides the LINUX route if set.
     /// </summary>
     private static string BuildRemoteScript(
@@ -460,7 +460,7 @@ public sealed class WalletCompiler(
         var outPkg = $"{remoteOut}/{pkg}";
         var jobs = opts.Jobs;
         var image = opts.AutotoolsDockerImage;
-        // Build the FULL dependency set INCLUDING Qt (the GUI) + the wallet libs — we ship GUI wallets,
+        // Build the FULL dependency set INCLUDING Qt (the GUI) + the wallet libs  -  we ship GUI wallets,
         // not a headless daemon (was NO_QT=1 daemon-only, ENABLE_WALLET=OFF). QR/UPnP/NAT-PMP/ZMQ/USDT
         // stay off to bound the (already long) Qt cross-build.
         var dependsMake =
@@ -476,7 +476,7 @@ public sealed class WalletCompiler(
         }
 
         // --- linux, modern cmake base: build self-contained via the depends system (so it brings its own
-        //     Qt + wallet libs — no reliance on host Qt/lib versions), GUI + wallet ON, tar build/bin. ---
+        //     Qt + wallet libs  -  no reliance on host Qt/lib versions), GUI + wallet ON, tar build/bin. ---
         if (target == "linux" && isCmake)
         {
             const string LinuxTriplet = "x86_64-pc-linux-gnu";
@@ -493,7 +493,7 @@ public sealed class WalletCompiler(
         // --- linux, autotools fork: build inside the focal image (boost1.71/bdb/OpenSSL1.1). ---
         if (target == "linux")
         {
-            // Daemon-name-agnostic body, SINGLE-quoted so its $(…)/"$d" reach the container's bash intact.
+            // Daemon-name-agnostic body, SINGLE-quoted so its $(...)/"$d" reach the container's bash intact.
             return
                 "set -e; docker run --rm --user 1000:1000 -e HOME=/tmp " +
                 $"-v '{remoteSrc}':/src -v '{remoteOut}':/out {image} bash -lc '{AutotoolsLinuxBody(pkg, jobs)}'";
@@ -529,8 +529,8 @@ public sealed class WalletCompiler(
         // Pass the whole command as a SINGLE ssh argument. ssh joins all post-host argv with spaces into
         // one remote command string and runs it via the user's shell ($SHELL -c "<cmd>"), so the recipe's
         // own quoting is preserved. (Passing "bash","-lc",cmd as separate argv is WRONG: ssh concatenates
-        // them, the remote shell re-splits, and `bash -lc` then takes only the first token as its script —
-        // e.g. `mkdir -p '/a' '/b'` degrades to `mkdir` → "missing operand".) docker/cmake/make/mingw all
+        // them, the remote shell re-splits, and `bash -lc` then takes only the first token as its script  -
+        // e.g. `mkdir -p '/a' '/b'` degrades to `mkdir` -> "missing operand".) docker/cmake/make/mingw all
         // live in /usr/bin (on the default non-login PATH), so a login shell is not required.
         var args = new List<string>(sshArgs) { remoteSpec, remoteCommand };
         var r = await runner.RunAsync("ssh", args, timeoutSeconds: opts.CommandTimeoutSeconds, ct: ct);
@@ -585,21 +585,21 @@ public sealed class WalletCompiler(
 
     // ---- shared autotools recipe bodies (run inside the focal image; cwd=/src; write /out/{pkg}) ----
     //
-    // DAEMON-NAME-AGNOSTIC. Forge keeps each base's UPSTREAM binary name (litecoind/monacoind/…), so we must
+    // DAEMON-NAME-AGNOSTIC. Forge keeps each base's UPSTREAM binary name (litecoind/monacoind/...), so we must
     // NOT hard-code `src/{coin}d`. Instead build the default `all` target with `make -k` (keep going past
     // per-fork test_util/bench helpers that compile even under --disable-tests and carry compile errors we
     // don't ship), then DISCOVER the actual daemon/cli/tx in src/ by suffix and package those.
     //
     // QUOTING CONTRACT: these bodies use ONLY double quotes (never single quotes). The local path passes the
-    // body as a standalone argv element to `docker … bash -lc <body>` (quotes are literal). The ssh path
-    // wraps the body in SINGLE quotes — `bash -lc '<body>'` — so the remote login shell forwards it verbatim
-    // to the container's bash (its `$(…)`/`"$d"` are interpreted in the container, not the remote shell).
+    // body as a standalone argv element to `docker ... bash -lc <body>` (quotes are literal). The ssh path
+    // wraps the body in SINGLE quotes  -  `bash -lc '<body>'`  -  so the remote login shell forwards it verbatim
+    // to the container's bash (its `$(...)`/`"$d"` are interpreted in the container, not the remote shell).
 
-    /// <summary>Linux autotools build → daemon/cli/tx discovered by suffix, packaged as <c>/out/{pkg}</c> (tar.gz).</summary>
+    /// <summary>Linux autotools build -> daemon/cli/tx discovered by suffix, packaged as <c>/out/{pkg}</c> (tar.gz).</summary>
     private static string AutotoolsLinuxBody(string pkg, int jobs) =>
         // distclean first: cheap hygiene in case the work tree carries any prior build state.
         // CRITICAL: the daemon/cli/tx discovery below excludes test/bench/fuzz UTILITIES by their real
-        // `test_`/`bench_`/`fuzz_` PREFIX — NOT the substring "test", which would wrongly drop a coin whose
+        // `test_`/`bench_`/`fuzz_` PREFIX  -  NOT the substring "test", which would wrongly drop a coin whose
         // own name contains "test" (e.g. binary `testcoin00002d`) and report "no daemon binary produced".
         "set -e; cd /src; make distclean 2>/dev/null || true; if [ -f autogen.sh ]; then ./autogen.sh; fi; " +
         "./configure --without-gui --disable-wallet --disable-tests --disable-bench; " +
@@ -615,7 +615,7 @@ public sealed class WalletCompiler(
         "ls /out/_pkg/*d >/dev/null 2>&1 || { echo \"no daemon binary produced\" 1>&2; exit 7; }; " +
         $"tar -czf /out/{pkg} -C /out/_pkg .; rm -rf /out/_pkg";
 
-    /// <summary>Windows autotools cross-build (depends + mingw) → daemon/cli/tx .exes zipped as <c>/out/{pkg}</c>.</summary>
+    /// <summary>Windows autotools cross-build (depends + mingw) -> daemon/cli/tx .exes zipped as <c>/out/{pkg}</c>.</summary>
     private static string AutotoolsWindowsBody(string pkg, int jobs, string triplet, string dependsMake) =>
         // distclean first wipes any prior native (linux) pass in the same tree before the mingw cross-build.
         // Same discovery caveat as the linux body: exclude test/bench by PREFIX, never the substring "test".
@@ -654,6 +654,6 @@ public sealed class WalletCompiler(
     private static string Tail(string s, int max = 400)
     {
         s = s.Trim();
-        return s.Length <= max ? s : "…" + s[^max..];
+        return s.Length <= max ? s : "..." + s[^max..];
     }
 }

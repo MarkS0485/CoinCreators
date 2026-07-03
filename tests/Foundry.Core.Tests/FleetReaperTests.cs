@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Foundry.Core.Tests;
 
 /// <summary>
-/// The <see cref="FleetReaper"/> — the INDEPENDENT cost-leak backstop. Drives <c>RunCycleAsync</c> directly
+/// The <see cref="FleetReaper"/>  -  the INDEPENDENT cost-leak backstop. Drives <c>RunCycleAsync</c> directly
 /// against a fake <see cref="ICloudProvisioner"/> returning a SYNTHETIC provider list + an in-memory (sqlite)
 /// DbContext, asserting the reap predicates (orphan / hard-cap / stale-row / vanished) and the cost-guard
 /// alarm, plus the INERT-by-default contract (gated by Hyperstack:Enabled) and 404 robustness.
@@ -134,7 +134,7 @@ public class FleetReaperTests : IDisposable
     private static HyperstackOptions Hyper(bool enabled = true, decimal candidateCost = 1.00m)
     {
         var opts = new HyperstackOptions { Enabled = enabled };
-        // A single configured tier with one candidate so the cost guard can map a box → a priced candidate.
+        // A single configured tier with one candidate so the cost guard can map a box -> a priced candidate.
         opts.Tiers["small"] = new HyperstackTier
         {
             Capacity = 2,
@@ -175,7 +175,7 @@ public class FleetReaperTests : IDisposable
     /// <summary>
     /// A synthetic provider box as the LIVE provider returns it: a forge-prefixed NAME, a <c>created_at</c>
     /// timestamp some minutes in the past, and EMPTY labels (the provider drops key=value labels on create).
-    /// The reaper identifies it by the name prefix and ages it by <c>created_at</c> — not by any label.
+    /// The reaper identifies it by the name prefix and ages it by <c>created_at</c>  -  not by any label.
     /// </summary>
     private CloudBoxResult LiveBox(string boxId, int ageMinutes, string tier = "small")
     {
@@ -186,7 +186,7 @@ public class FleetReaperTests : IDisposable
             CreatedAtUtc: DateTime.SpecifyKind(created, DateTimeKind.Utc), Labels: []);
     }
 
-    /// <summary>A provider box whose NAME does NOT carry the forge- prefix — the reaper must ignore it entirely.</summary>
+    /// <summary>A provider box whose NAME does NOT carry the forge- prefix  -  the reaper must ignore it entirely.</summary>
     private CloudBoxResult NonForgeBox(string boxId, int ageMinutes)
     {
         var created = _clock.UtcNow.AddMinutes(-ageMinutes);
@@ -337,7 +337,7 @@ public class FleetReaperTests : IDisposable
 
         await reaper.RunCycleAsync(CancellationToken.None);
 
-        Assert.Empty(cloud.Deleted); // no provider delete — the box is already gone
+        Assert.Empty(cloud.Deleted); // no provider delete  -  the box is already gone
         Assert.Contains("agent-ghost", secrets.Invalidated);
         var row = await GetRowAsync("vm-ghost");
         Assert.NotNull(row);
@@ -355,13 +355,13 @@ public class FleetReaperTests : IDisposable
         var taskId = await SeedLeasedBackfillAsync("agent-spot");
         Assert.Equal(BackfillStatus.Running, await GetBackfillStatusAsync(taskId)); // leased to the spot box
 
-        var cloud = new FakeCloudProvisioner(); // empty Live ⇒ the box has vanished (reclaimed)
+        var cloud = new FakeCloudProvisioner(); // empty Live => the box has vanished (reclaimed)
         var secrets = new FakeSecretStore();
         var reaper = NewReaper(cloud, secrets, new FakePriceBook(0.40m));
 
         await reaper.RunCycleAsync(CancellationToken.None);
 
-        Assert.Empty(cloud.Deleted); // no provider delete — the box is already gone
+        Assert.Empty(cloud.Deleted); // no provider delete  -  the box is already gone
         Assert.Contains("agent-spot", secrets.Invalidated);
         var row = await GetRowAsync("vm-spot");
         Assert.NotNull(row);
@@ -374,7 +374,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task Vanished_OnDemand_Box_Reconcile_Is_Unchanged_And_Backfill_Requeued()
     {
-        // Control: a NON-spot box vanishing follows the original reconcile path unchanged — terminated, secret
+        // Control: a NON-spot box vanishing follows the original reconcile path unchanged  -  terminated, secret
         // invalidated, no provider delete, and its leased backfill requeued.
         await SeedRowAsync("agent-od", "vm-od", "small", enabled: true, RemoteServerStatus.Online, ageMinutes: 20, isSpot: false);
         var taskId = await SeedLeasedBackfillAsync("agent-od");
@@ -415,7 +415,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task Total_Spend_Over_Ceiling_Does_Not_Trigger_Terminations()
     {
-        // Three healthy in-window boxes at $2/hr each = $6/hr, over a $4 ceiling. Alarm only — NO kills.
+        // Three healthy in-window boxes at $2/hr each = $6/hr, over a $4 ceiling. Alarm only  -  NO kills.
         for (var i = 0; i < 3; i++)
         {
             await SeedRowAsync($"agent-{i}", $"vm-{i}", "small", enabled: true, RemoteServerStatus.Online, ageMinutes: 20);
@@ -477,7 +477,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task NonForge_Prefixed_Box_Is_Ignored_Entirely()
     {
-        // A box that is not ours (no forge- prefix), very old — must NEVER be reaped or even considered.
+        // A box that is not ours (no forge- prefix), very old  -  must NEVER be reaped or even considered.
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(NonForgeBox("vm-someone-else", ageMinutes: 9999));
         var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), orphanGraceMinutes: 15);
@@ -491,7 +491,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task Age_Comes_From_CreatedAt_Even_With_Empty_Labels_And_No_Row()
     {
-        // created_at 7h ago vs 6h (360m) cap, EMPTY labels, no DB row ⇒ hard-capped purely on created_at.
+        // created_at 7h ago vs 6h (360m) cap, EMPTY labels, no DB row => hard-capped purely on created_at.
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("forge-small-77777777", ageMinutes: 420));
         var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m), maxLifetimeMinutes: 360);
@@ -505,7 +505,7 @@ public class FleetReaperTests : IDisposable
     public async Task NotYetDeletable_Leaves_Row_Untouched_Then_Reaps_On_A_Later_Cycle()
     {
         // A hard-cap-due box that is still in BUILD: the provider refuses the delete (NotYetDeletable). The
-        // reaper must NOT mark the row terminated or invalidate the secret — the box stays alive for retry.
+        // reaper must NOT mark the row terminated or invalidate the secret  -  the box stays alive for retry.
         await SeedRowAsync("agent-build", "forge-small-12341234", "small", enabled: true, RemoteServerStatus.Online, ageMinutes: 420);
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("forge-small-12341234", ageMinutes: 420));
@@ -534,7 +534,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task NotFound_Is_Treated_As_Gone_And_Row_Marked_Terminated()
     {
-        // An orphan past grace whose provider delete reports NotFound (404) ⇒ already gone: full teardown runs.
+        // An orphan past grace whose provider delete reports NotFound (404) => already gone: full teardown runs.
         await SeedRowAsync("agent-404", "forge-small-99887766", "small", enabled: false, RemoteServerStatus.Offline, ageMinutes: 30);
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("forge-small-99887766", ageMinutes: 30));
@@ -557,7 +557,7 @@ public class FleetReaperTests : IDisposable
     public async Task Dev_Env_Orphan_Past_Grace_Is_Not_Terminated()
     {
         // The developer's own build box has no DB row and looks like an orphan. In Development the reaper must
-        // NEVER issue a provider DELETE for a no-DB-row box (skipped + logged) — even well past the orphan grace.
+        // NEVER issue a provider DELETE for a no-DB-row box (skipped + logged)  -  even well past the orphan grace.
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("vm-dev-orphan", ageMinutes: 30)); // no DB row, > 15m grace
         var secrets = new FakeSecretStore();
@@ -607,7 +607,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task Production_Env_Orphan_Past_Grace_Is_Terminated()
     {
-        // The default (Production) environment reaps orphans exactly as before — unchanged behaviour.
+        // The default (Production) environment reaps orphans exactly as before  -  unchanged behaviour.
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("vm-prod-orphan", ageMinutes: 30));
         var reaper = NewReaper(cloud, new FakeSecretStore(), new FakePriceBook(1.00m),
@@ -621,7 +621,7 @@ public class FleetReaperTests : IDisposable
     [Fact]
     public async Task Production_Env_ReapOrphans_False_Spares_Orphan()
     {
-        // The ReapOrphans flag works independently of environment: false ⇒ no-DB-row boxes are spared even in prod.
+        // The ReapOrphans flag works independently of environment: false => no-DB-row boxes are spared even in prod.
         var cloud = new FakeCloudProvisioner();
         cloud.Live.Add(LiveBox("vm-flag-orphan", ageMinutes: 30));
         var secrets = new FakeSecretStore();

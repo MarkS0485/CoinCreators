@@ -32,7 +32,7 @@ public sealed class CompileStep(
     {
         if (!options.CurrentValue.Enabled)
         {
-            context.Log.AppendLine("Compile: wallet compilation disabled — skipped.");
+            context.Log.AppendLine("Compile: wallet compilation disabled  -  skipped.");
             return;
         }
 
@@ -61,7 +61,7 @@ public sealed class CompileStep(
         }
         catch (Exception ex)
         {
-            // Defence in depth — the compiler degrades gracefully, but never let compilation fail delivery.
+            // Defence in depth  -  the compiler degrades gracefully, but never let compilation fail delivery.
             logger.LogError(ex, "Wallet compilation threw for request {RequestId}", request.Id);
             notifications.OpsError(SlackChannelKind.Forge, $"Wallet compilation threw for request {request.Id}", ex);
             context.Log.AppendLine($"Compile: error (non-fatal): {ex.Message}");
@@ -80,8 +80,8 @@ public sealed class CompileStep(
         {
             if (existingSet.Contains(art.FileName))
             {
-                // A row for this package already exists (prior run) — don't duplicate.
-                context.Log.AppendLine($"Compile: artifact row for {art.FileName} already recorded — skipped.");
+                // A row for this package already exists (prior run)  -  don't duplicate.
+                context.Log.AppendLine($"Compile: artifact row for {art.FileName} already recorded  -  skipped.");
                 continue;
             }
 
@@ -101,13 +101,13 @@ public sealed class CompileStep(
             // Per-platform stage report (genesis/source already reported by the BuildWorker).
             var platformLabel = art.Platform switch
             {
-                "linux" => "🐧 Linux",
-                "windows" => "🪟 Windows",
-                "macos" => "🍎 macOS",
+                "linux" => " Linux",
+                "windows" => " Windows",
+                "macos" => " macOS",
                 _ => art.Platform,
             };
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
-                $"{platformLabel} wallet compiled for **{request.Name}** ({request.Ticker}) — {art.SizeBytes / 1048576} MB.");
+                $"{platformLabel} wallet compiled for **{request.Name}** ({request.Ticker})  -  {art.SizeBytes / 1048576} MB.");
         }
 
         if (added > 0)

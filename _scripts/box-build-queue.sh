@@ -7,7 +7,7 @@
 #
 # Bitcoin (CMake) and Dash (autotools) build and run natively on the host. PIVX and
 # Ravencoin build in an ubuntu:20.04 container against the old toolchain, so their genesis
-# smoke test also runs INSIDE the container (old shared libs) — same as box-build-all-linux.sh.
+# smoke test also runs INSIDE the container (old shared libs)  -  same as box-build-all-linux.sh.
 #
 # Run detached:  nohup bash _scripts/box-build-queue.sh >~/queue.boot 2>&1 &
 set -uo pipefail
@@ -28,14 +28,14 @@ echo "=== build queue $(date -u +%FT%TZ) ===" > "$SUM"
 # ---- Slack notifications (best-effort; the build never fails because of Slack) -------------
 # Posts a line per build job to Slack so an operator sees the box working in real time. The box
 # posts DIRECTLY via the Web API (no portal dependency) using the same bot token the portal uses.
-# Set SLACK_TOKEN in the box env to turn it on; unset ⇒ every slack_* call is a silent no-op.
+# Set SLACK_TOKEN in the box env to turn it on; unset  every slack_* call is a silent no-op.
 # Channels match the portal's defaults; override with SLACK_SERVER_CH / SLACK_FORGE_CH.
 SLACK_TOKEN="${SLACK_TOKEN:-}"
 SLACK_SERVER_CH="${SLACK_SERVER_CH:-#server-messages}"   # progress + successes
 SLACK_FORGE_CH="${SLACK_FORGE_CH:-#forge-errors}"        # build failures
 SLACK_HOST="$(hostname 2>/dev/null || echo box)"
 
-# slack_post <channel> <text> — fire-and-forget chat.postMessage; retries a couple of times on a
+# slack_post <channel> <text>  -  fire-and-forget chat.postMessage; retries a couple of times on a
 # transient/429, then gives up quietly. python3 builds the JSON so backticks/quotes are escaped safely.
 slack_post(){
   [ -n "$SLACK_TOKEN" ] || return 0
@@ -48,7 +48,7 @@ slack_post(){
       -H "Content-type: application/json; charset=utf-8" \
       -X POST https://slack.com/api/chat.postMessage --data "$payload" 2>/dev/null) || return 0
     grep -q '"ok":true' /tmp/slk_resp 2>/dev/null && return 0
-    [ "$code" = 429 ] && { sleep 3; continue; }   # rate-limited — back off and retry
+    [ "$code" = 429 ] && { sleep 3; continue; }   # rate-limited  -  back off and retry
     sleep 2
   done
   return 0
@@ -60,7 +60,7 @@ res(){  printf '%-22s %s\n' "$1" "$2" | tee -a "$SUM"; echo "$(date -u +%T) RESU
   # off so re-running the queue doesn't burst hundreds of messages.
   case "$2" in
     SKIP*) ;;
-    OK*)   slack_post "$SLACK_SERVER_CH" ":white_check_mark: \`$1\` built OK — $2  ($SLACK_HOST)" ;;
+    OK*)   slack_post "$SLACK_SERVER_CH" ":white_check_mark: \`$1\` built OK  -  $2  ($SLACK_HOST)" ;;
     *)     slack_post "$SLACK_FORGE_CH"  ":x: \`$1\` $2  ($SLACK_HOST)" ;;
   esac
 }
@@ -74,13 +74,13 @@ dotnet build -c Release "$CLI" >>"$LOG" 2>&1 || { note "FATAL: CLI build failed"
 DLL="$CC_ROOT/src/Forge.Cli/bin/Release/net10.0/forge.dll"
 
 TOTAL=$(ls "$REC"/*.json 2>/dev/null | wc -l)
-slack_post "$SLACK_SERVER_CH" ":factory: build queue started on \`$SLACK_HOST\` — $TOTAL recipe(s) to build. $(date -u +%FT%TZ)"
+slack_post "$SLACK_SERVER_CH" ":factory: build queue started on \`$SLACK_HOST\`  -  $TOTAL recipe(s) to build. $(date -u +%FT%TZ)"
 
 binname_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['branding']['binaryName'])" "$1"; }
 base_of(){ python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['base'])" "$1"; }
 
 # Start the daemon on regtest and return 0 once it accepts its genesis (best block height 0).
-# Polls debug.log (line-flushed) AND stdout for the marker and exits early — the daemon would
+# Polls debug.log (line-flushed) AND stdout for the marker and exits early  -  the daemon would
 # otherwise idle for the full window since it never exits on its own. Up to 300s for slow
 # startup genesis mining. The post-kill grep is the authoritative check (stdout flushes on exit).
 regtest_native(){ local D="$1" L="$2"; local DD="/tmp/rt_$L"; rm -rf "$DD"; mkdir -p "$DD"
@@ -99,17 +99,17 @@ collect(){ local SRC="$1" BN="$2"; shift 2; local DST="$HOME/Build/Linux/$BN"; r
   sudo chown -R ubuntu "$DST" 2>/dev/null || true; strip "$DST"/* 2>/dev/null || true; }
 
 # ===========================================================================================
-# AUTO-ANCHOR (opt-in post-compile checkpointing) — Bitcoin base only, for now.
+# AUTO-ANCHOR (opt-in post-compile checkpointing)  -  Bitcoin base only, for now.
 # ===========================================================================================
 #
 # Why this exists: a brand-new coin has no chain, so it has no real block hashes to pin as
-# checkpoints. The engine (forge) therefore CANNOT emit auto-checkpoints itself — mining a fake
+# checkpoints. The engine (forge) therefore CANNOT emit auto-checkpoints itself  -  mining a fake
 # chain in C# would diverge from the daemon's real consensus and brick the coin. Instead, the
 # recipe carries a DIRECTIVE (checkpointing.autoAnchor) which forge surfaces into the generated
 # tree as forge-build.json. This function, running on the real build box with the real compiled
 # daemon, mines a throwaway regtest chain, reads back REAL block hashes via RPC, merges them into
 # the recipe's checkpointing.static, RE-GENERATES with forge (so forge's own emitter bakes them
-# into chainparams.cpp checkpointData — identical C++ shape to a hand-specified static checkpoint),
+# into chainparams.cpp checkpointData  -  identical C++ shape to a hand-specified static checkpoint),
 # RECOMPILES, and re-runs the genesis smoke test to confirm the daemon still validates its chain.
 #
 # ROBUSTNESS CONTRACT: this is best-effort. If ANYTHING fails (no autoAnchor requested, jq/python
@@ -254,7 +254,7 @@ PY
     if regtest_native "$TMPDST/$D" "${BN}_aa"; then
       collect "$AOUT/build/bin" "$BN" "$D" "${BN}-cli"   # overwrite with the anchored, verified daemon
       rm -rf "$TMPDST" "$AOUT" "$MERGED"
-      note "  autoanchor: SUCCESS — $COUNT real checkpoints baked into $BN ($NET)"
+      note "  autoanchor: SUCCESS  -  $COUNT real checkpoints baked into $BN ($NET)"
       return 0
     fi
     note "  autoanchor: anchored daemon FAILED smoke test, keeping non-anchored daemon"; rm -rf "$TMPDST"
@@ -311,7 +311,7 @@ for R in "$REC"/*.json; do
   BN=$(binname_of "$R"); BASE=$(base_of "$R"); D="${BN}d"
   if [ -x "$HOME/Build/Linux/$BN/$D" ]; then res "$BN" "SKIP (already built)"; ok=$((ok+1)); continue; fi
   note ">>> [$n] $BN  ($BASE)  recipe=$(basename "$R")"
-  slack_post "$SLACK_SERVER_CH" ":hammer_and_wrench: building \`$BN\` ($BASE) — [$n/$TOTAL]"
+  slack_post "$SLACK_SERVER_CH" ":hammer_and_wrench: building \`$BN\` ($BASE)  -  [$n/$TOTAL]"
   rm -rf "$HOME/out/$BN"
   case "$BASE" in
     Bitcoin)   BDIR="$HOME/base-bitcoin" ;;
@@ -368,6 +368,6 @@ for R in "$REC"/*.json; do
 done
 
 note "=== queue complete: $ok OK, $genfail genfail, $buildfail buildfail of $n ($(date -u +%FT%TZ)) ==="
-slack_post "$SLACK_SERVER_CH" ":checkered_flag: build queue complete on \`$SLACK_HOST\` — $ok OK · $genfail genfail · $buildfail buildfail of $n. $(date -u +%FT%TZ)"
+slack_post "$SLACK_SERVER_CH" ":checkered_flag: build queue complete on \`$SLACK_HOST\`  -  $ok OK . $genfail genfail . $buildfail buildfail of $n. $(date -u +%FT%TZ)"
 echo "## QUEUE_DONE" >>"$LOG"
 ccache -s >>"$LOG" 2>&1 || true

@@ -102,7 +102,7 @@ public sealed class ChaincoinMasternodeGeneratorTests : IDisposable
         Assert.DoesNotContain("nMasternodePaymentsStartBlock = 48384;", cp, StringComparison.Ordinal);
 
         // GenesisH0: every hashGenesisBlock assert (3 networks) becomes a self-mining loop; ALL merkle
-        // asserts dropped (including the regtest one that lacked the 0x prefix — normalised first).
+        // asserts dropped (including the regtest one that lacked the 0x prefix  -  normalised first).
         Assert.DoesNotContain("assert(consensus.hashGenesisBlock", cp, StringComparison.Ordinal);
         Assert.DoesNotContain("assert(genesis.hashMerkleRoot", cp, StringComparison.Ordinal);
         Assert.Equal(3, CountOccurrences(cp, "consensus.hashGenesisBlock = genesis.GetHash(); }"));
@@ -113,7 +113,7 @@ public sealed class ChaincoinMasternodeGeneratorTests : IDisposable
         Assert.Contains("#include <cstdio>", cp, StringComparison.Ordinal);
         Assert.Contains("#include <arith_uint256.h>", cp, StringComparison.Ordinal);
 
-        // No managed genesis constants — mined on the box.
+        // No managed genesis constants  -  mined on the box.
         Assert.Empty(result.Genesis);
 
         // genesis-mining.json + COIN.md emitted.

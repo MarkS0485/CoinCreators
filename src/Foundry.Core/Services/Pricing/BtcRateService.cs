@@ -11,7 +11,7 @@ namespace Foundry.Core.Services.Pricing;
 /// <see cref="CryptoRateRefresher"/>; this class only stores the last good value per coin and does
 /// the GBP-&gt;smallest-unit arithmetic in decimal (never float). If a coin's rate has never been
 /// fetched it falls back: BTC to the static marketing rate (<see cref="Models.Pricing.GbpPerBtc"/>
-/// = £40,000), LTC to <see cref="PricingOptions.LitecoinFallbackGbp"/>. Implements both the unified
+/// = GBP40,000), LTC to <see cref="PricingOptions.LitecoinFallbackGbp"/>. Implements both the unified
 /// <see cref="ICryptoRateService"/> and the legacy BTC-only <see cref="IBtcRateService"/> facade.
 /// </summary>
 public sealed class CryptoRateService : ICryptoRateService, IBtcRateService
@@ -119,7 +119,7 @@ public sealed class CryptoRateService : ICryptoRateService, IBtcRateService
             _btc = snap;
         }
 
-        _logger.LogInformation("{Coin}/GBP rate updated: {Old} -> {New} (£/{Ticker})",
+        _logger.LogInformation("{Coin}/GBP rate updated: {Old} -> {New} (GBP/{Ticker})",
             coin,
             old.ToString("0.00", CultureInfo.InvariantCulture),
             newRate.ToString("0.00", CultureInfo.InvariantCulture),
@@ -212,7 +212,7 @@ public sealed class CryptoRateService : ICryptoRateService, IBtcRateService
 /// Background service that refreshes the cached GBP/crypto rates "fairly regularly" (default every
 /// 5 minutes, configurable). It tries each configured keyless source in order, applying every coin
 /// rate a source yields, and stops once BOTH coins have a fresh value this cycle. On total failure
-/// for a coin it keeps the last good value (or static fallback) and logs a warning — the order flow
+/// for a coin it keeps the last good value (or static fallback) and logs a warning  -  the order flow
 /// never crashes on a rate miss. Logs the refresh per coin.
 /// </summary>
 public sealed class CryptoRateRefresher(
@@ -312,7 +312,7 @@ public sealed class CryptoRateRefresher(
 
         foreach (var coin in stillNeeded)
         {
-            logger.LogWarning("No live {Coin} rate this cycle; keeping {Rate} £/{Ticker} (live={Live})",
+            logger.LogWarning("No live {Coin} rate this cycle; keeping {Rate} GBP/{Ticker} (live={Live})",
                 coin, rate.GbpPer(coin), CoinMeta.Ticker(coin), rate.IsLive(coin));
         }
 

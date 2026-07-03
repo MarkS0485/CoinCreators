@@ -75,7 +75,7 @@ public sealed class FolderBuildHandoff : IBuildHandoff
     /// <summary>
     /// Adds an <c>order</c> object to the recipe JSON for the most recent order tied to this
     /// request: order number, product, totals, sats, rate, paid state, txid, and the canonical
-    /// <c>flags</c> string. Best-effort — a missing order or a parse hiccup leaves the recipe as-is.
+    /// <c>flags</c> string. Best-effort  -  a missing order or a parse hiccup leaves the recipe as-is.
     /// </summary>
     private async Task<string> AddOrderBlockAsync(int coinRequestId, string recipeJson, CancellationToken ct)
     {
@@ -117,7 +117,7 @@ public sealed class FolderBuildHandoff : IBuildHandoff
                 ["status"] = order.Status.ToString(),
                 ["paid"] = order.Status == OrderStatus.Paid,
                 ["txid"] = order.TxId,
-                // The compact key=value;… string OTHER SYSTEMS read ("flags at the end of the data").
+                // The compact key=value;... string OTHER SYSTEMS read ("flags at the end of the data").
                 ["flags"] = string.IsNullOrEmpty(order.Flags) ? order.BuildFlags() : order.Flags,
             };
 

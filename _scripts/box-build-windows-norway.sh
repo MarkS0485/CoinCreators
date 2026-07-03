@@ -22,7 +22,7 @@ rm -rf "$OUT"
 dotnet run -c Release --project "$HOME/Forge/src/Forge.Cli" -- \
   new --recipe "$HOME/Forge/samples/mvp-moon.json" --base "$HOME/base-bitcoin" --out "$OUT" >>"$LOG" 2>&1
 
-echo ">>> depends WITH Qt ($HOST) — long, first run compiles Qt/boost" | tee -a "$LOG"
+echo ">>> depends WITH Qt ($HOST)  -  long, first run compiles Qt/boost" | tee -a "$LOG"
 if make -C "$HOME/base-bitcoin/depends" HOST=$HOST -j$NP >>"$LOG" 2>&1; then
   echo "## DEPENDS_OK" | tee -a "$LOG"
 else

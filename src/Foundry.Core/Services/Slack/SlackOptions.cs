@@ -22,7 +22,7 @@ public enum SlackChannelKind
 /// <summary>
 /// Bound from the <c>Slack</c> config section. Configures the ops-facing Slack integration: a Web-API token
 /// posts to per-concern channels via <c>chat.postMessage</c>, and (when <see cref="AutoCreateChannels"/> is
-/// set) the channels are created/verified once on startup. DISABLED BY DEFAULT — with <see cref="Enabled"/>
+/// set) the channels are created/verified once on startup. DISABLED BY DEFAULT  -  with <see cref="Enabled"/>
 /// false nothing is posted and the startup initializer is a no-op.
 ///
 /// NO SECRET IS STORED IN CONFIG: only the NAME of the env var holding the Slack token
@@ -37,7 +37,7 @@ public sealed class SlackOptions
     /// <summary>The Slack Web API base (trailing slash so method names append cleanly).</summary>
     public const string DefaultApiBaseUrl = "https://slack.com/api/";
 
-    /// <summary>Master switch. Default <c>false</c> — inert (no HTTP) until an operator turns it on.</summary>
+    /// <summary>Master switch. Default <c>false</c>  -  inert (no HTTP) until an operator turns it on.</summary>
     public bool Enabled { get; set; }
 
     /// <summary>Name of the env var holding the Slack Web API token. NEVER stored in config; read at call time.</summary>
@@ -48,7 +48,7 @@ public sealed class SlackOptions
 
     /// <summary>
     /// When true (default) the startup initializer creates any missing channels via <c>conversations.create</c>
-    /// (idempotent — a taken name falls back to a <c>conversations.list</c> lookup). When false it only LOOKS UP
+    /// (idempotent  -  a taken name falls back to a <c>conversations.list</c> lookup). When false it only LOOKS UP
     /// the ids of channels the operator created by hand.
     /// </summary>
     public bool AutoCreateChannels { get; set; } = true;
@@ -58,7 +58,7 @@ public sealed class SlackOptions
 
     /// <summary>
     /// When true (default), every per-coin lifecycle event (created, payment, build start/success/failure,
-    /// updates) is ALSO mirrored to the <see cref="SlackChannelKind.Server"/> firehose channel — independent
+    /// updates) is ALSO mirrored to the <see cref="SlackChannelKind.Server"/> firehose channel  -  independent
     /// of whether Discord is enabled. Turn off to keep Slack to errors + heartbeat only.
     /// </summary>
     public bool MirrorCoinEventsToServer { get; set; } = true;
@@ -101,6 +101,6 @@ public sealed class SlackOptions
         yield return (SlackChannelKind.Server, ServerChannel);
     }
 
-    // NB: the token is resolved DB-encrypted-first → env via ISecretResolver at the consumers
-    // (Slack:Token ↔ TokenEnvVar), not here — an options object cannot inject the resolver.
+    // NB: the token is resolved DB-encrypted-first -> env via ISecretResolver at the consumers
+    // (Slack:Token <-> TokenEnvVar), not here  -  an options object cannot inject the resolver.
 }

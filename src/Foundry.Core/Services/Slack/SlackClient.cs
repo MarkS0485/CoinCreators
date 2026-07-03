@@ -8,8 +8,8 @@ namespace Foundry.Core.Services.Slack;
 
 /// <summary>
 /// <see cref="ISlackClient"/> over a named <c>HttpClient</c> ("slack-api"). The token is read from the
-/// environment at call time (never stored/logged) and sent as <c>Authorization: Bearer …</c>. Every Slack
-/// response is inspected for the <c>ok</c> field — a Slack logical error (e.g. <c>name_taken</c>,
+/// environment at call time (never stored/logged) and sent as <c>Authorization: Bearer ...</c>. Every Slack
+/// response is inspected for the <c>ok</c> field  -  a Slack logical error (e.g. <c>name_taken</c>,
 /// <c>missing_scope</c>) returns HTTP 200, so status code alone is not enough.
 /// </summary>
 public sealed class SlackClient : ISlackClient
@@ -53,7 +53,7 @@ public sealed class SlackClient : ISlackClient
         {
             var created = await CreateChannelAsync(opts, token, normalized, ct);
             if (created.Id is not null) return created.Id;
-            // name_taken (or already_in_channel) means it exists — fall through to lookup. Any other error logs.
+            // name_taken (or already_in_channel) means it exists  -  fall through to lookup. Any other error logs.
             if (created.Error is not null and not "name_taken" and not "already_in_channel")
                 _log.LogWarning("Slack: conversations.create '{Name}' failed: {Error}", normalized, created.Error);
         }
@@ -176,7 +176,7 @@ public sealed class SlackClient : ISlackClient
     private static string Combine(string baseUrl, string relative) =>
         baseUrl.TrimEnd('/') + "/" + relative.TrimStart('/');
 
-    /// <summary>Slack channel names: lower-case, ≤80 chars, no spaces/periods; hyphenate the rest.</summary>
+    /// <summary>Slack channel names: lower-case, <=80 chars, no spaces/periods; hyphenate the rest.</summary>
     private static string SanitizeChannelName(string name)
     {
         var lowered = (name ?? string.Empty).Trim().ToLowerInvariant();

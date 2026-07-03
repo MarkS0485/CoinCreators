@@ -15,24 +15,24 @@ namespace Foundry.Core.Services.Build.Cloud;
 ///
 /// Each cycle (only when <see cref="MaintenanceOptions.Enabled"/>):
 /// <list type="number">
-/// <item>FRESHNESS — look at the base-bundle artifact (<c>{ArtifactsDir}/{BaseBundleName}.tar.gz</c>)
-/// last-write time. Missing or older than <see cref="MaintenanceOptions.StalenessThresholdHours"/> ⇒ maintenance
+/// <item>FRESHNESS  -  look at the base-bundle artifact (<c>{ArtifactsDir}/{BaseBundleName}.tar.gz</c>)
+/// last-write time. Missing or older than <see cref="MaintenanceOptions.StalenessThresholdHours"/> => maintenance
 /// is OVERDUE (also exposed via <see cref="IsMaintenanceOverdue"/> for an admin view).</item>
-/// <item>ENQUEUE — when overdue, ensure a maintenance Backfill task exists (a <c>BaseBundlePublish</c> + a
+/// <item>ENQUEUE  -  when overdue, ensure a maintenance Backfill task exists (a <c>BaseBundlePublish</c> + a
 /// <c>BaseTreeRefresh</c>), idempotently via a stable per-day <c>OccurrenceKey</c> (reusing the planner's key
 /// idea). On an idle farm this alone is enough: backfill will run it for free.</item>
 /// <item>BUSY-FARM ESCALATION (only when <c>Hyperstack:Enabled</c> AND
 /// <see cref="MaintenanceOptions.ProvisionWhenBusyMinutes"/> &gt; 0): if a maintenance task has stayed
-/// Queued-but-never-Running for ≥ that long (no idle/spot box ever picked it up), AND we are below
+/// Queued-but-never-Running for >= that long (no idle/spot box ever picked it up), AND we are below
 /// <c>AutoScaling:MaxBoxes</c>, AND fewer than <see cref="MaintenanceOptions.MaxFallbackBoxes"/> fallback boxes
 /// already exist, provision ONE cheap box via <see cref="IBuildBoxProvisioner.ProvisionForTierAsync"/> with
-/// tier <c>cpu</c> + <see cref="BuildJobClass.Testing"/> (so SPOT is allowed and the ≤$0.50 cap applies). The
+/// tier <c>cpu</c> + <see cref="BuildJobClass.Testing"/> (so SPOT is allowed and the <=$0.50 cap applies). The
 /// backfill executors then run on it; the <see cref="FleetReaper"/> tears it down once idle past the floor.</item>
 /// </list>
 ///
 /// It NEVER builds its own provisioning/termination: it only DECIDES to enqueue (always) and escalate (last
 /// resort), reusing the <see cref="IBuildBoxProvisioner"/> + the reaper. It never interferes with paid capacity
-/// — escalation fires only when maintenance has been STARVED, never to serve paid demand. INERT BY DEFAULT.
+///  -  escalation fires only when maintenance has been STARVED, never to serve paid demand. INERT BY DEFAULT.
 /// </summary>
 public sealed class MaintenanceFallback(
     IServiceScopeFactory scopeFactory,
@@ -46,7 +46,7 @@ public sealed class MaintenanceFallback(
     Foundry.Core.Services.Notifications.NotificationDispatcher notifications,
     ILogger<MaintenanceFallback> logger) : BackgroundService
 {
-    /// <summary>The tier the fallback box is provisioned at — CPU-only + Testing job class ⇒ spot allowed, ≤$0.50 cap.</summary>
+    /// <summary>The tier the fallback box is provisioned at  -  CPU-only + Testing job class => spot allowed, <=$0.50 cap.</summary>
     private const string FallbackTier = "cpu";
 
     /// <summary>The recurring maintenance the guard re-enqueues when overdue, and the backfill kind for each.</summary>
@@ -71,8 +71,8 @@ public sealed class MaintenanceFallback(
 
         logger.LogInformation(
             "MaintenanceFallback started: check every {Poll}m, staleness {Stale}h, escalate-when-busy {Busy}m "
-            + "(0 ⇒ never provision), maxFallbackBoxes {Max}. INERT unless Maintenance:Enabled is true; escalation "
-            + "ALSO gated by Hyperstack:Enabled. Reuses the BuildBoxProvisioner + the reaper — never provisions/"
+            + "(0 => never provision), maxFallbackBoxes {Max}. INERT unless Maintenance:Enabled is true; escalation "
+            + "ALSO gated by Hyperstack:Enabled. Reuses the BuildBoxProvisioner + the reaper  -  never provisions/"
             + "terminates on its own.",
             poll.TotalMinutes,
             maintenanceOptions.CurrentValue.StalenessThresholdHours,
@@ -115,7 +115,7 @@ public sealed class MaintenanceFallback(
 
         var now = clock.GetUtcNow().UtcDateTime;
 
-        // 1) FRESHNESS — the base bundle's last-write time vs the staleness threshold.
+        // 1) FRESHNESS  -  the base bundle's last-write time vs the staleness threshold.
         var overdue = IsBundleOverdue(opts, now, out var bundleAgeHours, out var bundlePath);
         _overdue = overdue;
 
@@ -131,11 +131,11 @@ public sealed class MaintenanceFallback(
             "MaintenanceFallback: base maintenance is OVERDUE (bundle {State}, threshold {Stale}h).",
             bundleAgeHours is { } a ? $"{a:0.0}h old" : "missing", opts.StalenessThresholdHours);
 
-        // 2) ENQUEUE — ensure a maintenance backfill task exists (idempotent per stable per-day occurrence key).
+        // 2) ENQUEUE  -  ensure a maintenance backfill task exists (idempotent per stable per-day occurrence key).
         //    On an idle farm this alone gets the work done (backfill runs it for free, no provisioning).
         await EnsureMaintenanceTasksEnqueuedAsync(now, ct);
 
-        // 3) BUSY-FARM ESCALATION — only when explicitly opted in (Hyperstack on + a positive busy threshold).
+        // 3) BUSY-FARM ESCALATION  -  only when explicitly opted in (Hyperstack on + a positive busy threshold).
         if (!opts.EscalationEnabled || !hyperstackOptions.CurrentValue.Enabled)
         {
             return;
@@ -184,7 +184,7 @@ public sealed class MaintenanceFallback(
     /// idempotent via a stable per-day occurrence key (reusing the planner's <c>maint:&lt;target&gt;:&lt;slot&gt;</c>
     /// scheme). A task is only created when no Queued/Running/Completed task already carries that key, so two
     /// cycles never double-enqueue the same occurrence. The occurrence is enqueued immediately runnable (no
-    /// EarliestStartUtc floor) — this is overdue work, not a pull-forward.
+    /// EarliestStartUtc floor)  -  this is overdue work, not a pull-forward.
     /// </summary>
     private async Task EnsureMaintenanceTasksEnqueuedAsync(DateTime now, CancellationToken ct)
     {
@@ -200,7 +200,7 @@ public sealed class MaintenanceFallback(
             var key = OccurrenceKey(target, slot);
             if (await queue.HasActiveOccurrenceAsync(key, ct))
             {
-                continue; // already Queued/Running/Completed for today — don't duplicate
+                continue; // already Queued/Running/Completed for today  -  don't duplicate
             }
 
             await queue.EnqueueScheduledAsync(kind, key, dueUtc: now, earliestStartUtc: now, payload: null, ct: ct);
@@ -213,10 +213,10 @@ public sealed class MaintenanceFallback(
 
     /// <summary>
     /// BUSY-FARM ESCALATION. Provision ONE cheap spot box (tier <c>cpu</c> + Testing) ONLY when a maintenance
-    /// task has been Queued-but-never-Running for ≥ <see cref="MaintenanceOptions.ProvisionWhenBusyMinutes"/>
+    /// task has been Queued-but-never-Running for >= <see cref="MaintenanceOptions.ProvisionWhenBusyMinutes"/>
     /// (the farm has been continuously too busy for backfill to ever pick it up), AND we are below
     /// <c>AutoScaling:MaxBoxes</c>, AND fewer than <see cref="MaintenanceOptions.MaxFallbackBoxes"/> fallback
-    /// boxes already exist. Never throws out of the cycle; NoCapacity ⇒ logged + retried next cycle.
+    /// boxes already exist. Never throws out of the cycle; NoCapacity => logged + retried next cycle.
     /// </summary>
     private async Task TryEscalateAsync(MaintenanceOptions opts, DateTime now, CancellationToken ct)
     {
@@ -228,7 +228,7 @@ public sealed class MaintenanceFallback(
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             // Current cloud fleet: enabled Remote rows with a provider box id (the same notion the scaler/reaper
-            // count). A fallback box is one provisioned at the cpu tier — counted via its row's Tier, so we need
+            // count). A fallback box is one provisioned at the cpu tier  -  counted via its row's Tier, so we need
             // no new column to avoid spawning a second.
             var rows = await db.RemoteServers
                 .AsNoTracking()
@@ -238,7 +238,7 @@ public sealed class MaintenanceFallback(
             totalCloudBoxes = rows.Count;
             fallbackBoxes = rows.Count(r => string.Equals(r.Tier, FallbackTier, StringComparison.OrdinalIgnoreCase));
 
-            // The oldest maintenance task that is still Queued and has NEVER been claimed (Running) — i.e. no
+            // The oldest maintenance task that is still Queued and has NEVER been claimed (Running)  -  i.e. no
             // idle/spot box ever picked it up. ClaimedByAgentId/LeaseUntilUtc are non-null once a box has run it;
             // a never-claimed task has both null and Attempts==0. Its CreatedUtc age is the starvation measure.
             oldestStarvedCreatedUtc = await db.BackfillTasks
@@ -253,7 +253,7 @@ public sealed class MaintenanceFallback(
                 .FirstOrDefaultAsync(ct);
         }
 
-        // No starved maintenance task ⇒ either backfill already picked it up (good) or none is enqueued; nothing
+        // No starved maintenance task => either backfill already picked it up (good) or none is enqueued; nothing
         // to escalate. The escalation exists ONLY to give a starved task somewhere to run.
         if (oldestStarvedCreatedUtc is not { } createdUtc)
         {
@@ -290,8 +290,8 @@ public sealed class MaintenanceFallback(
         }
 
         logger.LogInformation(
-            "MaintenanceFallback: maintenance has been STARVED for {Starved} (≥ {Threshold}m) on a busy farm → "
-            + "provisioning ONE fallback box (tier '{Tier}', Testing job class ⇒ spot/cheap, ≤$0.50 cap) so the "
+            "MaintenanceFallback: maintenance has been STARVED for {Starved} (>= {Threshold}m) on a busy farm -> "
+            + "provisioning ONE fallback box (tier '{Tier}', Testing job class => spot/cheap, <=$0.50 cap) so the "
             + "backfill executors have somewhere to run. The reaper tears it down once idle past the floor.",
             FormatSpan(starvedFor), opts.ProvisionWhenBusyMinutes, FallbackTier);
 

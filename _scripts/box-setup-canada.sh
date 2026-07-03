@@ -27,7 +27,7 @@ sudo apt-get install -y -qq \
 
 # Optional/old-toolchain libs that may not exist on 24.04 (PIVX/Raven build in a container anyway).
 step "optional libs (best-effort)"
-sudo apt-get install -y -qq libminiupnpc-dev libdb5.3++-dev 2>/dev/null || echo "  (some optional libs unavailable on 24.04 — handled by the ubuntu:20.04 container path)"
+sudo apt-get install -y -qq libminiupnpc-dev libdb5.3++-dev 2>/dev/null || echo "  (some optional libs unavailable on 24.04  -  handled by the ubuntu:20.04 container path)"
 
 # ---- 2. Docker CE + compose --------------------------------------------------------------------
 step "Docker CE"
@@ -56,7 +56,7 @@ if ! command -v nvidia-smi >/dev/null 2>&1; then
 fi
 sudo modprobe nvidia 2>/dev/null || true
 nvidia-smi >/dev/null 2>&1 && { echo "## NVIDIA_DRIVER_OK"; nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader; } \
-  || echo "## NVIDIA_DRIVER_PENDING_REBOOT (kernel module not loaded yet — reboot required)"
+  || echo "## NVIDIA_DRIVER_PENDING_REBOOT (kernel module not loaded yet  -  reboot required)"
 
 step "nvidia-container-toolkit"
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg 2>/dev/null
@@ -83,12 +83,12 @@ ccache -M 25G >/dev/null 2>&1 || true
 
 # ---- 6. Slack build notifications --------------------------------------------------------------
 # Reusable helper any build script can call: `slack-notify "#chan" "text"`. The TOKEN is read from
-# the provision-time environment (SLACK_TOKEN) and persisted to ~/.forge-env (chmod 600) — it is
+# the provision-time environment (SLACK_TOKEN) and persisted to ~/.forge-env (chmod 600)  -  it is
 # NEVER stored in this committed script. Export SLACK_TOKEN before running setup to enable posting.
 step "slack notifications"
 sudo tee /usr/local/bin/slack-notify >/dev/null <<'SN'
 #!/usr/bin/env bash
-# slack-notify "#channel" "text" — best-effort Slack post; reads SLACK_TOKEN (or ~/.forge-env).
+# slack-notify "#channel" "text"  -  best-effort Slack post; reads SLACK_TOKEN (or ~/.forge-env).
 [ -n "${SLACK_TOKEN:-}" ] || { [ -f "$HOME/.forge-env" ] && . "$HOME/.forge-env"; }
 [ -n "${SLACK_TOKEN:-}" ] || { echo "slack-notify: SLACK_TOKEN unset" >&2; exit 0; }
 ch="${1:-#server-messages}"; text="${2:-}"
@@ -99,7 +99,7 @@ SN
 sudo chmod +x /usr/local/bin/slack-notify
 if [ -n "${SLACK_TOKEN:-}" ]; then
   ( umask 077; cat > "$HOME/.forge-env" <<EOF
-# Slack token for box build notifications — injected at provision time, NOT committed. chmod 600.
+# Slack token for box build notifications  -  injected at provision time, NOT committed. chmod 600.
 export SLACK_TOKEN='${SLACK_TOKEN}'
 export SLACK_SERVER_CH='${SLACK_SERVER_CH:-#server-messages}'
 export SLACK_FORGE_CH='${SLACK_FORGE_CH:-#forge-errors}'
@@ -109,7 +109,7 @@ EOF
   for rc in "$HOME/.bashrc" "$HOME/.profile"; do grep -q forge-env "$rc" 2>/dev/null || echo '[ -f ~/.forge-env ] && . ~/.forge-env' >> "$rc"; done
   echo "## SLACK_OK (token persisted to ~/.forge-env)"
 else
-  echo "## SLACK_DISABLED (SLACK_TOKEN not in provision env — helper installed; export it and re-run to enable)"
+  echo "## SLACK_DISABLED (SLACK_TOKEN not in provision env  -  helper installed; export it and re-run to enable)"
 fi
 
 echo

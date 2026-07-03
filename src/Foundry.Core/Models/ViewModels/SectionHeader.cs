@@ -1,7 +1,7 @@
 namespace Foundry.Core.Models.ViewModels;
 
 /// <summary>
-/// View model for the shared <c>_SectionHeader</c> partial — the centred "badge + h2 + lead"
+/// View model for the shared <c>_SectionHeader</c> partial  -  the centred "badge + h2 + lead"
 /// block that introduces a section on almost every marketing/docs page. It was hand-copied 20+
 /// times with drifting widths and spacing; centralizing it keeps section intros identical and lets
 /// a page scan as a series of clearly-headed bands. Sibling of <see cref="PageHero"/> (which is the

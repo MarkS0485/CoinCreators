@@ -1,7 +1,7 @@
 namespace Foundry.Core.Models.ViewModels;
 
 /// <summary>
-/// View model for the shared <c>_EmptyState</c> partial — the "you have no X yet → do Y" card
+/// View model for the shared <c>_EmptyState</c> partial  -  the "you have no X yet -> do Y" card
 /// shown on the Coins, Orders and Support list pages when the list is empty. One card style,
 /// one CTA convention, everywhere.
 /// </summary>

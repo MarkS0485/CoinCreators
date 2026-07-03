@@ -1,8 +1,8 @@
-// submit-wizard.js — the 7-step "Create a coin" wizard shell.
+// submit-wizard.js  -  the 7-step "Create a coin" wizard shell.
 //
 // Progressive enhancement: this script turns ONE long form (#submit-form) into a gated, stepped
 // wizard. With JS disabled the page is plain CSS (the `.wizard-nojs` rules in Submit.cshtml show
-// every step and the Submit button), so the form is always submittable. Everything here is UI — no
+// every step and the Submit button), so the form is always submittable. Everything here is UI  -  no
 // field names/ids change, so policy-gating.js and submit-pricing.js keep working unchanged, and the
 // POST still binds the whole CoinRecipeForm.
 //
@@ -52,7 +52,7 @@
     // A control is "active" (must validate) unless it is disabled or sits inside a policy-gated
     // wrapper that has been hidden (.hidden) by policy-gating.js. We deliberately do NOT use
     // offset/visibility here, because the STEP itself may be display:none when we validate it (e.g.
-    // a forward rail-jump validates intervening hidden steps) — and we still want those checked.
+    // a forward rail-jump validates intervening hidden steps)  -  and we still want those checked.
     function isFieldActive(el) {
         if (el.disabled || el.type === "hidden") { return false; }
         var node = el;
@@ -188,7 +188,7 @@
     });
 
     // ==========================================================================================
-    // STEP 1 — live base panel
+    // STEP 1  -  live base panel
     // ==========================================================================================
     (function basePanel() {
         var metaEl = document.getElementById("base-meta");
@@ -216,14 +216,14 @@
         function update() {
             var info = byName[(baseSel.value || "").toLowerCase()];
             if (!info) {
-                if (elName) { elName.textContent = baseSel.value || "—"; }
+                if (elName) { elName.textContent = baseSel.value || " - "; }
                 return;
             }
             if (elName) { elName.textContent = info.name; }
             if (elHook) { elHook.textContent = info.hook || ""; }
-            if (elFamily) { elFamily.textContent = familyLabels[info.family] || info.family || "—"; }
-            if (elVersion) { elVersion.textContent = info.baseVersion || "—"; }
-            if (elAlgo) { elAlgo.textContent = info.algorithm || "—"; }
+            if (elFamily) { elFamily.textContent = familyLabels[info.family] || info.family || " - "; }
+            if (elVersion) { elVersion.textContent = info.baseVersion || " - "; }
+            if (elAlgo) { elAlgo.textContent = info.algorithm || " - "; }
             if (elStatus) { elStatus.textContent = info.status === "Available" ? "Available" : (info.status || ""); }
         }
 
@@ -235,7 +235,7 @@
     })();
 
     // ==========================================================================================
-    // STEP 2 — branding pre-fill from the coin name / ticker
+    // STEP 2  -  branding pre-fill from the coin name / ticker
     // ==========================================================================================
     (function brandingPrefill() {
         var nameEl = form.querySelector("[name='Identity.Name']");
@@ -289,7 +289,7 @@
     })();
 
     // ==========================================================================================
-    // STEP 3 — client-side keypair generation + pubkey validation
+    // STEP 3  -  client-side keypair generation + pubkey validation
     // ==========================================================================================
     (function genesisKey() {
         var genBtn = document.getElementById("gen-keypair");
@@ -324,7 +324,7 @@
                     try {
                         uncompressedHex = bitcore.PublicKey.fromPoint(pub.point, false).toString();
                     } catch (e2) {
-                        uncompressedHex = pub.toString(); // fallback (compressed) — still posts/validates server-side
+                        uncompressedHex = pub.toString(); // fallback (compressed)  -  still posts/validates server-side
                     }
                     pubkeyEl.value = uncompressedHex;
                     if (wifEl) { wifEl.value = priv.toWIF(); }
@@ -360,7 +360,7 @@
     });
 
     // ==========================================================================================
-    // STEP 6 — reveal the auto-anchor count when enabled
+    // STEP 6  -  reveal the auto-anchor count when enabled
     // ==========================================================================================
     (function autoAnchor() {
         var toggle = document.getElementById("auto-anchor-toggle");
@@ -372,7 +372,7 @@
     })();
 
     // ==========================================================================================
-    // STEP 7 — review summary, built from current form values
+    // STEP 7  -  review summary, built from current form values
     // ==========================================================================================
     function val(name) {
         var el = form.querySelector("[name='" + name + "']");
@@ -412,7 +412,7 @@
         if (!sel || sel.selectedIndex < 0) { return ""; }
         return sel.options[sel.selectedIndex].textContent.trim();
     }
-    function shorten(s) { return s && s.length > 22 ? s.slice(0, 10) + "…" + s.slice(-8) : s; }
+    function shorten(s) { return s && s.length > 22 ? s.slice(0, 10) + "..." + s.slice(-8) : s; }
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];

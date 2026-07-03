@@ -7,25 +7,25 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// BEST-EFFORT account-balance guard for the cloud build farm. There is NO guaranteed billing API, so this is
 /// deliberately forgiving: it tries a configurable set of candidate balance endpoints (any/all may 404) and
-/// also accepts a MANUAL override balance from config. The whole guard is OFF by default — with no candidate
+/// also accepts a MANUAL override balance from config. The whole guard is OFF by default  -  with no candidate
 /// endpoints AND no manual balance configured, the balance is always UNKNOWN and provisioning is always allowed.
 ///
-/// <see cref="ProvisioningAllowedAsync"/> never blocks on missing data: balance UNKNOWN ⇒ allowed; balance KNOWN
-/// and below <see cref="BalanceGuardOptions.LowBalanceThreshold"/> ⇒ blocked. So the guard only ever stops a
-/// provision when it has a concrete number that is too low — it never grounds the farm because it could not read.
+/// <see cref="ProvisioningAllowedAsync"/> never blocks on missing data: balance UNKNOWN => allowed; balance KNOWN
+/// and below <see cref="BalanceGuardOptions.LowBalanceThreshold"/> => blocked. So the guard only ever stops a
+/// provision when it has a concrete number that is too low  -  it never grounds the farm because it could not read.
 /// </summary>
 public interface IHyperstackBalance
 {
     /// <summary>
     /// The account balance, or null when unknown. Resolution order: a configured MANUAL override (wins, so an
     /// operator can pin a figure without any API), else the first candidate endpoint that returns a parseable
-    /// number. ALL endpoints 404 / disabled / unconfigured ⇒ null. Never throws.
+    /// number. ALL endpoints 404 / disabled / unconfigured => null. Never throws.
     /// </summary>
     Task<decimal?> GetBalanceAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Whether a new box may be provisioned. UNKNOWN balance ⇒ true (don't block on missing data). KNOWN and
-    /// below the low-balance threshold ⇒ false. KNOWN and at/above the threshold ⇒ true. Never throws.
+    /// Whether a new box may be provisioned. UNKNOWN balance => true (don't block on missing data). KNOWN and
+    /// below the low-balance threshold => false. KNOWN and at/above the threshold => true. Never throws.
     /// </summary>
     Task<bool> ProvisioningAllowedAsync(CancellationToken ct = default);
 }
@@ -38,22 +38,22 @@ public interface IHyperstackBalance
 public sealed class BalanceGuardOptions
 {
     /// <summary>
-    /// A MANUAL override balance ($). When set (non-null), it WINS over any live endpoint — an operator can pin a
-    /// known figure without a working billing API. Null (default) ⇒ no manual balance; fall through to endpoints.
+    /// A MANUAL override balance ($). When set (non-null), it WINS over any live endpoint  -  an operator can pin a
+    /// known figure without a working billing API. Null (default) => no manual balance; fall through to endpoints.
     /// </summary>
     public decimal? ManualBalance { get; set; }
 
     /// <summary>
     /// The low-balance threshold ($). When the balance is KNOWN and strictly below this, provisioning is blocked.
-    /// Default $0 — so even with a manual balance set, the guard only blocks once the balance actually hits zero
+    /// Default $0  -  so even with a manual balance set, the guard only blocks once the balance actually hits zero
     /// (raise it to keep a buffer). Ignored entirely while the balance is unknown.
     /// </summary>
     public decimal LowBalanceThreshold { get; set; }
 
     /// <summary>
-    /// Ordered RELATIVE billing endpoints (appended to <see cref="HyperstackOptions.BaseUrl"/>) to try in turn —
+    /// Ordered RELATIVE billing endpoints (appended to <see cref="HyperstackOptions.BaseUrl"/>) to try in turn  -
     /// the provider exposes no documented balance endpoint, so this is a best-guess list and ALL may 404. Empty
-    /// (default) ⇒ no live attempt at all. Each is GET with the <c>api_key</c> header; the first parseable number
+    /// (default) => no live attempt at all. Each is GET with the <c>api_key</c> header; the first parseable number
     /// wins. e.g. <c>billing/balance</c>, <c>account/balance</c>, <c>credits</c>.
     /// </summary>
     public List<string> CandidateEndpoints { get; set; } = [];
@@ -66,7 +66,7 @@ public sealed class BalanceGuardOptions
 /// Default <see cref="IHyperstackBalance"/>. Manual override first; else walks <see cref="BalanceGuardOptions.CandidateEndpoints"/>
 /// against the Hyperstack base URL with the api_key header, returning the first parseable number and caching it.
 /// Inert (no HTTP) while Hyperstack is disabled or the API key is unset, and silently degrades to UNKNOWN on any
-/// failure — so it can never block provisioning by failing to read.
+/// failure  -  so it can never block provisioning by failing to read.
 /// </summary>
 public sealed class HyperstackBalance(
     IHttpClientFactory httpClientFactory,
@@ -87,13 +87,13 @@ public sealed class HyperstackBalance(
     {
         var guard = guardOptions.CurrentValue;
 
-        // 1. Manual override wins — no API needed.
+        // 1. Manual override wins  -  no API needed.
         if (guard.ManualBalance is { } manual)
         {
             return manual;
         }
 
-        // 2. No endpoints configured ⇒ unknown (guard stays off).
+        // 2. No endpoints configured => unknown (guard stays off).
         if (guard.CandidateEndpoints is not { Count: > 0 })
         {
             return null;
@@ -148,7 +148,7 @@ public sealed class HyperstackBalance(
         var balance = await GetBalanceAsync(ct);
         if (balance is null)
         {
-            // Unknown ⇒ allowed. Never block on missing data.
+            // Unknown => allowed. Never block on missing data.
             return true;
         }
 

@@ -8,7 +8,7 @@
 
 <h1 class="text-heading-5 font-semibold text-secondary dark:text-accent mb-2">Payment addresses</h1>
 <p class="text-tagline-2 text-secondary/70 dark:text-accent/70 mb-6">
-    Paste your PUBLIC receive addresses — one per line. The app only WATCHES these for incoming payments; it
+    Paste your PUBLIC receive addresses  -  one per line. The app only WATCHES these for incoming payments; it
     holds no private keys. Each line is validated against the coin's address format; invalid lines are ignored.
     Provide at least one valid address in one coin to continue.
 </p>
@@ -18,12 +18,12 @@
     <div asp-validation-summary="ModelOnly" class="text-tagline-3 text-red-500"></div>
 
     <div>
-        <label asp-for="BitcoinAddresses" class="@label">Bitcoin receive addresses (bc1…)</label>
+        <label asp-for="BitcoinAddresses" class="@label">Bitcoin receive addresses (bc1...)</label>
         <textarea asp-for="BitcoinAddresses" rows="5" class="@area" placeholder="bc1q..."></textarea>
         <span asp-validation-for="BitcoinAddresses" class="text-tagline-3 text-yellow-500"></span>
     </div>
     <div>
-        <label asp-for="LitecoinAddresses" class="@label">Litecoin receive addresses (ltc1…)</label>
+        <label asp-for="LitecoinAddresses" class="@label">Litecoin receive addresses (ltc1...)</label>
         <textarea asp-for="LitecoinAddresses" rows="5" class="@area" placeholder="ltc1q..."></textarea>
         <span asp-validation-for="LitecoinAddresses" class="text-tagline-3 text-yellow-500"></span>
     </div>

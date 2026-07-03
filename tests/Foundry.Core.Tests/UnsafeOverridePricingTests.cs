@@ -4,9 +4,9 @@ using Foundry.Core.Services.Pricing;
 namespace Foundry.Core.Tests;
 
 /// <summary>
-/// The self-serve coin-build pricing model: Demo is free; a Base coin is £25 + £5 per modification group
-/// (linear); the £10-per-unsafe-knob override applies on paid builds only. There is no "mandatory wallet
-/// mirror" line — the £25 IS the base coin. Bespoke Custom builds (£1,000+) are priced via BuildCustomQuote.
+/// The self-serve coin-build pricing model: Demo is free; a Base coin is GBP25 + GBP5 per modification group
+/// (linear); the GBP10-per-unsafe-knob override applies on paid builds only. There is no "mandatory wallet
+/// mirror" line  -  the GBP25 IS the base coin. Bespoke Custom builds (GBP1,000+) are priced via BuildCustomQuote.
 /// </summary>
 public class UnsafeOverridePricingTests
 {
@@ -25,9 +25,9 @@ public class UnsafeOverridePricingTests
     }
 
     [Theory]
-    [InlineData(0, 25)]   // £25 base clone
-    [InlineData(1, 30)]   // + £5
-    [InlineData(3, 40)]   // + £15
+    [InlineData(0, 25)]   // GBP25 base clone
+    [InlineData(1, 30)]   // + GBP5
+    [InlineData(3, 40)]   // + GBP15
     [InlineData(10, 75)]  // linear, unbounded
     public void BaseCoin_Is25PlusFivePerModificationGroup(int groups, decimal expected)
     {
@@ -48,10 +48,10 @@ public class UnsafeOverridePricingTests
     [Fact]
     public void PaidBuild_AddsTenPoundsPerUnsafeValue()
     {
-        // Base coin (£25), 0 mods, 3 unsafe values -> £25 + £30 = £55.
+        // Base coin (GBP25), 0 mods, 3 unsafe values -> GBP25 + GBP30 = GBP55.
         var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 0, MaintenancePlan.None, unsafeValueCount: 3);
 
-        var line = Assert.Single(quote.Lines, l => l.Description == "Unsafe value override (£10 each)");
+        var line = Assert.Single(quote.Lines, l => l.Description == "Unsafe value override (GBP10 each)");
         Assert.Equal(3, line.Qty);
         Assert.Equal(30m, line.LineGbp);
         Assert.Equal(55m, quote.TotalGbp);
@@ -70,7 +70,7 @@ public class UnsafeOverridePricingTests
     [Fact]
     public void WhitelabelDiscount_AppliesToBaseCoin()
     {
-        // £25 base + £5 mod = £30; 30% off = £21.
+        // GBP25 base + GBP5 mod = GBP30; 30% off = GBP21.
         var quote = _pricing.BuildQuote(ProductCode.Mirror, modificationCount: 1, MaintenancePlan.None, discountPercent: 30);
 
         Assert.Equal(21m, quote.TotalGbp);

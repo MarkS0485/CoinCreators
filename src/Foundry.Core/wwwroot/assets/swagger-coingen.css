@@ -2,7 +2,7 @@
    CoinGenerators skin for Swagger UI (injected via Swashbuckle InjectStylesheet).
    Restyles the stock UI to the site palette: dark header + surfaces, the brand
    blue/cyan accents, an Inter-ish font, and a "CoinGenerators API" topbar with
-   the default Swagger logo + the explorer URL bar hidden. Not pixel-perfect — just
+   the default Swagger logo + the explorer URL bar hidden. Not pixel-perfect  -  just
    on-brand and clearly not stock-green. Mirrors the theme tokens in main.css.
    ========================================================================== */
 
@@ -31,7 +31,7 @@ body,
     max-width: 1180px;
 }
 
-/* Topbar — dark, branded, logo + explorer URL bar removed -------------- */
+/* Topbar  -  dark, branded, logo + explorer URL bar removed -------------- */
 .swagger-ui .topbar {
     background: var(--cg-surface);
     border-bottom: 1px solid var(--cg-stroke);

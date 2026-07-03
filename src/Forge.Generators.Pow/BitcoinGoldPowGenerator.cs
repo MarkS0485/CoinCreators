@@ -15,7 +15,7 @@ namespace Forge.Generators.Pow;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The equihash "genesis solver" turns out not to be needed for this base — and that is a real,
+/// <b>The equihash "genesis solver" turns out not to be needed for this base  -  and that is a real,
 /// verified property of BTG, not a shortcut.</b> BTG kept Bitcoin's original legacy genesis block.
 /// Equihash only activates at <c>BTGEquihashForkHeight</c> (2001 on regtest); the genesis is at
 /// <c>nHeight=0</c>, far below the legacy/equihash boundaries. Two facts make the genesis a plain
@@ -24,15 +24,15 @@ namespace Forge.Generators.Pow;
 /// <list type="number">
 /// <item><description>
 /// <c>CBlockHeader::GetHash(consensus)</c> (primitives/block.cpp) serialises with
-/// <c>SERIALIZE_BLOCK_LEGACY</c> whenever <c>nHeight &lt; params.BTGHeight</c> — for the genesis that
+/// <c>SERIALIZE_BLOCK_LEGACY</c> whenever <c>nHeight &lt; params.BTGHeight</c>  -  for the genesis that
 /// drops <c>nHeight</c>/<c>nReserved</c>/<c>nSolution</c> entirely, so the genesis hash is exactly the
 /// classic Bitcoin SHA-256d header hash (that is why the unmodified base still asserts Bitcoin's own
-/// <c>0f9188…</c>/<c>000000000019d6…</c> genesis hashes).
+/// <c>0f9188...</c>/<c>000000000019d6...</c> genesis hashes).
 /// </description></item>
 /// <item><description>
 /// Every startup PoW path treats the genesis as pre-fork: <c>postfork = nHeight &gt;= BTGHeight</c> is
 /// <c>false</c> at height 0, so <c>CheckEquihashSolution</c> is never called for it; only
-/// <c>CheckProofOfWork(block.GetHash(), nBits, /*postfork=*/false, …)</c> (a SHA-256d target compare)
+/// <c>CheckProofOfWork(block.GetHash(), nBits, /*postfork=*/false, ...)</c> (a SHA-256d target compare)
 /// runs (validation.cpp ReadBlockFromDisk / CheckBlockHeader). Moreover <c>AcceptBlockHeader</c>
 /// short-circuits the genesis by hash before any header check.
 /// </description></item>
@@ -41,9 +41,9 @@ namespace Forge.Generators.Pow;
 /// So the genesis is mined exactly like a SHA-256d coin. Rather than re-implement BTG's bespoke legacy
 /// serialisation (uint256 <c>nNonce</c>, conditional <c>nHeight</c>/<c>nReserved</c>) in managed C#, the
 /// generator uses the <b>daemon-mined</b> approach (as the Litecoin generator does for Scrypt): each
-/// per-network <c>assert(consensus.hashGenesisBlock == uint256S("0x…"))</c> in
+/// per-network <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c> in
 /// <c>chainparams.cpp</c> is rewritten into a loop that grinds <c>genesis.nNonce</c> until
-/// <c>UintToArith256(genesis.GetHash(consensus)) &lt;= target</c> — i.e. against the very
+/// <c>UintToArith256(genesis.GetHash(consensus)) &lt;= target</c>  -  i.e. against the very
 /// <c>GetHash(consensus)</c> the daemon itself checks, so the serialisation is correct by construction.
 /// It then pins <c>consensus.hashGenesisBlock = genesis.GetHash(consensus)</c> and prints a
 /// <c>GENESISMINE</c> line. On regtest (<c>nBits=0x207fffff</c>, max target) the very first nonce passes
@@ -52,7 +52,7 @@ namespace Forge.Generators.Pow;
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> BTG's helper is
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c> — nBits is the THIRD
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c>  -  nBits is the THIRD
 /// argument. Binaries are <c>bgoldd</c>/<c>bgold-cli</c>/<c>bitcoin-tx</c> in Makefile.am; they are
 /// rebranded to the coin (<c>moongoldd</c>/<c>moongold-cli</c>/<c>moongold-tx</c>).
 /// </para>
@@ -75,8 +75,8 @@ public sealed class BitcoinGoldPowGenerator : ICoinGenerator
     // keyed by (nBits,nTime) memoises the mined nonce so BTG's repeated CMainParams constructions
     // (SetupServerArgs + SelectParams) re-use the first mine instead of re-grinding/re-printing.
     // References only `genesis`/`consensus`, present in every chainparams network scope. The comparison
-    // is on UintToArith256(genesis.GetHash(consensus)) — exactly what CheckProofOfWork(block.GetHash(),
-    // nBits, postfork=false, …) uses for the (pre-fork) genesis — so the mined block passes the daemon's
+    // is on UintToArith256(genesis.GetHash(consensus))  -  exactly what CheckProofOfWork(block.GetHash(),
+    // nBits, postfork=false, ...) uses for the (pre-fork) genesis  -  so the mined block passes the daemon's
     // own startup PoW check.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint256,uint256>> ccCache; "
@@ -206,7 +206,7 @@ public sealed class BitcoinGoldPowGenerator : ICoinGenerator
         if (count == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => MiningLoop);
@@ -222,7 +222,7 @@ public sealed class BitcoinGoldPowGenerator : ICoinGenerator
         // BTG signature: CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward).
         c = RewriteGenesisCall(c, region, net, reward);
 
-        // Magic bytes — each index patched independently (tolerated if a network doesn't set it here).
+        // Magic bytes  -  each index patched independently (tolerated if a network doesn't set it here).
         byte[] magic = net.ParseMagicBytes();
         for (int i = 0; i < 4; i++)
         {
@@ -289,7 +289,7 @@ public sealed class BitcoinGoldPowGenerator : ICoinGenerator
         string body = c[start..end];
         if (!rx.IsMatch(body))
         {
-            return c; // regtest (no fixed seeds) — nothing to drop.
+            return c; // regtest (no fixed seeds)  -  nothing to drop.
         }
 
         string replacement = "vFixedSeeds.clear();";
@@ -528,14 +528,14 @@ public sealed class BitcoinGoldPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Bitcoin Gold ").Append(spec.BaseVersion)
-            .Append(" — Equihash-BTG proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Equihash-BTG proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("**Genesis.** BTG kept Bitcoin's legacy genesis block. The genesis is at height 0, below");
         sb.AppendLine("`BTGHeight`/`BTGEquihashForkHeight`, so `GetHash(consensus)` serialises it in legacy form");
-        sb.AppendLine("(no nHeight/nReserved/nSolution) and every startup PoW check runs with `postfork=false` —");
+        sb.AppendLine("(no nHeight/nReserved/nSolution) and every startup PoW check runs with `postfork=false`  - ");
         sb.AppendLine("i.e. the genesis is a plain SHA-256d block with **no Equihash solution required**. The");
         sb.AppendLine("daemon mines its own genesis on first start (SHA-256d loop over `GetHash(consensus)`); each");
-        sb.AppendLine("network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

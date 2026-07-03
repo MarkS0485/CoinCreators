@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 namespace Forge.Core;
 
 /// <summary>
-/// Minimal Base58 and Base58Check (version byte + 4-byte double-SHA256 checksum) encoder — the
+/// Minimal Base58 and Base58Check (version byte + 4-byte double-SHA256 checksum) encoder  -  the
 /// address encoding every Bitcoin-family chain uses. Used by <see cref="AddressPrefixSolver"/> to
 /// work out which version byte makes a chain's addresses start with a chosen character.
 /// </summary>

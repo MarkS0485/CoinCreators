@@ -236,7 +236,7 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
         int spacingCount = CountOccurrences(chainparams, "consensus.nPowTargetSpacing = 120;");
         Assert.True(spacingCount >= 3, $"expected >=3 spacing=120 occurrences, found {spacingCount}");
 
-        // Halving interval patched in main+testnet (210000→420000) and regtest (150→420000).
+        // Halving interval patched in main+testnet (210000->420000) and regtest (150->420000).
         // Note: TestNet4 + SigNet are untouched (210000 may still appear there).
         int halvingCount = CountOccurrences(chainparams, "consensus.nSubsidyHalvingInterval = 420000;");
         Assert.True(halvingCount >= 3, $"expected >=3 halvingInterval=420000 occurrences, found {halvingCount}");
@@ -341,12 +341,12 @@ public sealed class BitcoinPowGeneratorTests : IDisposable
 
         // allowMinDifficultyBlocks=false patched in all 3; TestNet4+SigNet still have their own values.
         // The original "true" values in testnet + regtest must be gone.
-        // After patch: testnet was true→false, regtest was true→false. TestNet4 had true and is NOT patched.
+        // After patch: testnet was true->false, regtest was true->false. TestNet4 had true and is NOT patched.
         // So "true" should still exist in TestNet4 only (1 occurrence).
         int allowMinTrue = CountOccurrences(chainparams, "consensus.fPowAllowMinDifficultyBlocks = true;");
         Assert.True(allowMinTrue <= 1, $"expected <=1 fPowAllowMinDifficultyBlocks=true (TestNet4 only), found {allowMinTrue}");
 
-        // noRetargeting=false patched in regtest (was true→false).
+        // noRetargeting=false patched in regtest (was true->false).
         // Original regtest true value is gone.
         int noRetargetTrue = CountOccurrences(chainparams, "consensus.fPowNoRetargeting = true;");
         Assert.Equal(0, noRetargetTrue);

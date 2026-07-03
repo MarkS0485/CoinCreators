@@ -6,7 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Foundry.Core.Services.Analytics;
 
 /// <summary>
-/// Looks up IP → ISO country code via the free ip-api.com service. Each unique
+/// Looks up IP -> ISO country code via the free ip-api.com service. Each unique
 /// IP hits the network at most once per week thanks to the in-memory cache,
 /// which keeps us comfortably under the 45-req/min rate limit and means the
 /// per-request cost is effectively zero after the first hit.

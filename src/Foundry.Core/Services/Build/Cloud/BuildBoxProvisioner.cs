@@ -14,7 +14,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <item>on success, record the on-demand <c>RemoteServer</c> row; on exhaustion, invalidate the secret.</item>
 /// </list>
 /// The scoped <c>RemoteServerService</c> is resolved through a fresh scope per call (this is a singleton and
-/// must never capture a scoped DbContext). NEVER throws for the no-capacity outcome — the secret is always
+/// must never capture a scoped DbContext). NEVER throws for the no-capacity outcome  -  the secret is always
 /// invalidated when no box results, so a failed attempt leaves no orphan secret and no row.
 /// </summary>
 public sealed class BuildBoxProvisioner(
@@ -38,7 +38,7 @@ public sealed class BuildBoxProvisioner(
         var opts = options.CurrentValue;
 
         // Balance guard (best-effort): skip provisioning when the account balance is KNOWN and below the
-        // low-balance threshold. UNKNOWN balance ⇒ allowed (off by default), so this never blocks unless an
+        // low-balance threshold. UNKNOWN balance => allowed (off by default), so this never blocks unless an
         // operator has configured a balance/threshold. NO secret is minted and NO box is touched when blocked.
         if (!await balance.ProvisioningAllowedAsync(ct))
         {
@@ -61,7 +61,7 @@ public sealed class BuildBoxProvisioner(
 
             // 2. Mint the box's short-lived signed artifact URLs+tokens (agent binary + base bundle) against
             //    the portal's public base URL. Each token is bound to its artifact name; the box presents it
-            //    as a bearer when it fetches on first boot. A missing signing key / public base ⇒ the box could
+            //    as a bearer when it fetches on first boot. A missing signing key / public base => the box could
             //    never fetch, so we treat it as no-capacity (invalidate the secret, no row) rather than launch
             //    a box that cannot boot.
             var agentArtifact = artifactSigner.Mint("forge-agent", opts.PortalPublicBaseUrl);
@@ -93,7 +93,7 @@ public sealed class BuildBoxProvisioner(
                 BaseBundleToken: bundleArtifact.Token,
                 Bases: bases));
 
-            // 3. Allocate (walks the tier's candidate chain; inert provider ⇒ Exhausted, never throws).
+            // 3. Allocate (walks the tier's candidate chain; inert provider => Exhausted, never throws).
             var allocation = await allocator.AllocateAsync(tier, jobClass, agentId, userData, ct);
 
             if (!allocation.Succeeded || allocation.Box is null || allocation.Candidate is null)

@@ -132,7 +132,7 @@ public sealed class GalaxyCashPosGeneratorTests : IDisposable
 
         string mk = File.ReadAllText(Path.Combine(_outDir, "src", "Makefile.am"));
 
-        // bin_PROGRAMS entries rebranded — including cli+tx sharing one += line.
+        // bin_PROGRAMS entries rebranded  -  including cli+tx sharing one += line.
         Assert.Contains("bin_PROGRAMS += moongalaxyd", mk, StringComparison.Ordinal);
         Assert.Contains("bin_PROGRAMS += moongalaxy-cli moongalaxy-tx", mk, StringComparison.Ordinal);
 

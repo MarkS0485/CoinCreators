@@ -4,7 +4,7 @@ namespace Forge.Core;
 /// Solves the base58 <i>version byte</i> that makes a Bitcoin-family chain's P2PKH/P2SH addresses
 /// start with a chosen character. The first character of a base58check address is a function of the
 /// version byte alone (it is identical for every address on the chain), so a single leading character
-/// is a true chain parameter — whereas the following characters depend on the per-address hash and
+/// is a true chain parameter  -  whereas the following characters depend on the per-address hash and
 /// therefore cannot be fixed chain-wide (a multi-character vanity prefix is a wallet-time grind, not a
 /// chain setting). This solver brute-forces all 256 version bytes over a spread of sample hashes and
 /// returns the byte whose leading character is the requested one for <i>every</i> sample (i.e. stable).
@@ -68,7 +68,7 @@ public static class AddressPrefixSolver
             Fill(0x00), Fill(0xFF), Fill(0x01), Fill(0x80), Fill(0x7F), Fill(0xAA), Fill(0x55),
         };
 
-        // A handful of deterministic "random-looking" hashes (no RNG — reproducible across runs).
+        // A handful of deterministic "random-looking" hashes (no RNG  -  reproducible across runs).
         for (int s = 1; s <= 6; s++)
         {
             var h = new byte[20];

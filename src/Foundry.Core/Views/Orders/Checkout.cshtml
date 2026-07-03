@@ -51,8 +51,8 @@
                             @for (var n = 0; n <= 8; n++)
                             {
                                 var label = n == 0
-                                    ? $"0 — clone only ({Pricing.Gbp(Pricing.BaseCoinGbp(0))})"
-                                    : $"{n} group{(n == 1 ? "" : "s")} — {Pricing.Gbp(Pricing.BaseCoinGbp(n))}";
+                                    ? $"0  -  clone only ({Pricing.Gbp(Pricing.BaseCoinGbp(0))})"
+                                    : $"{n} group{(n == 1 ? "" : "s")}  -  {Pricing.Gbp(Pricing.BaseCoinGbp(n))}";
                                 <option value="@n">@label</option>
                             }
                         </select>
@@ -68,9 +68,9 @@
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-8 space-y-4">
                     <h3 class="text-secondary dark:text-accent">Maintenance</h3>
                     <select asp-for="MaintenancePlan" class="auth-form-input max-w-[360px]">
-                        <option value="Monthly">Monthly updates — included (@Pricing.Gbp(0))</option>
-                        <option value="Weekly">Weekly updates — @Pricing.Gbp(Pricing.MaintenanceTiers[1].Gbp) / year</option>
-                        <option value="Daily">Daily updates — @Pricing.Gbp(Pricing.MaintenanceTiers[2].Gbp) / year</option>
+                        <option value="Monthly">Monthly updates  -  included (@Pricing.Gbp(0))</option>
+                        <option value="Weekly">Weekly updates  -  @Pricing.Gbp(Pricing.MaintenanceTiers[1].Gbp) / year</option>
+                        <option value="Daily">Daily updates  -  @Pricing.Gbp(Pricing.MaintenanceTiers[2].Gbp) / year</option>
                         <option value="None">No maintenance</option>
                     </select>
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">@Pricing.MaintenanceCaveat</p>
@@ -115,7 +115,7 @@
                         <span class="text-secondary dark:text-accent font-semibold"><span id="quote-total">@Pricing.Gbp(Model.TotalGbp)</span></span>
                     </div>
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
-                        ≈ <span id="quote-btc">@Model.TotalCoin.ToString("0.########")</span> <span id="quote-ticker">@Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin)</span>
+                        ~= <span id="quote-btc">@Model.TotalCoin.ToString("0.########")</span> <span id="quote-ticker">@Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin)</span>
                         <span class="block">at <span id="quote-rate">@Pricing.Gbp(Model.RateGbpPerCoin)</span> / <span id="quote-ticker-2">@Foundry.Core.Services.Payments.CoinMeta.Ticker(Model.Coin)</span> (live). Exact amount is locked at payment.</span>
                     </p>
                 </div>
@@ -174,7 +174,7 @@
                             tr.innerHTML = '<td class="py-2 text-secondary dark:text-accent"></td>' +
                                            '<td class="py-2 text-right text-secondary dark:text-accent whitespace-nowrap"></td>';
                             tr.children[0].textContent = l.description;
-                            tr.children[1].textContent = "£" + Number(l.lineGbp).toLocaleString(undefined, { minimumFractionDigits: 0 });
+                            tr.children[1].textContent = "GBP" + Number(l.lineGbp).toLocaleString(undefined, { minimumFractionDigits: 0 });
                             tbody.appendChild(tr);
                         });
                         document.getElementById("quote-total").textContent = d.totalGbpDisplay;
@@ -185,7 +185,7 @@
                         if (t2) { t2.textContent = d.coinTicker; }
                         var rateEl = document.getElementById("quote-rate");
                         if (rateEl && typeof d.rateGbpPerCoin === "number") {
-                            rateEl.textContent = "£" + Number(d.rateGbpPerCoin).toLocaleString(undefined, { minimumFractionDigits: 0 });
+                            rateEl.textContent = "GBP" + Number(d.rateGbpPerCoin).toLocaleString(undefined, { minimumFractionDigits: 0 });
                         }
                     })
                     .catch(function () { /* keep server-rendered values */ });

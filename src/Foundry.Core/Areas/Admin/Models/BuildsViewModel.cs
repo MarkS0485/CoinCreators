@@ -23,7 +23,7 @@ public sealed class BuildsViewModel
     /// <summary>True when the command channel is compiled in AND at least one agent is configured.</summary>
     public bool ForgeChannelEnabled { get; set; }
 
-    /// <summary>Connected (and recently-connected) Forge build agents — read-only, no secrets.</summary>
+    /// <summary>Connected (and recently-connected) Forge build agents  -  read-only, no secrets.</summary>
     public IReadOnlyList<ForgeAgentRow> ForgeAgents { get; set; } = [];
 
     // ---- Scheduled continuous updates (clockwork plan-cadence rebuilds, task #35) ----

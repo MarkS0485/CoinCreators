@@ -62,7 +62,7 @@ public sealed class DiscordChannelInitializer : BackgroundService
                     if (id is not null)
                     {
                         _opsChannels.Set(kind, id);
-                        _log.LogInformation("Discord: standing ops channel ready — {Kind} → #{Name} ({Id}).", kind, name, id);
+                        _log.LogInformation("Discord: standing ops channel ready  -  {Kind} -> #{Name} ({Id}).", kind, name, id);
                     }
                     else
                     {
@@ -70,12 +70,12 @@ public sealed class DiscordChannelInitializer : BackgroundService
                     }
                 }
 
-                // Boot banner to the server channel (posted directly, like the Slack heartbeat — not gated).
+                // Boot banner to the server channel (posted directly, like the Slack heartbeat  -  not gated).
                 var serverId = _opsChannels.Get(SlackChannelKind.Server);
                 if (serverId is not null)
                 {
                     var banner =
-                        $":wave: **Foundry.Core is up** — env=`{_env.EnvironmentName}` · host=`{Environment.MachineName}` · "
+                        $":wave: **Foundry.Core is up**  -  env=`{_env.EnvironmentName}` . host=`{Environment.MachineName}` . "
                         + $"{DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC. Errors and key milestones will post to the relevant channels.";
                     await _discord.PostMessageAsync(serverId, banner, stoppingToken);
                 }
@@ -100,7 +100,7 @@ public sealed class DiscordChannelInitializer : BackgroundService
             : _opsChannels.Get(SlackChannelKind.Server); // fallback to the standing server channel, if any
         if (string.IsNullOrWhiteSpace(inviteChannelId))
         {
-            _log.LogInformation("Discord: no InviteChannelId configured and no standing server channel — invite link skipped.");
+            _log.LogInformation("Discord: no InviteChannelId configured and no standing server channel  -  invite link skipped.");
             return;
         }
 

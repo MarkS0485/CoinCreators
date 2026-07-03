@@ -11,20 +11,20 @@ public enum BoxKind
     /// <summary>A static, admin-registered Forge build box (e.g. the Norway / Canada boxes).</summary>
     Forge,
 
-    /// <summary>An on-demand cloud box (has a CloudBoxId) — the only kind that can be terminated here.</summary>
+    /// <summary>An on-demand cloud box (has a CloudBoxId)  -  the only kind that can be terminated here.</summary>
     Cloud,
 }
 
 /// <summary>
 /// One live row on the farm-telemetry board: a build box with its kind, liveness, hardware, current load and
-/// — for cloud boxes — its captured hourly rate and accrued lifetime spend.
+///  -  for cloud boxes  -  its captured hourly rate and accrued lifetime spend.
 /// </summary>
 /// <param name="Id">The RemoteServer row id.</param>
 /// <param name="Name">The box's display name.</param>
 /// <param name="Kind">Internal / Forge / Cloud.</param>
 /// <param name="Enabled">Operator master switch (a disabled box is never assigned work).</param>
 /// <param name="Status">The box's liveness status.</param>
-/// <param name="LastHeartbeatUtc">The freshest heartbeat (persisted ∪ live registry), or null.</param>
+/// <param name="LastHeartbeatUtc">The freshest heartbeat (persisted  live registry), or null.</param>
 /// <param name="Cores">Hardware cores.</param>
 /// <param name="RamGb">Hardware RAM (GB).</param>
 /// <param name="Capacity">Concurrent build slots.</param>
@@ -55,7 +55,7 @@ public sealed record FarmBoxRow(
 
 /// <summary>
 /// The farm-telemetry board: every build box with live load + cost, plus the rolled-up fleet figures. Overlaps
-/// the RemoteServers management page on purpose — this is the live, cost-aware telemetry view, not CRUD.
+/// the RemoteServers management page on purpose  -  this is the live, cost-aware telemetry view, not CRUD.
 /// </summary>
 /// <param name="Boxes">All build boxes, Internal first then by name.</param>
 /// <param name="LiveHourlyRate">Sum of the captured hourly rate across enabled cloud boxes ($/hr right now).</param>

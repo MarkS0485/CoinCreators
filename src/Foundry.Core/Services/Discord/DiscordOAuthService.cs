@@ -91,12 +91,12 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
             if (!tokenResp.IsSuccessStatusCode)
             {
                 // The single most common cause of a 400 here is a redirect_uri that doesn't match a
-                // registered redirect in the Discord developer portal — surface that explicitly so the
+                // registered redirect in the Discord developer portal  -  surface that explicitly so the
                 // operator doesn't chase the wrong knob. The body usually carries Discord's error code.
                 var detail = await SafeReadAsync(tokenResp, ct);
                 var diagnostic =
                     $"token exchange returned {(int)tokenResp.StatusCode}; sent redirect_uri='{redirectUri}'. " +
-                    $"Verify this EXACT URI is registered under OAuth2 → Redirects in the Discord developer portal, " +
+                    $"Verify this EXACT URI is registered under OAuth2 -> Redirects in the Discord developer portal, " +
                     $"and that ClientId/secret are correct. Discord said: {detail}";
                 _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
                 return DiscordOAuthExchange.Fail(DiscordOAuthError.TokenExchangeFailed, diagnostic);
@@ -125,7 +125,7 @@ public sealed class DiscordOAuthService : IDiscordOAuthService
             using var meResp = await client.SendAsync(meReq, ct);
             if (!meResp.IsSuccessStatusCode)
             {
-                var diagnostic = $"users/@me returned {(int)meResp.StatusCode} — the access token was rejected.";
+                var diagnostic = $"users/@me returned {(int)meResp.StatusCode}  -  the access token was rejected.";
                 _log.LogWarning("Discord OAuth: {Diagnostic}", diagnostic);
                 return DiscordOAuthExchange.Fail(DiscordOAuthError.IdentityLookupFailed, diagnostic);
             }

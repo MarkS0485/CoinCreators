@@ -24,7 +24,7 @@ public class BaseTreeManifestTests
         {
             Path = "App_Data/_bases/verge", Repo = "https://github.com/vergecurrency/verge.git", Commit = "b6d20b42",
         };
-        // No Repo ⇒ excluded from the manifest, reported as skipped by ensure-all.
+        // No Repo => excluded from the manifest, reported as skipped by ensure-all.
         opts.BaseTrees["LocalOnly"] = new BaseTreeOptions { Path = "App_Data/_bases/local" };
         return new BaseTreeProvider(
             new StaticOptionsMonitor<BuildEngineOptions>(opts), TestNotifications.Dispatcher(), NullLogger<BaseTreeProvider>.Instance);
@@ -59,7 +59,7 @@ public class BaseTreeManifestTests
     [Fact]
     public async Task EnsureAll_Iterates_Every_Base_And_Reports_Skipped()
     {
-        // AutoClone off and no tree on disk ⇒ each ensure returns null without cloning (no git is invoked),
+        // AutoClone off and no tree on disk => each ensure returns null without cloning (no git is invoked),
         // but every manifest base is still iterated and reported, alongside the skipped repo-less base.
         var provider = NewProvider(autoClone: false);
         var log = new StringBuilder();

@@ -26,7 +26,7 @@
                 }
             </span>
             <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-                Total <strong>@p.Total</strong> · In use <strong>@p.InUse</strong> · Free <strong>@p.Free</strong>
+                Total <strong>@p.Total</strong> . In use <strong>@p.InUse</strong> . Free <strong>@p.Free</strong>
             </span>
         </div>
         <div class="px-4 py-3">
@@ -61,13 +61,13 @@
                             </td>
                             <td class="px-3 py-2 text-tagline-3">@Sats.ToBtc(w.LifetimeReceivedSatoshis) @p.Ticker</td>
                             <td class="px-3 py-2">@w.IntentCount</td>
-                            <td class="px-3 py-2 text-tagline-3">@(w.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                            <td class="px-3 py-2 text-tagline-3">@(w.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? " - ")</td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
-            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 mb-0">Pool file: <code>@p.AddressesFile</code> (public receive addresses only — no keys).</p>
+            <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 mb-0">Pool file: <code>@p.AddressesFile</code> (public receive addresses only  -  no keys).</p>
         </div>
     </div>
 }

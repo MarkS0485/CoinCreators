@@ -20,7 +20,7 @@ public sealed class CoinPaymentOptions
 
     /// <summary>
     /// Path (relative to the content root, or absolute) to a JSON file containing this coin's
-    /// public receive addresses as a flat array of strings. Only PUBLIC addresses — never keys.
+    /// public receive addresses as a flat array of strings. Only PUBLIC addresses  -  never keys.
     /// </summary>
     public string AddressesFile { get; set; } = string.Empty;
 
@@ -56,7 +56,7 @@ public sealed class PaymentsOptions
     /// this floor and <see cref="UnderpaymentTolerancePercent"/>. This is the "acceptable loss" that
     /// lets exchange withdrawals (which often shave a few units, or deduct a network fee from the sent
     /// amount) still clear instead of being rejected for being marginally short. Overpayments always
-    /// settle and can be refunded on request. Default 2000 (0.00002 BTC ≈ a couple of pence).
+    /// settle and can be refunded on request. Default 2000 (0.00002 BTC ~= a couple of pence).
     /// </summary>
     public long UnderpaymentToleranceSatoshis { get; set; } = 2000;
 
@@ -90,7 +90,7 @@ public sealed class PaymentsOptions
     /// TEST / INTERNAL boxes only. When true the payment processor is bypassed end-to-end: checkout
     /// succeeds even with no coin address pool configured (a synthetic placeholder address is handed
     /// out), and the <see cref="PaymentMonitor"/> immediately settles every awaiting intent as fully
-    /// funded — no on-chain deposit required — driving orders Paid down the exact same
+    /// funded  -  no on-chain deposit required  -  driving orders Paid down the exact same
     /// <see cref="PaymentSettlementService"/> path a real deposit would (build queued, receipt sent,
     /// tokens granted). Lets orders flow on a build box without real crypto. MUST be false in any
     /// real/production deployment that takes money.

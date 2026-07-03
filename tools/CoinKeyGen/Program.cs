@@ -60,7 +60,7 @@ internal static class Program
 
         Directory.CreateDirectory(outDir);
 
-        Console.WriteLine($"CoinKeyGen — generating {count} P2WPKH keypairs per coin");
+        Console.WriteLine($"CoinKeyGen  -  generating {count} P2WPKH keypairs per coin");
         Console.WriteLine($"Output directory: {outDir}");
         Console.WriteLine();
 
@@ -161,7 +161,7 @@ internal static class Program
             Console.WriteLine($"  csv       : {csvPath}");
             Console.WriteLine($"  json      : {jsonPath}");
             Console.WriteLine($"  first addr: {rows[0].Address}");
-            Console.WriteLine($"  verify    : {(coinVerified ? "PASS (prefix + count + WIF/hex round-trip)" : "FAIL — " + failReason)}");
+            Console.WriteLine($"  verify    : {(coinVerified ? "PASS (prefix + count + WIF/hex round-trip)" : "FAIL  -  " + failReason)}");
             Console.WriteLine();
 
             summaries.Add((coin, rows[0].Address, csvPath, jsonPath));
@@ -171,14 +171,14 @@ internal static class Program
         string readmePath = Path.Combine(outDir, "README-SENSITIVE.txt");
         var readme = new StringBuilder();
         readme.AppendLine("=================================================================");
-        readme.AppendLine(" Foundry.Core payment pool — LIVE PRIVATE KEYS");
+        readme.AppendLine(" Foundry.Core payment pool  -  LIVE PRIVATE KEYS");
         readme.AppendLine("=================================================================");
         readme.AppendLine();
         readme.AppendLine($"Generated (UTC): {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z");
         readme.AppendLine($"Keys per coin  : {count}");
         readme.AppendLine($"Address type   : mainnet P2WPKH (native SegWit / bech32)");
         readme.AppendLine();
-        readme.AppendLine("WARNING — THESE ARE REAL PRIVATE KEYS THAT CONTROL REAL FUNDS.");
+        readme.AppendLine("WARNING  -  THESE ARE REAL PRIVATE KEYS THAT CONTROL REAL FUNDS.");
         readme.AppendLine();
         readme.AppendLine("  * The *-keys.csv files contain WIF + hex private keys. Anyone");
         readme.AppendLine("    who reads them can spend any funds received to these addresses.");
@@ -192,7 +192,7 @@ internal static class Program
         readme.AppendLine("Files in this directory:");
         foreach (var s in summaries)
         {
-            readme.AppendLine($"  {Path.GetFileName(s.CsvPath)}    SECRET — WIF + hex private keys");
+            readme.AppendLine($"  {Path.GetFileName(s.CsvPath)}    SECRET  -  WIF + hex private keys");
             readme.AppendLine($"  {Path.GetFileName(s.JsonPath)}   public addresses only (safe for the app)");
         }
         readme.AppendLine($"  {Path.GetFileName(readmePath)}");

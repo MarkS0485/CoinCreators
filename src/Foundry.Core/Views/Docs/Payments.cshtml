@@ -4,7 +4,7 @@
     ViewData["MetaDescription"] = "How CoinCreators payments work: pay in Bitcoin or Litecoin to receive-only pooled addresses, an exact amount locked at checkout, plus confirmations and refunds.";
 }
 @*
-    Docs: Payments & crypto — BTC/LTC receive-only pools, the payment window, confirmations, the
+    Docs: Payments & crypto  -  BTC/LTC receive-only pools, the payment window, confirmations, the
     exact-amount-locked-at-checkout model, and refunds. Mirrors appsettings Payments + Pricing.cs.
 *@
 
@@ -15,7 +15,7 @@
             <h1 data-ns-animate data-delay="0.2">Paying in Bitcoin or Litecoin</h1>
             <p data-ns-animate data-delay="0.3" class="text-secondary/80 dark:text-accent/80">
                 Checkout is crypto, by design. We watch public block explorers for your payment to a
-                pooled receive address — we hold no private keys and never spend. Here's exactly how it
+                pooled receive address  -  we hold no private keys and never spend. Here's exactly how it
                 works.
             </p>
         </div>
@@ -33,7 +33,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Receive-only pools</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        We support Bitcoin (<code>bc1…</code>) and Litecoin (<code>ltc1…</code>). Each coin has a pool of
+                        We support Bitcoin (<code>bc1...</code>) and Litecoin (<code>ltc1...</code>). Each coin has a pool of
                         public receive addresses; at checkout your order is assigned one, and the app only
                         <em>watches</em> that address via public Esplora-compatible explorers
                         (mempool.space, blockstream and litecoinspace). It custodies no funds and holds no wallets:
@@ -45,7 +45,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">At checkout</h2>
                     <ul class="mt-4 space-y-3 text-secondary/70 dark:text-accent/70">
-                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Exact amount</span><span>GBP is the headline price; the precise crypto amount is computed from your live order and the live rate, then <strong>locked at checkout</strong> — you pay an exact figure, not an estimate. The marketing rate (£1 = @Pricing.SatoshisPerGbp sat, 1 BTC = @Pricing.Gbp(Pricing.GbpPerBtc)) is only a secondary cue.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Exact amount</span><span>GBP is the headline price; the precise crypto amount is computed from your live order and the live rate, then <strong>locked at checkout</strong>  -  you pay an exact figure, not an estimate. The marketing rate (GBP1 = @Pricing.SatoshisPerGbp sat, 1 BTC = @Pricing.Gbp(Pricing.GbpPerBtc)) is only a secondary cue.</span></li>
                         <li class="flex gap-3"><span class="badge badge-green shrink-0">Window</span><span>You have a payment window of about 30 minutes to send the locked amount to the assigned address. Send the full amount in one go.</span></li>
                         <li class="flex gap-3"><span class="badge badge-green shrink-0">Confirmations</span><span>We poll the explorers roughly once a minute and credit your payment when it appears, with a short grace period for a fresh transaction. Once seen and accepted, your build is queued.</span></li>
                     </ul>
@@ -54,7 +54,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Refunds</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Where a refund is due, it's returned in the same cryptocurrency and the same amount you paid —
+                        Where a refund is due, it's returned in the same cryptocurrency and the same amount you paid  -
                         we refund the crypto figure, not a re-converted GBP value, so exchange-rate movement between
                         payment and refund doesn't change what comes back.
                     </p>
@@ -65,7 +65,7 @@
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
                         Sent the right amount but it isn't showing? Confirm it on the explorer for that address, then
                         raise it from <a asp-controller="Docs" asp-action="Support" class="underline text-secondary dark:text-accent">support</a> with the
-                        transaction id — common payment questions are also covered in the
+                        transaction id  -  common payment questions are also covered in the
                         <a asp-controller="Docs" asp-action="Faq" class="underline text-secondary dark:text-accent">FAQ</a>.
                         Resellers don't pay per build; they buy <a asp-controller="Docs" asp-action="WhiteLabel" class="underline text-secondary dark:text-accent">build tokens</a> up front.
                     </p>

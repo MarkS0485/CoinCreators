@@ -15,14 +15,14 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Core.Controllers;
 
 /// <summary>
-/// The first-run setup wizard. NOT in an Area and NOT <c>[Authorize]</c> — on a fresh install no admin exists
+/// The first-run setup wizard. NOT in an Area and NOT <c>[Authorize]</c>  -  on a fresh install no admin exists
 /// yet, so the wizard must be reachable anonymously (the <see cref="Foundry.Core.Services.Web.FirstRunGateMiddleware"/>
 /// funnels everything here until setup is complete).
 ///
 /// SELF-SEALING: <see cref="OnActionExecutionAsync"/> 404s every action once <see cref="ISetupStateService"/>
 /// reports complete, so the wizard vanishes the moment the site goes live. For the steps AFTER the admin account
 /// is created, if an admin already exists but the caller is not an authenticated admin, the wizard bounces them
-/// to the Identity login — so a second visitor can't drive someone else's half-finished setup.
+/// to the Identity login  -  so a second visitor can't drive someone else's half-finished setup.
 ///
 /// Progress is persisted as you go (each POST writes its settings), so a refresh resumes where it left off.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class SetupController(
         }
 
         // Steps from Business onward run AFTER an admin exists. If one does and the caller is not a signed-in
-        // admin, send them to login — only the operator continues the wizard.
+        // admin, send them to login  -  only the operator continues the wizard.
         var action = (context.ActionDescriptor as Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor)?.ActionName ?? string.Empty;
         if (RequiresAdmin(action) && await setupState.AnyAdminExistsAsync(HttpContext.RequestAborted))
         {
@@ -109,7 +109,7 @@ public sealed class SetupController(
     {
         // Backstop against anonymous takeover: once ANY admin exists, this step may only be driven by an
         // already-signed-in admin. The GET redirects away and OnActionExecutionAsync gates later steps,
-        // but the first-admin POST must refuse too — otherwise a mis-reported "setup incomplete" flag
+        // but the first-admin POST must refuse too  -  otherwise a mis-reported "setup incomplete" flag
         // (cache bug, settings rollback, fresh DB on a live box) would reopen anonymous admin creation.
         if (await setupState.AnyAdminExistsAsync(ct))
         {
@@ -281,11 +281,11 @@ public sealed class SetupController(
         var ltcTotal = SplitLines(form.LitecoinAddresses).Count;
         if (btcTotal > 0 && btc.Count < btcTotal)
         {
-            ModelState.AddModelError(nameof(form.BitcoinAddresses), $"{btcTotal - btc.Count} Bitcoin line(s) were not valid bc1… addresses and were ignored.");
+            ModelState.AddModelError(nameof(form.BitcoinAddresses), $"{btcTotal - btc.Count} Bitcoin line(s) were not valid bc1... addresses and were ignored.");
         }
         if (ltcTotal > 0 && ltc.Count < ltcTotal)
         {
-            ModelState.AddModelError(nameof(form.LitecoinAddresses), $"{ltcTotal - ltc.Count} Litecoin line(s) were not valid ltc1… addresses and were ignored.");
+            ModelState.AddModelError(nameof(form.LitecoinAddresses), $"{ltcTotal - ltc.Count} Litecoin line(s) were not valid ltc1... addresses and were ignored.");
         }
 
         if (btc.Count == 0 && ltc.Count == 0)
@@ -368,7 +368,7 @@ public sealed class SetupController(
                 {
                     await settings.SetAsync("Slack:Token", form.SlackToken, isSecret: true, userId, ct);
                 }
-                TempData["Message"] = form.SlackTest ? "Slack saved — check the channel for the test message." : "Slack saved.";
+                TempData["Message"] = form.SlackTest ? "Slack saved  -  check the channel for the test message." : "Slack saved.";
                 break;
 
             case "hyperstack":
@@ -440,7 +440,7 @@ public sealed class SetupController(
         if (!report.RequiredMet)
         {
             // Block: the hard-required set is not met. Show the remaining gaps and let them go back.
-            TempData["Error"] = "Setup is not complete yet — the required items below are still outstanding.";
+            TempData["Error"] = "Setup is not complete yet  -  the required items below are still outstanding.";
             return View(nameof(Finish), report);
         }
 
@@ -507,7 +507,7 @@ public sealed class SetupController(
 
             await email.SendAsync(to, "Foundry setup test email", rendered.Html, rendered.Text, ct);
             TempData["Message"] = emailOptions.CurrentValue.LogOnly
-                ? $"Email is in LogOnly mode — the test to {to} was logged, not sent."
+                ? $"Email is in LogOnly mode  -  the test to {to} was logged, not sent."
                 : $"Test email sent to {to}.";
         }
         catch (Exception ex)
@@ -526,7 +526,7 @@ public sealed class SetupController(
         var scopes = status.GrantedScopes.Length > 0 ? string.Join(", ", status.GrantedScopes) : "(none reported)";
         if (status.Classification == GitHubTokenClassification.Ok)
         {
-            TempData["Message"] = $"GitHub PAT check: OK — least-privilege (granted: {scopes}).";
+            TempData["Message"] = $"GitHub PAT check: OK  -  least-privilege (granted: {scopes}).";
         }
         else
         {

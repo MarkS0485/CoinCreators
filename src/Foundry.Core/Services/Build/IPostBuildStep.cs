@@ -7,7 +7,7 @@ namespace Foundry.Core.Services.Build;
 
 /// <summary>
 /// A step that runs AFTER a coin build has succeeded (status set to Ready) but BEFORE the
-/// generated source tree on disk is deleted — so steps may read/zip/compile/push the source.
+/// generated source tree on disk is deleted  -  so steps may read/zip/compile/push the source.
 /// Implementations are auto-discovered (assembly scan in Program.cs) and resolved from the
 /// build's per-job DI scope, so they may inject <c>AppDbContext</c> and their own services and
 /// must SaveChanges themselves. A step MUST be resilient: it should never throw out of the build
@@ -30,6 +30,6 @@ public sealed record PostBuildContext(
     string ArtifactDir,
     string BinaryName,
     StringBuilder Log,
-    // The compile lane (box) this build was assigned to by the BuildWorker's box pool. Null ⇒ the
+    // The compile lane (box) this build was assigned to by the BuildWorker's box pool. Null => the
     // CompileStep uses the shared top-level Compile options (legacy single-box behaviour).
     CompileOptions? CompileLane = null);

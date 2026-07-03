@@ -13,18 +13,18 @@ namespace Forge.Generators.Pos;
 /// Generates a Veil clone. Veil is a PIVX-lineage privacy coin (RingCT + Zerocoin) whose live PoW is
 /// multi-algo (X16RT / ProgPow / RandomX / SHA256d, switched on at <c>nPowUpdateTimestamp</c>). The
 /// genesis blocks, however, all predate the multi-algo switch, so each network's genesis is an
-/// <b>X16RT</b> block — and crucially the block's identity hash <c>GetHash()</c> is plain SHA256d
+/// <b>X16RT</b> block  -  and crucially the block's identity hash <c>GetHash()</c> is plain SHA256d
 /// (<c>SerializeHash(header)</c>), exactly as the recon noted.
 /// </summary>
 /// <remarks>
 /// <para><b>Why this generator does NOT use <see cref="GenesisH0"/>.</b> Veil's
 /// <c>CreateGenesisBlock</c> helper already contains its own mining loop that grinds
-/// <c>GetX16RTPoWHash()</c> (the PoW that the genesis is validated against at runtime — see
+/// <c>GetX16RTPoWHash()</c> (the PoW that the genesis is validated against at runtime  -  see
 /// <c>validation.cpp</c> <c>CheckBlockHeader</c>, where a genesis with <c>nTime &lt; PowUpdateTimestamp</c>
 /// falls to the X16RT branch). When the coinbase changes, that built-in loop re-grinds a valid X16RT
 /// genesis automatically. Injecting a GenesisH0 <c>GetHash()</c> (SHA256d) grind on top would fight the
 /// X16RT loop and produce a genesis whose <c>GetHash()</c> meets one target while its X16RT PoW meets a
-/// different one — the daemon would reject its own genesis. So instead we let the base's built-in X16RT
+/// different one  -  the daemon would reject its own genesis. So instead we let the base's built-in X16RT
 /// loop self-mine the genesis and simply NEUTRALISE every hard-coded genesis assert.</para>
 /// <para><b>Veil's extended-header genesis asserts.</b> Beyond the usual <c>hashGenesisBlock</c> +
 /// <c>hashMerkleRoot</c>, Veil's genesis also asserts <c>hashWitnessMerkleRoot</c> and
@@ -34,7 +34,7 @@ namespace Forge.Generators.Pos;
 /// regtest genesis is trivially self-mined by the built-in loop at the easy <c>0x207fffff</c> target.</para>
 /// <para><b>Mined-hash provenance.</b> A <c>GENESISMINE</c> <c>fprintf</c> is injected immediately after
 /// each <c>consensus.hashGenesisBlock = genesis.GetHash();</c> so the daemon prints the freshly-mined
-/// genesis hash / merkle / witness / veildata on stderr on first start — pin those.</para>
+/// genesis hash / merkle / witness / veildata on stderr on first start  -  pin those.</para>
 /// <para><b>Other quirks handled:</b> Veil has FOUR network classes (CMainParams, CTestNetParams,
 /// CDevNetParams, CRegTestParams). The recipe drives the three MVP networks; the global coinbase edit
 /// also changes DevNet's genesis, so DevNet's asserts are dropped by the same global regex even though
@@ -163,25 +163,25 @@ public sealed class VeilPosGenerator : ICoinGenerator
 
         // Neutralise EVERY hard-coded genesis assert across ALL networks (main/testnet/devnet; regtest's
         // are already commented out). The coinbase changed globally, so the genesis hash, merkle root,
-        // witness merkle root and veil-data hash all change — the built-in X16RT loop re-mines a fresh
+        // witness merkle root and veil-data hash all change  -  the built-in X16RT loop re-mines a fresh
         // genesis and we record it via GENESISMINE instead of asserting against a stale literal.
         if (!HashGenesisAssert.IsMatch(c))
         {
             throw new PatchAnchorException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
-        c = HashGenesisAssert.Replace(c, "        /* genesis hash assert dropped — daemon self-mines genesis */");
-        c = MerkleAssert.Replace(c, "        /* merkle assert dropped — daemon self-mines genesis */");
-        c = WitnessMerkleAssert.Replace(c, "        /* witness-merkle assert dropped — daemon self-mines genesis */");
-        c = VeilDataAssert.Replace(c, "        /* veil-data assert dropped — daemon self-mines genesis */");
+        c = HashGenesisAssert.Replace(c, "        /* genesis hash assert dropped  -  daemon self-mines genesis */");
+        c = MerkleAssert.Replace(c, "        /* merkle assert dropped  -  daemon self-mines genesis */");
+        c = WitnessMerkleAssert.Replace(c, "        /* witness-merkle assert dropped  -  daemon self-mines genesis */");
+        c = VeilDataAssert.Replace(c, "        /* veil-data assert dropped  -  daemon self-mines genesis */");
 
         // Print the mined genesis (hash + extended-header hashes) after each GetHash() assignment.
         int assignCount = CountOccurrences(c, GenesisGetHashAssign);
         if (assignCount == 0)
         {
             throw new PatchAnchorException(
-                "no `consensus.hashGenesisBlock = genesis.GetHash();` found — wrong base or already patched.");
+                "no `consensus.hashGenesisBlock = genesis.GetHash();` found  -  wrong base or already patched.");
         }
 
         c = c.Replace(GenesisGetHashAssign, GenesisMinePrint, StringComparison.Ordinal);
@@ -321,14 +321,14 @@ public sealed class VeilPosGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Veil ").Append(spec.BaseVersion)
-            .Append(" — PIVX-lineage privacy coin (RingCT + Zerocoin), multi-algo PoW, genesis identity hash `")
+            .Append("  -  PIVX-lineage privacy coin (RingCT + Zerocoin), multi-algo PoW, genesis identity hash `")
             .Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis identity hash `GetHash()` is SHA256d, but the genesis block's PoW is X16RT");
         sb.AppendLine("(its nTime predates Veil's multi-algo switch). The daemon's built-in `CreateGenesisBlock`");
         sb.AppendLine("loop self-mines a fresh X16RT genesis on the build box when the coinbase changes; all four");
         sb.AppendLine("hard-coded genesis asserts (hashGenesisBlock / hashMerkleRoot / hashWitnessMerkleRoot /");
-        sb.AppendLine("hashVeilData) are dropped and a `GENESISMINE` line is printed on stderr — pin those hashes.");
+        sb.AppendLine("hashVeilData) are dropped and a `GENESISMINE` line is printed on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

@@ -2,8 +2,8 @@
 @{
     ViewData["Title"] = "Builds";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
-    static string Size(long? b) => b is null ? "—" : $"{b.Value:N0} bytes";
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Size(long? b) => b is null ? " - " : $"{b.Value:N0} bytes";
 }
 
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Builds</h1>
@@ -35,13 +35,13 @@
         {
             <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
                 <td class="px-3 py-2"><strong>@bt.Base</strong></td>
-                <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(bt.Path ?? "—")</code></td>
+                <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(bt.Path ?? " - ")</code></td>
                 <td class="px-3 py-2">
                     @if (bt.Exists) { <span class="badge badge-green">yes</span> }
                     else { <span class="badge badge-gray">no</span> }
                 </td>
-                <td class="px-3 py-2 text-tagline-3">@(bt.Repo ?? "—")</td>
-                <td class="px-3 py-2 text-tagline-3">@(bt.Tag ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(bt.Repo ?? " - ")</td>
+                <td class="px-3 py-2 text-tagline-3">@(bt.Tag ?? " - ")</td>
                 <td class="px-3 py-2">
                     @if (!bt.Exists && (bt.Repo is not null || bt.Path is not null))
                     {
@@ -93,14 +93,14 @@
                     @if (a.Connected) { <span class="badge badge-green">connected</span> }
                     else { <span class="badge badge-gray">offline</span> }
                 </td>
-                <td class="px-3 py-2 text-tagline-3">@(a.Verbs.Any() ? string.Join(", ", a.Verbs) : "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(a.Verbs.Any() ? string.Join(", ", a.Verbs) : " - ")</td>
                 <td class="px-3 py-2 text-tagline-3">@Fmt(a.ConnectedUtc)</td>
                 <td class="px-3 py-2 text-tagline-3">@Fmt(a.LastSeenUtc)</td>
             </tr>
         }
         @if (!Model.ForgeAgents.Any())
         {
-            <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No agents have connected@(Model.ForgeChannelEnabled ? " yet" : " (channel disabled — configure ForgeAgents).").</td></tr>
+            <tr><td colspan="5" class="px-3 py-4 text-secondary/60 dark:text-accent/60">No agents have connected@(Model.ForgeChannelEnabled ? " yet" : " (channel disabled  -  configure ForgeAgents).").</td></tr>
         }
         </tbody>
     </table>
@@ -129,8 +129,8 @@
     }
 </h2>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-3">
-    Each paid order on a maintenance plan has its coin re-derived against newer upstream on its cadence —
-    monthly monthly, weekly weekly, daily daily — at the same time each period. The scheduler scans every
+    Each paid order on a maintenance plan has its coin re-derived against newer upstream on its cadence  -
+    monthly monthly, weekly weekly, daily daily  -  at the same time each period. The scheduler scans every
     @Model.UpdateScanIntervalSeconds s, dispatches a Forge <code>Update</code> job per due order, and
     republishes on success. Disabled by default and a graceful no-op when off or when no agent is connected.
 </p>
@@ -146,7 +146,7 @@
         {
             <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0">
                 <td class="px-3 py-2"><a class="footer-link-v2 text-primary-500" asp-controller="Orders" asp-action="Details" asp-route-id="@u.OrderId">@u.OrderNumber</a></td>
-                <td class="px-3 py-2">@(u.CoinName ?? "—") <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(string.IsNullOrEmpty(u.Ticker) ? "" : $"({u.Ticker})")</span></td>
+                <td class="px-3 py-2">@(u.CoinName ?? " - ") <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">@(string.IsNullOrEmpty(u.Ticker) ? "" : $"({u.Ticker})")</span></td>
                 <td class="px-3 py-2"><span class="badge badge-gray">@u.Plan.Humanize()</span></td>
                 <td class="px-3 py-2 text-tagline-3">
                     @Fmt(u.NextUpdateDueUtc)
@@ -156,7 +156,7 @@
                 <td class="px-3 py-2">
                     @if (string.IsNullOrEmpty(u.LastUpdateStatus))
                     {
-                        <span class="text-secondary/60 dark:text-accent/60">—</span>
+                        <span class="text-secondary/60 dark:text-accent/60"> - </span>
                     }
                     else
                     {
@@ -228,7 +228,7 @@
                 <td class="px-3 py-2"><span class="@AdminUi.StatusBadge(b.Status)">@b.Status.Humanize()</span></td>
                 <td class="px-3 py-2">@b.Attempts</td>
                 <td class="px-3 py-2 text-tagline-3">@Fmt(b.FinishedUtc)</td>
-                <td class="px-3 py-2 text-tagline-3">@(b.ArtifactFileName is null ? "—" : $"{b.ArtifactFileName} ({Size(b.ArtifactSizeBytes)})")</td>
+                <td class="px-3 py-2 text-tagline-3">@(b.ArtifactFileName is null ? " - " : $"{b.ArtifactFileName} ({Size(b.ArtifactSizeBytes)})")</td>
                 <td class="px-3 py-2">
                     @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
                     {
@@ -260,7 +260,7 @@
     @if (!string.IsNullOrWhiteSpace(b.BuildLog) || !string.IsNullOrWhiteSpace(b.LastBuildError))
     {
         <div class="hidden js-log-row mt-2 bg-background-1 dark:bg-background-6 rounded-[20px] p-4" id="log-@b.Id">
-            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-2">Build #@b.Id — @b.Name (@b.Ticker)</div>
+            <div class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-2">Build #@b.Id  -  @b.Name (@b.Ticker)</div>
             @if (!string.IsNullOrWhiteSpace(b.LastBuildError))
             {
                 <div class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-tagline-3 text-secondary dark:text-accent mb-2"><strong>Error:</strong> @b.LastBuildError</div>

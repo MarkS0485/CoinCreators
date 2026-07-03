@@ -9,7 +9,7 @@ namespace Foundry.Core.Controllers.Api;
 
 /// <summary>
 /// Receives the beacon payload from <c>analytics.js</c> running in every
-/// visitor's browser. Anonymous on purpose — every browser session can write,
+/// visitor's browser. Anonymous on purpose  -  every browser session can write,
 /// but each row is bound to the cookie-tracked analytics session id so we
 /// always know which session it came from.
 /// </summary>
@@ -24,7 +24,7 @@ public class AnalyticsBeaconController : ControllerBase
 
     // Lightweight per-IP guard so the anonymous beacon can't become a log-flood
     // vector. A fixed window of N ingest POSTs per IP per minute; over the cap we
-    // 429 (the JS just drops the batch). This is intentionally generous — a busy
+    // 429 (the JS just drops the batch). This is intentionally generous  -  a busy
     // tab flushes at most every 5s plus unload beacons.
     private const int MaxIngestsPerWindow = 120;
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
@@ -118,7 +118,7 @@ public class AnalyticsBeaconController : ControllerBase
                 break;
 
             case "page_unload":
-                // Stored as a generic event — the visit row is already there.
+                // Stored as a generic event  -  the visit row is already there.
                 _an.EnqueueEvent(MakeEvent(sessionId, occurredUtc, "page_unload", path, e));
                 break;
 

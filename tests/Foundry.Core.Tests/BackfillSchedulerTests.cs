@@ -202,7 +202,7 @@ public class BackfillSchedulerTests : IDisposable
     public async Task Paid_Demand_Cancels_A_Running_Backfill_Tasks_Token()
     {
         // A box is idle within its window; the executor blocks until its token is cancelled. We start the
-        // cycle (which claims + runs it), then introduce paid demand — the linked run token is cancelled,
+        // cycle (which claims + runs it), then introduce paid demand  -  the linked run token is cancelled,
         // and the task is left RESUMABLE (Running, lease released) rather than failed.
         await SeedOnlineCloudBoxAsync("box1", freeSlots: 2, minutesOld: 5);
         var task = await EnqueueAsync();
@@ -221,7 +221,7 @@ public class BackfillSchedulerTests : IDisposable
 
         Assert.True(executor.WasCancelled);
         var row = await GetTaskAsync(task.Id);
-        // Cancelled mid-run ⇒ left resumable (Running), lease released, NOT failed.
+        // Cancelled mid-run => left resumable (Running), lease released, NOT failed.
         Assert.Equal(BackfillStatus.Running, row.Status);
         Assert.Null(row.ClaimedByAgentId);
         Assert.Equal(0, row.Attempts);
@@ -250,13 +250,13 @@ public class BackfillSchedulerTests : IDisposable
         var executor = new FakeExecutor(BackfillKind.BaseBundlePublish) { ReturnFailure = true };
         var scheduler = NewScheduler(executor, enabled: true);
 
-        // First cycle: one failed attempt ⇒ requeued (attempts 1 < max 2).
+        // First cycle: one failed attempt => requeued (attempts 1 < max 2).
         await scheduler.RunCycleAsync(CancellationToken.None);
         var afterFirst = await GetTaskAsync(task.Id);
         Assert.Equal(1, afterFirst.Attempts);
         Assert.Equal(BackfillStatus.Queued, afterFirst.Status);
 
-        // Second cycle: second failed attempt ⇒ parked Failed (attempts 2 >= max 2).
+        // Second cycle: second failed attempt => parked Failed (attempts 2 >= max 2).
         await scheduler.RunCycleAsync(CancellationToken.None);
         var afterSecond = await GetTaskAsync(task.Id);
         Assert.Equal(2, afterSecond.Attempts);
@@ -266,7 +266,7 @@ public class BackfillSchedulerTests : IDisposable
     [Fact]
     public async Task Remaining_Window_Below_Margin_Does_Not_Start()
     {
-        // Box provisioned 55m ago: remaining = 60 - 55 = 5m < 10m margin ⇒ not idle-eligible.
+        // Box provisioned 55m ago: remaining = 60 - 55 = 5m < 10m margin => not idle-eligible.
         await SeedOnlineCloudBoxAsync("box1", freeSlots: 2, minutesOld: 55);
         var task = await EnqueueAsync();
         var executor = new FakeExecutor(BackfillKind.BaseBundlePublish);
@@ -304,7 +304,7 @@ public class BackfillSchedulerTests : IDisposable
         Assert.NotNull(claimed);
         Assert.Equal(BackfillStatus.Running, (await GetTaskAsync(task.Id)).Status);
 
-        // The box tears down ⇒ release everything it held back to Queued.
+        // The box tears down => release everything it held back to Queued.
         await queue.RequeueLeasedForAsync("box-A");
 
         var row = await GetTaskAsync(task.Id);
@@ -339,7 +339,7 @@ public class BackfillSchedulerTests : IDisposable
             var artifactsDir = Path.Combine(temp.FullName, "artifacts");
             var backfillOpts = new BackfillOptions
             {
-                ArtifactsDirectory = artifactsDir, // absolute ⇒ used as-is
+                ArtifactsDirectory = artifactsDir, // absolute => used as-is
                 BaseBundleName = "base-bundle/all",
             };
 

@@ -2,7 +2,7 @@ using System;
 
 namespace Foundry.Core.Areas.Admin.Models;
 
-/// <summary>Semantic intent behind a status or action — drives the colour everywhere.</summary>
+/// <summary>Semantic intent behind a status or action  -  drives the colour everywhere.</summary>
 public enum UiIntent
 {
     /// <summary>Good / done (green).</summary>
@@ -11,7 +11,7 @@ public enum UiIntent
     Danger,
     /// <summary>In progress / needs attention (yellow).</summary>
     Warning,
-    /// <summary>Informational / navigational (blue · primary).</summary>
+    /// <summary>Informational / navigational (blue . primary).</summary>
     Info,
     /// <summary>Neutral (gray).</summary>
     Neutral
@@ -19,7 +19,7 @@ public enum UiIntent
 
 /// <summary>
 /// Single source of truth for admin badge/button colours and human-readable enum text.
-/// Replaces the per-view ad-hoc status→colour mapping so "Queued" (etc.) looks the same
+/// Replaces the per-view ad-hoc status->colour mapping so "Queued" (etc.) looks the same
 /// on every page. Colour rule: green=success, red=failure/destructive, yellow=in-progress,
 /// blue=info/navigation, gray=neutral.
 /// </summary>
@@ -66,7 +66,7 @@ public static class AdminUi
     };
 
     /// <summary>
-    /// Background utility for a small status "dot" (the <c>&lt;span class="size-2 rounded-full …"&gt;</c>
+    /// Background utility for a small status "dot" (the <c>&lt;span class="size-2 rounded-full ..."&gt;</c>
     /// health indicators on FarmTelemetry / WorkerHealth / Notifications). Single source of truth so
     /// those views stop hand-rolling their own green/yellow/red <c>Health()</c> mapping.
     /// </summary>
@@ -82,7 +82,7 @@ public static class AdminUi
     /// <summary>Classify a status enum and return its health-dot background utility in one call.</summary>
     public static string HealthDot(Enum value) => HealthDot(IntentOf(value));
 
-    /// <summary>"AwaitingCustomer" → "Awaiting customer"; "UpToDate" → "Up to date".</summary>
+    /// <summary>"AwaitingCustomer" -> "Awaiting customer"; "UpToDate" -> "Up to date".</summary>
     public static string Humanize(this Enum value) => HumanizeName(value.ToString());
 
     /// <summary>Split a PascalCase / camelCase identifier into a sentence-cased phrase.</summary>

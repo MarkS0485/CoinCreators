@@ -11,7 +11,7 @@ public sealed class BuildEngineOptions
 
     /// <summary>
     /// Per-base upstream source-tree config, keyed by base name (case-insensitive:
-    /// <c>bitcoin</c>, <c>dash</c>, <c>pivx</c>, <c>ravencoin</c>, …).
+    /// <c>bitcoin</c>, <c>dash</c>, <c>pivx</c>, <c>ravencoin</c>, ...).
     /// </summary>
     public Dictionary<string, BaseTreeOptions> BaseTrees { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -26,14 +26,14 @@ public sealed class BuildEngineOptions
     /// </summary>
     public string WorkDir { get; set; } = "App_Data/_work";
 
-    /// <summary>How many builds may run concurrently. Default 1 — genesis mining is CPU-heavy.</summary>
+    /// <summary>How many builds may run concurrently. Default 1  -  genesis mining is CPU-heavy.</summary>
     public int MaxConcurrent { get; set; } = 1;
 
     /// <summary>
     /// Cores reserved per remote build slot when sizing a remote box's concurrency
     /// (<c>capacity = floor(min(cores/CoresPerSlot, ram/RamGbPerSlot))</c>). Default 8: a single
     /// build on a big box is wasteful, but 8 cores covers almost all builds, so overlapping ~N builds
-    /// keeps the box busy. This is the throughput dial — LOWER it for more concurrency/contention,
+    /// keeps the box busy. This is the throughput dial  -  LOWER it for more concurrency/contention,
     /// raise it to be more conservative. Does NOT affect the in-process Internal box (always 1).
     /// </summary>
     public int CoresPerSlot { get; set; } = 8;
@@ -85,7 +85,7 @@ public sealed class BaseTreeOptions
 
     /// <summary>
     /// True when this base can be auto-cloned: AutoClone is on, a <see cref="Repo"/> is set, and there is a
-    /// shallow-clone ref — either a <see cref="Tag"/> or a pinned <see cref="Commit"/> (commit-only bases are
+    /// shallow-clone ref  -  either a <see cref="Tag"/> or a pinned <see cref="Commit"/> (commit-only bases are
     /// fetched by SHA, which hosts like GitHub allow for reachable commits). Shared by the startup validator
     /// and <c>BaseTreeProvider</c> so the "will builds work?" check and the actual clone agree.
     /// </summary>

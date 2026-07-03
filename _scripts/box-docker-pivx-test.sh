@@ -9,7 +9,7 @@ fi
 sudo systemctl start docker >>"$LOG" 2>&1 || true
 sudo docker pull ubuntu:20.04 >>"$LOG" 2>&1
 
-# Build PIVX inside an old-toolchain container (gcc-9, boost 1.71, openssl 1.1 — what the base expects).
+# Build PIVX inside an old-toolchain container (gcc-9, boost 1.71, openssl 1.1  -  what the base expects).
 sudo docker run --rm -v "$HOME/pivx-base:/src" ubuntu:20.04 bash -c '
   set -e
   export DEBIAN_FRONTEND=noninteractive

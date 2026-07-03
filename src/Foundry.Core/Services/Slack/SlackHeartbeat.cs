@@ -8,8 +8,8 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Core.Services.Slack;
 
 /// <summary>
-/// Posts a "server is up" banner to the <see cref="SlackChannelKind.Server"/> channel on startup — so an
-/// operator can SEE the app came up even when nothing has gone wrong — then a recurring status line every
+/// Posts a "server is up" banner to the <see cref="SlackChannelKind.Server"/> channel on startup  -  so an
+/// operator can SEE the app came up even when nothing has gone wrong  -  then a recurring status line every
 /// <see cref="SlackOptions.HeartbeatIntervalMinutes"/> with live counts. No-op when Slack is disabled.
 /// Best-effort: a Slack hiccup never affects the app.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class SlackHeartbeat : BackgroundService
             var minutes = _slackOptions.CurrentValue.HeartbeatIntervalMinutes;
             if (minutes <= 0)
             {
-                _heartbeats.Beat(HeartbeatName, "boot banner only (heartbeat interval ≤ 0)");
+                _heartbeats.Beat(HeartbeatName, "boot banner only (heartbeat interval <= 0)");
                 return; // boot banner only
             }
 
@@ -87,8 +87,8 @@ public sealed class SlackHeartbeat : BackgroundService
         var discordOn = _discordOptions.CurrentValue.Enabled
             && _secrets.Resolve("Discord:BotToken", _discordOptions.CurrentValue.BotTokenEnvVar) is not null;
         var banner =
-            $":wave: *Foundry.Core is up* — env=`{_env.EnvironmentName}` · host=`{Environment.MachineName}` · "
-            + $"{DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC · Discord {(discordOn ? "on" : "off")} · Slack on. "
+            $":wave: *Foundry.Core is up*  -  env=`{_env.EnvironmentName}` . host=`{Environment.MachineName}` . "
+            + $"{DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC . Discord {(discordOn ? "on" : "off")} . Slack on. "
             + "Coin activity, payments, builds and errors will post to the relevant channels.";
         await _slack.PostAsync(SlackChannelKind.Server, banner, ct);
         // Follow the banner with an immediate status snapshot so the first beat carries real numbers.
@@ -110,8 +110,8 @@ public sealed class SlackHeartbeat : BackgroundService
             int linked = await db.DiscordUserLinks.CountAsync(ct);
 
             var line =
-                $":bar_chart: status — queued={queued} · building={building} · ready={ready} · failed={failed} "
-                + $"· discord-linked={linked} · coin-channels={channels}";
+                $":bar_chart: status  -  queued={queued} . building={building} . ready={ready} . failed={failed} "
+                + $". discord-linked={linked} . coin-channels={channels}";
             await _slack.PostAsync(SlackChannelKind.Server, line, ct);
         }
         catch (OperationCanceledException) { }

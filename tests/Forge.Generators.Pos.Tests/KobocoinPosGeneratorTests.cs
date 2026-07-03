@@ -115,7 +115,7 @@ public sealed class KobocoinPosGeneratorTests : IDisposable
 
         string mk = File.ReadAllText(Path.Combine(_outDir, "src", "Makefile.am"));
 
-        // bin_PROGRAMS entries rebranded — including the two programs sharing one += line.
+        // bin_PROGRAMS entries rebranded  -  including the two programs sharing one += line.
         Assert.Contains("bin_PROGRAMS += moonkobod", mk, StringComparison.Ordinal);
         Assert.Contains("bin_PROGRAMS += moonkobo-cli moonkobo-tx", mk, StringComparison.Ordinal);
 

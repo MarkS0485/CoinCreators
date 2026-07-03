@@ -12,7 +12,7 @@ public interface ISetupStateService
 {
     /// <summary>
     /// True when first-run setup is complete. Fast path: the cached <c>Setup:Complete</c> flag. Otherwise it
-    /// computes <see cref="ReadinessReport.RequiredMet"/> AND "≥1 Admin account exists"; if both hold it writes
+    /// computes <see cref="ReadinessReport.RequiredMet"/> AND ">=1 Admin account exists"; if both hold it writes
     /// <c>Setup:Complete=true</c> and returns true. The complete-state read is a cached boolean once sealed.
     /// </summary>
     Task<bool> IsCompleteAsync(CancellationToken ct = default);

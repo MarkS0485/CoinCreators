@@ -5,7 +5,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// The stock-and-budget-aware TIER ALLOCATION layer that sits BETWEEN the raw <see cref="ICloudProvisioner"/>
 /// and the (future) autoscaler. Given a tier name and a job class, it walks the tier's ordered candidate
-/// chain — skipping any candidate that is over-budget for the job class or out of stock — and provisions the
+/// chain  -  skipping any candidate that is over-budget for the job class or out of stock  -  and provisions the
 /// first viable one, handling create-time stock races by falling through to the next candidate.
 ///
 /// It NEVER throws for the out-of-stock / over-budget / chain-exhausted cases: those are normal outcomes the
@@ -25,7 +25,7 @@ public interface IBuildBoxAllocator
 /// <summary>Why a single candidate in the chain was skipped or failed (for logging/diagnostics).</summary>
 /// <param name="FlavorName">The candidate flavour.</param>
 /// <param name="Region">The candidate region.</param>
-/// <param name="HourlyCost">The computed $/hr for the candidate (gpuCount × pricePerGpu).</param>
+/// <param name="HourlyCost">The computed $/hr for the candidate (gpuCount x pricePerGpu).</param>
 /// <param name="Reason">Why it was not used.</param>
 /// <param name="Detail">Optional extra detail (e.g. an error message on a transient failure).</param>
 public sealed record CandidateOutcome(
@@ -44,13 +44,13 @@ public enum AllocationSkipReason
     /// <summary>The provider reported the flavour out of stock before the attempt.</summary>
     OutOfStock,
 
-    /// <summary>A create-time race / no-stock / quota / conflict failure during provisioning — fell through.</summary>
+    /// <summary>A create-time race / no-stock / quota / conflict failure during provisioning  -  fell through.</summary>
     StockRaceOnCreate,
 
-    /// <summary>Some other transient error during provisioning — recorded and fell through.</summary>
+    /// <summary>Some other transient error during provisioning  -  recorded and fell through.</summary>
     TransientError,
 
-    /// <summary>The candidate is a SPOT (reclaimable) flavour and the job class is Paid — spot is never used for paid builds.</summary>
+    /// <summary>The candidate is a SPOT (reclaimable) flavour and the job class is Paid  -  spot is never used for paid builds.</summary>
     SpotNotAllowedForPaid,
 }
 
@@ -100,7 +100,7 @@ public enum AllocationOutcome
 /// <see cref="IBuildBoxAllocator"/> over the Hyperstack provisioner. ALWAYS SAFE to register: it does no work
 /// until <see cref="AllocateAsync"/> is called, and the underlying provisioner stays inert while
 /// <see cref="HyperstackOptions.Enabled"/> is false (it throws before any HTTP), which surfaces here as a
-/// transient error per candidate and ultimately an <see cref="AllocationOutcome.Exhausted"/> result — never a crash.
+/// transient error per candidate and ultimately an <see cref="AllocationOutcome.Exhausted"/> result  -  never a crash.
 /// </summary>
 public sealed class HyperstackBuildBoxAllocator(
     ICloudProvisioner provisioner,
@@ -130,11 +130,11 @@ public sealed class HyperstackBuildBoxAllocator(
         foreach (var candidate in candidates)
         {
             // a0. SPOT SAFETY GATE. Spot boxes are reclaimable WITHOUT notice, so they are NEVER used for a Paid
-            //     customer build — only for interruption-tolerant classes (Testing et al). Skip + record the reason.
+            //     customer build  -  only for interruption-tolerant classes (Testing et al). Skip + record the reason.
             if (candidate.IsSpot && !jobClass.AllowsSpot())
             {
                 logger.LogInformation(
-                    "Allocator: skipped SPOT candidate {Flavor} ({Region}) — spot-not-allowed-for-paid ({JobClass}).",
+                    "Allocator: skipped SPOT candidate {Flavor} ({Region})  -  spot-not-allowed-for-paid ({JobClass}).",
                     candidate.FlavorName, candidate.Region, jobClass);
                 outcomes.Add(new CandidateOutcome(candidate.FlavorName, candidate.Region, 0m, AllocationSkipReason.SpotNotAllowedForPaid, "spot-not-allowed-for-paid"));
                 continue;
@@ -198,7 +198,7 @@ public sealed class HyperstackBuildBoxAllocator(
             }
             catch (CloudProvisioningException ex)
             {
-                // d. A no-stock / quota / conflict (race) → fall through to the next candidate; record either way.
+                // d. A no-stock / quota / conflict (race) -> fall through to the next candidate; record either way.
                 var reason = IsStockRace(ex.Message) ? AllocationSkipReason.StockRaceOnCreate : AllocationSkipReason.TransientError;
                 logger.LogInformation(
                     "Allocator: provisioning {Flavor} ({Region}) failed ({Reason}); trying next candidate. {Message}",
@@ -215,8 +215,8 @@ public sealed class HyperstackBuildBoxAllocator(
     }
 
     /// <summary>
-    /// Provider labels (≤ 10). We still SET these (harmless, future-proof) but NOTHING may depend on reading
-    /// them back: the provider currently DROPS key=value labels on create — a 200 create comes back with
+    /// Provider labels (<= 10). We still SET these (harmless, future-proof) but NOTHING may depend on reading
+    /// them back: the provider currently DROPS key=value labels on create  -  a 200 create comes back with
     /// <c>labels: []</c>. The reaper therefore identifies our boxes by NAME PREFIX (the box is named
     /// <c>forge-&lt;tier&gt;-&lt;shortid&gt;</c>) and ages them by the provider <c>created_at</c>, not these labels.
     /// </summary>

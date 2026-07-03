@@ -126,7 +126,7 @@ public sealed class JobRunnerTests : IDisposable
     {
         if (!OperatingSystem.IsWindows()) { return; }
 
-        // Hook compiles ok (exit 0) but the regtest smoke test rejected genesis — a forge-errors alert, no false success.
+        // Hook compiles ok (exit 0) but the regtest smoke test rejected genesis  -  a forge-errors alert, no false success.
         string hook = WriteCmdHook($"@echo off\r\necho {JobRunner.RegtestFailMarker} genesis rejected by node\r\nexit /b 0\r\n");
         var posts = new List<(string Channel, string Text)>();
         var slack = CapturingSink(posts);

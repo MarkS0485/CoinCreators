@@ -19,7 +19,7 @@ namespace Foundry.Core.Services.Catalog;
 /// Idempotent: rows are matched on their stable key (<see cref="Product.Code"/> /
 /// <see cref="CoinVariant.VariantNo"/>); missing rows are inserted, changed fields updated, and
 /// nothing is duplicated. Follows the <c>AdminSeeder</c> pattern: scoped, runs once at boot, and
-/// never throws out of the host — catalogue-seeding failures must not take the site down.
+/// never throws out of the host  -  catalogue-seeding failures must not take the site down.
 /// </summary>
 public sealed class CatalogSeeder(
     IServiceScopeFactory scopeFactory,
@@ -42,7 +42,7 @@ public sealed class CatalogSeeder(
             var variantCount = await SeedVariantsAsync(db, cancellationToken);
 
             logger.LogInformation(
-                "Catalogue seeded — products: {Seeded} seeded/{Updated} updated; variants: {Variants}.",
+                "Catalogue seeded  -  products: {Seeded} seeded/{Updated} updated; variants: {Variants}.",
                 pSeeded, pUpdated, variantCount);
         }
         catch (Exception ex)
@@ -133,8 +133,8 @@ public sealed class CatalogSeeder(
             Code = PriceBook.WalletMirrorCode,
             Category = ProductCategory.Wallet,
             Name = "Wallet mirror (mandatory)",
-            Description = "Faithful clone of an existing coin's native spec. Mandatory on every coin build — " +
-                          "paid or unpaid — at a fixed £25; never free and never waived.",
+            Description = "Faithful clone of an existing coin's native spec. Mandatory on every coin build  -  " +
+                          "paid or unpaid  -  at a fixed GBP25; never free and never waived.",
             PriceGbp = PriceBook.WalletMirrorGbp,
             Recurring = false,
             BillingPeriod = BillingPeriod.None,
@@ -150,7 +150,7 @@ public sealed class CatalogSeeder(
             {
                 Code = $"wallet.custom.{tier.Modifications}",
                 Category = ProductCategory.Wallet,
-                Name = $"Custom build — {tier.Label}",
+                Name = $"Custom build  -  {tier.Label}",
                 Description = $"Custom coin built to spec with {tier.Label} from a native spec.",
                 PriceGbp = tier.Gbp,
                 Recurring = false,

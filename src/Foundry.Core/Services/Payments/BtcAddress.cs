@@ -4,11 +4,11 @@ namespace Foundry.Core.Services.Payments;
 
 /// <summary>
 /// Lightweight, dependency-free sanity checks for crypto receive addresses. This is NOT a full
-/// base58/bech32 checksum validator — it only filters obvious placeholders and clearly
+/// base58/bech32 checksum validator  -  it only filters obvious placeholders and clearly
 /// implausible strings so the operator gets a clear "payments not configured" signal instead of
 /// allocating a junk address. The explorer would reject a malformed address anyway; this just
 /// keeps placeholders out of the live pool. Both supported coins use native-segwit (bech32)
-/// addresses, differing only in their human-readable part: <c>bc1…</c> (BTC) / <c>ltc1…</c> (LTC).
+/// addresses, differing only in their human-readable part: <c>bc1...</c> (BTC) / <c>ltc1...</c> (LTC).
 /// </summary>
 public static class BtcAddress
 {
@@ -47,7 +47,7 @@ public static class BtcAddress
             return false;
         }
 
-        // Full BIP173/BIP350 native-segwit verification, including the checksum — so a mistyped (but
+        // Full BIP173/BIP350 native-segwit verification, including the checksum  -  so a mistyped (but
         // charset-valid) address can't enter the live pool and silently swallow customer deposits.
         return a.Length is >= 14 and <= 90 && IsValidSegwit(a, hrpOnly);
     }
@@ -112,7 +112,7 @@ public static class BtcAddress
             return false;
         }
 
-        // The witness program is data[1..^6], 5-bit groups → 8-bit bytes. Length must be 2..40, and
+        // The witness program is data[1..^6], 5-bit groups -> 8-bit bytes. Length must be 2..40, and
         // for v0 exactly 20 (P2WPKH) or 32 (P2WSH).
         var programGroups = data[1..^6];
         var program = ConvertBits(programGroups, 5, 8, pad: false);

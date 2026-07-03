@@ -11,12 +11,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Foundry.Core.Controllers;
 
 /// <summary>
-/// The guided BESPOKE custom-coin request flow (WS4): pick a flavour (Custom Wallet £1,000 / Custom
-/// Full Suite £2,000), optionally add code packs, name the coin and write a free-text spec. Submitting
+/// The guided BESPOKE custom-coin request flow (WS4): pick a flavour (Custom Wallet GBP1,000 / Custom
+/// Full Suite GBP2,000), optionally add code packs, name the coin and write a free-text spec. Submitting
 /// creates a manual-fulfilment <see cref="Order"/> (<see cref="Order.IsCustom"/> = true) with the
 /// entitlement recorded (update sessions + 90-day support window) and hands off to the existing
-/// checkout → pay flow on <see cref="OrdersController"/> (<c>CustomConfirm</c>). Custom builds are NOT
-/// auto-queued to the automated BuildWorker — the order carries no buildable <see cref="CoinRequest"/>
+/// checkout -> pay flow on <see cref="OrdersController"/> (<c>CustomConfirm</c>). Custom builds are NOT
+/// auto-queued to the automated BuildWorker  -  the order carries no buildable <see cref="CoinRequest"/>
 /// link, so payment settlement never enqueues a build; fulfilment is done by hand.
 /// </summary>
 [Authorize]
@@ -64,7 +64,7 @@ public class CustomController(
         var quote = pricing.BuildCustomQuote(vm.Flavour, discount);
 
         // Persist the spec as a CoinRequest record for the customer's My Coins list. It is NOT linked
-        // to the order (Order.CoinRequestId stays null) so the automated BuildWorker never claims it —
+        // to the order (Order.CoinRequestId stays null) so the automated BuildWorker never claims it  -
         // custom builds are dev-fulfilled by hand. Status stays Submitted (the worker only builds Queued).
         var spec = new CoinRequest
         {

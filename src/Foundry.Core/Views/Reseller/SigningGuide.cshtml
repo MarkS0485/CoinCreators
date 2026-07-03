@@ -17,10 +17,10 @@
             <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
                 <h2 class="text-heading-6 font-semibold mb-3">1. Headers</h2>
                 <ul class="text-tagline-2 space-y-1 list-disc list-inside text-secondary/80 dark:text-accent/80">
-                    <li><code>X-CC-Key</code> — your public API key id</li>
-                    <li><code>X-CC-Timestamp</code> — current unix time in <strong>seconds</strong> (±90s of server time)</li>
-                    <li><code>X-CC-Nonce</code> — a unique random value per request (replay-protected for 180s)</li>
-                    <li><code>X-CC-Signature</code> — base64 of the HMAC-SHA256 below</li>
+                    <li><code>X-CC-Key</code>  -  your public API key id</li>
+                    <li><code>X-CC-Timestamp</code>  -  current unix time in <strong>seconds</strong> (+/-90s of server time)</li>
+                    <li><code>X-CC-Nonce</code>  -  a unique random value per request (replay-protected for 180s)</li>
+                    <li><code>X-CC-Signature</code>  -  base64 of the HMAC-SHA256 below</li>
                 </ul>
                 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-3">
                     For <code>POST /api/v1/builds</code> you may also send <code>Idempotency-Key</code> so a retry never double-spends a token.
@@ -47,7 +47,7 @@
 
 signature = base64( HMAC_SHA256( yourSecretBytes, utf8(canonical) ) )</code></pre>
                 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2">
-                    (<code>e3b0c4…</code> is SHA-256 of the empty byte array — the body hash for any empty-body request.)
+                    (<code>e3b0c4...</code> is SHA-256 of the empty byte array  -  the body hash for any empty-body request.)
                 </p>
             </div>
 
@@ -63,7 +63,7 @@ signature = base64( HMAC_SHA256( yourSecretBytes, utf8(canonical) ) )</code></pr
             <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
                 <h2 class="text-heading-6 font-semibold mb-3">Endpoints</h2>
                 <ul class="text-tagline-2 space-y-1 text-secondary/80 dark:text-accent/80">
-                    <li><code>POST /api/v1/builds</code> — submit a recipe; spends 1 token</li>
+                    <li><code>POST /api/v1/builds</code>  -  submit a recipe; spends 1 token</li>
                     <li><code>GET /api/v1/builds</code>, <code>GET /api/v1/builds/{id}</code>, <code>GET /api/v1/builds/{id}/download</code></li>
                     <li><code>GET /api/v1/account</code>, <code>PATCH /api/v1/account</code>, <code>POST /api/v1/account/rotate-key</code></li>
                     <li><code>GET /api/v1/credits</code>, <code>POST /api/v1/credits/orders</code></li>

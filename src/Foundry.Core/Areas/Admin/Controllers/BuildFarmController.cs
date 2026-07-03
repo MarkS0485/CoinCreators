@@ -13,7 +13,7 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// "Admin")]</c>). JSON in/out (these are operator API actions, not pages).
 ///
 /// Provisioning is GUARDED behind <c>Hyperstack:Enabled</c>: with the provider disabled the provision action
-/// returns 409 with a clear message and NEVER reaches the provisioner — so a box can never be launched by
+/// returns 409 with a clear message and NEVER reaches the provisioner  -  so a box can never be launched by
 /// accident. Terminate is always allowed (idempotent: deleting an already-gone box succeeds) so an operator
 /// can always tear a box down.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed class BuildFarmController(
     public sealed record ProvisionRequest(string? Tier, string? JobClass);
 
     /// <summary>
-    /// <c>POST /admin/buildfarm/provision</c> — provision ONE box for the given tier + job class. Returns the
+    /// <c>POST /admin/buildfarm/provision</c>  -  provision ONE box for the given tier + job class. Returns the
     /// outcome (boxId / agentId / hourly cost, or no-capacity with the per-candidate reasons). 409 when the
     /// provider is disabled; 400 on a bad tier / job class.
     /// </summary>
@@ -47,7 +47,7 @@ public sealed class BuildFarmController(
             return BadRequest(new { error = "A tier is required (e.g. \"small\", \"medium\", \"large\", \"cpu\")." });
         }
 
-        // Guard: never reach the provisioner while the provider is off — no accidental launch.
+        // Guard: never reach the provisioner while the provider is off  -  no accidental launch.
         if (!options.CurrentValue.Enabled)
         {
             return Conflict(new
@@ -101,7 +101,7 @@ public sealed class BuildFarmController(
     }
 
     /// <summary>
-    /// <c>POST /admin/buildfarm/terminate/{boxId}</c> — tear down a box: delete it at the provider, invalidate
+    /// <c>POST /admin/buildfarm/terminate/{boxId}</c>  -  tear down a box: delete it at the provider, invalidate
     /// its per-box secret, and mark its <c>RemoteServer</c> row terminated. Idempotent. NOT gated on
     /// <c>Hyperstack:Enabled</c> for the row/secret cleanup; the provider delete is best-effort and surfaced.
     /// </summary>
@@ -117,10 +117,10 @@ public sealed class BuildFarmController(
 
         var row = await servers.GetByCloudBoxIdAsync(boxId, ct);
 
-        // 1. Delete at the provider. Best-effort: a disabled provider throws — surface it but still clean up the
+        // 1. Delete at the provider. Best-effort: a disabled provider throws  -  surface it but still clean up the
         //    local row/secret so the operator is not left with a stuck row. NotYetDeletable (the box is still in
         //    BUILD) is a distinct, NON-fatal case: leave the box AND its DB row alone so it can be retried once
-        //    the box reaches ACTIVE — do NOT invalidate the secret or mark it terminated.
+        //    the box reaches ACTIVE  -  do NOT invalidate the secret or mark it terminated.
         string? providerError = null;
         DeleteOutcome? outcome = null;
         try
@@ -164,7 +164,7 @@ public sealed class BuildFarmController(
         }
 
         logger.LogInformation(
-            "Operator terminate: box {BoxId} (agent {Agent}) — provider delete {Delete}, row {Row}.",
+            "Operator terminate: box {BoxId} (agent {Agent})  -  provider delete {Delete}, row {Row}.",
             boxId, row?.AgentId ?? "?", providerError is null ? "ok" : "failed", marked ? "marked" : "not found");
 
         return Ok(new
@@ -178,10 +178,10 @@ public sealed class BuildFarmController(
     }
 
     /// <summary>
-    /// <c>GET /admin/buildfarm/costs?from=&amp;to=</c> — the COGS rollup over a window (default: the last 30
+    /// <c>GET /admin/buildfarm/costs?from=&amp;to=</c>  -  the COGS rollup over a window (default: the last 30
     /// days). Read-only JSON: grand total, per-day, per-job-class and per-tier+region breakdowns. Closed boxes
     /// contribute their computed cost; still-open boxes accrue to now. Always available (cost is computed, not
-    /// billed) — independent of <c>Hyperstack:Enabled</c>.
+    /// billed)  -  independent of <c>Hyperstack:Enabled</c>.
     /// </summary>
     [HttpGet("costs")]
     public async Task<IActionResult> Costs(DateTime? from, DateTime? to, CancellationToken ct)

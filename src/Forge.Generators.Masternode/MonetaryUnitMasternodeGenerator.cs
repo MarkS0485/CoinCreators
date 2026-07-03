@@ -13,7 +13,7 @@ namespace Forge.Generators.Masternode;
 /// autotools tree, boost <c>list_of</c>/<c>map_list_of</c>, <c>CBigNum</c>) with <b>legacy masternodes</b>
 /// (spork-driven; no DIP3/BLS). Block production is Proof-of-Stake after <c>nLastPOWBlock</c>, but the
 /// <b>genesis (height 0) is a Proof-of-Work block</b> whose <c>CBlockHeader::GetHash()</c> is plain
-/// <b>SHA-256d</b> (<c>Hash(BEGIN(nVersion), END(nNonce))</c> — confirmed in <c>src/primitives/block.cpp</c>;
+/// <b>SHA-256d</b> (<c>Hash(BEGIN(nVersion), END(nNonce))</c>  -  confirmed in <c>src/primitives/block.cpp</c>;
 /// the <c>nVersion &lt; 4</c> branch returns the same SHA-256d). The genesis is therefore mineable by the
 /// daemon on the build box. As with the other exotic-genesis generators, this one copies the base tree,
 /// rewrites the chain identity in <c>src/chainparams.cpp</c> (timestamp, magic bytes, P2P port, base58
@@ -24,12 +24,12 @@ namespace Forge.Generators.Masternode;
 /// <remarks>
 /// <para>
 /// This MUE tree predates the modern <see cref="GenesisH0"/> conventions, so it CANNOT use
-/// <c>GenesisH0.InjectMiningLoops</c> — that helper matches the <c>assert(consensus.hashGenesisBlock ==
+/// <c>GenesisH0.InjectMiningLoops</c>  -  that helper matches the <c>assert(consensus.hashGenesisBlock ==
 /// uint256S("0x..."))</c> form and emits an <c>arith_uint256</c>/<c>SetCompact</c> loop. MUE instead uses:
 /// <list type="bullet">
 /// <item>the old <c>uint256("0x...")</c> assert form (no <c>S</c>) against the free <c>hashGenesisBlock</c>
 /// member (not <c>consensus.hashGenesisBlock</c>);</item>
-/// <item>inline genesis construction (no <c>CreateGenesisBlock</c> convenience overload) — the coinbase is
+/// <item>inline genesis construction (no <c>CreateGenesisBlock</c> convenience overload)  -  the coinbase is
 /// built by hand and <c>genesis.nNonce</c>/<c>nTime</c>/<c>nBits</c> are assigned directly;</item>
 /// <item><c>CBigNum().SetCompact(genesis.nBits).getuint256()</c> for the PoW target (not
 /// <c>arith_uint256</c>);</item>
@@ -46,24 +46,24 @@ namespace Forge.Generators.Masternode;
 /// THREE re-identified networks (<c>CMainParams</c>/<c>CTestNetParams</c>/<c>CRegTestParams</c>); a fourth
 /// <c>CUnitTestParams</c> (no genesis assert, never selected by our flows) is left untouched. The genesis
 /// <c>nBits</c> is the easy <c>0x207fffff</c> target on EVERY network already (mainnet sets it explicitly;
-/// testnet/regtest inherit it), so the SHA-256d grind is instant everywhere — no regtest-nBits lowering is
+/// testnet/regtest inherit it), so the SHA-256d grind is instant everywhere  -  no regtest-nBits lowering is
 /// required (unlike Kobocoin).
 /// </para>
 /// <para>
 /// PoS neutralisations confirmed from source and handled here:
 /// <list type="bullet">
-/// <item><b>height-0 stake-modifier checkpoint</b> — <c>src/kernel.cpp</c> pins
+/// <item><b>height-0 stake-modifier checkpoint</b>  -  <c>src/kernel.cpp</c> pins
 /// <c>mapStakeModifierCheckpoints = map_list_of(0, 0xfd11f4e7u)</c> (the checksum of MUE's OWN genesis).
-/// <c>AddToBlockIndex()</c> computes the height-0 checksum and runs <c>CheckStakeModifierCheckpoints(0, …)</c>;
+/// <c>AddToBlockIndex()</c> computes the height-0 checksum and runs <c>CheckStakeModifierCheckpoints(0, ...)</c>;
 /// a freshly mined genesis has a different checksum. In THIS tree the mismatch is only <c>LogPrintf</c>'d
 /// (non-fatal, and <c>fTestNet</c> short-circuits it to <c>true</c> for testnet/regtest), but we drop the
-/// height-0 entry anyway — faithful to the Peercoin pattern, it removes the warning and any latent
+/// height-0 entry anyway  -  faithful to the Peercoin pattern, it removes the warning and any latent
 /// enforcement on mainnet. Handled by <see cref="PatchStakeModifierCheckpoint"/>.</item>
-/// <item><b>genesis coinbase reward cap (bad-cb-amount)</b> — NOT present / not applicable: MUE's inline
+/// <item><b>genesis coinbase reward cap (bad-cb-amount)</b>  -  NOT present / not applicable: MUE's inline
 /// genesis output is <c>txNew.vout[0].SetEmpty()</c> (reward 0, like Peercoin/Kobocoin), so no recipe reward
 /// is threaded into the genesis and there is nothing to cap. <c>spec.GenesisRewardSatoshis</c> is
 /// informational only here.</item>
-/// <item><b>regtest hard genesis target</b> — NOT present: regtest already ships <c>0x207fffff</c>.</item>
+/// <item><b>regtest hard genesis target</b>  -  NOT present: regtest already ships <c>0x207fffff</c>.</item>
 /// </list>
 /// Flagged box-remaining (NOT patched here): legacy masternodes are spork-driven (no
 /// <c>nMasternodePaymentsStartBlock</c> in chainparams), so masternode activation is configured on the box
@@ -198,7 +198,7 @@ public sealed class MonetaryUnitMasternodeGenerator : ICoinGenerator
                 $"pchMessageStart[{i}] = 0x{magic[i]:x2};");
         }
 
-        // P2P port. (Testnet and regtest both ship nDefaultPort = 19685 — each in its own region — so
+        // P2P port. (Testnet and regtest both ship nDefaultPort = 19685  -  each in its own region  -  so
         // ReplaceInRegion scopes the edit; mainnet is 19687.)
         c = PatchSetEngine.ReplaceInRegion(c, region,
             $"nDefaultPort = {origPort.ToString(CultureInfo.InvariantCulture)};",
@@ -206,7 +206,7 @@ public sealed class MonetaryUnitMasternodeGenerator : ICoinGenerator
 
         // base58 prefixes. MUE writes `std::vector<unsigned char>(1, N)` (comma + space). Regtest
         // inherits testnet's prefixes but does NOT re-declare them in its own region, so the regtest
-        // call passes testnet's originals and they simply won't be found there — guard with a tolerant
+        // call passes testnet's originals and they simply won't be found there  -  guard with a tolerant
         // region-regex that is a no-op when absent.
         c = ReplaceBase58IfPresent(c, region, "PUBKEY_ADDRESS", origPubkeyPrefix, net.PubkeyAddressPrefix);
         c = ReplaceBase58IfPresent(c, region, "SCRIPT_ADDRESS", origScriptPrefix, net.ScriptAddressPrefix);
@@ -222,7 +222,7 @@ public sealed class MonetaryUnitMasternodeGenerator : ICoinGenerator
 
         // Seed nodes: when this network configures them, drop the base's compiled fixed seeds and add the
         // configured ones. MUE uses the convertSeed6(vFixedSeeds, <var>, ARRAYLEN(<var>)) form, which is
-        // distinct from the SeedSpec6/uint8_t array forms SeedNodes.ReplacementForFixedSeeds emits — so
+        // distinct from the SeedSpec6/uint8_t array forms SeedNodes.ReplacementForFixedSeeds emits  -  so
         // we splice in our own convertSeed6-shaped replacement (a static SeedSpec6[] + the convert call).
         if (origFixedSeeds is not null && net.Seeds.Count > 0)
         {
@@ -357,10 +357,10 @@ public sealed class MonetaryUnitMasternodeGenerator : ICoinGenerator
     /// <summary>
     /// Drops MonetaryUnit's height-0 stake-modifier hard checkpoint in <c>src/kernel.cpp</c> so the
     /// self-mined genesis is not rejected (or, in this tree, warned about) by
-    /// <c>CheckStakeModifierCheckpoints</c>. The base pins <c>map_list_of(0, 0xfd11f4e7u)</c> — the
-    /// checksum of MUE's OWN genesis — and <c>AddToBlockIndex()</c> checks the height-0 checksum against
+    /// <c>CheckStakeModifierCheckpoints</c>. The base pins <c>map_list_of(0, 0xfd11f4e7u)</c>  -  the
+    /// checksum of MUE's OWN genesis  -  and <c>AddToBlockIndex()</c> checks the height-0 checksum against
     /// it. A freshly mined genesis has a different checksum, so we replace the whole map initialiser with
-    /// an empty map (<c>count(0) == 0</c> ⇒ the check returns <c>true</c>). The remaining logic is inert
+    /// an empty map (<c>count(0) == 0</c> => the check returns <c>true</c>). The remaining logic is inert
     /// for a fresh chain.
     /// </summary>
     private static void PatchStakeModifierCheckpoint(string outRoot)
@@ -432,13 +432,13 @@ public sealed class MonetaryUnitMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from MonetaryUnit ").Append(spec.BaseVersion)
-            .AppendLine(" — PIVX/Phore-lineage masternode chain (legacy spork-driven masternodes, no DIP3/BLS).");
+            .AppendLine("  -  PIVX/Phore-lineage masternode chain (legacy spork-driven masternodes, no DIP3/BLS).");
         sb.AppendLine();
         sb.AppendLine("Block production is Proof-of-Stake after `nLastPOWBlock`, but the **genesis (height 0)");
         sb.AppendLine("is a SHA-256d Proof-of-Work block** and is mined by the daemon on the box:");
         sb.AppendLine("`CBlockHeader::GetHash()` is SHA-256d and the daemon PoW-checks the genesis at startup,");
         sb.AppendLine("so the mined nonce satisfies both the `hashGenesisBlock` assert and `CheckProofOfWork`.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

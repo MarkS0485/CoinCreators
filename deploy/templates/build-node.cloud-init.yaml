@@ -57,7 +57,7 @@ write_files:
       # Accessed by floating IP (no domain/TLS yet). Tighten to the real host for go-live.
       AllowedHosts=*
       ConnectionStrings__DefaultConnection=Data Source=/home/ubuntu/foundry/data/foundry.db;Cache=Shared
-      # DataProtection key ring OUTSIDE the app dir (redeploy-safe — see deploy/cloud-init.yaml).
+      # DataProtection key ring OUTSIDE the app dir (redeploy-safe  -  see deploy/cloud-init.yaml).
       DataProtection__KeysDir=/home/ubuntu/foundry/data/dpkeys
       # Remote build-agent capacity = Cores under per-slot=1 (BuildScheduler.ConcreteCapacity).
       BuildEngine__CoresPerSlot=1
@@ -99,7 +99,7 @@ write_files:
       dotnet publish "$SRC/src/Foundry.Core/Foundry.Core.csproj" -c Release -r linux-x64 --self-contained true -o "$ROOT/app.new"
       [ -d "$ROOT/app/App_Data/_bases" ] && mkdir -p "$ROOT/app.new/App_Data/_bases" && cp -rn "$ROOT/app/App_Data/_bases/." "$ROOT/app.new/App_Data/_bases/" 2>/dev/null || true
       # ATOMIC: only stop/swap once the publish produced a runnable binary (else 203/EXEC crash-loop).
-      test -x "$ROOT/app.new/Foundry.Core" || { echo "publish produced no runnable Foundry.Core — aborting, current app left running"; exit 1; }
+      test -x "$ROOT/app.new/Foundry.Core" || { echo "publish produced no runnable Foundry.Core  -  aborting, current app left running"; exit 1; }
       sudo systemctl stop foundry 2>/dev/null || true
       rm -rf "$ROOT/app.old"; [ -d "$ROOT/app" ] && mv "$ROOT/app" "$ROOT/app.old" || true
       mv "$ROOT/app.new" "$ROOT/app"

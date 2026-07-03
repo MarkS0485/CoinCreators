@@ -42,7 +42,7 @@
         <fieldset class="col-span-12 md:col-span-6 space-y-2" data-policy-key="@PolicyCatalog.Keys.LotteryOneIn">
             <div class="@LblRow">
                 <label asp-for="Lottery.OneIn" class="@LblCls">Odds (1 in N)</label>
-                <partial name="Sections/_FieldTip" model="@("Roughly 1 in N blocks pays the bonus — a block wins when prevHash % N == 0. Larger N = rarer, bigger-feeling jackpots; smaller N = frequent, modest bonuses. Default 100.")" />
+                <partial name="Sections/_FieldTip" model="@("Roughly 1 in N blocks pays the bonus  -  a block wins when prevHash % N == 0. Larger N = rarer, bigger-feeling jackpots; smaller N = frequent, modest bonuses. Default 100.")" />
             </div>
             <input asp-for="Lottery.OneIn" class="auth-form-input" type="number" min="2" data-policy-input />
             <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 hidden" data-policy-safe-hint></p>

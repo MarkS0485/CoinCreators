@@ -12,7 +12,7 @@ namespace Foundry.Core.Tests;
 
 /// <summary>
 /// Phase 1 cloud build-farm: the dynamic per-box <see cref="CloudAgentSecretStore"/>. Proves the
-/// register → resolve → invalidate round trip, that the secret is encrypted at rest (the stored column is
+/// register -> resolve -> invalidate round trip, that the secret is encrypted at rest (the stored column is
 /// never plaintext / never the base64 of the raw bytes), and that an unknown agent resolves to null
 /// (the inert default that keeps the Forge Hello behaving exactly as today).
 /// </summary>

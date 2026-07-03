@@ -4,8 +4,8 @@ using Foundry.Core.Services.Payments;
 namespace Foundry.Core.Services.Email;
 
 /// <summary>
-/// Builds the templated <see cref="EmailContent"/> for the two order documents — the
-/// <b>receipt</b> (paid) and the <b>invoice</b> (awaiting payment) — from a real
+/// Builds the templated <see cref="EmailContent"/> for the two order documents  -  the
+/// <b>receipt</b> (paid) and the <b>invoice</b> (awaiting payment)  -  from a real
 /// <see cref="Order"/>, so the emailed version genuinely matches what the customer sees on the
 /// site's <c>Orders/Receipt</c> and <c>Orders/Invoice</c> pages (same line items, totals, order /
 /// invoice / receipt numbers, dates, and Bitcoin settlement block).
@@ -35,7 +35,7 @@ public static class OrderEmail
             Title = $"Receipt {order.ReceiptNumber ?? order.OrderNumber}",
             Heading = "Payment received",
             Preheader = $"Receipt for order {order.OrderNumber}",
-            Paragraphs = ["Thank you — we've received your payment. Here is your receipt."],
+            Paragraphs = ["Thank you  -  we've received your payment. Here is your receipt."],
             Details = details,
             StatusBadge = "Paid",
             LineItems = LineItems(order),
@@ -116,7 +116,7 @@ public static class OrderEmail
             return new EmailPanel
             {
                 Heading = "Settlement",
-                Lines = [new EmailParagraph("Free order — no Bitcoin payment was required.")],
+                Lines = [new EmailParagraph("Free order  -  no Bitcoin payment was required.")],
             };
         }
 

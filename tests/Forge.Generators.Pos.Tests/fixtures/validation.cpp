@@ -1,6 +1,6 @@
 // Minimal real subset of PIVX v5.6.1 src/validation.cpp containing exactly the lines the
 // PivxPosGenerator patches (GetBlockValue body). Copyright (c) 2015-2022 The PIVX Core
-// developers — MIT.
+// developers  -  MIT.
 
 #include "validation.h"
 

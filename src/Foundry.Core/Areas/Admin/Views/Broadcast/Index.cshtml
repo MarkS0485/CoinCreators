@@ -7,7 +7,7 @@
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Broadcast transaction</h1>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
     Spend BTC/LTC from a private key <strong>you</strong> hold. The transaction is built and signed
-    entirely in your browser — your private key is <strong>never sent to the server</strong>. The
+    entirely in your browser  -  your private key is <strong>never sent to the server</strong>. The
     server only relays the finished, already-signed transaction to a public block-explorer.
     This is an <strong>irreversible</strong> action: review every field before broadcasting.
 </p>
@@ -21,14 +21,14 @@
     </div>
 }
 
-@* Anti-forgery token — read by the page JS and sent as the RequestVerificationToken header. *@
+@* Anti-forgery token  -  read by the page JS and sent as the RequestVerificationToken header. *@
 @Html.AntiForgeryToken()
 
 <div class="grid grid-cols-12 gap-4">
-    @* ── Left: build & sign (all client-side) ─────────────────────────────── *@
+    @*  Left: build & sign (all client-side)  *@
     <div class="col-span-12 lg:col-span-7">
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
-            @* Network banner — loud, switches colour with the toggle. *@
+            @* Network banner  -  loud, switches colour with the toggle. *@
             <div id="net-banner" class="mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide"></div>
 
             <div class="grid grid-cols-2 gap-4 mb-4">
@@ -50,7 +50,7 @@
                         <span class="text-tagline-2 text-secondary dark:text-accent">Use TESTNET</span>
                     </label>
                     <p id="ltc-testnet-note" class="text-tagline-3 text-red-500 mt-1 hidden">
-                        Litecoin testnet is not supported — mainnet only.
+                        Litecoin testnet is not supported  -  mainnet only.
                     </p>
                 </div>
             </div>
@@ -105,7 +105,7 @@
         </div>
     </div>
 
-    @* ── Right: review & broadcast ────────────────────────────────────────── *@
+    @*  Right: review & broadcast  *@
     <div class="col-span-12 lg:col-span-5">
         <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6">
             <h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-4">Review &amp; broadcast</h2>
@@ -215,9 +215,9 @@
         function showError(msg) { var e = $('error'); e.textContent = msg; e.classList.remove('hidden'); }
         function clearError() { $('error').classList.add('hidden'); }
 
-        // ── Loud network banner + LTC-testnet handling ──────────────────────
+        //  Loud network banner + LTC-testnet handling
         function refreshNetwork() {
-            // LTC has no public testnet here — force mainnet and tell the operator.
+            // LTC has no public testnet here  -  force mainnet and tell the operator.
             if (coin() === 'ltc') {
                 $('testnet').checked = false;
                 $('testnet').disabled = true;
@@ -228,10 +228,10 @@
             }
             var b = $('net-banner');
             if (isTestnet()) {
-                b.textContent = '⚠ TESTNET — ' + ticker() + ' test coins (no real value)';
+                b.textContent = ' TESTNET  -  ' + ticker() + ' test coins (no real value)';
                 b.className = 'mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border border-yellow-500/40';
             } else {
-                b.textContent = '● MAINNET — ' + ticker() + ' · REAL FUNDS · irreversible';
+                b.textContent = ' MAINNET  -  ' + ticker() + ' . REAL FUNDS . irreversible';
                 b.className = 'mb-5 rounded-xl px-4 py-3 font-semibold text-center tracking-wide bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/40';
             }
             // Changing coin/network invalidates any derived address / built tx.
@@ -253,7 +253,7 @@
         $('coin').addEventListener('change', refreshNetwork);
         $('testnet').addEventListener('change', refreshNetwork);
 
-        // ── Derive address (client-side) + load UTXOs from the explorer ─────
+        //  Derive address (client-side) + load UTXOs from the explorer
         var utxos = []; // [{ txId, outputIndex, satoshis, script }]
 
         $('derive').addEventListener('click', function () {
@@ -273,11 +273,11 @@
             }
 
             $('from-addr').textContent = addr;
-            $('from-balance').textContent = 'loading…';
+            $('from-balance').textContent = 'loading...';
             $('from-utxos').textContent = '';
             $('from-box').classList.remove('hidden');
 
-            // Fetch UTXOs DIRECTLY from the public explorer (browser → explorer; no server, no key).
+            // Fetch UTXOs DIRECTLY from the public explorer (browser -> explorer; no server, no key).
             fetch(explorerBase() + '/address/' + encodeURIComponent(addr) + '/utxo')
                 .then(function (r) { if (!r.ok) throw new Error('explorer ' + r.status); return r.json(); })
                 .then(function (list) {
@@ -300,7 +300,7 @@
                 });
         });
 
-        // ── Build & sign (client-side) ──────────────────────────────────────
+        //  Build & sign (client-side)
         $('build').addEventListener('click', function () {
             clearError();
             resetBuilt();
@@ -332,7 +332,7 @@
                     .from(utxos)
                     .to(dest, sats)
                     .change(fromAddr)
-                    .feePerKb(Math.round(feeRate * 1000)) // sat/vByte → sat/kB
+                    .feePerKb(Math.round(feeRate * 1000)) // sat/vByte -> sat/kB
                     .sign(pk);
 
                 // serialize() runs bitcore's dust/fee guards; surface any error rather than forcing it.
@@ -360,7 +360,7 @@
             // Sanity: warn on an unusually high fee (> 25% of the amount sent).
             var fw = $('fee-warn');
             if (built.fee > built.output * 0.25) {
-                fw.textContent = '⚠ The fee is more than 25% of the amount sent — double-check the fee rate.';
+                fw.textContent = ' The fee is more than 25% of the amount sent  -  double-check the fee rate.';
                 fw.classList.remove('hidden');
             } else {
                 fw.classList.add('hidden');
@@ -375,7 +375,7 @@
             $('broadcast').disabled = !(this.checked && built);
         });
 
-        // ── Broadcast: POST the SIGNED HEX (never the key) to the server relay ──
+        //  Broadcast: POST the SIGNED HEX (never the key) to the server relay
         $('broadcast').addEventListener('click', function () {
             if (!built) return;
             clearError();
@@ -402,7 +402,7 @@
             });
         });
 
-        // ── Optional: record the broadcast txid against a pre-filled refund ─
+        //  Optional: record the broadcast txid against a pre-filled refund
         var recordBtn = $('record-refund');
         if (recordBtn) {
             recordBtn.addEventListener('click', function () {

@@ -5,7 +5,7 @@ namespace Foundry.Core.Models.WhiteLabel;
 /// <summary>
 /// A white-label reseller account. Created when an admin marks an existing ASP.NET Identity user
 /// as Whitelabel (no self-serve). Holds the issued HMAC API credentials, the prepaid build-token
-/// balance, and the per-account checkout discount. There is no funds custody here — credits are
+/// balance, and the per-account checkout discount. There is no funds custody here  -  credits are
 /// purchased through the normal crypto order flow and spent via the HMAC API.
 /// </summary>
 public class Reseller

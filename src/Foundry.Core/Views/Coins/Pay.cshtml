@@ -21,7 +21,7 @@
                         {
                             <span>(locked at @Pricing.Gbp(ord.BtcGbpRateUsed) / @Model.CoinTicker)</span>
                         }
-                        ·
+                        .
                         <a class="footer-link-v2 font-medium text-secondary dark:text-accent" asp-controller="Orders" asp-action="Invoice" asp-route-id="@ord.Id">Invoice</a>
                     </p>
                 }
@@ -114,7 +114,7 @@
                                     </p>
                                 }
                                 <p class="text-secondary dark:text-accent mb-0">Time left:
-                                    <span id="pay-countdown" class="font-bold">—</span>
+                                    <span id="pay-countdown" class="font-bold"> - </span>
                                 </p>
                             }
                         </div>

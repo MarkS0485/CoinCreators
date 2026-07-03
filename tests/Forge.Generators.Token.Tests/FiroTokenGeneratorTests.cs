@@ -13,7 +13,7 @@ namespace Forge.Generators.Token.Tests;
 /// (testnet/devnet) shapes, four networks, the spaced base58 vector form, and the quirky
 /// trailing-space assume-valid / minimum-chain-work values. The genesis is mined by the daemon on the
 /// box (SHA-256d, because genesis nTime == ZC_GENESIS_BLOCK_TIME stays below the MTP/FiroPoW epochs),
-/// so the test asserts the daemon-mine loops were injected — not any concrete genesis hash.
+/// so the test asserts the daemon-mine loops were injected  -  not any concrete genesis hash.
 /// </summary>
 public sealed class FiroTokenGeneratorTests : IDisposable
 {

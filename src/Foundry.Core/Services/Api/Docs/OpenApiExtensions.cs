@@ -125,7 +125,7 @@ public static class OpenApiExtensions
         $"""
         Programmatic build API for {SiteInfo.Brand} ({SiteInfo.Version}). Reseller / white-label
         accounts can submit coin builds, track their status, download artifacts, manage build-token
-        credits and read the catalogue — every call authenticated with the HMAC-SHA256 envelope
+        credits and read the catalogue  -  every call authenticated with the HMAC-SHA256 envelope
         documented under **Authorize**.
 
         All responses are JSON; errors are RFC 7807 `application/problem+json` with a stable `code`
@@ -146,10 +146,10 @@ public static class OpenApiExtensions
 
         **Send four headers on every call (HTTPS only):**
 
-        - `X-CC-Key` — your public API key id
-        - `X-CC-Timestamp` — current unix time in **seconds** (must be within ±90s of server time)
-        - `X-CC-Nonce` — a unique random value per request (replay-guarded for 180s)
-        - `X-CC-Signature` — base64 HMAC-SHA256 of the canonical string (this field)
+        - `X-CC-Key`  -  your public API key id
+        - `X-CC-Timestamp`  -  current unix time in **seconds** (must be within +/-90s of server time)
+        - `X-CC-Nonce`  -  a unique random value per request (replay-guarded for 180s)
+        - `X-CC-Signature`  -  base64 HMAC-SHA256 of the canonical string (this field)
 
         **Canonical string (joined with `|`):**
 
@@ -165,10 +165,10 @@ public static class OpenApiExtensions
 
         **Signature** = `Base64( HMAC_SHA256( secret, canonicalString ) )`.
 
-        **Worked example** — `POST /api/v1/builds` with body `{"identity":{"name":"Acme"}}`:
+        **Worked example**  -  `POST /api/v1/builds` with body `{"identity":{"name":"Acme"}}`:
 
         ```
-        canonical = "POST|/api/v1/builds||<sha256hex-of-body>|1733846400|6f1c…|cc_live_abcd"
+        canonical = "POST|/api/v1/builds||<sha256hex-of-body>|1733846400|6f1c...|cc_live_abcd"
         X-CC-Signature = Base64(HMAC_SHA256(secret, canonical))
         ```
 
@@ -208,7 +208,7 @@ public sealed class HmacHeadersOperationFilter : IOperationFilter
         }
 
         AddHeader(HmacHeaders.Key, "Your public API key id.", required: true);
-        AddHeader(HmacHeaders.Timestamp, "Unix time in seconds (±90s of server time).", required: true);
+        AddHeader(HmacHeaders.Timestamp, "Unix time in seconds (+/-90s of server time).", required: true);
         AddHeader(HmacHeaders.Nonce, "Unique random value per request (replay-guarded 180s).", required: true);
 
         // The builds endpoint honours an idempotency key; advertise it everywhere it is harmless.

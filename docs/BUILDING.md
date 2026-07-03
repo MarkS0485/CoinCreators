@@ -1,4 +1,4 @@
-# Building a generated coin — Linux, Windows, macOS
+# Building a generated coin  -  Linux, Windows, macOS
 
 `forge new` emits a complete coin daemon source tree with the chain identity patched in.
 The build system and toolchain requirements depend on the coin type. The four bases below are the
@@ -19,7 +19,7 @@ the CI jobs that build the four types above see [`CI.md`](CI.md).
 
 ---
 
-## Bitcoin/PoW — CMake
+## Bitcoin/PoW  -  CMake
 
 ### Linux (native)
 
@@ -60,7 +60,7 @@ run natively (developer Mac or `macos-latest` CI runner).
 
 ### Windows (cross-compiled from Linux via Bitcoin `depends` + mingw-w64)
 
-The proven path is cross-compiling from Linux — the same way Bitcoin Core ships its Windows
+The proven path is cross-compiling from Linux  -  the same way Bitcoin Core ships its Windows
 release. This is how `_scripts/box-build-windows.sh` works.
 
 ```bash
@@ -80,12 +80,12 @@ cmake --build out/moon/build-win -j"$(nproc)" --target bitcoind bitcoin-cli
 
 `depends` is Bitcoin Core's own dependency builder in the base tree. A single `depends` prefix
 serves every coin generated from the same base version. The Windows binary is validated by
-checking the Linux-built daemon against the same genesis hash — cross-compilation produces the
+checking the Linux-built daemon against the same genesis hash  -  cross-compilation produces the
 `.exe`; the Linux run proves the genesis is correct.
 
 ---
 
-## Dash/Masternode — Autotools (Linux, modern gcc)
+## Dash/Masternode  -  Autotools (Linux, modern gcc)
 
 Dash v23.1.3 builds on a modern gcc; no container required.
 
@@ -116,7 +116,7 @@ may work but have not been tested.
 
 ---
 
-## PIVX/PoS — Autotools (Linux, old toolchain)
+## PIVX/PoS  -  Autotools (Linux, old toolchain)
 
 PIVX v5.6.1 requires gcc-9, boost 1.71, and OpenSSL 1.1. Build inside an `ubuntu:20.04`
 container (the approach used in CI and in `_scripts/box-moonstake.sh`).
@@ -163,7 +163,7 @@ Windows and macOS builds for PIVX are not verified in CI.
 
 ---
 
-## Ravencoin/Token — Autotools (Linux, old toolchain)
+## Ravencoin/Token  -  Autotools (Linux, old toolchain)
 
 Ravencoin v4.6.1 also requires the old toolchain and must be built with `--without-miniupnpc`
 to sidestep a configure failure.
@@ -186,7 +186,7 @@ docker run --rm -v "$PWD/out/moontoken:/src" ubuntu:20.04 bash -lc '
 # Daemon in out/moontoken/src/mooncoin-tokend
 ```
 
-Smoke test is identical to the Dash/PIVX pattern — watch for
+Smoke test is identical to the Dash/PIVX pattern  -  watch for
 `UpdateTip: new best=... height=0` or `init message: Done loading` in the daemon output.
 
 Windows and macOS builds for Ravencoin are not verified in CI.

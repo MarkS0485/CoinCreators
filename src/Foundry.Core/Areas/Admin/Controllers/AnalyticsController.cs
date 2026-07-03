@@ -20,7 +20,7 @@ public class AnalyticsController : Controller
         _users = users;
     }
 
-    /// <summary>Top-level dashboard — KPI tiles, traffic chart, browser/OS breakdown, top errors.</summary>
+    /// <summary>Top-level dashboard  -  KPI tiles, traffic chart, browser/OS breakdown, top errors.</summary>
     public async Task<IActionResult> Index(int days = 7)
     {
         days = Math.Clamp(days, 1, 90);
@@ -272,7 +272,7 @@ public class AnalyticsController : Controller
             DistinctCountries = sessions.Where(s => s.Country != null).Select(s => s.Country!).Distinct().OrderBy(x => x).ToList(),
         };
 
-        ViewData["Title"]      = "User analytics — " + vm.Email;
+        ViewData["Title"]      = "User analytics  -  " + vm.Email;
         ViewData["ActivePage"] = "Analytics";
         return View(vm);
     }

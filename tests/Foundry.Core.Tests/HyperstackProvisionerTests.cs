@@ -23,7 +23,7 @@ public class HyperstackProvisionerTests
         public string? LastBody { get; private set; }
         public int CallCount { get; private set; }
 
-        /// <summary>Every request seen, in order: (method, absolute path, body) — lets a test inspect a sg-rule POST.</summary>
+        /// <summary>Every request seen, in order: (method, absolute path, body)  -  lets a test inspect a sg-rule POST.</summary>
         public List<(HttpMethod Method, string Path, string? Body)> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -134,7 +134,7 @@ public class HyperstackProvisionerTests
         Assert.Contains("\"user_data\":", handler.LastBody);
         Assert.Contains("role=forge-build", handler.LastBody);
 
-        // Default options ⇒ exactly one call (the create) and NO sg-rule POST.
+        // Default options => exactly one call (the create) and NO sg-rule POST.
         Assert.Null(handler.SgRulePostBody);
 
         // Response parsing (id returned as a number is normalised to a string).
@@ -190,7 +190,7 @@ public class HyperstackProvisionerTests
         await provisioner.ProvisionAsync(
             new CloudBoxSpec("box-x", "n1.cpu.2"), null, null, CancellationToken.None);
 
-        // Blank CIDR ⇒ SSH disabled: floating IP follows AssignFloatingIp (false here), no sg-rule.
+        // Blank CIDR => SSH disabled: floating IP follows AssignFloatingIp (false here), no sg-rule.
         Assert.Contains("\"assign_floating_ip\":false", handler.Requests[0].Body);
         Assert.Null(handler.SgRulePostBody);
     }
@@ -371,7 +371,7 @@ public class HyperstackProvisionerTests
 
         var boxes = await provisioner.ListAsync("role=forge-build", CancellationToken.None);
 
-        Assert.Equal(2, boxes.Count); // label filter is ignored — all boxes returned
+        Assert.Equal(2, boxes.Count); // label filter is ignored  -  all boxes returned
         var ours = boxes.Single(b => b.BoxId == "1");
         Assert.Equal("forge-small-aaaa", ours.Name);
         Assert.Equal(new DateTime(2026, 6, 10, 10, 0, 0, DateTimeKind.Utc), ours.CreatedAtUtc);
@@ -458,7 +458,7 @@ public class HyperstackProvisionerTests
         Assert.Equal("default-NORWAY-1", envNo);
         Assert.Equal("Norway", keyNo);
 
-        // Unknown / blank region ⇒ global fallback.
+        // Unknown / blank region => global fallback.
         var (envG, keyG, _) = opts.ResolveRegion("MARS-1");
         Assert.Equal("global-env", envG);
         Assert.Equal("global-key", keyG);

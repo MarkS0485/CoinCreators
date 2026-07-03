@@ -22,20 +22,20 @@ namespace Forge.Generators.Token;
 /// <c>src/kernel/</c>), it has no bech32 HRP, and binaries are named <c>ravend</c>/<c>raven-cli</c>/
 /// <c>raven-tx</c> in <c>src/Makefile.am</c>. The defining feature it adds over Bitcoin is the asset
 /// layer, gated by <c>nAssetActivationHeight</c>.</para>
-/// <para>Optional recipe knobs — applied only when the corresponding recipe field is non-null:
+/// <para>Optional recipe knobs  -  applied only when the corresponding recipe field is non-null:
 /// <list type="bullet">
-/// <item><c>economics.blockTargetSpacingSeconds</c> → <c>consensus.nPowTargetSpacing</c> per network.</item>
-/// <item><c>economics.subsidyHalvingIntervalBlocks</c> → <c>consensus.nSubsidyHalvingInterval</c> per network.</item>
-/// <item><c>economics.initialBlockRewardSatoshis</c> → <c>CAmount nSubsidy</c> base literal in <c>src/validation.cpp</c>.</item>
-/// <item><c>difficulty.powTargetTimespanSeconds</c> → <c>consensus.nPowTargetTimespan</c> per network.</item>
-/// <item><c>difficulty.allowMinDifficultyBlocks</c> → <c>consensus.fPowAllowMinDifficultyBlocks</c> per network.</item>
-/// <item><c>difficulty.noRetargeting</c> → <c>consensus.fPowNoRetargeting</c> per network.</item>
-/// <item><c>checkpointing.static</c> → replaces the <c>checkpointData</c> map per network.</item>
+/// <item><c>economics.blockTargetSpacingSeconds</c> -> <c>consensus.nPowTargetSpacing</c> per network.</item>
+/// <item><c>economics.subsidyHalvingIntervalBlocks</c> -> <c>consensus.nSubsidyHalvingInterval</c> per network.</item>
+/// <item><c>economics.initialBlockRewardSatoshis</c> -> <c>CAmount nSubsidy</c> base literal in <c>src/validation.cpp</c>.</item>
+/// <item><c>difficulty.powTargetTimespanSeconds</c> -> <c>consensus.nPowTargetTimespan</c> per network.</item>
+/// <item><c>difficulty.allowMinDifficultyBlocks</c> -> <c>consensus.fPowAllowMinDifficultyBlocks</c> per network.</item>
+/// <item><c>difficulty.noRetargeting</c> -> <c>consensus.fPowNoRetargeting</c> per network.</item>
+/// <item><c>checkpointing.static</c> -> replaces the <c>checkpointData</c> map per network.</item>
 /// </list>
 /// Skipped: <c>economics.maxMoneySatoshis</c> (Ravencoin v4.6.1 derives MAX_MONEY from a constant
 /// in <c>amount.h</c>, not a consensus field); <c>checkpointing.maxReorgDepth</c> (Ravencoin exposes
 /// <c>nMaxReorganizationDepth</c> on the chain-params object, not in the consensus struct, and it is
-/// only present in mainnet/testnet — not patched here to keep the change self-contained).
+/// only present in mainnet/testnet  -  not patched here to keep the change self-contained).
 /// </para>
 /// </remarks>
 public sealed class RavencoinTokenGenerator : ICoinGenerator
@@ -147,14 +147,14 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         // 3. Genesis: let the daemon mine its own X16R genesis for every network.
         //    GenesisH0 expects the canonical `uint256S("0x<hash>")` assert form; Ravencoin's source
         //    is inconsistent (mainnet omits 0x; regtest has a stray trailing space), so normalise
-        //    each assert first — region-scoped and fail-loud — then inject the mining loops.
+        //    each assert first  -  region-scoped and fail-loud  -  then inject the mining loops.
         c = NormaliseGenesisAsserts(c);
         c = EnsureCstdioInclude(c);
         // Ravencoin's GetHash() returns KAWPOW unless nTime < nKAWPOWActivationTime, but that global
-        // is set later in the chainparams constructor than our injected loop runs — at mine time it is
+        // is set later in the chainparams constructor than our injected loop runs  -  at mine time it is
         // still 0, so the genesis would be mined with KAWPOW then validated with X16R (mismatch, the
-        // daemon rejects its own genesis). Force it high before the loop so the genesis is mined — and
-        // accepted at runtime — with X16R consistently.
+        // daemon rejects its own genesis). Force it high before the loop so the genesis is mined  -  and
+        // accepted at runtime  -  with X16R consistently.
         (c, _) = GenesisH0.InjectMiningLoops(c, loopPreamble: "nKAWPOWActivationTime = 0xFFFFFFFFu;");
 
         File.WriteAllText(path, c);
@@ -238,7 +238,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         // Block reward (the `5000 * COIN` literal inside this network's CreateGenesisBlock call).
         // Reward is expressed in satoshis in the recipe; emit it as a raw satoshi literal so the
         // value is exact regardless of COIN. The mining loop ignores the nonce, so we keep whatever
-        // nonce/time the source had — only the reward changes here.
+        // nonce/time the source had  -  only the reward changes here.
         // Anchor on the start of a real (non-commented) line so the commented-out genesis-search
         // loops that also contain `5000 * COIN` are not matched.
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
@@ -285,7 +285,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
 
         // difficulty.allowMinDifficultyBlocks -> consensus.fPowAllowMinDifficultyBlocks
         // NOTE: mainnet in Ravencoin v4.6.1 uses a TAB indent on this line while surrounding lines
-        // use spaces — the regex uses [\t ]* to handle both cases without disturbing the indent.
+        // use spaces  -  the regex uses [\t ]* to handle both cases without disturbing the indent.
         if (spec.Difficulty?.AllowMinDifficultyBlocks is bool allowMin)
         {
             string origVal = origAllowMinDifficultyBlocks ? "true" : "false";
@@ -312,7 +312,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         }
 
         // checkpointing.static -> checkpointData map for this network.
-        // Regtest always gets an empty checkpoint block — static entries do not apply there.
+        // Regtest always gets an empty checkpoint block  -  static entries do not apply there.
         if (spec.Checkpointing?.Static is { Count: > 0 } checkpoints
             && !string.Equals(region, "class CRegTestParams", StringComparison.Ordinal))
         {
@@ -333,7 +333,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         foreach (CheckpointSpec cp in checkpoints)
         {
             // Strip a leading "0x"/"0X" prefix if the recipe supplied one; keep all other digits
-            // (including leading zeros — these are significant in block hash strings).
+            // (including leading zeros  -  these are significant in block hash strings).
             string hash = cp.Hash.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
                 ? cp.Hash[2..]
                 : cp.Hash;
@@ -370,7 +370,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
     /// Rewrites the three Ravencoin genesis/merkle asserts into the canonical
     /// <c>uint256S("0x&lt;64-hex&gt;")</c> form <see cref="GenesisH0"/> matches. Ravencoin's source
     /// is inconsistent: mainnet omits the <c>0x</c> prefix and regtest carries a stray trailing
-    /// space inside the literal. Region-scoped and fail-loud — if an anchor has drifted this throws
+    /// space inside the literal. Region-scoped and fail-loud  -  if an anchor has drifted this throws
     /// rather than leaving a network un-mined (which would abort the daemon at startup).
     /// </summary>
     private static string NormaliseGenesisAsserts(string c)
@@ -467,7 +467,7 @@ public sealed class RavencoinTokenGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Ravencoin ").Append(spec.BaseVersion)
-            .Append(" — asset/token layer, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  asset/token layer, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is mined by the daemon on first start (X16R `GetHash()` cannot be mined in C#).");
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");

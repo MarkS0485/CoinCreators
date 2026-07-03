@@ -15,7 +15,7 @@ namespace Foundry.Core.Services.Forge;
 ///
 /// The plaintext secret is held only in the in-memory cache for the process lifetime and is never logged.
 /// Storage encodes the raw bytes as base64 before <see cref="SettingsSecretProtector.Protect"/> (which
-/// takes a string), so the at-rest value is ciphertext of the base64 form — never plaintext.
+/// takes a string), so the at-rest value is ciphertext of the base64 form  -  never plaintext.
 /// </summary>
 public sealed class CloudAgentSecretStore(
     IServiceScopeFactory scopeFactory,

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# seed-bases.sh — populate a build agent's FORGE_BASES dir with every upstream base source tree.
+# seed-bases.sh  -  populate a build agent's FORGE_BASES dir with every upstream base source tree.
 #
 # The Forge agent's BaseTreeResolver only resolves base trees ALREADY on disk under
-# $FORGE_BASES/<BaseName> (or base-<BaseName>) — unlike the portal it does NOT auto-clone.
+# $FORGE_BASES/<BaseName> (or base-<BaseName>)  -  unlike the portal it does NOT auto-clone.
 # So a freshly-provisioned agent must be seeded with the bases before it can build anything,
 # otherwise every dispatched job fails instantly with:
 #   base tree for 'Bitcoin' not found under <FORGE_BASES> (expected base-Bitcoin or Bitcoin).
@@ -70,7 +70,7 @@ seed_one() {
 export -f seed_one populated
 export BASES_DIR
 
-echo "Seeding bases into $BASES_DIR (jobs=$JOBS)…"
+echo "Seeding bases into $BASES_DIR (jobs=$JOBS)..."
 echo "$MANIFEST" | grep -v '^[[:space:]]*$' | \
   xargs -P "$JOBS" -I{} bash -c 'IFS="|" read -r n r t c <<<"{}"; seed_one "$n" "$r" "$t" "$c"'
 echo "Done. Trees present:"

@@ -4,7 +4,7 @@ namespace Foundry.Core.Services.Analytics;
 
 /// <summary>
 /// Tiny dependency-free User-Agent parser. Just enough to bucket sessions
-/// by browser / OS / device class for the admin dashboards — not a substitute
+/// by browser / OS / device class for the admin dashboards  -  not a substitute
 /// for a real library, but avoids pulling in UAParser/UAParser.Core just for
 /// the analytics page.
 /// </summary>
@@ -22,7 +22,7 @@ public static class UserAgentParser
 
         var isBot = BotRx.IsMatch(ua);
 
-        // Browser — order matters: Edge before Chrome, OPR before Chrome.
+        // Browser  -  order matters: Edge before Chrome, OPR before Chrome.
         var (browser, browserVer) = First(ua,
             ("Edg",     @"Edg/([\d.]+)"),
             ("OPR",     @"OPR/([\d.]+)"),

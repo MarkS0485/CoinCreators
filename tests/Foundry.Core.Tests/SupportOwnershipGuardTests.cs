@@ -19,7 +19,7 @@ namespace Foundry.Core.Tests;
 
 /// <summary>
 /// IDOR / ownership guards on the customer support surface: a signed-in user can only ever read or
-/// reply to their OWN ticket (a foreign ticket id is indistinguishable from a missing one — NotFound,
+/// reply to their OWN ticket (a foreign ticket id is indistinguishable from a missing one  -  NotFound,
 /// never another user's data), and the reply action guards an empty body instead of writing a blank
 /// message. These are the access-control invariants the hardening pass verified are present.
 /// </summary>

@@ -53,12 +53,12 @@ public sealed class LibraryGenerationRunner(
         var log = new StringBuilder();
         try
         {
-            log.AppendLine($"Parsing recipe ({recipeJson.Length} chars)…");
+            log.AppendLine($"Parsing recipe ({recipeJson.Length} chars)...");
             CoinSpec spec = RecipeLoader.Parse(recipeJson);
             log.AppendLine($"Recipe parsed: {spec.Identity.Name} ({spec.Identity.Ticker}), base {spec.Base} {spec.BaseVersion}, algorithm {spec.Algorithm}.");
 
             // Register EVERY build-proven generator (mirrors Forge.Cli) so the in-app runner can build
-            // all the bases BaseCatalog advertises — not just the four originals.
+            // all the bases BaseCatalog advertises  -  not just the four originals.
             ICoinGenerator[] generators =
             [
                 // Pow
@@ -100,7 +100,7 @@ public sealed class LibraryGenerationRunner(
             ];
             var pipeline = new GenerationPipeline(generators, new AlgorithmCatalogue());
 
-            log.AppendLine($"Running pipeline: base tree '{baseTreePath}' → output '{outputDirectory}'…");
+            log.AppendLine($"Running pipeline: base tree '{baseTreePath}' -> output '{outputDirectory}'...");
             GenerationResult result = pipeline.Run(spec, baseTreePath, outputDirectory);
 
             var diagnostics = result.Diagnostics.Select(d => d.ToString()).ToList();

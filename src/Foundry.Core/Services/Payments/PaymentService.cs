@@ -46,14 +46,14 @@ public sealed class PaymentService(
     {
         var coins = pools.EnabledCoins();
         // AutoSettle (test): even with no pool configured, still offer a coin so checkout has an
-        // option — allocation hands out a synthetic address and the monitor settles it.
+        // option  -  allocation hands out a synthetic address and the monitor settles it.
         return coins.Count == 0 && _opts.AutoSettle ? [PaymentCoin.Bitcoin] : coins;
     }
 
     /// <summary>
     /// Returns the existing active intent for an order, or allocates a new one from the chosen
     /// coin's pool. The intent's expected amount is the order's snapshotted
-    /// <see cref="Order.ExpectedSatoshis"/> (GBP total × live rate, integer smallest-units).
+    /// <see cref="Order.ExpectedSatoshis"/> (GBP total x live rate, integer smallest-units).
     /// </summary>
     public async Task<AllocationResult> AllocateAsync(
         CoinRequest request, PaymentCoin coin, Order? order = null, CancellationToken ct = default)
@@ -71,7 +71,7 @@ public sealed class PaymentService(
             return new AllocationResult(AllocationOutcome.NotConfigured, null);
         }
 
-        // Reuse a still-active intent for this order rather than allocating a second address —
+        // Reuse a still-active intent for this order rather than allocating a second address  -
         // but only if it is for the SAME coin (a coin switch must get a fresh address).
         var now = DateTime.UtcNow;
         var existing = await db.PaymentIntents
@@ -271,12 +271,12 @@ public sealed class PaymentService(
         var pool = pools.Pool(coin);
         if (pool.Count == 0)
         {
-            // AutoSettle (test): no real pool — hand out a unique synthetic placeholder so checkout
+            // AutoSettle (test): no real pool  -  hand out a unique synthetic placeholder so checkout
             // can proceed. The monitor settles it without ever watching a chain.
             return _opts.AutoSettle ? $"auto-settle-{Guid.NewGuid():N}" : null;
         }
 
-        // Addresses held by an active, not-yet-expired intent are locked (any coin — addresses are
+        // Addresses held by an active, not-yet-expired intent are locked (any coin  -  addresses are
         // distinct across coins, so scoping the lock query by coin is an optimisation, not required).
         var locked = await db.PaymentIntents
             .Where(i => i.Status == PaymentStatus.AwaitingDeposit && i.ExpiresUtc > now && i.Coin == coin)

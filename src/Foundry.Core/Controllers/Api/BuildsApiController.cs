@@ -12,8 +12,8 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Core.Controllers.Api;
 
 /// <summary>
-/// <c>/api/v1/builds</c> — submit and track coin builds, spending one prepaid build token each.
-/// Reuses the website's build seam (RecipeAssembler → engine validation → CoinRequest → BuildHandoff).
+/// <c>/api/v1/builds</c>  -  submit and track coin builds, spending one prepaid build token each.
+/// Reuses the website's build seam (RecipeAssembler -> engine validation -> CoinRequest -> BuildHandoff).
 /// </summary>
 [Route("api/v1/builds")]
 public sealed class BuildsApiController(
@@ -261,7 +261,7 @@ public sealed class BuildsApiController(
         }
 
         // CA3003: the path is resolved from a DB-stored artifact record scoped to this reseller's own
-        // build (filtered by OwnerUserId above) — never raw client-supplied path text.
+        // build (filtered by OwnerUserId above)  -  never raw client-supplied path text.
 #pragma warning disable CA3003
         var fullPath = handoff.ResolveOutputPath(artifact.RelativePath);
         if (!System.IO.File.Exists(fullPath))

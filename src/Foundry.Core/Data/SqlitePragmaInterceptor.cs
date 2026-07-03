@@ -9,7 +9,7 @@ namespace Foundry.Core.Data;
 /// plus the request path against a single SQLite file, which allows only one writer at a time. Without
 /// a busy timeout a writer that can't immediately take the write lock throws <c>SQLITE_BUSY</c>
 /// ("database is locked") and aborts the cycle; with it, the writer WAITS up to the timeout for the
-/// lock to free — turning contention into a brief stall instead of an error. WAL (enabled once at
+/// lock to free  -  turning contention into a brief stall instead of an error. WAL (enabled once at
 /// startup, persisted in the file header) handles read/write concurrency; this handles writer/writer
 /// contention and must be set on every connection open.
 /// </summary>

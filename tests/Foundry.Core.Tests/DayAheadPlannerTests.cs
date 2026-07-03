@@ -140,7 +140,7 @@ public class DayAheadPlannerTests : IDisposable
         Assert.Equal(BackfillStatus.Queued, task.Status);
         var due = _clock.UtcNow.AddHours(6);
         Assert.Equal(due, task.DueUtc);
-        // EarliestStartUtc = Due - 24h = 18h in the PAST ⇒ immediately claimable.
+        // EarliestStartUtc = Due - 24h = 18h in the PAST => immediately claimable.
         Assert.Equal(due.AddHours(-24), task.EarliestStartUtc);
         Assert.True(task.EarliestStartUtc < _clock.UtcNow);
     }
@@ -171,7 +171,7 @@ public class DayAheadPlannerTests : IDisposable
     [Fact]
     public async Task MaxPullForwardPerCycle_Caps_Enqueues()
     {
-        // Three eligible updates, cap of 1 ⇒ only one pulled forward this cycle.
+        // Three eligible updates, cap of 1 => only one pulled forward this cycle.
         await SeedScheduledUpdateAsync(dueInHours: 3, orderNumber: "CG-2026-0001");
         await SeedScheduledUpdateAsync(dueInHours: 6, orderNumber: "CG-2026-0002");
         await SeedScheduledUpdateAsync(dueInHours: 9, orderNumber: "CG-2026-0003");
@@ -196,7 +196,7 @@ public class DayAheadPlannerTests : IDisposable
         Assert.Equal(2, plan.ScheduledUpdates); // only the two within 24h
         Assert.Equal(TimeSpan.FromHours(24), plan.LookAhead);
         Assert.True(plan.PeakDemand >= 1);
-        // Two updates ÷ 2 slots/box, never more than MaxBoxes(2): advisory recommends 1 box.
+        // Two updates / 2 slots/box, never more than MaxBoxes(2): advisory recommends 1 box.
         Assert.InRange(plan.RecommendedFleetForPeak, 1, 2);
     }
 
@@ -225,11 +225,11 @@ public class DayAheadPlannerTests : IDisposable
         await queue.EnqueueScheduledAsync(
             BackfillKind.SpeculativePrebuild, "update:CG-X:slot", due, earliest);
 
-        // Now: window not yet open ⇒ claim returns nothing.
+        // Now: window not yet open => claim returns nothing.
         var early = await queue.ClaimNextAsync("box-A", TimeSpan.FromMinutes(10));
         Assert.Null(early);
 
-        // Advance past the window ⇒ now claimable.
+        // Advance past the window => now claimable.
         _clock.UtcNow = _clock.UtcNow.AddHours(3);
         var claimed = await queue.ClaimNextAsync("box-A", TimeSpan.FromMinutes(10));
         Assert.NotNull(claimed);

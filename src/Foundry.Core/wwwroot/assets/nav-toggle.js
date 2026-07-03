@@ -1,5 +1,5 @@
 /*
- * nav-toggle.js — top-level mobile menu open/close wiring.
+ * nav-toggle.js  -  top-level mobile menu open/close wiring.
  *
  * The theme's main.js does NOT wire the hamburger to the mobile menu panel
  * (its sidebarAnimation targets a .sidebar that doesn't exist here, and

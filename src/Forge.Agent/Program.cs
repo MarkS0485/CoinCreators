@@ -12,21 +12,21 @@ namespace Forge.Agent;
 /// typed jobs (build/update/patchset/publish). Configuration is environment-only (no secrets on the
 /// command line):
 /// <list type="bullet">
-/// <item><c>FORGE_PORTAL_URL</c> — the portal endpoint, must be <c>wss://…</c>.</item>
-/// <item><c>FORGE_AGENT_SECRET</c> — shared HMAC key, base64 or hex, ≥ 32 bytes.</item>
-/// <item><c>FORGE_AGENT_ID</c> — this agent's id (defaults to the machine name).</item>
-/// <item><c>FORGE_BASES</c> — directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
-/// <item><c>FORGE_WORK</c> — scratch root for job outputs.</item>
-/// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c> — operator-set compile/publish scripts (optional).</item>
-/// <item><c>FORGE_CORES</c> / <c>FORGE_RAM_GB</c> — override auto-detected hardware advertised to the portal
+/// <item><c>FORGE_PORTAL_URL</c>  -  the portal endpoint, must be <c>wss://...</c>.</item>
+/// <item><c>FORGE_AGENT_SECRET</c>  -  shared HMAC key, base64 or hex, >= 32 bytes.</item>
+/// <item><c>FORGE_AGENT_ID</c>  -  this agent's id (defaults to the machine name).</item>
+/// <item><c>FORGE_BASES</c>  -  directory holding the on-disk base trees (<c>base-&lt;id&gt;</c>).</item>
+/// <item><c>FORGE_WORK</c>  -  scratch root for job outputs.</item>
+/// <item><c>FORGE_BUILD_HOOK</c> / <c>FORGE_PUBLISH_HOOK</c>  -  operator-set compile/publish scripts (optional).</item>
+/// <item><c>FORGE_CORES</c> / <c>FORGE_RAM_GB</c>  -  override auto-detected hardware advertised to the portal
 ///   (defaults: <c>Environment.ProcessorCount</c> and <c>/proc/meminfo</c> MemTotal).</item>
-/// <item><c>FORGE_JOB_SLOTS</c> — override concurrent build slots (default <c>floor(min(cores/8, ram/8))</c>,
+/// <item><c>FORGE_JOB_SLOTS</c>  -  override concurrent build slots (default <c>floor(min(cores/8, ram/8))</c>,
 ///   min 1). Pin this to match the portal if its <c>BuildEngine:CoresPerSlot/RamGbPerSlot</c> are retuned.</item>
-/// <item><c>FORGE_SLACK_TOKEN</c> — optional Slack Web-API token (<c>xoxb-</c>/<c>xoxp-</c>) for box-side ops
+/// <item><c>FORGE_SLACK_TOKEN</c>  -  optional Slack Web-API token (<c>xoxb-</c>/<c>xoxp-</c>) for box-side ops
 ///   alerts, routed per concern to the same channels Foundry uses (forge-errors / stack-errors /
-///   systems-monitor / server-messages). Preferred over the webhook. Unset ⇒ falls back to the webhook.</item>
-/// <item><c>FORGE_SLACK_WEBHOOK_URL</c> — optional Slack incoming-webhook (single channel) as a fallback when
-///   no token is set. Unset (with no token) ⇒ no Slack. See <c>Trust/README.md</c> for the full set of
+///   systems-monitor / server-messages). Preferred over the webhook. Unset => falls back to the webhook.</item>
+/// <item><c>FORGE_SLACK_WEBHOOK_URL</c>  -  optional Slack incoming-webhook (single channel) as a fallback when
+///   no token is set. Unset (with no token) => no Slack. See <c>Trust/README.md</c> for the full set of
 ///   <c>FORGE_SLACK_*</c> settings (channel-name overrides, auto-create).</item>
 /// </list>
 /// </summary>
@@ -39,14 +39,14 @@ internal static class Program
         var slack = new SlackSink(Env("FORGE_AGENT_ID") ?? Environment.MachineName);
 
         // Resolve/validate the configured Slack channels up front (or state clearly why Slack is off). Best-effort
-        // and never fatal — a missing channel/credential is logged loudly so the operator can fix it.
+        // and never fatal  -  a missing channel/credential is logged loudly so the operator can fix it.
         await slack.InitializeAsync().ConfigureAwait(false);
 
         string? url = Env("FORGE_PORTAL_URL");
         string? secret = Env("FORGE_AGENT_SECRET");
         if (url is null || secret is null)
         {
-            Console.Error.WriteLine("forge-agent: set FORGE_PORTAL_URL (wss://…) and FORGE_AGENT_SECRET (base64/hex ≥32 bytes).");
+            Console.Error.WriteLine("forge-agent: set FORGE_PORTAL_URL (wss://...) and FORGE_AGENT_SECRET (base64/hex >=32 bytes).");
             await slack.StartupAbortedAsync("FORGE_PORTAL_URL / FORGE_AGENT_SECRET not set.").ConfigureAwait(false);
             return 2;
         }
@@ -63,8 +63,8 @@ internal static class Program
         try { key = DecodeSecret(secret); }
         catch (FormatException ex)
         {
-            Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET — {ex.Message}");
-            await slack.StartupAbortedAsync($"bad FORGE_AGENT_SECRET — {ex.Message}").ConfigureAwait(false);
+            Console.Error.WriteLine($"forge-agent: bad FORGE_AGENT_SECRET  -  {ex.Message}");
+            await slack.StartupAbortedAsync($"bad FORGE_AGENT_SECRET  -  {ex.Message}").ConfigureAwait(false);
             return 2;
         }
 
@@ -98,7 +98,7 @@ internal static class Program
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
         Console.WriteLine(
-            $"forge-agent {agentId} → {portal} ({cores}c/{ramGb}GB, {jobSlots} concurrent slots; " +
+            $"forge-agent {agentId} -> {portal} ({cores}c/{ramGb}GB, {jobSlots} concurrent slots; " +
             "verbs: build, update, patchset, publish, status)");
 
         // Dial-and-serve with capped exponential backoff; the agent keeps trying to reach the portal.
@@ -109,7 +109,7 @@ internal static class Program
             try
             {
                 await new PortalConnection(portal, key, agentId, runner, jobTimeout, cores, ramGb, jobSlots, slack).RunAsync(cts.Token).ConfigureAwait(false);
-                backoff = 1; // clean disconnect — reconnect promptly
+                backoff = 1; // clean disconnect  -  reconnect promptly
             }
             catch (OperationCanceledException)
             {
@@ -117,7 +117,7 @@ internal static class Program
             }
             catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException or HttpRequestException)
             {
-                Console.Error.WriteLine($"forge-agent: connection error — {ex.Message}");
+                Console.Error.WriteLine($"forge-agent: connection error  -  {ex.Message}");
                 // Box-side gap-filler: the portal is unreachable, so it cannot forward this itself. Only alert
                 // once per outage (when we're about to back off from the first failure) to avoid a flood.
                 if (backoff == 1)
@@ -171,7 +171,7 @@ internal static class Program
                     string[] parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Length >= 2 && long.TryParse(parts[1], out long kb))
                     {
-                        return (int)Math.Max(1, kb / 1024 / 1024); // kB → GB
+                        return (int)Math.Max(1, kb / 1024 / 1024); // kB -> GB
                     }
                     break;
                 }

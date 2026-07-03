@@ -2,7 +2,7 @@ namespace Foundry.Core.Models;
 
 /// <summary>
 /// Customer-facing view of one of their own builds: friendly status, attempt history, the
-/// SANITISED build log, and ALL downloadable artifacts. Owner-gated by the controller —
+/// SANITISED build log, and ALL downloadable artifacts. Owner-gated by the controller  -
 /// the log here is the cleaned projection (see <see cref="Foundry.Core.Services.Build.BuildLogSanitizer"/>),
 /// never the operator-internal verbatim text.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed record BuildArtifactRow(
     long SizeBytes,
     DateTime? ExpiresUtc);
 
-/// <summary>One past attempt as shown to the customer (no logs/errors verbatim — just the outcome line).</summary>
+/// <summary>One past attempt as shown to the customer (no logs/errors verbatim  -  just the outcome line).</summary>
 public sealed record BuildAttemptSummary(
     int Attempt,
     CoinRequestStatus Outcome,

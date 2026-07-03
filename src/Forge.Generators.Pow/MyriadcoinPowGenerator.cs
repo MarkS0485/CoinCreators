@@ -10,14 +10,14 @@ namespace Forge.Generators.Pow;
 
 /// <summary>
 /// Generates a Myriadcoin (v0.14.2 branding; Bitcoin-Core ~0.17 lineage) clone. Myriadcoin is the
-/// ORIGINAL multi-algo chain — five simultaneous PoW algorithms (sha256d/scrypt/myr-groestl/skein/
+/// ORIGINAL multi-algo chain  -  five simultaneous PoW algorithms (sha256d/scrypt/myr-groestl/skein/
 /// qubit, with yescrypt/argon2d reserved) selected per block by bits of <c>nVersion</c>. It is an
 /// autotools project whose chain parameters live in <c>src/chainparams.cpp</c> and whose binaries
 /// (<c>myriadcoind</c>/<c>myriadcoin-cli</c>/<c>myriadcoin-tx</c>) are named in <c>src/Makefile.am</c>.
 /// The <b>genesis is mined with SHA-256d</b>, which uniquely makes the multi-algo PoW hash identical to
 /// the header hash, so the genesis is <b>compile-and-mine</b>: each genesis-hash assert in
 /// <c>chainparams.cpp</c> is rewritten into a loop that grinds the nonce until the block's own PoW hash
-/// meets the target, prints the result, and pins <c>consensus.hashGenesisBlock</c> — i.e. the daemon
+/// meets the target, prints the result, and pins <c>consensus.hashGenesisBlock</c>  -  i.e. the daemon
 /// mines its own genesis on first start.
 /// </summary>
 /// <remarks>
@@ -26,15 +26,15 @@ namespace Forge.Generators.Pow;
 /// of <c>nVersion</c>: <c>BLOCK_VERSION_ALGO = (7 &lt;&lt; 9)</c> (<c>src/primitives/pureheader.h</c>).
 /// <c>GetAlgo(nVersion)</c> switches on <c>nVersion &amp; BLOCK_VERSION_ALGO</c>; the value <c>0</c> maps
 /// to <c>ALGO_SHA256D</c>. The base genesis uses <c>nVersion = 2</c> (<c>2 &amp; (7&lt;&lt;9) == 0</c>),
-/// so the genesis algorithm is SHA-256d — the default/lowest. This generator preserves that
+/// so the genesis algorithm is SHA-256d  -  the default/lowest. This generator preserves that
 /// <c>nVersion</c> (it is captured and re-emitted unchanged), so the genesis stays on the sha256d path.
 /// </para>
 /// <para>
 /// <b>Which hash is ground.</b> The daemon's startup PoW check is, for a non-auxpow block,
 /// <c>CheckProofOfWork(block.GetPoWHash(algo, params), algo, block.nBits, params)</c> in
-/// <c>CheckProofOfWork(const CBlockHeader&amp;, …)</c> (<c>src/validation.cpp</c>), where
+/// <c>CheckProofOfWork(const CBlockHeader&amp;, ...)</c> (<c>src/validation.cpp</c>), where
 /// <c>algo = block.GetAlgo()</c>. For <c>ALGO_SHA256D</c>, <c>CPureBlockHeader::GetPoWHash</c>
-/// (<c>src/primitives/pureheader.cpp</c>) <i>returns <c>GetHash()</c></i> — the plain SHA-256d header
+/// (<c>src/primitives/pureheader.cpp</c>) <i>returns <c>GetHash()</c></i>  -  the plain SHA-256d header
 /// hash. So for the genesis the PoW hash and the identity hash coincide, and the mining loop grinds
 /// <c>genesis.GetPoWHash(genesis.GetAlgo(), consensus)</c> (== <c>GetHash()</c>) until it meets the
 /// target, then pins <c>consensus.hashGenesisBlock = genesis.GetHash()</c> (what the assert and the rest
@@ -44,13 +44,13 @@ namespace Forge.Generators.Pow;
 /// <b>powLimit per network.</b> <c>CheckProofOfWork</c> (<c>src/pow.cpp</c>) rejects a target above
 /// <c>powLimit</c>, so each network's <c>consensus.powLimit</c> is repointed to the recipe's nBits
 /// target. Myriadcoin writes main/testnet powLimit as <c>ArithToUint256(~arith_uint256(0) &gt;&gt; N)</c>
-/// and regtest as <c>uint256S("7fff…ffff")</c> (no <c>0x</c> prefix); both forms are rewritten to
+/// and regtest as <c>uint256S("7fff...ffff")</c> (no <c>0x</c> prefix); both forms are rewritten to
 /// <c>uint256S("&lt;target&gt;")</c>. On the regtest <c>0x207fffff</c> target the very first nonce is
 /// typically already a valid PoW, so the daemon's self-mine is instant.
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward)</c>
-/// — nBits is the THIRD argument, nVersion the FOURTH; the base reward literal is <c>1000 * COIN</c>.
+///  -  nBits is the THIRD argument, nVersion the FOURTH; the base reward literal is <c>1000 * COIN</c>.
 /// Each per-network call is rewritten with the recipe's nTime/nBits/reward, nNonce reset to 0 (the loop
 /// grinds it) and nVersion preserved (it selects sha256d). The merkle asserts are dropped (the
 /// daemon-mined block carries the genuine merkle root). The genesis output pubkey hex and the shared
@@ -68,7 +68,7 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
     private const string OrigPszTimestamp = "\"2014-02-23 FT - G20 aims to add $2tn to global economy\"";
 
     // The genesis output pubkey is a raw hex literal passed to ParseHex(...) (no surrounding quotes
-    // here — ReplaceGlobalOnce matches the bare hex, which is unique in the file).
+    // here  -  ReplaceGlobalOnce matches the bare hex, which is unique in the file).
     private const string OrigGenesisOutputHex =
         "04e941763c7750969e751bee1ffbe96a651a0feb131db046546c219ea40bff40b95077dc9ba1c05af991588772d8daabbda57386c068fb9bc7477c5e28702d5eb9";
 
@@ -202,7 +202,7 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
         if (injected == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = GenesisHashAssertRx.Replace(c, _ => MiningLoop);
@@ -230,7 +230,7 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
                 $"consensus.powLimit = uint256S(\"{PowLimitFormatter.ToUint256Hex(net.ParseNBits())}\");");
         }
 
-        // Genesis call: apply recipe nTime/nBits/reward, preserve nVersion (group 1 — selects sha256d)
+        // Genesis call: apply recipe nTime/nBits/reward, preserve nVersion (group 1  -  selects sha256d)
         // and zero the nonce (the self-mining loop increments it). Myriadcoin signature:
         // CreateGenesisBlock(nTime, nNonce, nBits, nVersion, reward); base reward literal is
         // `1000 * COIN`.
@@ -271,7 +271,7 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
 
         // Seed nodes: when configured, drop the base's compiled fixed seeds and DNS seeds and add the
         // configured ones. Myriadcoin main/testnet use the symbol-based fixed-seed line
-        // (vFixedSeeds = std::vector<SeedSpec6>(pnSeed6_main, …)); the MVP recipe sets no seeds (a fresh
+        // (vFixedSeeds = std::vector<SeedSpec6>(pnSeed6_main, ...)); the MVP recipe sets no seeds (a fresh
         // single-box chain mines without peers), so this is only exercised when a recipe supplies them.
         if (origFixedSeedsSymbol is not null && net.Seeds.Count > 0)
         {
@@ -316,7 +316,7 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from
     /// <paramref name="oldBase"/> (e.g. <c>myriadcoin</c>) to <paramref name="newBinaryName"/>. In
     /// automake a program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its per-program
-    /// variables (<c>myriadcoind_SOURCES</c>, <c>myriadcoin_cli_LDADD</c>, … with '-' → '_'), so both are
+    /// variables (<c>myriadcoind_SOURCES</c>, <c>myriadcoin_cli_LDADD</c>, ... with '-' -> '_'), so both are
     /// renamed; RHS source filenames (<c>bitcoin-cli.cpp</c>, <c>*-res.rc</c>) are left untouched so no
     /// files move on disk. Myriadcoin's <c>myriadcoin-wallet</c> has a different prefix and is left alone.
     /// Fail-loud: each rename must match where expected.
@@ -433,14 +433,14 @@ public sealed class MyriadcoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Myriadcoin ").Append(spec.BaseVersion)
-            .Append(" — original multi-algo proof-of-work, genesis algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  original multi-algo proof-of-work, genesis algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Myriadcoin runs five simultaneous PoW algorithms selected per block by bits of `nVersion`");
         sb.AppendLine("(`GetAlgo(nVersion)` reads `nVersion & (7<<9)`). The genesis keeps `nVersion = 2`, which");
         sb.AppendLine("maps to `ALGO_SHA256D`; for that algorithm the multi-algo PoW hash equals the SHA-256d");
         sb.AppendLine("header hash (`GetPoWHash(SHA256D) == GetHash()`), so the genesis is **mined by the daemon**");
         sb.AppendLine("**on first start** by grinding that hash. On first start each network prints a `GENESISMINE`");
-        sb.AppendLine("line on stderr — pin those hashes.");
+        sb.AppendLine("line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

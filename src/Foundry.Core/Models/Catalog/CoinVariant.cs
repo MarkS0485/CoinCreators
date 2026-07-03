@@ -2,7 +2,7 @@ namespace Foundry.Core.Models.Catalog;
 
 /// <summary>
 /// One of the buildable coin variants the foundry ships (the 4 original bases x ~15 knob combos,
-/// plus a baseline row for each newly build-proven base — Litecoin/Monacoin/Groestlcoin/Namecoin/
+/// plus a baseline row for each newly build-proven base  -  Litecoin/Monacoin/Groestlcoin/Namecoin/
 /// DigiByte). Seeded from the committed <c>Data/Catalog/coin-variants.json</c> snapshot (parsed once
 /// from the sibling Forge recipes at implementation time) so the app has NO runtime dependency
 /// on that repo. Matched/upserted on <see cref="VariantNo"/>.

@@ -57,7 +57,7 @@ public sealed record CheckpointSpec(int Height, string Hash);
 /// emit: a freshly generated coin has no chain yet, so there are no real block hashes to pin. When set,
 /// the engine surfaces the directive (and <see cref="AutoAnchorCount"/>) to the build box via
 /// <c>forge-build.json</c> in the generated tree; the build box mines a throwaway chain with the real
-/// compiled daemon, captures real <c>height→hash</c> pairs, merges them into the recipe's
+/// compiled daemon, captures real <c>height->hash</c> pairs, merges them into the recipe's
 /// <see cref="Static"/> list and re-generates so this same emitter bakes them in. Mining a fake chain in
 /// C# would diverge from the daemon's consensus and brick the coin, so it MUST happen on the real daemon.
 /// </para>
@@ -71,7 +71,7 @@ public sealed record CheckpointingSpec(
 
 /// <summary>
 /// Tier-2 "lottery"/"bingo" blocks (recipe <c>rewards.lottery</c>): a deterministic bonus applied when
-/// the previous block hash (a consensus-safe seed every node agrees on) selects a lucky block — i.e.
+/// the previous block hash (a consensus-safe seed every node agrees on) selects a lucky block  -  i.e.
 /// <c>prevHash % OneIn == 0</c> multiplies the subsidy by <see cref="BonusMultiplier"/>.
 /// </summary>
 public sealed record LotterySpec(
@@ -138,7 +138,7 @@ public sealed record ResolvedBranding(
         return new ResolvedBranding(binaryName, brandName, confFileName, dataDirUnix, dataDirOther);
     }
 
-    /// <summary>Lowercased name with every non-alphanumeric character removed (e.g. "MoonCoin" ⇒ "mooncoin").</summary>
+    /// <summary>Lowercased name with every non-alphanumeric character removed (e.g. "MoonCoin" => "mooncoin").</summary>
     public static string DeriveBinaryName(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -172,7 +172,7 @@ public sealed record NetworkSpec(
     IReadOnlyList<string>? SeedNodes = null)
 {
     /// <summary>Configured seed nodes for this network (host or host:port; IPv4 or DNS name).
-    /// Empty when the recipe sets none — generators then clear the base chain's compiled-in seeds.
+    /// Empty when the recipe sets none  -  generators then clear the base chain's compiled-in seeds.
     /// When non-empty, generators inject these as the network's seeds so a fresh chain can
     /// bootstrap (e.g. the build server that runs test wallets).</summary>
     public IReadOnlyList<string> Seeds => SeedNodes ?? [];

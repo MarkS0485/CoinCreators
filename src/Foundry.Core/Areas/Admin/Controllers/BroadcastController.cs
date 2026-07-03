@@ -13,10 +13,10 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// <summary>
 /// Admin <c>Broadcast</c> tool: lets the operator spend BTC/LTC from a private key THEY hold to
 /// settle a manual refund (or any payout). The defining property is that the private key NEVER
-/// leaves the browser — the WIF is pasted into the page, the address is derived and the transaction
+/// leaves the browser  -  the WIF is pasted into the page, the address is derived and the transaction
 /// is built + signed entirely client-side with bitcore-lib (see <c>Views/Broadcast/Index.cshtml</c>).
 /// This controller only ever sees the FINISHED, already-signed raw transaction hex, which it relays
-/// to a public Esplora broadcast endpoint. It stores no keys and moves no coin of its own — exactly
+/// to a public Esplora broadcast endpoint. It stores no keys and moves no coin of its own  -  exactly
 /// like the rest of the payment stack (the server holds no private keys).
 /// </summary>
 [Area("Admin")]
@@ -113,7 +113,7 @@ public sealed class BroadcastController(
 
             if (!response.IsSuccessStatusCode)
             {
-                // Esplora returns the rejection reason as plain text — surface it to the operator.
+                // Esplora returns the rejection reason as plain text  -  surface it to the operator.
                 logger.LogWarning(
                     "Broadcast relay rejected by upstream ({Status}) for {Coin}/{Network}: {Body}",
                     (int)response.StatusCode, coin, network, body);
@@ -151,7 +151,7 @@ public sealed class BroadcastController(
             return BadRequest("There is no approved refund to mark paid on this order.");
         }
 
-        // Same terminal transition as TicketsController.MarkRefundPaid — no duplicated state logic.
+        // Same terminal transition as TicketsController.MarkRefundPaid  -  no duplicated state logic.
         order.RefundStatus = RefundStatus.Paid;
         order.RefundTxId = string.IsNullOrWhiteSpace(txId) ? null : txId.Trim();
         order.RefundedUtc = DateTime.UtcNow;
@@ -215,7 +215,7 @@ public sealed class BroadcastController(
     /// <summary>
     /// True when <paramref name="hex"/> looks like a signed raw transaction: even-length, all hex,
     /// and long enough to be a real transaction (a minimal signed tx is well over 100 bytes). This is
-    /// a sanity guard, not a consensus check — the upstream node does the authoritative validation.
+    /// a sanity guard, not a consensus check  -  the upstream node does the authoritative validation.
     /// </summary>
     private static bool IsPlausibleRawTxHex(string hex)
     {
@@ -234,5 +234,5 @@ public sealed class BroadcastController(
         return true;
     }
 
-    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "...";
 }

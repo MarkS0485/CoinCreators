@@ -1,14 +1,14 @@
-# E2EProbe — cloud build-farm end-to-end validation
+# E2EProbe  -  cloud build-farm end-to-end validation
 
 One-shot harness that proves the single unverified leg of the Foundry.Core cloud build farm:
 
 > a **real Hyperstack box boots**, its `forge-agent` **dials this portal over WSS**, completes the
-> **HMAC Hello**, and **registers** — trusting a DEV self-signed cert installed on the box in advance.
+> **HMAC Hello**, and **registers**  -  trusting a DEV self-signed cert installed on the box in advance.
 
 It stands up the **real** Foundry.Core services (no re-implementation): `ForgeChannelEndpoint`
 (the actual WSS `/forge/agent` handler), `ForgeAgentRegistry`, `CloudAgentSecretStore`,
 `HyperstackProvisioner`, and `ArtifactEndpoint`/`ArtifactUrlSigner`. It ProjectReferences
-`Foundry.Core`, so it inherits the same `FORGE_LIB` compilation — the live HMAC/Hello path, not the
+`Foundry.Core`, so it inherits the same `FORGE_LIB` compilation  -  the live HMAC/Hello path, not the
 `503` stub.
 
 ## What it does (auto-provisions ONE box, ~$0.35/hr, then auto-deletes it)
@@ -21,19 +21,19 @@ It stands up the **real** Foundry.Core services (no re-implementation): `ForgeCh
    `update-ca-certificates`; curls the signed agent binary to `/var/forge/forge-agent`; writes a
    `0600` `/var/forge/agent.env` (`FORGE_PORTAL_URL=wss://<PUBLIC_IP>:<PORT>/forge/agent`,
    `FORGE_AGENT_SECRET`, `FORGE_AGENT_ID`, `FORGE_BASES`, `FORGE_WORK`); runs the agent with `nohup`.
-   **No docker, no base clone** — it only validates connect + Hello.
+   **No docker, no base clone**  -  it only validates connect + Hello.
 5. Provisions **one** `n1-cpu-small` box in `NORWAY-1` with `assign_floating_ip=true` for guaranteed
    egress, and prints the box id immediately.
-6. Polls the registry every ~5s for up to ~15 min for `forge-e2e-…` to appear as a LIVE connection
+6. Polls the registry every ~5s for up to ~15 min for `forge-e2e-...` to appear as a LIVE connection
    (Hello succeeded), logging box status transitions.
-7. **Always** (success, timeout, exception, Ctrl-C): deletes the box — retrying while the provider
-   reports it not-yet-deletable (still BUILD) for up to 5 min — then invalidates the per-box secret.
+7. **Always** (success, timeout, exception, Ctrl-C): deletes the box  -  retrying while the provider
+   reports it not-yet-deletable (still BUILD) for up to 5 min  -  then invalidates the per-box secret.
    Prints `TEARDOWN: box <id> deleted`, or a clear warning with the id if deletion could not be
    confirmed so you can delete it manually.
 
 Exit code: `0` on success, non-zero on timeout/failure.
 
-## Run steps (the OPERATOR runs this — it provisions a real paid box)
+## Run steps (the OPERATOR runs this  -  it provisions a real paid box)
 
 ```powershell
 # 1. Generate the DEV cert (SAN includes your public/DMZ IP, 127.0.0.1, localhost).
@@ -64,8 +64,8 @@ machine and that `PUBLIC_IP` matches the cert SAN.
 
 | Var | Default | Notes |
 |---|---|---|
-| `HYPERSTACK_API_KEY` | — | **Required.** Read by the real provisioner; never logged. |
-| `FORGE_ARTIFACT_SIGNING_KEY` | generated | Base64/raw ≥32 bytes; signs the agent URL. |
+| `HYPERSTACK_API_KEY` |  -  | **Required.** Read by the real provisioner; never logged. |
+| `FORGE_ARTIFACT_SIGNING_KEY` | generated | Base64/raw >=32 bytes; signs the agent URL. |
 | `PORT` | `8443` | Kestrel HTTPS port. |
 | `PUBLIC_IP` | `86.141.178.213` | Must match a cert SAN; used in the WSS + artifact URLs. |
 | `FLAVOR` | `n1-cpu-small` | Always-in-stock CPU-only flavour (~$0.35/hr). |
@@ -81,7 +81,7 @@ agent id deterministic.
 
 ## Cost & safety
 
-- Provisions exactly **one** box and tears it down in a `finally` block — even on Ctrl-C or an
+- Provisions exactly **one** box and tears it down in a `finally` block  -  even on Ctrl-C or an
   exception. The provider bills by the hour, so a single run is roughly one hour minimum (~$0.35).
 - If you ever see `TEARDOWN WARNING`, delete the named box in the Hyperstack console immediately.
 - Uses a throwaway probe DB (`tools/dev-certs/e2e-probe.db`) and its own DataProtection key ring,

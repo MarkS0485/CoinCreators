@@ -48,7 +48,7 @@ public sealed class CoinRecipeForm
 /// <summary>
 /// Masternode reward split (recipe <c>economics.minerRewardPercent</c> / <c>governanceRewardPercent</c>
 /// / <c>masternodeRewardPercent</c>). Masternode-family only. Each value is null when left at the base
-/// default; when set, the three are expected to sum to 100. Mapping to the recipe is Stage 4 — this
+/// default; when set, the three are expected to sum to 100. Mapping to the recipe is Stage 4  -  this
 /// type only carries the form values.
 /// </summary>
 public sealed class MasternodeSection

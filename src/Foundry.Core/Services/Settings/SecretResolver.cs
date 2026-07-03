@@ -3,7 +3,7 @@ namespace Foundry.Core.Services.Settings;
 using System.Text;
 
 /// <summary>
-/// Default <see cref="ISecretResolver"/>: DB-encrypted-first → env fallback, resolving the scoped
+/// Default <see cref="ISecretResolver"/>: DB-encrypted-first -> env fallback, resolving the scoped
 /// <see cref="SettingsService"/> through a fresh scope per call so this singleton never captures it.
 /// </summary>
 public sealed class SecretResolver(IServiceScopeFactory scopeFactory) : ISecretResolver

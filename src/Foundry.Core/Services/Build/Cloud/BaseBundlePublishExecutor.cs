@@ -17,7 +17,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 ///
 /// The tarball is written ATOMICALLY: built to a temp file in the same directory, then moved over the final
 /// path (overwrite) so a reader never sees a half-written bundle. This is PORTAL-SIDE work (it touches only
-/// the portal's disk + the artifacts dir); it does not run anything on the cloud box — the box is merely the
+/// the portal's disk + the artifacts dir); it does not run anything on the cloud box  -  the box is merely the
 /// justification that we are inside paid, already-billed capacity.
 /// </summary>
 public sealed class BaseBundlePublishExecutor(
@@ -40,7 +40,7 @@ public sealed class BaseBundlePublishExecutor(
         if (trees.Count == 0)
         {
             return BackfillResult.Failure(
-                "BaseBundlePublish: no base trees are available on disk (none could be ensured) — nothing to bundle.");
+                "BaseBundlePublish: no base trees are available on disk (none could be ensured)  -  nothing to bundle.");
         }
 
         // 2) Resolve the final bundle path under the artifacts directory ({dir}/{BaseBundleName}.tar.gz).
@@ -69,9 +69,9 @@ public sealed class BaseBundlePublishExecutor(
             File.Move(tempPath, finalPath, overwrite: true);
             var size = new FileInfo(finalPath).Length;
             logger.LogInformation(
-                "BaseBundlePublish: wrote base bundle ({Count} base(s), {Size:N0} bytes) → {Path}.",
+                "BaseBundlePublish: wrote base bundle ({Count} base(s), {Size:N0} bytes) -> {Path}.",
                 trees.Count, size, finalPath);
-            return BackfillResult.Success($"Published base bundle with {trees.Count} base(s) → {finalPath} ({size:N0} bytes).");
+            return BackfillResult.Success($"Published base bundle with {trees.Count} base(s) -> {finalPath} ({size:N0} bytes).");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -23,8 +23,8 @@ public readonly record struct PolicyError(string FieldKey, string Message);
 /// <param name="Errors">Policy errors; empty when the form is policy-clean.</param>
 /// <param name="UnsafeValueCount">
 /// Count of capable numeric ECONOMICS/DIFFICULTY/CHECKPOINTING knobs whose supplied value falls
-/// outside the policy safe range. Reward-split percents are NOT counted (0–100 validation only,
-/// matching the client's Stage-3 behaviour). This is the £10-per-override count for pricing.
+/// outside the policy safe range. Reward-split percents are NOT counted (0-100 validation only,
+/// matching the client's Stage-3 behaviour). This is the GBP10-per-override count for pricing.
 /// </param>
 public sealed record PolicyValidationResult(IReadOnlyList<PolicyError> Errors, int UnsafeValueCount)
 {
@@ -35,18 +35,18 @@ public sealed record PolicyValidationResult(IReadOnlyList<PolicyError> Errors, i
 /// <summary>
 /// Server-side, AUTHORITATIVE enforcement of the website policy layer (<see cref="PolicyCatalog"/>)
 /// over a posted <see cref="CoinRecipeForm"/>. The Stage-2/3 client gating is progressive enhancement
-/// only — never trusted; this is the gate. It checks, for the form's selected base:
+/// only  -  never trusted; this is the gate. It checks, for the form's selected base:
 /// <list type="number">
-///   <item><b>Capability</b> — a value supplied for a knob that is NOT capable on the base is rejected
+///   <item><b>Capability</b>  -  a value supplied for a knob that is NOT capable on the base is rejected
 ///   (a client that forced a non-capable field via dev tools must not get it through). A null/unset
 ///   value is silently dropped (not an error).</item>
-///   <item><b>Compatibility</b> — lottery enabled while the feature is forbidden on the base is rejected.</item>
-///   <item><b>Planned</b> — a value supplied for a knob the engine has not yet patched (Planned) on the
+///   <item><b>Compatibility</b>  -  lottery enabled while the feature is forbidden on the base is rejected.</item>
+///   <item><b>Planned</b>  -  a value supplied for a knob the engine has not yet patched (Planned) on the
 ///   base (e.g. reward-split on Syscoin) is rejected.</item>
-///   <item><b>Reward split</b> — if any masternode percent is set, all three must be present, each
-///   0–100, summing to 100, and the base capable + not-planned (i.e. Dash). The Dash default
+///   <item><b>Reward split</b>  -  if any masternode percent is set, all three must be present, each
+///   0-100, summing to 100, and the base capable + not-planned (i.e. Dash). The Dash default
 ///   20/20/60 is allowed and is NOT treated as unsafe.</item>
-///   <item><b>Unsafe count</b> — counts capable numeric economics/difficulty/checkpointing knobs
+///   <item><b>Unsafe count</b>  -  counts capable numeric economics/difficulty/checkpointing knobs
 ///   outside their <see cref="PolicyCatalog.SafeRange"/> (via <see cref="PolicyCatalog.IsUnsafe"/>).</item>
 /// </list>
 /// </summary>
@@ -60,7 +60,7 @@ public sealed class PolicyValidator
 
     /// <summary>
     /// True when the three reward-split percents exactly equal the Dash base default (20/20/60). A form
-    /// left at the default means "use the base default" — not an explicit override.
+    /// left at the default means "use the base default"  -  not an explicit override.
     /// </summary>
     public static bool IsRewardSplitBaseDefault(int? miner, int? governance, int? masternode)
         => miner == DefaultMinerPercent
@@ -95,7 +95,7 @@ public sealed class PolicyValidator
     /// Capability + planned + unsafe-count pass over the numeric economics/difficulty/checkpointing
     /// knobs. A supplied value for a non-capable knob is an error; for a planned knob is an error;
     /// otherwise, if capable and outside the safe range, it contributes to the unsafe count.
-    /// Reward-split percents are handled separately (not part of the £10 unsafe count).
+    /// Reward-split percents are handled separately (not part of the GBP10 unsafe count).
     /// </summary>
     private static void ValidateNumericKnobs(
         CoinRecipeForm form, string baseName, List<PolicyError> errors, out int unsafeCount)
@@ -106,7 +106,7 @@ public sealed class PolicyValidator
         {
             if (knob.Value is not { } value)
             {
-                continue; // Not supplied → nothing to check, nothing to drop.
+                continue; // Not supplied -> nothing to check, nothing to drop.
             }
 
             var policy = PolicyCatalog.GetPolicy(baseName);
@@ -156,7 +156,7 @@ public sealed class PolicyValidator
     /// <summary>
     /// Reward-split cross-field validation. If any of the three percents is set (and the trio is not the
     /// untouched base default), the base must be capable + not-planned for the split, all three must be
-    /// present, each in 0–100, and they must sum to 100.
+    /// present, each in 0-100, and they must sum to 100.
     /// </summary>
     private static void ValidateRewardSplit(CoinRecipeForm form, string baseName, List<PolicyError> errors)
     {
@@ -167,10 +167,10 @@ public sealed class PolicyValidator
         var anySet = m.HasValue || g.HasValue || n.HasValue;
         if (!anySet)
         {
-            return; // Nothing supplied → keep base default.
+            return; // Nothing supplied -> keep base default.
         }
 
-        // An exact, fully-specified base default is "use the base default" — allowed, no further checks.
+        // An exact, fully-specified base default is "use the base default"  -  allowed, no further checks.
         if (IsRewardSplitBaseDefault(m, g, n))
         {
             return;
@@ -206,7 +206,7 @@ public sealed class PolicyValidator
             return;
         }
 
-        // Each in 0–100.
+        // Each in 0-100.
         if (OutOfPercentRange(m.Value))
         {
             errors.Add(new PolicyError(minerKey, "Miner reward percent must be between 0 and 100."));
@@ -241,7 +241,7 @@ public sealed class PolicyValidator
     /// <summary>
     /// The capable-checkable numeric knobs (economics + difficulty + checkpointing). Booleans/lists are
     /// excluded (no safe range; capability for booleans is not gated server-side here). Reward-split
-    /// percents are deliberately excluded — they are validated by <see cref="ValidateRewardSplit"/>.
+    /// percents are deliberately excluded  -  they are validated by <see cref="ValidateRewardSplit"/>.
     /// </summary>
     private static IEnumerable<NumericKnob> NumericKnobs(CoinRecipeForm form)
     {

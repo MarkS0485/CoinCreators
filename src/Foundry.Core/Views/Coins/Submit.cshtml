@@ -8,20 +8,20 @@
 
     // ---- Authoritative pricing constants emitted for the LIVE client-side estimate ----
     // Built straight from Models.Pricing so the figures the browser computes are the SAME numbers
-    // the server (PricingService) uses — no drift, no JS-hardcoded prices. The live figure is a
+    // the server (PricingService) uses  -  no drift, no JS-hardcoded prices. The live figure is a
     // display-only estimate; the server stays authoritative at checkout.
     var pricingData = new
     {
-        // Base coin: the £25 clone of an existing spec; £0 for a Demo (struck through in the estimate).
+        // Base coin: the GBP25 clone of an existing spec; GBP0 for a Demo (struck through in the estimate).
         basePriceGbp = Pricing.MirrorGbp,
-        // Each modification group adds a flat £5, linearly and unbounded.
+        // Each modification group adds a flat GBP5, linearly and unbounded.
         modificationGroupGbp = Pricing.ModificationGroupGbp,
         demoTierValue = nameof(CoinTier.Demo),
         modificationTiers = Pricing.ModificationTiers
             .Select(t => new { modifications = t.Modifications, gbp = t.Gbp, label = t.Label })
             .ToArray(),
         unsafeOverrideGbp = Pricing.UnsafeOverrideGbp,
-        // Updates (step 7) cadence prices — Monthly is included (£0); Weekly/Daily are yearly.
+        // Updates (step 7) cadence prices  -  Monthly is included (GBP0); Weekly/Daily are yearly.
         maintenanceWeeklyGbp = Pricing.MaintenanceTiers[1].Gbp,
         maintenanceDailyGbp = Pricing.MaintenanceTiers[2].Gbp,
     };
@@ -73,7 +73,7 @@
             new { N = 8, Title = "Review & submit", Sub = "Networks, lottery and a final check." },
         };
 
-    // Small badge for the paid "blocks" — touching anything inside one adds a flat fee.
+    // Small badge for the paid "blocks"  -  touching anything inside one adds a flat fee.
     const string PaidBlockBadge = "badge badge-primary";
 }
 
@@ -166,7 +166,7 @@
                                 <fieldset class="col-span-12 space-y-2">
                                     <div class="@LblRow">
                                         <label asp-for="Identity.PszTimestamp" class="@LblCls"></label>
-                                        <partial name="Sections/_FieldTip" model="@("A short message baked permanently into the genesis (first) block — traditionally a news headline that proves the chain was not pre-mined before that date. Up to 256 characters. Optional.")" />
+                                        <partial name="Sections/_FieldTip" model="@("A short message baked permanently into the genesis (first) block  -  traditionally a news headline that proves the chain was not pre-mined before that date. Up to 256 characters. Optional.")" />
                                     </div>
                                     <input asp-for="Identity.PszTimestamp" class="auth-form-input" placeholder="Genesis block headline / message" />
                                     <span asp-validation-for="Identity.PszTimestamp" class="text-red-500 text-tagline-3"></span>
@@ -216,7 +216,7 @@
                                 </div>
                             </div>
                         </div>
-                        @* Wallet icons — PAID tier only. Optional; we build the uploaded PNGs into the
+                        @* Wallet icons  -  PAID tier only. Optional; we build the uploaded PNGs into the
                            wallet (Windows .ico, macOS .icns, Linux pixmaps). Free samples keep default art. *@
                         @if (!isFree)
                         {
@@ -226,16 +226,16 @@
                                     <span class="badge badge-cyan">Optional</span>
                                 </div>
                                 <p class="text-secondary/70 dark:text-accent/70 mb-5">
-                                    Upload square <strong>PNG</strong> icons and we build them straight into your wallet — the
+                                    Upload square <strong>PNG</strong> icons and we build them straight into your wallet  -  the
                                     taskbar &amp; window icon, the macOS dock icon, the Windows installer and the Linux launcher.
-                                    Provide at least <strong>16×16</strong> and <strong>32×32</strong>; add the larger sizes for crisp
+                                    Provide at least <strong>16x16</strong> and <strong>32x32</strong>; add the larger sizes for crisp
                                     hi-DPI and dock icons. Leave them blank to keep the base coin's default art.
                                 </p>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                                     @foreach (var (size, required) in new[] { (16, true), (32, true), (64, false), (128, false), (256, false) })
                                     {
                                         <fieldset class="space-y-2">
-                                            <label class="@LblCls" for="icon-png-@size">@size×@size@(required ? " *" : "")</label>
+                                            <label class="@LblCls" for="icon-png-@size">@sizex@size@(required ? " *" : "")</label>
                                             <input id="icon-png-@size" type="file" name="icons.Png@(size)" accept="image/png,.png"
                                                    class="block w-full text-tagline-3 text-secondary/70 dark:text-accent/70
                                                           file:mr-3 file:rounded-full file:border-0 file:bg-primary-500 file:text-white
@@ -245,7 +245,7 @@
                                     }
                                 </div>
                                 <p class="text-tagline-3 text-secondary/55 dark:text-accent/55 mt-3">
-                                    PNG only · square · exact pixel size · max 512&nbsp;KB each. Functional toolbar glyphs stay as
+                                    PNG only . square . exact pixel size . max 512&nbsp;KB each. Functional toolbar glyphs stay as
                                     the base coin's; only your brand icon is replaced.
                                 </p>
                             </div>
@@ -371,7 +371,7 @@
                                 <fieldset class="space-y-2 max-w-[20rem] mt-4 hidden" id="auto-anchor-count-wrap">
                                     <div class="@LblRow">
                                         <label asp-for="Checkpointing.AutoAnchorCount" class="@LblCls"></label>
-                                        <partial name="Sections/_FieldTip" model="@("How many checkpoints to auto-anchor (1–3). They are placed at random heights within the first ~1000 mined blocks.")" />
+                                        <partial name="Sections/_FieldTip" model="@("How many checkpoints to auto-anchor (1-3). They are placed at random heights within the first ~1000 mined blocks.")" />
                                     </div>
                                     <select asp-for="Checkpointing.AutoAnchorCount" class="auth-form-input">
                                         <option value="1">1 checkpoint</option>
@@ -385,7 +385,7 @@
                     </div>
 
                     @* ----------------------------- STEP 7: Updates (NEW) ----------------------------- *@
-                    @* Maintenance cadence — moved here from checkout so it's part of the build spec.
+                    @* Maintenance cadence  -  moved here from checkout so it's part of the build spec.
                        NOTE: name="MaintenancePlan" is not bound by CoinRecipeForm yet, so today it drives
                        the live estimate only and the actual plan is still confirmed at checkout. Persisting
                        it server-side is the flagged follow-up (needs a model/controller touch). *@
@@ -467,7 +467,7 @@
 
                 @* =========================== RIGHT: live base panel + pricing =========================== *@
                 <aside class="col-span-12 lg:col-span-4 space-y-6 lg:sticky lg:top-28">
-                    @* LIVE base detail — driven by the step-1 base <select> via #base-meta. *@
+                    @* LIVE base detail  -  driven by the step-1 base <select> via #base-meta. *@
                     <div id="base-panel" class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 shadow-sm">
                         <div class="flex items-center justify-between gap-3 mb-4">
                             <span class="badge badge-primary">Selected base</span>
@@ -632,7 +632,7 @@
        Loads BEFORE the gating/pricing scripts so the form structure is ready. *@
     <script src="~/assets/submit-wizard.js" defer></script>
     @* FORM GATING: reads #policy-data, gates fields by capability/compatibility for the selected
-       base. Progressive enhancement — must load BEFORE submit-pricing. *@
+       base. Progressive enhancement  -  must load BEFORE submit-pricing. *@
     <script src="~/assets/policy-gating.js" defer></script>
     @* LIVE price estimate: reads #pricing-data, watches priced fields + Tier. Display-only. *@
     <script src="~/assets/submit-pricing.js" defer></script>

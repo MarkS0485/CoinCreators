@@ -4,7 +4,7 @@ namespace Foundry.Core.Areas.Admin.Models;
 
 /// <summary>
 /// The admin GitHub page: the provisioning feature's configuration + token health, and the list of
-/// repos provisioned for finished builds. The PAT value is NEVER carried here — only the env var
+/// repos provisioned for finished builds. The PAT value is NEVER carried here  -  only the env var
 /// NAME and the validator's verdict (classification + public scope names).
 /// </summary>
 public sealed record GithubViewModel(

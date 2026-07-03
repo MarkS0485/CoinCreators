@@ -13,7 +13,7 @@ namespace Foundry.Core.Controllers;
 [Route("docs")]
 public class DocsController : Controller
 {
-    /// <summary>Docs landing — what the foundry is + a topic index / getting-started path.</summary>
+    /// <summary>Docs landing  -  what the foundry is + a topic index / getting-started path.</summary>
     [HttpGet("")]
     public IActionResult Index() => View();
 
@@ -53,7 +53,7 @@ public class DocsController : Controller
     [HttpGet("security")]
     public IActionResult Security() => View();
 
-    /// <summary>Troubleshooting / FAQ: common issues — delivery time, demo expiry, payments, repo access.</summary>
+    /// <summary>Troubleshooting / FAQ: common issues  -  delivery time, demo expiry, payments, repo access.</summary>
     [HttpGet("faq")]
     public IActionResult Faq() => View();
 

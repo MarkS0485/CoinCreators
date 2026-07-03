@@ -46,7 +46,7 @@ public sealed class SetupStateService : ISetupStateService, IDisposable
 
     public async Task<bool> IsCompleteAsync(CancellationToken ct = default)
     {
-        // Hot path: already known complete (sticky) — no DB hit.
+        // Hot path: already known complete (sticky)  -  no DB hit.
         if (Volatile.Read(ref _state) == StateComplete)
         {
             return true;

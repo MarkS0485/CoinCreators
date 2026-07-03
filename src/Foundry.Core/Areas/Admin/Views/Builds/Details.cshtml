@@ -2,14 +2,14 @@
 @{
     ViewData["Title"] = $"Build #{Model.Id}";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
-    static string Size(long? b) => b is null ? "—" : $"{b.Value:N0} bytes";
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Size(long? b) => b is null ? " - " : $"{b.Value:N0} bytes";
 }
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
     <div>
         <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">
-            Build #@Model.Id — @Model.Name <span class="text-secondary/60 dark:text-accent/60">(@Model.Ticker)</span>
+            Build #@Model.Id  -  @Model.Name <span class="text-secondary/60 dark:text-accent/60">(@Model.Ticker)</span>
         </h1>
         <p class="text-tagline-3 text-secondary/60 dark:text-accent/60">
             <span class="@AdminUi.StatusBadge(Model.Status)">@Model.Status.Humanize()</span>
@@ -59,7 +59,7 @@
             }
             else
             {
-                <span class="text-secondary/60 dark:text-accent/60">—</span>
+                <span class="text-secondary/60 dark:text-accent/60"> - </span>
             }
         </div>
     </div>
@@ -105,10 +105,10 @@ else
                 <span class="@AdminUi.StatusBadge(run.Outcome)">@run.Outcome.Humanize()</span>
                 <span class="text-tagline-2 font-medium text-secondary dark:text-accent">Attempt @run.Attempt</span>
                 <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-                    @Fmt(run.StartedUtc) → @Fmt(run.FinishedUtc)
+                    @Fmt(run.StartedUtc) -> @Fmt(run.FinishedUtc)
                 </span>
                 <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">
-                    server: @(string.IsNullOrWhiteSpace(run.ServerName) ? "—" : run.ServerName)
+                    server: @(string.IsNullOrWhiteSpace(run.ServerName) ? " - " : run.ServerName)
                 </span>
                 <span class="footer-link-v2 text-primary-500 text-tagline-3 ml-auto">toggle log</span>
             </button>

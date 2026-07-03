@@ -9,7 +9,7 @@ namespace Forge.Agent;
 /// <summary>
 /// Executes a typed <see cref="JobRequest"/> against the Forge engine and the box's build tooling,
 /// streaming progress through a log callback. This is the ONLY place the agent acts on a request: the
-/// verb set is closed (<see cref="JobVerb"/>) and every parameter is validated — a peer can ask for a
+/// verb set is closed (<see cref="JobVerb"/>) and every parameter is validated  -  a peer can ask for a
 /// build/update/patchset/publish, never "run this shell string". Compile/publish shell out only to a
 /// pre-configured, operator-set hook script (never a path taken from the wire).
 /// </summary>
@@ -27,10 +27,10 @@ public sealed class JobRunner
     private readonly SlackSink? _slack;
 
     /// <summary>
-    /// Serialises the in-process GENERATION phase across concurrent jobs — the shared
+    /// Serialises the in-process GENERATION phase across concurrent jobs  -  the shared
     /// <see cref="GenerationPipeline"/> (and any base-tree clone it triggers) must not run overlapped.
     /// Mirrors the portal BuildWorker's generation gate. The long compile/publish HOOK runs OUTSIDE this
-    /// gate, so compiles still parallelise across slots — that is the actual throughput win.
+    /// gate, so compiles still parallelise across slots  -  that is the actual throughput win.
     /// </summary>
     private readonly SemaphoreSlim _generationGate = new(1, 1);
 
@@ -51,8 +51,8 @@ public sealed class JobRunner
     /// Slack without parsing free-form compiler noise. The hook prints one of these once it has spun up the
     /// freshly-built daemon on <c>-regtest</c> and asked it for the genesis block:
     /// <list type="bullet">
-    /// <item><c>FORGE-REGTEST-OK &lt;genesisHash&gt;</c> — the daemon accepted/served its genesis block.</item>
-    /// <item><c>FORGE-REGTEST-FAIL &lt;reason&gt;</c> — the daemon rejected/failed to produce genesis.</item>
+    /// <item><c>FORGE-REGTEST-OK &lt;genesisHash&gt;</c>  -  the daemon accepted/served its genesis block.</item>
+    /// <item><c>FORGE-REGTEST-FAIL &lt;reason&gt;</c>  -  the daemon rejected/failed to produce genesis.</item>
     /// </list>
     /// Absent these markers the agent simply reports build success/failure from the hook's exit code.
     /// </summary>
@@ -179,7 +179,7 @@ public sealed class JobRunner
 
         _slack?.Built(job.JobId, coin);
 
-        // Regtest outcome (only when the hook emitted a marker): success ⇒ firehose, failure ⇒ forge-errors.
+        // Regtest outcome (only when the hook emitted a marker): success => firehose, failure => forge-errors.
         if (regtestFailed)
         {
             _slack?.RegtestFailed(job.JobId, coin, regtestFailReason ?? "(no reason given)");

@@ -20,8 +20,8 @@ namespace Foundry.Core.Services.Build;
 /// The ADDITIVE work scheduler that orchestrates coin builds across the in-app library (the Internal box,
 /// capacity fixed 1) and remote Forge agents (capacity sized by hardware). The website is the orchestrator.
 ///
-/// SAFETY: this layer only ASSIGNS work; it never performs the <c>Queued→Building</c> transition for an
-/// internal build — the existing <see cref="BuildWorker"/> remains the single owner of executing internal
+/// SAFETY: this layer only ASSIGNS work; it never performs the <c>Queued->Building</c> transition for an
+/// internal build  -  the existing <see cref="BuildWorker"/> remains the single owner of executing internal
 /// builds. With zero remote servers and/or no <c>FORGE_LIB</c>, every Queued request is assigned to the
 /// Internal box (or left unassigned, which the BuildWorker still claims), so the legacy single-build path
 /// is preserved exactly.
@@ -55,7 +55,7 @@ public sealed class BuildScheduler(
     private DateTime _lastReconcileUtc = DateTime.MinValue;
 
 #if FORGE_LIB
-    /// <summary>In-flight remote dispatches, tracked so a build's (minutes→hours) runtime never blocks the
+    /// <summary>In-flight remote dispatches, tracked so a build's (minutes->hours) runtime never blocks the
     /// assignment loop and so shutdown can drain them. See <see cref="LaunchRemoteDispatch"/>.</summary>
     private readonly ConcurrentDictionary<Task, byte> _dispatches = new();
 #endif
@@ -105,7 +105,7 @@ public sealed class BuildScheduler(
             return;
         }
 
-        logger.LogInformation("BuildScheduler draining {Count} in-flight remote dispatch(es) on shutdown…", inflight.Length);
+        logger.LogInformation("BuildScheduler draining {Count} in-flight remote dispatch(es) on shutdown...", inflight.Length);
         try
         {
             // Each dispatch owns its scope and already swallows its own faults, so WhenAll won't throw;
@@ -131,7 +131,7 @@ public sealed class BuildScheduler(
         var servers = scope.ServiceProvider.GetRequiredService<RemoteServerService>();
 
         // Enabled servers only. Internal is always considered; Remote rows are only usable under FORGE_LIB
-        // (see ConcreteCapacity below — remote capacity is forced to 0 without the channel).
+        // (see ConcreteCapacity below  -  remote capacity is forced to 0 without the channel).
         var enabled = await db.RemoteServers
             .Where(s => s.Enabled)
             .ToListAsync(ct);
@@ -151,7 +151,7 @@ public sealed class BuildScheduler(
             return;
         }
 
-        // Priority (reseller/API) builds first, then oldest — same ordering as the BuildWorker claim,
+        // Priority (reseller/API) builds first, then oldest  -  same ordering as the BuildWorker claim,
         // backed by the existing (Status, IsPriority, CreatedUtc) index.
         var candidates = await db.CoinRequests
             .Where(r => r.Status == CoinRequestStatus.Queued && r.AssignedServerId == null)
@@ -190,8 +190,8 @@ public sealed class BuildScheduler(
                 // Reflect the claim in our in-memory snapshot so the same server can be re-picked this cycle.
                 server.InFlight += 1;
 
-                // Record the assignment on the request. NOTE: we DO NOT touch Status here — the
-                // Queued→Building transition is owned by the executor (BuildWorker for Internal, the agent
+                // Record the assignment on the request. NOTE: we DO NOT touch Status here  -  the
+                // Queued->Building transition is owned by the executor (BuildWorker for Internal, the agent
                 // dispatch path for Remote). This keeps exactly one component performing that transition.
                 var kind = server.Kind == RemoteServerKind.Internal ? "Internal" : "Remote";
                 var assigned = await db.CoinRequests
@@ -219,7 +219,7 @@ public sealed class BuildScheduler(
                 if (server.Kind == RemoteServerKind.Remote)
                 {
                     // Launch the remote build WITHOUT awaiting it here. DispatchAsync blocks for the entire
-                    // compile (minutes→hours); awaiting it inside this loop single-threaded ALL dispatch, so
+                    // compile (minutes->hours); awaiting it inside this loop single-threaded ALL dispatch, so
                     // only one build ever ran farm-wide and a second agent (or a second slot on the same
                     // agent) never received work. Run it on its own task + fresh scope and track it so
                     // shutdown can drain. The InFlight slot was already claimed above and DispatchRemoteAsync
@@ -227,17 +227,17 @@ public sealed class BuildScheduler(
                     LaunchRemoteDispatch(request.Id, server, baseId, ct);
                 }
 #endif
-                break; // assigned — move to the next request
+                break; // assigned  -  move to the next request
             }
         }
     }
 
     /// <summary>
     /// The concrete capacity used to guard assignment. Internal is always 1. Remote capacity is the
-    /// hardware-sized value ONLY when the command channel is compiled in — without <c>FORGE_LIB</c> a
+    /// hardware-sized value ONLY when the command channel is compiled in  -  without <c>FORGE_LIB</c> a
     /// Remote box can never run anything, so it is forced to 0 (internal-only behaviour is unaffected).
     /// IMPORTANT: this reads the CONFIGURED per-slot sizing (<c>BuildEngine:CoresPerSlot</c> /
-    /// <c>:RamGbPerSlot</c>) — NOT the 8c/8GB default baked into <see cref="RemoteServer.Capacity"/>. The
+    /// <c>:RamGbPerSlot</c>)  -  NOT the 8c/8GB default baked into <see cref="RemoteServer.Capacity"/>. The
     /// default divisor silently floored a deliberately small-cored agent (e.g. an agent reporting Cores=3 to
     /// cap its own job-slots) to capacity 0, so the scheduler dispatched nothing. With CoresPerSlot=1 an
     /// agent's reported Cores IS its slot count, which is what the operator intends when sizing a box.
@@ -295,7 +295,7 @@ public sealed class BuildScheduler(
         {
             return true;
         }
-        // No base on the request (couldn't parse) — only an "all" list can accept it.
+        // No base on the request (couldn't parse)  -  only an "all" list can accept it.
         return baseId is not null
             && items.Any(b => string.Equals(b, baseId, StringComparison.OrdinalIgnoreCase));
     }
@@ -326,7 +326,7 @@ public sealed class BuildScheduler(
 
 #if FORGE_LIB
     /// <summary>
-    /// Dispatch a Remote-assigned request to the Forge agent, then perform the Queued→Building transition
+    /// Dispatch a Remote-assigned request to the Forge agent, then perform the Queued->Building transition
     /// (the Remote executor owns it), stream logs into the request, branch on the terminal outcome, and
     /// ALWAYS decrement the server's InFlight when the agent reports terminal. Resilient: never throws.
     /// </summary>
@@ -334,7 +334,7 @@ public sealed class BuildScheduler(
     /// Fire-and-forget a remote build on its OWN scope + task so the assignment loop is never blocked by the
     /// build's full runtime (this cycle's shared scope is disposed the moment <see cref="RunCycleAsync"/>
     /// returns, so the dispatch must own a fresh one). Tracked in <see cref="_dispatches"/> for
-    /// drain-on-shutdown; faults are logged, never thrown — <see cref="DispatchRemoteAsync"/> already
+    /// drain-on-shutdown; faults are logged, never thrown  -  <see cref="DispatchRemoteAsync"/> already
     /// releases the InFlight slot on every terminal path.
     /// </summary>
     private void LaunchRemoteDispatch(int requestId, RemoteServer server, string? baseId, CancellationToken ct)
@@ -383,7 +383,7 @@ public sealed class BuildScheduler(
                        ?? new CoinRecipeForm();
             var recipeJson = assembler.BuildJson(form);
 
-            // Remote execution owns the Queued→Building transition for this request (guarded so a racing
+            // Remote execution owns the Queued->Building transition for this request (guarded so a racing
             // BuildWorker claim can't double-build): only flip if it's still Queued and assigned to us.
             var moved = await db.CoinRequests
                 .Where(r => r.Id == request.Id
@@ -397,16 +397,16 @@ public sealed class BuildScheduler(
                     .SetProperty(x => x.BuildAttempts, x => x.BuildAttempts + 1), ct);
             if (moved == 0)
             {
-                // Someone else already moved it — release our slot and bail.
+                // Someone else already moved it  -  release our slot and bail.
                 await servers.DecrementInFlightAsync(server.Id, ct);
                 return;
             }
 
             log.AppendLine($"=== Remote build of request {request.Id} '{request.Name}' ({request.Ticker}) " +
-                           $"on '{server.Name}' — {DateTime.UtcNow:O} ===");
+                           $"on '{server.Name}'  -  {DateTime.UtcNow:O} ===");
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildStarted,
-                $"🔨 Build started for **{request.Name}** ({request.Ticker}) on `{server.Name}`…");
+                $" Build started for **{request.Name}** ({request.Ticker}) on `{server.Name}`...");
 
             var spec = new ForgeJobSpec
             {
@@ -424,7 +424,7 @@ public sealed class BuildScheduler(
             // (long) remote compile instead of nothing until terminal. The agent streams line-by-line and
             // frames can arrive CONCURRENTLY, so: (1) serialize the StringBuilder append under a lock (it's
             // not thread-safe); (2) guard the flush atomically (a plain bool raced, so flushes overlapped);
-            // (3) flush via a SEPARATE DbContext from a fresh scope — sharing this dispatch's `db` threw
+            // (3) flush via a SEPARATE DbContext from a fresh scope  -  sharing this dispatch's `db` threw
             // "second operation on this context" under concurrency, which (logged only at Debug) silently
             // killed every live flush, so the log appeared only at the end. Debounced to ~4s.
             var logLock = new object();
@@ -468,7 +468,7 @@ public sealed class BuildScheduler(
             // a 200-deep queue collapse into hundreds of "no connected agent permitted" Failed rows.
             if (outcome.IsUnavailable)
             {
-                log.AppendLine("No agent available right now — returning request to the queue (will retry).");
+                log.AppendLine("No agent available right now  -  returning request to the queue (will retry).");
                 await db.CoinRequests
                     .Where(r => r.Id == request.Id)
                     .ExecuteUpdateAsync(r => r
@@ -490,7 +490,7 @@ public sealed class BuildScheduler(
             {
                 // MANDATORY CORE FIRST: harvest the agent's compiled wallet packages into the portal's
                 // BuildOutput so they surface as website downloads on EVERY successful build. This must
-                // happen BEFORE — and independently of — the optional GitHub plugin below: a plugin
+                // happen BEFORE  -  and independently of  -  the optional GitHub plugin below: a plugin
                 // failure must never replace or block the core downloads.
                 await HarvestRemoteArtifactsAsync(scope, request, spec.JobId, log, ct);
 
@@ -509,14 +509,14 @@ public sealed class BuildScheduler(
             if (success)
             {
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
-                    $"✅ **{request.Name}** ({request.Ticker}) built successfully on `{server.Name}` — your download is ready.");
+                    $" **{request.Name}** ({request.Ticker}) built successfully on `{server.Name}`  -  your download is ready.");
             }
             else
             {
                 var why = outcome.Message ?? "remote build failed";
                 // Discord = user-facing: sanitize the agent-supplied reason; #forge-errors keeps it raw.
                 notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                    $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(why)}");
+                    $" Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(why)}");
                 // Forward the forge failure we received over the channel to the ops Forge Slack channel.
                 notifications.EnqueueSlack(SlackChannelKind.Forge,
                     $"[portal] forge build req-{request.Id} ({request.Ticker}) on {server.Name} failed: {why}", NotificationSeverity.Error);
@@ -547,13 +547,13 @@ public sealed class BuildScheduler(
             }
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
+                $" Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
                 $"[portal] forge dispatch req-{requestId} on {server.Name} threw: {ex.Message}", NotificationSeverity.Error);
         }
         finally
         {
-            // The agent has reported terminal (or we failed/cancelled) — release the slot.
+            // The agent has reported terminal (or we failed/cancelled)  -  release the slot.
             await servers.DecrementInFlightAsync(server.Id, CancellationToken.None);
         }
     }
@@ -569,7 +569,7 @@ public sealed class BuildScheduler(
     ///
     /// RESILIENT + IDEMPOTENT: skips files already recorded for this request (a retry never double-inserts),
     /// degrades to a clear-logged no-op when <c>AgentWorkDir</c> is unset or the dir is missing, and NEVER
-    /// throws out of the dispatch loop (a harvest fault is logged loudly — it IS the core — but cannot crash
+    /// throws out of the dispatch loop (a harvest fault is logged loudly  -  it IS the core  -  but cannot crash
     /// the build). Paid downloads never expire; Demo packages inherit the 90-day window.
     /// </summary>
     private async Task HarvestRemoteArtifactsAsync(
@@ -580,7 +580,7 @@ public sealed class BuildScheduler(
             var agentWorkDir = engineOptions.CurrentValue.AgentWorkDir;
             if (string.IsNullOrWhiteSpace(agentWorkDir))
             {
-                log.AppendLine("Harvest: BuildEngine:AgentWorkDir is unset — no downloads recorded " +
+                log.AppendLine("Harvest: BuildEngine:AgentWorkDir is unset  -  no downloads recorded " +
                                "(set it to the agent's WORKDIR, e.g. /home/ubuntu/forge/work, on the box).");
                 logger.LogWarning("Harvest skipped for request {RequestId}: AgentWorkDir unset", request.Id);
                 return;
@@ -589,7 +589,7 @@ public sealed class BuildScheduler(
             var artifactsDir = Path.Combine(agentWorkDir, jobId, "_artifacts");
             if (!Directory.Exists(artifactsDir))
             {
-                log.AppendLine($"Harvest: agent artifacts dir not found at {artifactsDir} — no downloads recorded.");
+                log.AppendLine($"Harvest: agent artifacts dir not found at {artifactsDir}  -  no downloads recorded.");
                 logger.LogWarning("Harvest: agent artifacts dir not found at {Dir} for request {RequestId}",
                     artifactsDir, request.Id);
                 return;
@@ -615,7 +615,7 @@ public sealed class BuildScheduler(
             {
                 var fileName = Path.GetFileName(sourcePath);
 
-                // Skip the build engine's failure marker — it is not a deliverable.
+                // Skip the build engine's failure marker  -  it is not a deliverable.
                 if (string.Equals(fileName, FolderBuildHandoff.FailureMarkerName, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -628,7 +628,7 @@ public sealed class BuildScheduler(
 
                 if (existingSet.Contains(fileName))
                 {
-                    log.AppendLine($"Harvest: artifact row for {fileName} already recorded — file refreshed, row kept.");
+                    log.AppendLine($"Harvest: artifact row for {fileName} already recorded  -  file refreshed, row kept.");
                     continue;
                 }
 
@@ -662,7 +662,7 @@ public sealed class BuildScheduler(
         }
         catch (Exception ex)
         {
-            // The harvest IS the core — log it LOUDLY — but a harvest fault must never crash the dispatch
+            // The harvest IS the core  -  log it LOUDLY  -  but a harvest fault must never crash the dispatch
             // loop nor fail an otherwise-good build (Status still becomes Ready below).
             logger.LogError(ex, "Harvest of remote artifacts for request {RequestId} (job {JobId}) failed", request.Id, jobId);
             log.AppendLine($"Harvest: ERROR (downloads may be missing): {ex.Message}");
@@ -675,7 +675,7 @@ public sealed class BuildScheduler(
     /// Provision the customer's GitHub repo for a SUCCESSFUL REMOTE build. Because a remote agent builds
     /// on its own box, the portal never holds the build's source on disk, so the post-build
     /// <c>GitHubProvisionStep</c> can't run. We re-derive the source LOCALLY here (deterministic from the
-    /// same recipe + base — the repo carries the coin's source, not the compiled wallets) and push it via
+    /// same recipe + base  -  the repo carries the coin's source, not the compiled wallets) and push it via
     /// the shared <see cref="GitHubProvisioner"/>, recording <c>RepoUrl</c> on the request + its order.
     /// Best-effort and idempotent: gated on GitHub enabled/configured + paid (unless IncludeDemo), skips
     /// an already-provisioned request, and never throws out of the dispatch (a repo failure must not fail
@@ -690,12 +690,12 @@ public sealed class BuildScheduler(
             var gh = sp.GetRequiredService<IOptionsMonitor<GitHubOptions>>().CurrentValue;
             if (!gh.Enabled || !gh.IsConfigured)
             {
-                log.AppendLine("GitHub: repo provisioning disabled/unconfigured — skipped.");
+                log.AppendLine("GitHub: repo provisioning disabled/unconfigured  -  skipped.");
                 return;
             }
             if (request.Tier == CoinTier.Demo && !gh.IncludeDemo)
             {
-                log.AppendLine("GitHub: Demo build — repo provisioning skipped (GitHub:IncludeDemo=false).");
+                log.AppendLine("GitHub: Demo build  -  repo provisioning skipped (GitHub:IncludeDemo=false).");
                 return;
             }
 
@@ -707,7 +707,7 @@ public sealed class BuildScheduler(
             }
             if (!string.IsNullOrWhiteSpace(fresh.RepoUrl) && fresh.RepoAccessGranted)
             {
-                log.AppendLine($"GitHub: already provisioned ({fresh.RepoUrl}) — skipped.");
+                log.AppendLine($"GitHub: already provisioned ({fresh.RepoUrl})  -  skipped.");
                 return;
             }
 
@@ -722,14 +722,14 @@ public sealed class BuildScheduler(
             var runner = sp.GetRequiredService<IGenerationRunner>();
             if (!runner.EngineAvailable)
             {
-                log.AppendLine("GitHub: local generation engine unavailable — repo not provisioned this run.");
+                log.AppendLine("GitHub: local generation engine unavailable  -  repo not provisioned this run.");
                 return;
             }
             var baseTrees = sp.GetRequiredService<BaseTreeProvider>();
             var basePath = await baseTrees.EnsureBaseTreeAsync(form.CoinType.Base, log, ct);
             if (basePath is null)
             {
-                log.AppendLine($"GitHub: base '{form.CoinType.Base}' unavailable locally — repo not provisioned this run.");
+                log.AppendLine($"GitHub: base '{form.CoinType.Base}' unavailable locally  -  repo not provisioned this run.");
                 return;
             }
             var assembler = sp.GetRequiredService<RecipeAssembler>();
@@ -743,7 +743,7 @@ public sealed class BuildScheduler(
                 log.Append(gen.Log);
                 if (!gen.Success || gen.OutputDirectory is null)
                 {
-                    log.AppendLine("GitHub: local re-derive for publish failed — repo not provisioned this run.");
+                    log.AppendLine("GitHub: local re-derive for publish failed  -  repo not provisioned this run.");
                     return;
                 }
 
@@ -751,7 +751,7 @@ public sealed class BuildScheduler(
                 var result = await provisioner.ProvisionAsync(repoName, gen.OutputDirectory, customerUser, log, ct);
                 if (result.RepoUrl is null)
                 {
-                    return; // disabled / could-not-create — already logged by the provisioner
+                    return; // disabled / could-not-create  -  already logged by the provisioner
                 }
 
                 fresh.RepoUrl = result.RepoUrl;
@@ -765,8 +765,8 @@ public sealed class BuildScheduler(
                 logger.LogInformation("GitHub repo provisioned for remote build req {RequestId}: {RepoUrl} (access: {Granted})",
                     fresh.Id, result.RepoUrl, result.AccessGranted);
                 notifications.EnqueueDiscord(fresh.Id, DiscordEvent.Delivered, result.AccessGranted
-                    ? $"📦 **{fresh.Name}** ({fresh.Ticker}) delivered — your private repo is ready: {result.RepoUrl}"
-                    : $"📦 **{fresh.Name}** ({fresh.Ticker}) delivered — repo: {result.RepoUrl}.");
+                    ? $" **{fresh.Name}** ({fresh.Ticker}) delivered  -  your private repo is ready: {result.RepoUrl}"
+                    : $" **{fresh.Name}** ({fresh.Ticker}) delivered  -  repo: {result.RepoUrl}.");
             }
             finally
             {
@@ -785,14 +785,14 @@ public sealed class BuildScheduler(
         }
     }
 
-    // Cap stored build logs generously — 60k was far too small for a full `depends` compile and, worse,
+    // Cap stored build logs generously  -  60k was far too small for a full `depends` compile and, worse,
     // it kept the HEAD and cut the TAIL, dropping the terminal error (the one line you actually need). Keep
     // BOTH the head (recipe/setup) and the tail (the failure) so a long log is still useful end-to-end.
     private static string Truncate(string s, int max = 4_000_000)
     {
         if (s.Length <= max) return s;
         var head = max * 2 / 5;
-        return s[..head] + $"\n…(truncated {s.Length - max:N0} chars)…\n" + s[^(max - head)..];
+        return s[..head] + $"\n...(truncated {s.Length - max:N0} chars)...\n" + s[^(max - head)..];
     }
 #endif
 
@@ -803,7 +803,7 @@ public sealed class BuildScheduler(
     /// </summary>
     private async Task ReconcileAsync(CancellationToken ct)
     {
-        // Run at most once a minute — it's a self-healing sweep, not a hot path.
+        // Run at most once a minute  -  it's a self-healing sweep, not a hot path.
         if (DateTime.UtcNow - _lastReconcileUtc < TimeSpan.FromMinutes(1))
         {
             return;
@@ -823,7 +823,7 @@ public sealed class BuildScheduler(
         // Actual in-flight (reserved-or-running) builds per assigned server: a slot is held from the
         // moment of assignment (still Queued) through execution (Building), and released at terminal.
         // Counting only Building would drop a reservation that hasn't been picked up yet, so include
-        // Queued assignments too — but exclude internal slots already released by the BuildWorker
+        // Queued assignments too  -  but exclude internal slots already released by the BuildWorker
         // ("Internal-done"), which are terminal but may briefly retain AssignedServerId.
         var actual = await db.CoinRequests
             .Where(r => (r.Status == CoinRequestStatus.Queued || r.Status == CoinRequestStatus.Building)
@@ -839,7 +839,7 @@ public sealed class BuildScheduler(
             var truth = actualById.GetValueOrDefault(s.Id, 0);
             if (truth != s.InFlight)
             {
-                logger.LogWarning("Reconciling server #{ServerId} InFlight {Was} → {Now}", s.Id, s.InFlight, truth);
+                logger.LogWarning("Reconciling server #{ServerId} InFlight {Was} -> {Now}", s.Id, s.InFlight, truth);
                 await servers.SetInFlightAsync(s.Id, truth, ct);
             }
         }

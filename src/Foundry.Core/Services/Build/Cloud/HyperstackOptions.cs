@@ -3,10 +3,10 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// Bound from the <c>Hyperstack</c> config section. Configures the on-demand cloud build-farm provider
 /// (NexGen Cloud / Hyperstack infrahub API). DISABLED BY DEFAULT: with <see cref="Enabled"/> false the
-/// provisioner makes no HTTP calls — every lifecycle method throws, so the app behaves exactly as today.
+/// provisioner makes no HTTP calls  -  every lifecycle method throws, so the app behaves exactly as today.
 ///
 /// The API key is NEVER stored in config: only the NAME of the environment variable that holds it
-/// (<see cref="ApiKeyEnvVar"/>) is configured — the same out-of-band pattern as
+/// (<see cref="ApiKeyEnvVar"/>) is configured  -  the same out-of-band pattern as
 /// <c>ForgeAgentConfig.SecretEnvVar</c> and <c>GitHubOptions.TokenEnvVar</c>. The key is read from the
 /// environment at call time and never logged.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class HyperstackOptions
     public const string DefaultBaseUrl = "https://infrahub-api.nexgencloud.com/v1/";
 
     /// <summary>
-    /// Master switch. Default <c>false</c> — even with everything else filled in, the provisioner stays
+    /// Master switch. Default <c>false</c>  -  even with everything else filled in, the provisioner stays
     /// inert (no HTTP) until an operator turns it on.
     /// </summary>
     public bool Enabled { get; set; }
@@ -35,7 +35,7 @@ public sealed class HyperstackOptions
     /// <summary>
     /// GLOBAL fallback Hyperstack environment (the API's <c>environment_name</c>), used only when no
     /// per-region entry in <see cref="RegionDefaults"/> matches the chosen candidate's region. Per-region
-    /// values are authoritative (A4000⇒NORWAY-1, A6000⇒CANADA-1); this stays for back-compat.
+    /// values are authoritative (A4000=>NORWAY-1, A6000=>CANADA-1); this stays for back-compat.
     /// </summary>
     public string EnvironmentName { get; set; } = string.Empty;
 
@@ -48,16 +48,16 @@ public sealed class HyperstackOptions
 
     /// <summary>
     /// GLOBAL fallback SSH key (the API's <c>key_name</c>), used only when no per-region entry matches. The
-    /// per-region keypair (NORWAY-1⇒"Norway", CANADA-1⇒"canada") is authoritative; this stays for back-compat.
+    /// per-region keypair (NORWAY-1=>"Norway", CANADA-1=>"canada") is authoritative; this stays for back-compat.
     /// </summary>
     public string KeyName { get; set; } = string.Empty;
 
     /// <summary>
     /// Per-region environment + keypair, keyed by region name (case-insensitive). The region a box lands in
-    /// is implied by the candidate's GPU (A4000⇒NORWAY-1, A6000⇒CANADA-1), so the provisioner derives
+    /// is implied by the candidate's GPU (A4000=>NORWAY-1, A6000=>CANADA-1), so the provisioner derives
     /// <c>environment_name</c> + <c>key_name</c> from the SPEC's region rather than a single global value.
     /// When a region is absent here (or this map is empty) the provisioner falls back to the global
-    /// <see cref="EnvironmentName"/> / <see cref="KeyName"/> — preserving the original single-environment behaviour.
+    /// <see cref="EnvironmentName"/> / <see cref="KeyName"/>  -  preserving the original single-environment behaviour.
     /// </summary>
     public Dictionary<string, HyperstackRegionDefault> RegionDefaults { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
@@ -96,12 +96,12 @@ public sealed class HyperstackOptions
     }
 
     /// <summary>
-    /// Whether to FORCE a floating (public) IP on every box. Default <c>false</c> — boxes are NAT-only: the
+    /// Whether to FORCE a floating (public) IP on every box. Default <c>false</c>  -  boxes are NAT-only: the
     /// agent only needs OUTBOUND connectivity (dial the portal WSS, fetch signed artifacts, clone repos) and
     /// needs no inbound in steady state. A floating IP is only required for break-glass SSH (see
-    /// <see cref="BreakGlassSsh"/>) — enabling that forces a floating IP on regardless of this flag.
+    /// <see cref="BreakGlassSsh"/>)  -  enabling that forces a floating IP on regardless of this flag.
     /// NOTE: flip this to <c>true</c> if the provider/region lacks default egress for private VMs (i.e. a
-    /// NAT-only box cannot reach the internet) — then every box needs a public IP merely to dial out.
+    /// NAT-only box cannot reach the internet)  -  then every box needs a public IP merely to dial out.
     /// See <see cref="EffectiveAssignFloatingIp"/> for the value actually sent on create.
     /// </summary>
     public bool AssignFloatingIp { get; set; }
@@ -126,16 +126,16 @@ public sealed class HyperstackOptions
     /// <summary>
     /// The capacity tiers, keyed by tier name (<c>small</c>/<c>medium</c>/<c>large</c>). Each maps a
     /// concurrency capacity (2 / 6 / 12) to an ORDERED candidate chain of provider flavour+region+GPU
-    /// entries (primary → fallbacks). The allocator walks the chain, skipping out-of-budget or out-of-stock
+    /// entries (primary -> fallbacks). The allocator walks the chain, skipping out-of-budget or out-of-stock
     /// candidates. Case-insensitive lookup.
     /// </summary>
     public Dictionary<string, HyperstackTier> Tiers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Hard hourly cost ceiling per box, keyed by job class. The allocator REJECTS any candidate whose computed
-    /// hourly cost exceeds the cap for the job class (Paid ≤ $2.00, Testing ≤ $0.50). The cost is computed by the
-    /// two-model calc: a GPU flavour costs <c>gpuCount × pricePerGpuHour</c>; a CPU-only flavour costs
-    /// <c>cpu × vCPU-rate + ram × RAM-rate + disk × storage-rate</c>.
+    /// hourly cost exceeds the cap for the job class (Paid <= $2.00, Testing <= $0.50). The cost is computed by the
+    /// two-model calc: a GPU flavour costs <c>gpuCount x pricePerGpuHour</c>; a CPU-only flavour costs
+    /// <c>cpu x vCPU-rate + ram x RAM-rate + disk x storage-rate</c>.
     /// </summary>
     public BudgetCapsPerHour BudgetCapsPerHour { get; set; } = new();
 
@@ -164,7 +164,7 @@ public sealed class HyperstackOptions
 
     /// <summary>
     /// The portal's Forge agent WSS endpoint a provisioned box dials (<c>FORGE_PORTAL_URL</c> in the box's
-    /// agent env). Blank until set for the first live run; must be a <c>wss://…</c> URL.
+    /// agent env). Blank until set for the first live run; must be a <c>wss://...</c> URL.
     /// </summary>
     public string PortalWssUrl { get; set; } = string.Empty;
 
@@ -181,8 +181,8 @@ public sealed class HyperstackOptions
     /// </summary>
     public string BaseBundleName { get; set; } = "base-bundle/all";
 
-    // NB: the API key is resolved DB-encrypted-first → env via ISecretResolver at the consumers
-    // (Hyperstack:ApiKey ↔ ApiKeyEnvVar), not here — an options object cannot inject the resolver.
+    // NB: the API key is resolved DB-encrypted-first -> env via ISecretResolver at the consumers
+    // (Hyperstack:ApiKey <-> ApiKeyEnvVar), not here  -  an options object cannot inject the resolver.
 
     /// <summary>Case-insensitive lookup of a tier by name; null if not configured.</summary>
     public HyperstackTier? FindTier(string? tier)
@@ -207,14 +207,14 @@ public sealed class HyperstackRegionDefault
     /// <summary>The region's pre-registered SSH key (the API's <c>key_name</c>), e.g. <c>Norway</c> / <c>canada</c>.</summary>
     public string KeyName { get; set; } = string.Empty;
 
-    /// <summary>Optional region-specific OS image; blank ⇒ use the global <see cref="HyperstackOptions.ImageName"/>.</summary>
+    /// <summary>Optional region-specific OS image; blank => use the global <see cref="HyperstackOptions.ImageName"/>.</summary>
     public string ImageName { get; set; } = string.Empty;
 }
 
 /// <summary>
 /// Locked-down break-glass SSH for a provisioned box. OFF by default; even when on it does the MINIMUM:
 /// it forces a floating IP and adds ONE port-22 ingress rule scoped to a single source CIDR. There is no
-/// path here that opens SSH to the world by default — <see cref="AllowedCidr"/> is REQUIRED when
+/// path here that opens SSH to the world by default  -  <see cref="AllowedCidr"/> is REQUIRED when
 /// <see cref="Enabled"/> is set (a blank CIDR is treated as SSH disabled, with a warning), and the wildcard
 /// <c>0.0.0.0/0</c> is refused unless <see cref="AllowAnySshSource"/> is explicitly set.
 /// </summary>
@@ -223,13 +223,13 @@ public sealed class BreakGlassSshOptions
     /// <summary>
     /// Master switch for break-glass SSH. Default <c>false</c>. When true a valid <see cref="AllowedCidr"/>
     /// is REQUIRED; with it the provisioner forces a floating IP and posts a port-22 ingress rule scoped to
-    /// that CIDR after the box is created. A blank CIDR while enabled ⇒ SSH stays disabled (logged warning).
+    /// that CIDR after the box is created. A blank CIDR while enabled => SSH stays disabled (logged warning).
     /// </summary>
     public bool Enabled { get; set; }
 
     /// <summary>
     /// The SINGLE source CIDR allowed to reach port 22 (e.g. <c>203.0.113.4/32</c>). REQUIRED when
-    /// <see cref="Enabled"/> — if blank, SSH is treated as disabled and a warning is logged; the provisioner
+    /// <see cref="Enabled"/>  -  if blank, SSH is treated as disabled and a warning is logged; the provisioner
     /// NEVER falls back to <c>0.0.0.0/0</c>. The wildcard <c>0.0.0.0/0</c> is refused unless
     /// <see cref="AllowAnySshSource"/> is also set.
     /// </summary>
@@ -243,7 +243,7 @@ public sealed class BreakGlassSshOptions
     public bool AllowAnySshSource { get; set; }
 }
 
-/// <summary>One capacity tier: a concurrency capacity with an ordered candidate chain (primary → fallbacks).</summary>
+/// <summary>One capacity tier: a concurrency capacity with an ordered candidate chain (primary -> fallbacks).</summary>
 public sealed class HyperstackTier
 {
     /// <summary>
@@ -280,41 +280,41 @@ public sealed class TierCandidate
     /// <summary>The provider flavour (instance size) to launch (the API's <c>flavor_name</c>), e.g. <c>n3-RTX-A4000x1</c>.</summary>
     public string FlavorName { get; set; } = string.Empty;
 
-    /// <summary>The region this flavour lives in (implied by the GPU: A4000 ⇒ NORWAY-1, A6000 ⇒ CANADA-1).</summary>
+    /// <summary>The region this flavour lives in (implied by the GPU: A4000 => NORWAY-1, A6000 => CANADA-1).</summary>
     public string Region { get; set; } = string.Empty;
 
     /// <summary>
     /// The GPU model (pricebook key), e.g. <c>RTX-A4000</c> / <c>RTX-A6000</c>. BLANK for a CPU-only flavour
-    /// (<c>n1-cpu-*</c>) — which switches the cost model from per-GPU to the metered vCPU/RAM/disk rates.
+    /// (<c>n1-cpu-*</c>)  -  which switches the cost model from per-GPU to the metered vCPU/RAM/disk rates.
     /// </summary>
     public string Gpu { get; set; } = string.Empty;
 
-    /// <summary>How many GPUs the flavour carries; for a GPU flavour box hourly cost = <c>GpuCount × pricePerGpuHour</c>.</summary>
+    /// <summary>How many GPUs the flavour carries; for a GPU flavour box hourly cost = <c>GpuCount x pricePerGpuHour</c>.</summary>
     public int GpuCount { get; set; } = 1;
 
     /// <summary>vCPU the flavour carries (e.g. A4000x1=4, A6000x2=60). Sizes the provisioned RemoteServer row, and
-    /// for a CPU-only flavour also drives the metered cost (<c>Cpu × vCPU-rate</c>).</summary>
+    /// for a CPU-only flavour also drives the metered cost (<c>Cpu x vCPU-rate</c>).</summary>
     public int Cores { get; set; }
 
-    /// <summary>RAM (GB) the flavour carries. Sizes the provisioned RemoteServer row (0 ⇒ let capacity follow the
-    /// tier), and for a CPU-only flavour also drives the metered cost (<c>RamGb × RAM-rate</c>).</summary>
+    /// <summary>RAM (GB) the flavour carries. Sizes the provisioned RemoteServer row (0 => let capacity follow the
+    /// tier), and for a CPU-only flavour also drives the metered cost (<c>RamGb x RAM-rate</c>).</summary>
     public int RamGb { get; set; }
 
     /// <summary>Hypervisor-local disk (GB) the flavour carries. Only billed for a CPU-only flavour
-    /// (<c>DiskGb × storage-rate</c>); irrelevant on a GPU flavour (vCPU/RAM/disk are free there).</summary>
+    /// (<c>DiskGb x storage-rate</c>); irrelevant on a GPU flavour (vCPU/RAM/disk are free there).</summary>
     public int DiskGb { get; set; }
 
     /// <summary>
-    /// True when this is a CPU-only flavour (no GPU model set) — priced by the metered vCPU/RAM/disk rates rather
+    /// True when this is a CPU-only flavour (no GPU model set)  -  priced by the metered vCPU/RAM/disk rates rather
     /// than per GPU. These flavours are ALWAYS in stock in both regions, so they form the never-fails fallback tail.
     /// </summary>
     public bool IsCpuOnly => string.IsNullOrWhiteSpace(Gpu);
 
     /// <summary>
-    /// True when this is a SPOT (reclaimable) flavour — the provider may reclaim the box WITHOUT notice. Computed:
+    /// True when this is a SPOT (reclaimable) flavour  -  the provider may reclaim the box WITHOUT notice. Computed:
     /// the <see cref="FlavorName"/> ends with <c>-spot</c> OR the <see cref="Gpu"/> contains <c>spot</c>
     /// (case-insensitive). Spot is cheaper but interruption-prone, so the allocator allows it ONLY for
-    /// interruption-tolerant job classes (never a Paid customer build — see <see cref="BuildJobClass"/>).
+    /// interruption-tolerant job classes (never a Paid customer build  -  see <see cref="BuildJobClass"/>).
     /// </summary>
     public bool IsSpot
         => FlavorName.EndsWith("-spot", StringComparison.OrdinalIgnoreCase)
@@ -327,10 +327,10 @@ public sealed class TierCandidate
 /// </summary>
 public enum BuildJobClass
 {
-    /// <summary>A paid customer build — the higher budget cap (≤ $2.00/hr per box).</summary>
+    /// <summary>A paid customer build  -  the higher budget cap (<= $2.00/hr per box).</summary>
     Paid,
 
-    /// <summary>Everything else (testing, non-paid, the weekly fat-box) — the lower cap (≤ $0.50/hr per box).</summary>
+    /// <summary>Everything else (testing, non-paid, the weekly fat-box)  -  the lower cap (<= $0.50/hr per box).</summary>
     Testing,
 }
 
@@ -340,7 +340,7 @@ public static class BuildJobClassExtensions
     /// <summary>
     /// Whether SPOT (reclaimable) boxes may serve this job class. SPOT boxes can be reclaimed by the provider
     /// WITHOUT notice, so they are allowed ONLY for interruption-tolerant work: <see cref="BuildJobClass.Testing"/>
-    /// (and anything else non-paid) ⇒ true; a <see cref="BuildJobClass.Paid"/> customer build ⇒ false.
+    /// (and anything else non-paid) => true; a <see cref="BuildJobClass.Paid"/> customer build => false.
     /// </summary>
     public static bool AllowsSpot(this BuildJobClass jobClass) => jobClass != BuildJobClass.Paid;
 }

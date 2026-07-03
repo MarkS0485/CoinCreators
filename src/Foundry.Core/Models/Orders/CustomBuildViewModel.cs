@@ -5,10 +5,10 @@ using Foundry.Core.Services.Pricing;
 namespace Foundry.Core.Models.Orders;
 
 /// <summary>
-/// The guided custom-build REQUEST form (WS4). The customer picks a flavour (Custom Wallet £1,000 /
-/// Custom Full Suite £2,000), optionally adds code-pack add-ons, names the coin and writes a free-text
+/// The guided custom-build REQUEST form (WS4). The customer picks a flavour (Custom Wallet GBP1,000 /
+/// Custom Full Suite GBP2,000), optionally adds code-pack add-ons, names the coin and writes a free-text
 /// spec. Submitting creates a manual-fulfilment <see cref="Order"/> (<see cref="Order.IsCustom"/> = true)
-/// and runs it through the existing checkout → pay flow. The list/price fields are filled by the controller.
+/// and runs it through the existing checkout -> pay flow. The list/price fields are filled by the controller.
 /// </summary>
 public sealed class CustomBuildViewModel
 {
@@ -22,7 +22,7 @@ public sealed class CustomBuildViewModel
     [StringLength(12)]
     public string CoinTicker { get; set; } = string.Empty;
 
-    /// <summary>Custom Wallet (£1,000) or Full Suite (£2,000).</summary>
+    /// <summary>Custom Wallet (GBP1,000) or Full Suite (GBP2,000).</summary>
     [Display(Name = "Build flavour")]
     public CustomFlavour Flavour { get; set; } = CustomFlavour.WalletOnly;
 
@@ -55,7 +55,7 @@ public sealed class CustomBuildViewModel
 
 /// <summary>
 /// The confirm page for a custom order. Retail accounts settle in crypto (the usual Pay flow);
-/// white-label accounts are billed in WHOLE BUILD TOKENS (WS5): the £ reference, the 30% discount,
+/// white-label accounts are billed in WHOLE BUILD TOKENS (WS5): the GBP reference, the 30% discount,
 /// and the token cost are shown, and confirming deducts tokens from the balance (no crypto).
 /// </summary>
 public sealed record CustomConfirmViewModel

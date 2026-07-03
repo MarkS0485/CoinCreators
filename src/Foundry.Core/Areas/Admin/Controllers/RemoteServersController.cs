@@ -20,7 +20,7 @@ namespace Foundry.Core.Areas.Admin.Controllers;
 /// (<see cref="ProvisionCloud()"/>) and CANCEL (terminate) a provisioned cloud box (<see cref="CancelCloud"/>).
 /// The cloud work lives behind <c>FORGE_LIB</c> (the farm is only meaningful with the engine compiled in) AND
 /// <c>Hyperstack:Enabled</c>; when either is off the UI degrades to a clear "cloud provisioning not available"
-/// state and every action returns a friendly TempData message — no admin action ever 500s because the farm
+/// state and every action returns a friendly TempData message  -  no admin action ever 500s because the farm
 /// is off or the provider errored.
 /// </summary>
 [Area("Admin")]
@@ -39,7 +39,7 @@ public class RemoteServersController(
 {
     /// <summary>
     /// Whether the on-demand cloud build farm can actually do live work. Requires the Forge engine compiled in
-    /// (<c>FORGE_LIB</c>) — the farm provisions Forge build boxes, so it is meaningless without it — AND the
+    /// (<c>FORGE_LIB</c>)  -  the farm provisions Forge build boxes, so it is meaningless without it  -  AND the
     /// Hyperstack provider switched on. When false the UI shows a "not available / disabled" state and the
     /// provisioner/allocator stay inert (they throw before any HTTP).
     /// </summary>
@@ -251,7 +251,7 @@ public class RemoteServersController(
             decimal hourly = 0m;
             try
             {
-                hourly = await priceBook.HourlyCostAsync(primary, ct); // never throws — falls back to config
+                hourly = await priceBook.HourlyCostAsync(primary, ct); // never throws  -  falls back to config
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
@@ -263,7 +263,7 @@ public class RemoteServersController(
                 Name: name,
                 Capacity: tier.Capacity,
                 FlavorName: primary.FlavorName,
-                Region: string.IsNullOrWhiteSpace(primary.Region) ? "—" : primary.Region,
+                Region: string.IsNullOrWhiteSpace(primary.Region) ? " - " : primary.Region,
                 Gpu: string.IsNullOrWhiteSpace(primary.Gpu) ? null : primary.Gpu,
                 CandidateCount: tier.EffectiveCandidates().Count,
                 Availability: availability,
@@ -275,7 +275,7 @@ public class RemoteServersController(
 
     /// <summary>
     /// Order one on-demand cloud build box for the chosen tier as a PAID-class box (so it can serve customer
-    /// builds — spot candidates are skipped). Routes through <see cref="IBuildBoxProvisioner"/> so the box becomes
+    /// builds  -  spot candidates are skipped). Routes through <see cref="IBuildBoxProvisioner"/> so the box becomes
     /// a usable build box (cloud-init + secret + cost ledger + RemoteServer row), not a bare VM. Resilient: a
     /// disabled farm yields a friendly message (the provisioner returns no-capacity, never throws), and any
     /// <see cref="CloudProvisioningException"/> is caught and surfaced as TempData rather than a 500.
@@ -310,7 +310,7 @@ public class RemoteServersController(
             else
             {
                 TempData["Error"] =
-                    $"Could not provision a {tierName} box — no capacity. " + SummariseReasons(outcome.Reasons);
+                    $"Could not provision a {tierName} box  -  no capacity. " + SummariseReasons(outcome.Reasons);
             }
         }
         catch (CloudProvisioningException ex)
@@ -324,8 +324,8 @@ public class RemoteServersController(
 
     /// <summary>
     /// Cancel (terminate) the cloud box behind a RemoteServer row: ask the provider to delete it, then close the
-    /// cost line + disable/offline the row. Guards non-cloud rows (no CloudBoxId ⇒ nothing to cancel). On a
-    /// still-provisioning box the provider returns NotYetDeletable — a transient warning, retry shortly. Resilient:
+    /// cost line + disable/offline the row. Guards non-cloud rows (no CloudBoxId => nothing to cancel). On a
+    /// still-provisioning box the provider returns NotYetDeletable  -  a transient warning, retry shortly. Resilient:
     /// a <see cref="CloudProvisioningException"/> is caught and surfaced as TempData rather than a 500.
     /// </summary>
     [HttpPost]
@@ -340,7 +340,7 @@ public class RemoteServersController(
 
         if (string.IsNullOrWhiteSpace(server.CloudBoxId))
         {
-            TempData["Error"] = $"'{server.Name}' is not a cloud box — use Delete to remove its row.";
+            TempData["Error"] = $"'{server.Name}' is not a cloud box  -  use Delete to remove its row.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -360,7 +360,7 @@ public class RemoteServersController(
 
                 case DeleteOutcome.NotYetDeletable:
                     TempData["Error"] =
-                        $"'{server.Name}' is still provisioning and cannot be cancelled yet — try again shortly.";
+                        $"'{server.Name}' is still provisioning and cannot be cancelled yet  -  try again shortly.";
                     break;
             }
         }
@@ -374,7 +374,7 @@ public class RemoteServersController(
     }
 
     /// <summary>
-    /// The list of what is missing before the cloud farm can do live work, in operator terms. Empty ⇒ ready.
+    /// The list of what is missing before the cloud farm can do live work, in operator terms. Empty => ready.
     /// Reports: the engine/provider switch (FORGE_LIB + Hyperstack:Enabled), the API key env var, and the portal
     /// URLs a provisioned box needs to dial home and fetch its artifacts.
     /// </summary>
@@ -416,7 +416,7 @@ public class RemoteServersController(
         }
         var parts = reasons.Select(r =>
             $"{r.FlavorName} ({r.Region}): {AdminUi.HumanizeName(r.Reason.ToString())}" +
-            (string.IsNullOrWhiteSpace(r.Detail) ? string.Empty : $" — {r.Detail}"));
+            (string.IsNullOrWhiteSpace(r.Detail) ? string.Empty : $"  -  {r.Detail}"));
         return "Reasons: " + string.Join("; ", parts) + ".";
     }
 }

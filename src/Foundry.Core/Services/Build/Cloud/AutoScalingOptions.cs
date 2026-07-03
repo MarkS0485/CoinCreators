@@ -1,11 +1,11 @@
 namespace Foundry.Core.Services.Build.Cloud;
 
 /// <summary>
-/// Bound from the <c>AutoScaling</c> config section. Configures the <see cref="FarmScaler"/> — the
+/// Bound from the <c>AutoScaling</c> config section. Configures the <see cref="FarmScaler"/>  -  the
 /// autoscaling state machine that grows/shrinks the on-demand cloud build farm in response to the queued
 /// build backlog.
 ///
-/// INERT BY DEFAULT: with <see cref="Enabled"/> false (the default) the scaler does NOTHING every cycle —
+/// INERT BY DEFAULT: with <see cref="Enabled"/> false (the default) the scaler does NOTHING every cycle  -
 /// it provisions nothing and terminates nothing. It is also gated behind <c>Hyperstack:Enabled</c>: BOTH
 /// flags must be true before any provider call is made. With the defaults it is registered as a hosted
 /// service but every cycle is a no-op, so the app behaves exactly as today.
@@ -15,7 +15,7 @@ public sealed class AutoScalingOptions
     public const string SectionName = "AutoScaling";
 
     /// <summary>
-    /// Master switch. Default <c>false</c> — even with Hyperstack enabled the scaler stays inert (no
+    /// Master switch. Default <c>false</c>  -  even with Hyperstack enabled the scaler stays inert (no
     /// provision, no terminate) until an operator turns it on.
     /// </summary>
     public bool Enabled { get; set; }

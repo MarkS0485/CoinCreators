@@ -4,14 +4,14 @@ namespace Foundry.Core.Services.Build.Icons;
 /// Validates that an uploaded blob is a genuine PNG of an exact square size. This is the security gate
 /// on the icon-upload path: it rejects non-PNG content, oversized files, non-square images and
 /// dimension spoofing, and it reads the size straight from the PNG header rather than trusting any
-/// client-supplied value. Pure byte inspection — no image decoding, so no decompression-bomb surface.
+/// client-supplied value. Pure byte inspection  -  no image decoding, so no decompression-bomb surface.
 /// </summary>
 public static class IconValidation
 {
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     /// <summary>Returns <c>null</c> when the data is a valid PNG of exactly
-    /// <paramref name="expectedSize"/>×<paramref name="expectedSize"/>; otherwise a human-readable error.</summary>
+    /// <paramref name="expectedSize"/>x<paramref name="expectedSize"/>; otherwise a human-readable error.</summary>
     public static string? ValidatePng(byte[]? data, int expectedSize)
     {
         if (data is null || data.Length < 24)
@@ -38,11 +38,11 @@ public static class IconValidation
         var height = (data[20] << 24) | (data[21] << 16) | (data[22] << 8) | data[23];
         if (width != height)
         {
-            return $"the image must be square (it is {width}×{height}).";
+            return $"the image must be square (it is {width}x{height}).";
         }
         if (width != expectedSize)
         {
-            return $"the image must be exactly {expectedSize}×{expectedSize} (it is {width}×{height}).";
+            return $"the image must be exactly {expectedSize}x{expectedSize} (it is {width}x{height}).";
         }
         return null;
     }

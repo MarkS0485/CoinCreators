@@ -106,7 +106,7 @@ public class BuildBoxProvisionerTests : IDisposable
         {
             Path = "App_Data/_bases/litecoin", Repo = "https://github.com/litecoin-project/litecoin.git", Tag = "v0.21.5.5",
         };
-        // No Repo ⇒ excluded from the manifest.
+        // No Repo => excluded from the manifest.
         opts.BaseTrees["LocalOnly"] = new BaseTreeOptions { Path = "App_Data/_bases/local" };
         return new BaseTreeProvider(
             new StaticOptionsMonitor<BuildEngineOptions>(opts), TestNotifications.Dispatcher(), NullLogger<BaseTreeProvider>.Instance);
@@ -182,7 +182,7 @@ public class BuildBoxProvisionerTests : IDisposable
         // The allocator was asked to provision a box for this agent id.
         Assert.Equal(agentId, allocator.LastAgentId);
 
-        // The cloud-init carried the secret (base64 of 32 × 0x42) + the minted artifact URLs/tokens.
+        // The cloud-init carried the secret (base64 of 32 x 0x42) + the minted artifact URLs/tokens.
         Assert.Contains(Convert.ToBase64String(Enumerable.Repeat((byte)0x42, 32).ToArray()), allocator.LastUserData);
         Assert.Contains("https://portal.example/forge/artifacts/forge-agent", allocator.LastUserData);
         Assert.Contains("Authorization: Bearer tok-forge-agent", allocator.LastUserData);
@@ -226,7 +226,7 @@ public class BuildBoxProvisionerTests : IDisposable
         Assert.Null(outcome.Box);
         Assert.Single(outcome.Reasons);
 
-        // The minted secret was invalidated (no orphan) — neither cache nor DB knows it.
+        // The minted secret was invalidated (no orphan)  -  neither cache nor DB knows it.
         Assert.Null(store.TryResolve(agentId));
         Assert.Null(await store.ResolveAsync(agentId, CancellationToken.None));
 
@@ -244,7 +244,7 @@ public class BuildBoxProvisionerTests : IDisposable
 
         var allocator = new FakeAllocator(success);
         var store = NewSecretStore();
-        // Signer cannot mint (no key / no public base) ⇒ a box that could never boot must NOT be launched.
+        // Signer cannot mint (no key / no public base) => a box that could never boot must NOT be launched.
         var provisioner = NewProvisioner(allocator, store, agentId, new FakeSigner { ReturnNull = true });
 
         var outcome = await provisioner.ProvisionForTierAsync("small", BuildJobClass.Paid, CancellationToken.None);
@@ -252,7 +252,7 @@ public class BuildBoxProvisionerTests : IDisposable
         Assert.False(outcome.Succeeded);
         Assert.Equal(ProvisionResult.NoCapacity, outcome.Result);
 
-        // The allocator was never reached — nothing was provisioned.
+        // The allocator was never reached  -  nothing was provisioned.
         Assert.Null(allocator.LastAgentId);
 
         // The minted secret was invalidated and no row was created.

@@ -14,7 +14,7 @@ namespace Forge.Agent.Tests;
 public sealed class StubSlackApi : IDisposable
 {
     private readonly HttpListener _listener = new();
-    private readonly Dictionary<string, string> _known; // channel name → id
+    private readonly Dictionary<string, string> _known; // channel name -> id
     private CancellationTokenSource? _cts;
     private Task? _loop;
 

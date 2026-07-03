@@ -18,7 +18,7 @@ public class BuildBoxAllocatorTests
     {
         public Dictionary<string, FlavorAvailability> Stock { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>flavor → how a provision attempt behaves: null = succeed; non-null = throw with this message.</summary>
+        /// <summary>flavor -> how a provision attempt behaves: null = succeed; non-null = throw with this message.</summary>
         public Dictionary<string, string?> ProvisionFailure { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public List<string> Provisioned { get; } = [];
@@ -106,7 +106,7 @@ public class BuildBoxAllocatorTests
     private static (HyperstackBuildBoxAllocator allocator, FakeProvisioner provisioner) Build(HyperstackOptions opts, FakeProvisioner provisioner)
     {
         var monitor = new StaticOptionsMonitor<HyperstackOptions>(opts);
-        // Provider disabled ⇒ the price book uses the configured FallbackGpuPrices (no HTTP), so cost maths works.
+        // Provider disabled => the price book uses the configured FallbackGpuPrices (no HTTP), so cost maths works.
         var priceBook = new HyperstackGpuPriceBook(
             new ThrowingHttpClientFactory(), monitor, new TestSecretResolver(), TimeProvider.System, NullLogger<HyperstackGpuPriceBook>.Instance);
         var allocator = new HyperstackBuildBoxAllocator(
@@ -159,7 +159,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task A6000x2_Excluded_For_Testing_But_Allowed_For_Paid()
     {
-        // Testing (≤$0.50): A6000x2 ($1.00) over budget → falls to A6000x1 ($0.50, at cap) which is in stock.
+        // Testing (<=$0.50): A6000x2 ($1.00) over budget -> falls to A6000x1 ($0.50, at cap) which is in stock.
         var provTesting = new FakeProvisioner();
         provTesting.Stock["n3-RTX-A6000x2"] = FlavorAvailability.InStock;
         provTesting.Stock["n3-RTX-A6000x1"] = FlavorAvailability.InStock;
@@ -171,7 +171,7 @@ public class BuildBoxAllocatorTests
         Assert.Equal(0.50m, testing.HourlyCost);
         Assert.Contains(testing.CandidateOutcomes, o => o.FlavorName == "n3-RTX-A6000x2" && o.Reason == AllocationSkipReason.OverBudget);
 
-        // Paid (≤$2.00): A6000x2 ($1.00) is in budget and in stock → chosen.
+        // Paid (<=$2.00): A6000x2 ($1.00) is in budget and in stock -> chosen.
         var provPaid = new FakeProvisioner();
         provPaid.Stock["n3-RTX-A6000x2"] = FlavorAvailability.InStock;
         var (allocPaid, _) = Build(LockedOptions(), provPaid);
@@ -203,7 +203,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Whole_Chain_Exhausted_Returns_Exhausted_Throws_Nothing()
     {
-        // Force the whole small chain — incl. the normally-always-in-stock CPU-only tail — out of stock.
+        // Force the whole small chain  -  incl. the normally-always-in-stock CPU-only tail  -  out of stock.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
         prov.Stock["n1-cpu-small"] = FlavorAvailability.OutOfStock;
@@ -220,8 +220,8 @@ public class BuildBoxAllocatorTests
     }
 
     [Theory]
-    [InlineData("large", "n3-RTX-A6000x2", 1.00)] // A6000 x2 = 2 × $0.50
-    [InlineData("small", "n3-RTX-A4000x1", 0.15)] // A4000 x1 = 1 × $0.15
+    [InlineData("large", "n3-RTX-A6000x2", 1.00)] // A6000 x2 = 2 x $0.50
+    [InlineData("small", "n3-RTX-A4000x1", 0.15)] // A4000 x1 = 1 x $0.15
     public async Task Cost_Maths_Is_PerGpu_TimesCount(string tier, string expectedFlavor, double expectedCost)
     {
         var prov = new FakeProvisioner();
@@ -235,7 +235,7 @@ public class BuildBoxAllocatorTests
         Assert.Equal((decimal)expectedCost, result.HourlyCost);
     }
 
-    /// <summary>Builds a price book over the locked options (provider disabled ⇒ uses the config fallback rates).</summary>
+    /// <summary>Builds a price book over the locked options (provider disabled => uses the config fallback rates).</summary>
     private static IFlavorPriceBook PriceBook(HyperstackOptions opts)
         => new HyperstackGpuPriceBook(
             new ThrowingHttpClientFactory(),
@@ -245,7 +245,7 @@ public class BuildBoxAllocatorTests
             NullLogger<HyperstackGpuPriceBook>.Instance);
 
     [Theory]
-    // CPU-only metered cost = Cores×$0.05 + RamGb×$0.025 + DiskGb×$0.000483871.
+    // CPU-only metered cost = Coresx$0.05 + RamGbx$0.025 + DiskGbx$0.000483871.
     [InlineData("n1-cpu-small", 4, 4, 100, 0.348)]
     [InlineData("n1-cpu-medium", 8, 8, 100, 0.648)]
     [InlineData("n1-cpu-xxlarge", 32, 64, 100, 3.248)]
@@ -260,7 +260,7 @@ public class BuildBoxAllocatorTests
     }
 
     [Theory]
-    // GPU cost is unchanged: per-GPU price × count.
+    // GPU cost is unchanged: per-GPU price x count.
     [InlineData("RTX-A6000", 2, 1.00)]
     [InlineData("RTX-A4000", 1, 0.15)]
     public async Task Gpu_Cost_Maths_Unchanged(string gpu, int count, double expected)
@@ -276,7 +276,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Testing_Cap_Allows_CpuSmall_But_Excludes_CpuMedium()
     {
-        // Testing (≤ $0.50): on the 'cpu' tier, spot + GPU primary out of stock → n1-cpu-small ($0.348) is in budget + always in stock.
+        // Testing (<= $0.50): on the 'cpu' tier, spot + GPU primary out of stock -> n1-cpu-small ($0.348) is in budget + always in stock.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.OutOfStock;
         prov.Stock["n3-RTX-A4000x1"] = FlavorAvailability.OutOfStock;
@@ -288,7 +288,7 @@ public class BuildBoxAllocatorTests
         Assert.Equal("n1-cpu-small", small.Candidate!.FlavorName);
         Assert.Equal(0.348m, small.HourlyCost, precision: 3);
 
-        // Testing on 'medium': n1-cpu-medium ($0.648) exceeds the $0.50 cap → excluded. With both GPU entries
+        // Testing on 'medium': n1-cpu-medium ($0.648) exceeds the $0.50 cap -> excluded. With both GPU entries
         // out of stock the chain exhausts (never the over-budget CPU box).
         var provMed = new FakeProvisioner();
         provMed.Stock["n3-RTX-A4000x2"] = FlavorAvailability.OutOfStock;
@@ -305,7 +305,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Paid_Cap_Allows_CpuMedium_But_Excludes_CpuXxlarge()
     {
-        // Paid (≤ $2.00): n1-cpu-medium ($0.648) is the always-in-stock tail and is in budget → chosen when GPUs are gone.
+        // Paid (<= $2.00): n1-cpu-medium ($0.648) is the always-in-stock tail and is in budget -> chosen when GPUs are gone.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A4000x2"] = FlavorAvailability.OutOfStock;
         prov.Stock["n3-RTX-A6000x1"] = FlavorAvailability.OutOfStock;
@@ -317,7 +317,7 @@ public class BuildBoxAllocatorTests
         Assert.Equal("n1-cpu-medium", paid.Candidate!.FlavorName);
         Assert.Equal(0.648m, paid.HourlyCost, precision: 3);
 
-        // n1-cpu-xxlarge ($3.248) exceeds even the $2.00 paid cap — verified directly against the price book.
+        // n1-cpu-xxlarge ($3.248) exceeds even the $2.00 paid cap  -  verified directly against the price book.
         var xxl = new TierCandidate { FlavorName = "n1-cpu-xxlarge", Region = "CANADA-1", GpuCount = 0, Cores = 32, RamGb = 64, DiskGb = 100 };
         var xxlCost = await PriceBook(LockedOptions()).HourlyCostAsync(xxl, CancellationToken.None);
         Assert.True(xxlCost > LockedOptions().BudgetCapsPerHour.Paid, $"expected {xxlCost} > $2.00 cap");
@@ -375,7 +375,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Testing_Uses_Spot_As_Cheapest_Primary()
     {
-        // Testing is interruption-tolerant ⇒ spot is allowed AND is the cheapest primary of the 'cpu' chain.
+        // Testing is interruption-tolerant => spot is allowed AND is the cheapest primary of the 'cpu' chain.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.InStock;
         var (allocator, _) = Build(LockedOptions(), prov);
@@ -392,7 +392,7 @@ public class BuildBoxAllocatorTests
     [Fact]
     public async Task Paid_Skips_Spot_With_Reason_And_Uses_Next_OnDemand()
     {
-        // Paid is NEVER interruption-tolerant ⇒ the spot primary is SKIPPED (spot-not-allowed-for-paid) and the
+        // Paid is NEVER interruption-tolerant => the spot primary is SKIPPED (spot-not-allowed-for-paid) and the
         // allocator falls to the next ON-DEMAND candidate. The spot candidate is never even stock-checked.
         var prov = new FakeProvisioner();
         prov.Stock["n3-RTX-A6000x1-spot"] = FlavorAvailability.InStock; // would be chosen if spot were allowed

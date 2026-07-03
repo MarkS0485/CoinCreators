@@ -14,7 +14,7 @@ namespace Foundry.Core.Controllers;
 /// Customer-facing support tickets. A signed-in user can raise a ticket (optionally prefilled
 /// from a failed build / order), list their own tickets, and reply on a thread. Every create/reply
 /// notifies the business and the customer by email via <see cref="TicketService"/>. Ownership is
-/// enforced on every read/write — a user only ever sees their own tickets.
+/// enforced on every read/write  -  a user only ever sees their own tickets.
 /// </summary>
 [Authorize]
 public class SupportController(AppDbContext db, TicketService tickets) : Controller

@@ -5,24 +5,24 @@ namespace Foundry.Core.Services.Build;
 
 /// <summary>
 /// Cleans an operator-internal build log into something safe to show the OWNING customer. The raw
-/// log (assemble → validate → base tree → generate → zip, plus post-build provisioning) leaks
-/// operator-internal detail — absolute paths, server/host names, GitHub provisioning, raw git/gh
+/// log (assemble -> validate -> base tree -> generate -> zip, plus post-build provisioning) leaks
+/// operator-internal detail  -  absolute paths, server/host names, GitHub provisioning, raw git/gh
 /// commands and the per-job work directory. This projects a curated, redacted version.
 ///
 /// What it strips / redacts, line by line:
-///  • Whole lines mentioning internal tooling — any line containing <c>gh </c>, <c>git </c>,
+///  - Whole lines mentioning internal tooling  -  any line containing <c>gh </c>, <c>git </c>,
 ///    <c>POST-BUILD</c>, <c>github.com</c>, "repo", "provision", "clone", "remote", "ssh",
-///    "token", "credential", "secret", "agent", "dispatch", "server", "host" — are DROPPED.
-///  • Windows absolute paths (<c>C:\…</c>) and Unix absolute paths (<c>/usr/…</c>) are replaced
+///    "token", "credential", "secret", "agent", "dispatch", "server", "host"  -  are DROPPED.
+///  - Windows absolute paths (<c>C:\...</c>) and Unix absolute paths (<c>/usr/...</c>) are replaced
 ///    with <c>[path]</c>.
-///  • The per-job work-dir token (<c>req-{id}-{guid}</c>) is replaced with <c>[work-dir]</c>.
-///  • Anything left that still looks like a hostname/URL is replaced with <c>[host]</c> / <c>[url]</c>.
+///  - The per-job work-dir token (<c>req-{id}-{guid}</c>) is replaced with <c>[work-dir]</c>.
+///  - Anything left that still looks like a hostname/URL is replaced with <c>[host]</c> / <c>[url]</c>.
 /// The result keeps the customer-meaningful lines: assembly, validation, genesis mining hashes,
 /// zip/artifact creation, and any plain FAILED:/error summary text (with paths/hosts redacted).
 /// </summary>
 public static class BuildLogSanitizer
 {
-    // Lines containing any of these (case-insensitive) are operator-internal — drop them entirely.
+    // Lines containing any of these (case-insensitive) are operator-internal  -  drop them entirely.
     private static readonly string[] DropIfContains =
     {
         "gh ", "git ", "github.com", "post-build", "repo", "provision", "clone", "fetch ",
@@ -44,7 +44,7 @@ public static class BuildLogSanitizer
         @"\b(?:[a-zA-Z0-9-]+\.)+(?:com|net|org|io|co|uk|dev|app|cloud|local|internal|lan|host)(?::\d+)?\b",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    /// <summary>Sanitise a full build log for owner display. Null/empty in → null out.</summary>
+    /// <summary>Sanitise a full build log for owner display. Null/empty in -> null out.</summary>
     public static string? Sanitize(string? rawLog)
     {
         if (string.IsNullOrWhiteSpace(rawLog))

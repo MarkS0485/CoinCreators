@@ -67,7 +67,7 @@ public class SlackOpsCoverageTests
 
     [Theory]
     [InlineData("recipe rejected by validator: ticker must be 3-5 uppercase letters")]
-    [InlineData("automated build for base 'Foo' is not yet available — check back soon")]
+    [InlineData("automated build for base 'Foo' is not yet available  -  check back soon")]
     [InlineData("payment is incomplete; please complete your deposit")]
     public void Sanitize_keeps_intentional_user_messages(string raw)
     {

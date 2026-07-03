@@ -7,17 +7,17 @@ namespace Foundry.Core.Models.Discord;
 /// notification system can grant the owner access to (and post into) their per-coin Discord channels.
 ///
 /// This is a SEPARATE table keyed by <see cref="UserId"/> rather than columns on a custom
-/// <c>IdentityUser</c> subclass — subclassing the user would re-key the whole Identity schema and force
+/// <c>IdentityUser</c> subclass  -  subclassing the user would re-key the whole Identity schema and force
 /// a heavy migration. Keeping the link out-of-band means zero churn to the stock Identity tables.
 ///
 /// The owner establishes this link via the OAuth2 "Connect Discord" flow (scopes <c>identify</c> +
 /// <c>guilds.join</c>): we read their verified snowflake from <c>identify</c> and auto-join them to the
 /// guild so a per-user channel permission overwrite actually makes the channel visible to them (an
-/// overwrite for a non-member is silently inert — hence <see cref="GuildMember"/>).
+/// overwrite for a non-member is silently inert  -  hence <see cref="GuildMember"/>).
 /// </summary>
 public class DiscordUserLink
 {
-    /// <summary>ASP.NET Identity user id (PK + FK→AspNetUsers.Id). One link row per user.</summary>
+    /// <summary>ASP.NET Identity user id (PK + FK->AspNetUsers.Id). One link row per user.</summary>
     [Key]
     [Required]
     [StringLength(450)]

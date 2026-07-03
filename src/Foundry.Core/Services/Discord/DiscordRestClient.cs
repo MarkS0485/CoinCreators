@@ -10,8 +10,8 @@ namespace Foundry.Core.Services.Discord;
 /// <summary>
 /// <see cref="IDiscordClient"/> over a named <c>HttpClient</c> ("discord-api") and raw System.Text.Json.
 /// The bot token is read from the environment at call time (never stored/logged) and sent as
-/// <c>Authorization: Bot …</c>. Discord rate limits (HTTP 429) are honoured with a single bounded wait on
-/// the returned <c>retry_after</c>, then one retry — there is no tight retry loop (the single-reader
+/// <c>Authorization: Bot ...</c>. Discord rate limits (HTTP 429) are honoured with a single bounded wait on
+/// the returned <c>retry_after</c>, then one retry  -  there is no tight retry loop (the single-reader
 /// notification writer already serialises calls, keeping us well under the per-route buckets).
 /// </summary>
 public sealed class DiscordRestClient : IDiscordClient
@@ -65,7 +65,7 @@ public sealed class DiscordRestClient : IDiscordClient
         if (!Ready(opts, out var token)) return null;
         if (string.IsNullOrWhiteSpace(opts.GuildId))
         {
-            _log.LogWarning("Discord: cannot create role — no GuildId configured.");
+            _log.LogWarning("Discord: cannot create role  -  no GuildId configured.");
             return null;
         }
 
@@ -101,7 +101,7 @@ public sealed class DiscordRestClient : IDiscordClient
         if (!Ready(opts, out var token)) return null;
         if (string.IsNullOrWhiteSpace(opts.GuildId))
         {
-            _log.LogWarning("Discord: cannot ensure role — no GuildId configured.");
+            _log.LogWarning("Discord: cannot ensure role  -  no GuildId configured.");
             return null;
         }
 
@@ -133,7 +133,7 @@ public sealed class DiscordRestClient : IDiscordClient
             }
         }
 
-        // Not found — create it.
+        // Not found  -  create it.
         return await CreateRoleAsync(wanted, ct);
     }
 
@@ -143,7 +143,7 @@ public sealed class DiscordRestClient : IDiscordClient
         if (!Ready(opts, out var token)) return null;
         if (string.IsNullOrWhiteSpace(opts.GuildId))
         {
-            _log.LogWarning("Discord: cannot create channel — no GuildId configured.");
+            _log.LogWarning("Discord: cannot create channel  -  no GuildId configured.");
             return null;
         }
 
@@ -197,7 +197,7 @@ public sealed class DiscordRestClient : IDiscordClient
         if (!Ready(opts, out var token)) return null;
         if (string.IsNullOrWhiteSpace(opts.GuildId))
         {
-            _log.LogWarning("Discord: cannot ensure standing channel — no GuildId configured.");
+            _log.LogWarning("Discord: cannot ensure standing channel  -  no GuildId configured.");
             return null;
         }
 
@@ -271,7 +271,7 @@ public sealed class DiscordRestClient : IDiscordClient
         if (!Ready(opts, out var token)) return false;
         if (string.IsNullOrWhiteSpace(opts.GuildId) || string.IsNullOrWhiteSpace(roleId)) return false;
 
-        // PUT with no body: idempotent — Discord returns 204 whether it just added the role or the member
+        // PUT with no body: idempotent  -  Discord returns 204 whether it just added the role or the member
         // already had it. The member must already be in the guild (the OAuth guilds.join handles that).
         using var resp = await SendAsync(opts, token, HttpMethod.Put,
             $"guilds/{opts.GuildId}/members/{discordUserId}/roles/{roleId}", body: null, ct);
@@ -455,7 +455,7 @@ public sealed class DiscordRestClient : IDiscordClient
         baseUrl.TrimEnd('/') + "/" + relative.TrimStart('/');
 
     /// <summary>
-    /// Discord channel names must be lower-case, ≤100 chars, with no spaces (they get hyphenated). Normalise
+    /// Discord channel names must be lower-case, <=100 chars, with no spaces (they get hyphenated). Normalise
     /// defensively even though callers already slugify, so a stray value can never 400 the create call.
     /// </summary>
     private static string SanitizeChannelName(string name)

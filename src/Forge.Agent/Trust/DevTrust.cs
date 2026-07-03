@@ -5,15 +5,15 @@ using System.Security.Cryptography.X509Certificates;
 namespace Forge.Agent;
 
 /// <summary>
-/// TLS trust policy for the agent's outbound WSS dial. Production behaviour is unchanged — a server
+/// TLS trust policy for the agent's outbound WSS dial. Production behaviour is unchanged  -  a server
 /// certificate that validates against the OS trust store is accepted. In addition, the agent intrinsically
 /// trusts <b>one</b> specific self-signed DEV portal certificate by pinning its SHA256 thumbprint, so a
 /// freshly-provisioned box trusts the dev portal's endpoint with no per-box CA install.
 /// <para>
 /// The pin only <b>adds</b> trust for that one cert (nobody else holds its key); it never matches a real
 /// CA-issued certificate, so it cannot weaken production validation, and there is no "accept any cert" path.
-/// The pinned thumbprint comes from the embedded <c>Trust/portal-dev-ca.crt</c>, or — to allow rotation
-/// without recompiling — from the <c>FORGE_DEV_CERT_SHA256</c> environment variable, which replaces it when set.
+/// The pinned thumbprint comes from the embedded <c>Trust/portal-dev-ca.crt</c>, or  -  to allow rotation
+/// without recompiling  -  from the <c>FORGE_DEV_CERT_SHA256</c> environment variable, which replaces it when set.
 /// </para>
 /// </summary>
 internal static class DevTrust
@@ -26,7 +26,7 @@ internal static class DevTrust
 
     /// <summary>
     /// The pinned dev-cert SHA256 thumbprint as upper-case hex (no separators), or <c>null</c> when neither the
-    /// override env var nor the embedded resource yields one — in which case only OS-chain validation applies.
+    /// override env var nor the embedded resource yields one  -  in which case only OS-chain validation applies.
     /// Computed once, lazily.
     /// </summary>
     private static readonly string? PinnedThumbprint = ResolvePinnedThumbprint();
@@ -52,7 +52,7 @@ internal static class DevTrust
 
         string presented = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
 
-        // Ordinal compare of two fixed-length hex strings; case-insensitive. No early-exit length-leak concern —
+        // Ordinal compare of two fixed-length hex strings; case-insensitive. No early-exit length-leak concern  -
         // both operands are 64-char SHA256 hex, and a thumbprint is not a secret.
         return string.Equals(presented, PinnedThumbprint, StringComparison.OrdinalIgnoreCase);
     }
@@ -76,7 +76,7 @@ internal static class DevTrust
         using Stream? stream = typeof(DevTrust).Assembly.GetManifestResourceStream(ResourceName);
         if (stream is null)
         {
-            return null; // no embedded anchor — fall back to OS-chain-only validation
+            return null; // no embedded anchor  -  fall back to OS-chain-only validation
         }
 
         using var ms = new MemoryStream();

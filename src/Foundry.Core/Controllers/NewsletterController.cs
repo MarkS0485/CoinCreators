@@ -9,7 +9,7 @@ namespace Foundry.Core.Controllers;
 
 /// <summary>
 /// Public newsletter sign-up, posted from the site footer. Anonymous: anyone may subscribe.
-/// Idempotent — re-submitting an address that already exists is treated as success, never an
+/// Idempotent  -  re-submitting an address that already exists is treated as success, never an
 /// error, so a visitor never sees a failure for "already subscribed".
 /// </summary>
 public class NewsletterController(AppDbContext db, ILogger<NewsletterController> logger) : Controller
@@ -46,11 +46,11 @@ public class NewsletterController(AppDbContext db, ILogger<NewsletterController>
         }
         catch (DbUpdateException ex)
         {
-            // A concurrent insert can trip the unique index — that's still "subscribed". Don't error.
+            // A concurrent insert can trip the unique index  -  that's still "subscribed". Don't error.
             logger.LogInformation(ex, "Newsletter subscribe hit a duplicate for an existing address.");
         }
 
-        TempData["Message"] = "Thanks for subscribing — we'll keep you in the loop.";
+        TempData["Message"] = "Thanks for subscribing  -  we'll keep you in the loop.";
         return RedirectBack(returnUrl);
     }
 

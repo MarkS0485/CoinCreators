@@ -41,7 +41,7 @@ public sealed class ArtifactEndpointTests : IDisposable
     {
         var opts = new StaticOptionsMonitor<ArtifactOptions>(new ArtifactOptions
         {
-            Directory = _dir, // absolute ⇒ used as-is
+            Directory = _dir, // absolute => used as-is
             SigningKeyEnvVar = _envVar,
             TtlMinutes = 15,
         });

@@ -21,21 +21,21 @@ namespace Forge.Generators.Pow;
 /// <b>Genesis strategy: rebrand-only (keep Komodo's original genesis block intact).</b> This is the
 /// minimal, correct approach for the hardest base and is a verified property of Komodo's chainparams, not
 /// a shortcut. Every network's genesis in <c>src/chainparams.cpp</c> is a <i>pre-computed Equihash block</i>
-/// whose hash is pinned by <c>assert(consensus.hashGenesisBlock == uint256S("0x…"))</c>:
+/// whose hash is pinned by <c>assert(consensus.hashGenesisBlock == uint256S("0x..."))</c>:
 /// </para>
 /// <list type="bullet">
 /// <item><description>
-/// <b>main</b> — the <c>CreateGenesisBlock</c> call is commented out; the genesis is built field-by-field
-/// with a hardcoded 200,9 <c>nSolution</c> (a 1344-byte solver output), <c>nNonce = …000b</c>,
-/// <c>nTime = 1231006505</c>, and is asserted to equal <c>027e3758…</c>.
+/// <b>main</b>  -  the <c>CreateGenesisBlock</c> call is commented out; the genesis is built field-by-field
+/// with a hardcoded 200,9 <c>nSolution</c> (a 1344-byte solver output), <c>nNonce = ...000b</c>,
+/// <c>nTime = 1231006505</c>, and is asserted to equal <c>027e3758...</c>.
 /// </description></item>
 /// <item><description>
-/// <b>testnet</b> — <c>genesis = CreateGenesisBlock(1296688602, nonce, nSolution(200,9), …)</c> with its
+/// <b>testnet</b>  -  <c>genesis = CreateGenesisBlock(1296688602, nonce, nSolution(200,9), ...)</c> with its
 /// own pinned hash.
 /// </description></item>
 /// <item><description>
-/// <b>regtest</b> — uses the <i>tiny</i> Equihash parameters <c>N=48, K=5</c> with a small pre-computed
-/// <c>nSolution</c> (<c>01936b7d…</c>), <c>nNonce = …0009</c>, asserted to equal <c>029f11d8…</c>.
+/// <b>regtest</b>  -  uses the <i>tiny</i> Equihash parameters <c>N=48, K=5</c> with a small pre-computed
+/// <c>nSolution</c> (<c>01936b7d...</c>), <c>nNonce = ...0009</c>, asserted to equal <c>029f11d8...</c>.
 /// </description></item>
 /// </list>
 /// <para>
@@ -45,8 +45,8 @@ namespace Forge.Generators.Pow;
 /// would no longer satisfy <c>CheckEquihashSolution</c> at startup. Therefore this generator deliberately
 /// <b>does not touch any genesis input</b>: it leaves the coinbase, nTime, nBits, nNonce and nSolution
 /// exactly as Komodo ships them, so all three <c>hashGenesisBlock</c> asserts stay valid and the daemon
-/// accepts its genesis. Only the <i>network identity</i> is rebranded — magic bytes, P2P port, base58
-/// address prefixes — plus the binary names (autotools) and the conf/datadir branding. The recipe's
+/// accepts its genesis. Only the <i>network identity</i> is rebranded  -  magic bytes, P2P port, base58
+/// address prefixes  -  plus the binary names (autotools) and the conf/datadir branding. The recipe's
 /// per-network <c>nTime</c>/<c>nBits</c>/<c>genesisRewardSatoshis</c>/<c>pszTimestamp</c>/genesis pubkey are
 /// intentionally NOT applied to the genesis for this base (doing so would require the Equihash solver);
 /// they remain documented in COIN.md.
@@ -136,7 +136,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
 
     private static string PatchNetwork(string c, string region, NetworkSpec net, byte[] origMagic, int origPort)
     {
-        // Magic bytes — patched index-by-index, tolerated-if-absent so a network that does not set an
+        // Magic bytes  -  patched index-by-index, tolerated-if-absent so a network that does not set an
         // index here is simply skipped. Komodo's literals are mixed case (0xf9 / 0x5A), so the original
         // literal is matched case-insensitively while the replacement is emitted lowercase.
         byte[] magic = net.ParseMagicBytes();
@@ -176,7 +176,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
         string body = c[start..end];
         if (!rx.IsMatch(body))
         {
-            return c; // not set in this region — tolerated.
+            return c; // not set in this region  -  tolerated.
         }
 
         body = rx.Replace(body, $"pchMessageStart[{index}] = 0x{newByte:x2};", 1);
@@ -184,7 +184,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
     }
 
     /// <summary>
-    /// Rewrites a single <c>base58Prefixes[NAME] = …;</c> assignment in a region, accepting either the
+    /// Rewrites a single <c>base58Prefixes[NAME] = ...;</c> assignment in a region, accepting either the
     /// brace form (<c>{60}</c>) or the vector form (<c>std::vector&lt;unsigned char&gt;(1,60)</c>) and
     /// preserving whichever the base uses. Must match exactly once in the region.
     /// </summary>
@@ -254,7 +254,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
 
         // The test target reuses the daemon's flags via $(komodod_CPPFLAGS)/$(komodod_LDADD) in
         // src/Makefile.ktest.include. Renaming komodod_* above would leave those as undefined (empty)
-        // variables — which silently drops BITCOIN_INCLUDES and breaks the test compile
+        // variables  -  which silently drops BITCOIN_INCLUDES and breaks the test compile
         // (cryptoconditions.h not found). Repoint the references at the renamed daemon variables so the
         // generated tree stays self-consistent and `make` (with tests) succeeds.
         PatchTestMakefileRefs(newVar, outRoot, files);
@@ -311,7 +311,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
             "strcpy(confname,\"komodo.conf\");",
             $"strcpy(confname,\"{b.ConfFileName}\");");
 
-        // Windows/macOS AppData folder: pathRet /= "Komodo"; (two occurrences — win + mac).
+        // Windows/macOS AppData folder: pathRet /= "Komodo"; (two occurrences  -  win + mac).
         any |= TryReplaceAll(ref u, "pathRet /= \"Komodo\";", $"pathRet /= \"{b.DataDirOther}\";");
 
         // Unix datadir: return pathRet / ".komodo"; and ".komodo" / chainName.symbol().
@@ -466,7 +466,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Komodo ").Append(spec.BaseVersion)
-            .Append(" — Equihash proof-of-work (Zcash-derived), algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Equihash proof-of-work (Zcash-derived), algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("**Genesis (rebrand-only).** Komodo ships a pre-computed Equihash genesis block for each");
         sb.AppendLine("network (main/testnet: Equihash 200,9; regtest: the tiny 48,5 params), with its hash pinned");
@@ -474,7 +474,7 @@ public sealed class KomodoPowGenerator : ICoinGenerator
         sb.AppendLine("coinbase, nTime, nBits, nNonce and the Equihash `nSolution`; changing any of them would");
         sb.AppendLine("invalidate the pre-computed solution and there is no Equihash solver in the generator. So this");
         sb.AppendLine("coin **keeps Komodo's original genesis block intact** (all asserts remain valid) and rebrands");
-        sb.AppendLine("only the network identity: magic bytes, P2P port, and base58 address prefixes — plus the");
+        sb.AppendLine("only the network identity: magic bytes, P2P port, and base58 address prefixes  -  plus the");
         sb.AppendLine("daemon/cli/tx binary names and the conf/datadir branding.");
         sb.AppendLine();
         sb.AppendLine("> The recipe's per-network `nTime`/`nBits`/`genesisRewardSatoshis`, `pszTimestamp` and genesis");

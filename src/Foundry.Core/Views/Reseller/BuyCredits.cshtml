@@ -36,7 +36,7 @@
             <div asp-validation-summary="All" class="text-red-500 text-tagline-3 mb-3"></div>
             <div class="grid gap-4 sm:grid-cols-2 mb-5">
                 <div>
-                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Quantity (@Model.MinTokens–@Model.MaxTokens)</label>
+                    <label class="block text-tagline-3 font-medium text-secondary/70 dark:text-accent/70 mb-1">Quantity (@Model.MinTokens-@Model.MaxTokens)</label>
                     <input asp-for="Quantity" type="number" min="@Model.MinTokens" max="@Model.MaxTokens" step="1" class="w-full bg-background-4 dark:bg-background-9 border border-stroke-3 dark:border-stroke-7 rounded-full px-4 h-11 text-tagline-1 text-secondary dark:text-accent" />
                 </div>
                 <div>

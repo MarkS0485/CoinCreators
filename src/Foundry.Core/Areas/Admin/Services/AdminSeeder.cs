@@ -8,7 +8,7 @@ namespace Foundry.Core.Areas.Admin.Services;
 /// already-registered user whose email appears in <c>Admin:Emails</c>. Runs once at boot,
 /// scoped like the other hosted services, and is idempotent: a user added to the allowlist
 /// after registering picks up the role on the next startup. New registrations are also
-/// reconciled here on the following boot. Never throws out of the host — startup failures
+/// reconciled here on the following boot. Never throws out of the host  -  startup failures
 /// in role-seeding must not take the site down.
 /// </summary>
 public sealed class AdminSeeder(

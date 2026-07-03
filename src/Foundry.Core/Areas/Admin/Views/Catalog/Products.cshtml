@@ -2,11 +2,11 @@
 @using Foundry.Core.Models
 @using Foundry.Core.Areas.Admin.Models
 @{
-    ViewData["Title"] = "Catalog — Products";
+    ViewData["Title"] = "Catalog  -  Products";
 }
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Catalog — Products</h1>
+    <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent">Catalog  -  Products</h1>
     <div class="flex items-center gap-2">
         <a asp-action="Products" class="btn btn-sm btn-primary hover:btn-secondary dark:hover:btn-accent"><span>Products</span></a>
         <a asp-action="Variants" class="btn btn-sm btn-white dark:btn-accent"><span>Coin variants</span></a>
@@ -34,7 +34,7 @@
                         @p.Name
                         @if (p.Code == Pricing.WalletMirrorCode)
                         {
-                            <span class="badge @AdminUi.BadgeClass(UiIntent.Info)" title="Added to every coin build at £25 — never free, never waived.">mandatory on every build</span>
+                            <span class="badge @AdminUi.BadgeClass(UiIntent.Info)" title="Added to every coin build at GBP25  -  never free, never waived.">mandatory on every build</span>
                         }
                     </td>
                     <td class="px-3 py-2 text-tagline-3 text-secondary/60 dark:text-accent/60">@p.Description</td>
@@ -64,7 +64,7 @@
                         }
                     </td>
                     <td class="px-3 py-2 text-tagline-3">@p.SortOrder</td>
-                    <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(p.MetadataJson ?? "—")</code></td>
+                    <td class="px-3 py-2 text-tagline-3"><code class="break-all">@(p.MetadataJson ?? " - ")</code></td>
                 </tr>
             }
             </tbody>

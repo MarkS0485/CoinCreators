@@ -19,7 +19,7 @@ public enum BaseChain
     Ravencoin,
     Elements,
 
-    // Candidate bases — researched and pinned in templates/bases/manifest.json, with their
+    // Candidate bases  -  researched and pinned in templates/bases/manifest.json, with their
     // algorithm registered in AlgorithmCatalogue. The per-coin generator + compile verification
     // is pending on the build box; see docs/design/base-roadmap.md.
     Groestlcoin,
@@ -40,12 +40,12 @@ public enum BaseChain
     Komodo,
     Myriadcoin,
 
-    // Exotic-coins expansion — Ravencoin-lineage ProgPoW forks (asset/token family).
+    // Exotic-coins expansion  -  Ravencoin-lineage ProgPoW forks (asset/token family).
     // Generator + compile verification pending on the build box (see base-roadmap.md).
     Meowcoin,
     Evrmore,
 
-    // Exotic-coins expansion (Stage 2) — Dash-lineage masternode forks, one new algo bucket each.
+    // Exotic-coins expansion (Stage 2)  -  Dash-lineage masternode forks, one new algo bucket each.
     // Generator authored + locally verified (forge new + chainparams brace check); C++ compile and
     // regtest genesis proof are the remaining build-box step.
     Chaincoin,
@@ -53,7 +53,7 @@ public enum BaseChain
     Neoxa,
     Raptoreum,
 
-    // Exotic-coins expansion (Stage 2-5) — GalaxyCash PoS-hybrid with nVersion-dispatched multi-algo
+    // Exotic-coins expansion (Stage 2-5)  -  GalaxyCash PoS-hybrid with nVersion-dispatched multi-algo
     // GetHash() (genesis uses nVersion=9 -> X12). Generator authored + locally verified; C++ compile
     // and regtest genesis proof on the build box.
     GalaxyCash,
@@ -66,7 +66,7 @@ public enum BaseChain
     Firo,
     Veil,
 
-    // Masternode expansion (2026-06) — Dash/PIVX-lineage masternode forks, one new algo bucket each.
+    // Masternode expansion (2026-06)  -  Dash/PIVX-lineage masternode forks, one new algo bucket each.
     // Generators authored from each coin's real chainparams.cpp anchors + locally compile-verified;
     // C++ compile + regtest genesis proof on the build box is the remaining step.
     // Tier 1 (modern Dash DIP3/LLMQ + BLS): GoByte, StakeCube, PacGlobal, Sparks, Ion, Absolute.

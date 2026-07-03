@@ -14,17 +14,17 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// never throws). It holds no state beyond the injected options + factory.
 ///
 /// INERT BY DEFAULT: when <see cref="HyperstackOptions.Enabled"/> is false (or the API-key env var is
-/// unset) every method throws <see cref="CloudProvisioningException"/> WITHOUT making an HTTP call — so a
+/// unset) every method throws <see cref="CloudProvisioningException"/> WITHOUT making an HTTP call  -  so a
 /// default deployment behaves exactly as it does today and can never accidentally provision a box.
 ///
 /// Endpoints used (base <c>https://infrahub-api.nexgencloud.com/v1/</c>):
 /// <list type="bullet">
-/// <item><c>POST core/virtual-machines</c> — create</item>
-/// <item><c>GET  core/virtual-machines</c> / <c>core/virtual-machines/{id}</c> — list / get</item>
-/// <item><c>DELETE core/virtual-machines/{id}</c> — terminate</item>
-/// <item><c>PUT  core/virtual-machines/{id}/label</c> — replace labels</item>
-/// <item><c>POST core/virtual-machines/{id}/sg-rules</c> — add a port-22 ingress rule (break-glass SSH)</item>
-/// <item><c>GET  core/flavors</c> — flavours</item>
+/// <item><c>POST core/virtual-machines</c>  -  create</item>
+/// <item><c>GET  core/virtual-machines</c> / <c>core/virtual-machines/{id}</c>  -  list / get</item>
+/// <item><c>DELETE core/virtual-machines/{id}</c>  -  terminate</item>
+/// <item><c>PUT  core/virtual-machines/{id}/label</c>  -  replace labels</item>
+/// <item><c>POST core/virtual-machines/{id}/sg-rules</c>  -  add a port-22 ingress rule (break-glass SSH)</item>
+/// <item><c>GET  core/flavors</c>  -  flavours</item>
 /// </list>
 /// </summary>
 public sealed class HyperstackProvisioner(
@@ -47,8 +47,8 @@ public sealed class HyperstackProvisioner(
         ArgumentNullException.ThrowIfNull(spec);
         var opts = Ready();
 
-        // Derive environment_name + key_name + image_name from the SPEC's region (A4000⇒NORWAY-1,
-        // A6000⇒CANADA-1); falls back to the global options when the region is unknown/blank.
+        // Derive environment_name + key_name + image_name from the SPEC's region (A4000=>NORWAY-1,
+        // A6000=>CANADA-1); falls back to the global options when the region is unknown/blank.
         var (environment, key, image) = opts.ResolveRegion(spec.Region);
 
         var body = new CreateVmRequest
@@ -79,7 +79,7 @@ public sealed class HyperstackProvisioner(
         var result = Map(vm);
 
         // Break-glass SSH (best-effort, after create): if enabled with a valid CIDR, open ONLY port 22 to that
-        // single source. A sg-rule failure must NOT fail the provision — the box is already up — so this is
+        // single source. A sg-rule failure must NOT fail the provision  -  the box is already up  -  so this is
         // logged and swallowed inside AddSshIngressRuleAsync.
         if (opts.BreakGlassSsh is { Enabled: true } bg
             && !string.IsNullOrWhiteSpace(bg.AllowedCidr)
@@ -186,12 +186,12 @@ public sealed class HyperstackProvisioner(
         {
             using var response = await SendAsync(
                 HttpMethod.Delete, $"core/virtual-machines/{Uri.EscapeDataString(boxId)}", null, ct, allowNotFound: true);
-            // 404 ⇒ already gone: deletion is idempotent, so a missing box is success.
+            // 404 => already gone: deletion is idempotent, so a missing box is success.
             return response.StatusCode == HttpStatusCode.NotFound ? DeleteOutcome.NotFound : DeleteOutcome.Deleted;
         }
         catch (CloudProvisioningException ex) when (IsNotYetDeletable(ex.Message))
         {
-            // LIVE-observed: a VM in BUILD/CREATING cannot be deleted — the API returns HTTP 400 with a message
+            // LIVE-observed: a VM in BUILD/CREATING cannot be deleted  -  the API returns HTTP 400 with a message
             // like "currently being created and cannot be deleted yet". This is NON-fatal and transient: surface
             // it so the caller leaves the box (and its DB row) for a later cycle, once it reaches ACTIVE.
             logger.LogInformation(
@@ -315,7 +315,7 @@ public sealed class HyperstackProvisioner(
 
     /// <summary>
     /// Guard every public method: confirm the provider is enabled and the API key is present BEFORE any
-    /// HTTP work. Throws <see cref="CloudProvisioningException"/> when off — the inert default.
+    /// HTTP work. Throws <see cref="CloudProvisioningException"/> when off  -  the inert default.
     /// </summary>
     private HyperstackOptions Ready()
     {
@@ -524,7 +524,7 @@ public sealed class HyperstackProvisioner(
         [JsonPropertyName("created_at")] public string? CreatedAt { get; set; }
         [JsonPropertyName("labels")] public List<string>? Labels { get; set; }
 
-        /// <summary>The id as a normalised string — the API has returned it as either a number or a string.</summary>
+        /// <summary>The id as a normalised string  -  the API has returned it as either a number or a string.</summary>
         [JsonIgnore]
         public string? Id => IdRaw switch
         {

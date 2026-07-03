@@ -2,7 +2,7 @@
 # GROUNDWORK (do not run as part of normal CI): provision the box for GPU/CPU mainnet-difficulty
 # sampling of generated coins on the RTX A6000. Installs the CUDA toolkit (nvcc), builds ccminer
 # (tpruvot) for the GPU-friendly algorithms, and cpuminer-opt for the rest. This is the heavy,
-# one-off setup behind the "GPU sampling" tier in docs/design/deep-validation.md — trigger it before
+# one-off setup behind the "GPU sampling" tier in docs/design/deep-validation.md  -  trigger it before
 # a monster-build sampling run, not on every build.
 #
 #   bash box-setup-gpu-miner.sh
@@ -26,7 +26,7 @@ if ! command -v nvcc >/dev/null 2>&1; then
 fi
 nvcc --version 2>/dev/null | tail -1 && echo "## NVCC_OK" || echo "## NVCC_MISSING"
 
-step "ccminer (tpruvot) — GPU algos: groestl, x11, x16r, lyra2v2/lyra2rev2, neoscrypt, skein, qubit, blake2s, myr-groestl, x17, …"
+step "ccminer (tpruvot)  -  GPU algos: groestl, x11, x16r, lyra2v2/lyra2rev2, neoscrypt, skein, qubit, blake2s, myr-groestl, x17, ..."
 sudo apt-get install -y -qq build-essential automake autotools-dev libcurl4-openssl-dev \
   libjansson-dev libssl-dev libgmp-dev zlib1g-dev git >/dev/null 2>&1 || true
 if [ ! -x "$HOME/ccminer/ccminer" ]; then
@@ -39,7 +39,7 @@ if [ ! -x "$HOME/ccminer/ccminer" ]; then
 fi
 [ -x "$HOME/ccminer/ccminer" ] && echo "## CCMINER_OK" || echo "## CCMINER_FAIL (A6000 needs CUDA>=11; check nvcc + sm_86 gencode in Makefile.am)"
 
-step "cpuminer-opt (CPU, AVX2) — covers scrypt/sha256d/lyra2rev2/neoscrypt/x11/x16r/groestl/… as a fallback / for algos ccminer lacks"
+step "cpuminer-opt (CPU, AVX2)  -  covers scrypt/sha256d/lyra2rev2/neoscrypt/x11/x16r/groestl/... as a fallback / for algos ccminer lacks"
 if [ ! -x "$HOME/cpuminer-opt/cpuminer" ]; then
   rm -rf "$HOME/cpuminer-opt"
   git clone --depth 1 https://github.com/JayDDee/cpuminer-opt "$HOME/cpuminer-opt" >/dev/null 2>&1

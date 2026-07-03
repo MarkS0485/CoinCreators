@@ -9,9 +9,9 @@ namespace Foundry.Core.Services.Payments;
 /// <summary>
 /// Loads and caches each enabled coin's PUBLIC receive-address pool from its configured
 /// <see cref="CoinPaymentOptions.AddressesFile"/> at startup. Addresses are validated against the
-/// coin's bech32 HRP (<c>bc1…</c>/<c>ltc1…</c>); junk/placeholder lines are skipped with a count.
+/// coin's bech32 HRP (<c>bc1...</c>/<c>ltc1...</c>); junk/placeholder lines are skipped with a count.
 /// The file is a flat JSON array of strings. Singleton: read once, served read-only thereafter.
-/// The server holds NO private keys — only these public addresses.
+/// The server holds NO private keys  -  only these public addresses.
 /// </summary>
 public sealed class PaymentPoolProvider
 {

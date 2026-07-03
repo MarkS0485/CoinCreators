@@ -75,9 +75,9 @@ public class PolicyCatalogTests
     [Fact]
     public void SafeRange_NullForNonCapableKnob()
     {
-        // maxReorgDepth is not capable on Pow → no range.
+        // maxReorgDepth is not capable on Pow -> no range.
         Assert.Null(PolicyCatalog.SafeRange("Bitcoin", K.MaxReorgDepth));
-        // maxMoney not capable on Token → no range, even though Pow has one.
+        // maxMoney not capable on Token -> no range, even though Pow has one.
         Assert.Null(PolicyCatalog.SafeRange("Ravencoin", K.MaxMoneySatoshis));
     }
 
@@ -96,7 +96,7 @@ public class PolicyCatalogTests
     [Fact]
     public void IsUnsafe_NonCapableKnob_IsNeverUnsafe()
     {
-        // maxReorgDepth not capable on Pow — any value is "not unsafe".
+        // maxReorgDepth not capable on Pow  -  any value is "not unsafe".
         Assert.False(PolicyCatalog.IsUnsafe("Bitcoin", K.MaxReorgDepth, 5));
         Assert.False(PolicyCatalog.IsUnsafe("Bitcoin", K.MaxReorgDepth, 99_999_999));
         // maxMoney not capable on Token.
@@ -192,7 +192,7 @@ public class PolicyCatalogTests
 
     // ---- Masternode reward split (miner / governance / masternode percent) ----
 
-    // Syscoin's reward split is capable but still PLANNED — the engine doesn't patch it yet.
+    // Syscoin's reward split is capable but still PLANNED  -  the engine doesn't patch it yet.
     [Theory]
     [InlineData("Syscoin", K.MinerRewardPercent)]
     [InlineData("Syscoin", K.GovernanceRewardPercent)]
@@ -207,7 +207,7 @@ public class PolicyCatalogTests
         Assert.Equal("percent", knob.Unit);
     }
 
-    // Dash's reward split is capable AND live (Planned = false) — the engine now patches it in
+    // Dash's reward split is capable AND live (Planned = false)  -  the engine now patches it in
     // src/validation.cpp. (Syscoin stays planned; see the theory above.)
     [Theory]
     [InlineData(K.MinerRewardPercent)]

@@ -3,7 +3,7 @@
     ViewData["MetaDescription"] = "How CoinCreators builds a coin: pick a proven base, set identity and economics in the submit wizard, freeze a recipe, and receive forkable C++ source and wallets.";
 }
 @*
-    Docs: Building a coin — the submit wizard, the bases, and what's editable (references the Matrix).
+    Docs: Building a coin  -  the submit wizard, the bases, and what's editable (references the Matrix).
 *@
 
 <section class="pt-28 pb-8 sm:pt-32 md:pt-36 xl:pt-[120px] xl:pb-10">
@@ -30,7 +30,7 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">Pick a base</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Every coin forks one of our @SiteInfo.BaseCount proven bases — established PoW,
+                        Every coin forks one of our @SiteInfo.BaseCount proven bases  -  established PoW,
                         PoS, masternode and token codebases. The base sets the consensus family and the
                         defaults; your recipe applies changes on top of it. Browse the families on the
                         <a asp-controller="Home" asp-action="Features" class="underline">coin options</a> page.
@@ -41,16 +41,16 @@
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The submit wizard</h2>
                     <ul class="space-y-3 text-secondary/70 dark:text-accent/70">
                         <li class="flex gap-3"><span class="badge badge-green shrink-0">Identity</span><span>Coin name, ticker symbol and the genesis "psz" timestamp message embedded in your chain's first block.</span></li>
-                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Consensus</span><span>Algorithm and block parameters — constrained to what your chosen base safely supports.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Consensus</span><span>Algorithm and block parameters  -  constrained to what your chosen base safely supports.</span></li>
                         <li class="flex gap-3"><span class="badge badge-green shrink-0">Economics</span><span>Genesis/block reward, supply schedule and the knobs the base exposes.</span></li>
-                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Validate</span><span>Your recipe is checked against the real build engine before anything is queued — invalid recipes are rejected with a clear reason.</span></li>
+                        <li class="flex gap-3"><span class="badge badge-green shrink-0">Validate</span><span>Your recipe is checked against the real build engine before anything is queued  -  invalid recipes are rejected with a clear reason.</span></li>
                     </ul>
                 </div>
 
                 <div class="bg-background-3 dark:bg-background-7 rounded-[20px] p-8">
                     <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">What's editable, locked or forbidden</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Not everything can be changed on every base — some fields are fixed for safety,
+                        Not everything can be changed on every base  -  some fields are fixed for safety,
                         and some combinations are forbidden because they'd produce a chain that won't run.
                         The per-base matrix shows exactly which fields are editable, locked or forbidden so
                         there are no surprises at build time.
@@ -64,13 +64,13 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-5 text-secondary dark:text-accent font-semibold">The recipe is the contract</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Your choices compile into a frozen <code>coincreators-recipe/v1</code> document — the
+                        Your choices compile into a frozen <code>coincreators-recipe/v1</code> document  -  the
                         exact, replayable description of your coin. Everything downstream is driven by it, so
                         the same recipe produces the same coin every time. Forge forks your base, applies the
                         recipe's changes by exact anchors (never a brittle line diff), mines a genuine
                         proof-of-work genesis block, and emits the source. The generated daemon asserts on its
-                        own genesis at startup — a chain that is wrong by even a single bit simply won't come
-                        up — which is what lets a standard build run unattended.
+                        own genesis at startup  -  a chain that is wrong by even a single bit simply won't come
+                        up  -  which is what lets a standard build run unattended.
                     </p>
                 </div>
 

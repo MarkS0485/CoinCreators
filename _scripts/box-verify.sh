@@ -19,7 +19,7 @@ GOT="$("$BIND/bitcoin-cli" -regtest -datadir="$DATADIR" getbestblockhash 2>/dev/
 EXP="$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/out/moon/genesis.json")))["regtest"]["hash"])')"
 echo "best block : $GOT"
 echo "mined gen  : $EXP"
-if [ "$GOT" = "$EXP" ]; then echo "RESULT: VERIFY_OK — daemon serves its own mined genesis"; else echo "RESULT: MISMATCH"; fi
+if [ "$GOT" = "$EXP" ]; then echo "RESULT: VERIFY_OK  -  daemon serves its own mined genesis"; else echo "RESULT: MISMATCH"; fi
 
 "$BIND/bitcoin-cli" -regtest -datadir="$DATADIR" stop >/dev/null 2>&1 || true
 echo "=== binary ==="

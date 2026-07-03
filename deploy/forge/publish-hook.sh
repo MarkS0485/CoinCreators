@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Forge agent FORGE_PUBLISH_HOOK — push a finished coin's source + compiled wallets to its git repo.
+# Forge agent FORGE_PUBLISH_HOOK  -  push a finished coin's source + compiled wallets to its git repo.
 #
 # Invoked by the agent as:  publish-hook.sh <outDir> <coinId> <publishJson>
 #   $1 = coin dir (generated source; compiled wallets under $1/_artifacts from the build hook)
 #   $2 = coin id (informational)
-#   $3 = publishJson — JSON describing the push target. Recognised fields (any of):
+#   $3 = publishJson  -  JSON describing the push target. Recognised fields (any of):
 #          repoUrl | pushUrl | cloneUrl   : the https git remote (may embed a token)
 #          token | githubToken            : auth token (used as x-access-token if repoUrl has none)
 #          branch                         : target branch (default "main")
@@ -14,7 +14,7 @@ set -uo pipefail
 OUT="${1:?outDir required}"; COIN="${2:-coin}"; PJSON="${3:-}"
 log(){ echo "[publish-hook] $*"; }
 
-jget(){ # jget <key> — read a string field from $PJSON; empty if absent/no jq
+jget(){ # jget <key>  -  read a string field from $PJSON; empty if absent/no jq
   command -v jq >/dev/null || { echo ""; return; }
   printf '%s' "$PJSON" | jq -r --arg k "$1" '.[$k] // empty' 2>/dev/null
 }
@@ -25,7 +25,7 @@ BRANCH="$(jget branch)"; [ -z "$BRANCH" ] && BRANCH="main"
 MSG="$(jget message)"; [ -z "$MSG" ] && MSG="build: $COIN wallets ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
 
 if [ -z "$REPO" ]; then
-  log "no repo target in publishJson — nothing to push (build artifacts remain on the box at $OUT/_artifacts)"
+  log "no repo target in publishJson  -  nothing to push (build artifacts remain on the box at $OUT/_artifacts)"
   exit 0
 fi
 
@@ -65,7 +65,7 @@ if git diff --cached --quiet 2>/dev/null; then
 fi
 git commit -q -m "$MSG" || { log "commit failed"; exit 3; }
 
-log "pushing $COIN to ${REPO%%@*}@… ($BRANCH)"
+log "pushing $COIN to ${REPO%%@*}@... ($BRANCH)"
 if git push -q --force "$REPO" "$BRANCH" 2>&1; then
   log "pushed $COIN OK"; exit 0
 else

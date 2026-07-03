@@ -1,7 +1,7 @@
 namespace Foundry.Core.Areas.Admin.Models;
 
 /// <summary>
-/// View model for the shared admin <c>_AdminPageHeader</c> partial — the page title (and optional
+/// View model for the shared admin <c>_AdminPageHeader</c> partial  -  the page title (and optional
 /// "back" link) that opens every admin screen. Admin pages had drifted between <c>text-heading-4</c>
 /// and <c>text-heading-5</c> titles with ad-hoc back links; this fixes the title to one size and
 /// gives detail pages a single back-link convention.

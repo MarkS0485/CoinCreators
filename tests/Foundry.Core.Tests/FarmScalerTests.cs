@@ -222,7 +222,7 @@ public class FarmScalerTests : IDisposable
     [Fact]
     public async Task Full_Small_Box_With_Backlog_Provisions_Medium_And_Drains_Small_Without_Terminating()
     {
-        // A small box at capacity (cores 4, ram 16 → capacity 4, InFlight 4 → FreeSlots 0), provisioned now.
+        // A small box at capacity (cores 4, ram 16 -> capacity 4, InFlight 4 -> FreeSlots 0), provisioned now.
         await SeedCloudBoxAsync("agent-small", "vm-small", "small", cores: 4, ramGb: 16, inFlight: 4,
             RemoteServerStatus.Online, _clock.UtcNow);
         await SeedQueuedRequestsAsync(2);
@@ -250,7 +250,7 @@ public class FarmScalerTests : IDisposable
     [Fact]
     public async Task All_Large_And_Full_Below_MaxBoxes_Provisions_Additional_Smallest()
     {
-        // One large box at capacity (cores 60, ram 240 → capacity 60, InFlight 60 → full).
+        // One large box at capacity (cores 60, ram 240 -> capacity 60, InFlight 60 -> full).
         await SeedCloudBoxAsync("agent-large", "vm-large", "large", cores: 60, ramGb: 240, inFlight: 60,
             RemoteServerStatus.Online, _clock.UtcNow);
         await SeedQueuedRequestsAsync(4);
@@ -278,7 +278,7 @@ public class FarmScalerTests : IDisposable
 
         await scaler.RunCycleAsync(CancellationToken.None);
 
-        Assert.Empty(provisioner.ProvisionedTiers); // at MaxBoxes — nothing
+        Assert.Empty(provisioner.ProvisionedTiers); // at MaxBoxes  -  nothing
     }
 
     [Fact]
@@ -344,7 +344,7 @@ public class FarmScalerTests : IDisposable
     [Fact]
     public async Task Demand_Within_Free_Slots_Provisions_Nothing()
     {
-        // One online box with spare capacity (8c/8GB per slot → 32c/32GB = capacity 4, InFlight 1 → 3 free)
+        // One online box with spare capacity (8c/8GB per slot -> 32c/32GB = capacity 4, InFlight 1 -> 3 free)
         // and only 2 queued.
         await SeedCloudBoxAsync("agent-spare", "vm-spare", "small", cores: 32, ramGb: 32, inFlight: 1,
             RemoteServerStatus.Online, _clock.UtcNow);

@@ -99,8 +99,8 @@ public class CostLedgerTests : IDisposable
 
         await ledger.OpenAsync("vm-1", "a", "small", "f", "r", BuildJobClass.Paid, 1.00m, false, start);
         var first = await ledger.CloseAsync("vm-1", start.AddHours(2));
-        var second = await ledger.CloseAsync("vm-1", start.AddHours(5)); // already closed → no-op
-        var unknown = await ledger.CloseAsync("nope", start.AddHours(1)); // unknown → no-op
+        var second = await ledger.CloseAsync("vm-1", start.AddHours(5)); // already closed -> no-op
+        var unknown = await ledger.CloseAsync("nope", start.AddHours(1)); // unknown -> no-op
 
         Assert.Equal(2.00m, first);
         Assert.Null(second);
@@ -176,7 +176,7 @@ public class CostLedgerTests : IDisposable
         await ledger.OpenAsync("vm-1", "agent-1", "small", "f", "NORWAY-1", BuildJobClass.Paid, 1.00m, false, start);
         await ledger.CloseAsync("vm-1", start.AddHours(1)); // 1h @ $1.00 = $1.00
 
-        // A RemoteServer row mapping a server id → that box.
+        // A RemoteServer row mapping a server id -> that box.
         var server = new RemoteServer
         {
             Name = "agent-1", Kind = RemoteServerKind.Remote, AgentId = "agent-1", CloudBoxId = "vm-1",
@@ -204,7 +204,7 @@ public class CostLedgerTests : IDisposable
 
         var cogs = await ledger.CostForOrderAsync(req.Id);
 
-        // Total durations on the box = 30 + 90 = 120m. Shares: 30/120 × $1.00 = $0.25; 90/120 × $1.00 = $0.75.
+        // Total durations on the box = 30 + 90 = 120m. Shares: 30/120 x $1.00 = $0.25; 90/120 x $1.00 = $0.75.
         Assert.Equal(1.00m, cogs.TotalCost);
         Assert.Equal(2, cogs.Builds.Count);
         Assert.Contains(cogs.Builds, b => b.Cost == 0.25m);
@@ -233,7 +233,7 @@ public class CostLedgerTests : IDisposable
         Assert.Equal("n3-RTX-A4000x1", opened.FlavorName);
         Assert.Equal(BuildJobClass.Paid, opened.JobClass);
 
-        // Advance 2h and terminate → the line closes with a computed cost.
+        // Advance 2h and terminate -> the line closes with a computed cost.
         _clock.UtcNow = start.AddHours(2);
         await servers.MarkCloudBoxTerminatedAsync("vm-x");
 
@@ -251,8 +251,8 @@ public class CostLedgerTests : IDisposable
 }
 
 /// <summary>
-/// The best-effort <see cref="HyperstackBalance"/> guard: all-404 ⇒ unknown ⇒ provisioning allowed; a manual
-/// balance below the threshold ⇒ blocked, above ⇒ allowed. Uses a stub HTTP handler for the endpoint paths.
+/// The best-effort <see cref="HyperstackBalance"/> guard: all-404 => unknown => provisioning allowed; a manual
+/// balance below the threshold => blocked, above => allowed. Uses a stub HTTP handler for the endpoint paths.
 /// </summary>
 public class HyperstackBalanceTests
 {
@@ -320,7 +320,7 @@ public class HyperstackBalanceTests
     [Fact]
     public async Task OffByDefault_NoConfig_Yields_Unknown_And_Allowed()
     {
-        // No manual balance, no endpoints → always unknown, always allowed (the shipped default).
+        // No manual balance, no endpoints -> always unknown, always allowed (the shipped default).
         var balance = NewBalance(new BalanceGuardOptions());
 
         Assert.Null(await balance.GetBalanceAsync());

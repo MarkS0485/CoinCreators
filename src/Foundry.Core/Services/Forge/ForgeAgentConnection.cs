@@ -10,7 +10,7 @@ namespace Foundry.Core.Services.Forge;
 /// <summary>
 /// A single authenticated agent connection. Owns the agent's verified shared secret (for signing
 /// outbound Job frames and verifying inbound frames), the send side of the WebSocket (serialised
-/// behind a lock — one writer at a time), the per-job awaiting <see cref="JobResult"/> tasks, and the
+/// behind a lock  -  one writer at a time), the per-job awaiting <see cref="JobResult"/> tasks, and the
 /// per-job log sinks. Identity is the <c>agentId</c>; the duplex pump in
 /// <see cref="ForgeChannelEndpoint"/> drives receives, routing Log/Result here.
 ///

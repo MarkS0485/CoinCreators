@@ -20,17 +20,17 @@
 
     string FamilyBlurb(CoinFamily f) => f switch
     {
-        CoinFamily.Pow => "A classic mined coin. Blocks are won by hashing work — the Bitcoin model.",
-        CoinFamily.Masternode => "Adds a collateral-backed masternode tier on top of mining for incentivised services and governance — the Dash model.",
-        CoinFamily.Pos => "Holders stake coins to mint blocks and earn rewards instead of mining — the PIVX model.",
-        CoinFamily.Token => "Mine the base coin and issue your own named assets/tokens on top of it — the Ravencoin model.",
+        CoinFamily.Pow => "A classic mined coin. Blocks are won by hashing work  -  the Bitcoin model.",
+        CoinFamily.Masternode => "Adds a collateral-backed masternode tier on top of mining for incentivised services and governance  -  the Dash model.",
+        CoinFamily.Pos => "Holders stake coins to mint blocks and earn rewards instead of mining  -  the PIVX model.",
+        CoinFamily.Token => "Mine the base coin and issue your own named assets/tokens on top of it  -  the Ravencoin model.",
         _ => string.Empty,
     };
 
     var blurbMap = families.Keys.ToDictionary(f => f.ToString(), FamilyBlurb);
 
     // Available (orderable) bases per family, for the client-side base picker. Coming-soon bases
-    // are NOT offered here — they live in the "Supported coin bases" showcase only.
+    // are NOT offered here  -  they live in the "Supported coin bases" showcase only.
     var basesByFamily = families.Keys.ToDictionary(
         f => f.ToString(),
         f => BaseCatalog.AvailableFor(f)
@@ -57,7 +57,7 @@
     <fieldset class="space-y-2">
         <div class="@LblRow">
             <label asp-for="Family" class="@LblCls"></label>
-            <partial name="Sections/_FieldTip" model="@("The kind of coin to generate. This choice fixes which proven base chains you can fork — each family forks a different reference implementation (Bitcoin-style PoW, Dash, PIVX or Ravencoin).")" />
+            <partial name="Sections/_FieldTip" model="@("The kind of coin to generate. This choice fixes which proven base chains you can fork  -  each family forks a different reference implementation (Bitcoin-style PoW, Dash, PIVX or Ravencoin).")" />
         </div>
         <select asp-for="Family" id="coinType-family" class="auth-form-input">
             @foreach (var kvp in families)
@@ -94,19 +94,19 @@
     </fieldset>
 
     @* The two derived fields are read-only and short. Give them their own responsive grid so
-       they stack on phones and only share a row once there is genuine room — never squashed. *@
+       they stack on phones and only share a row once there is genuine room  -  never squashed. *@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 self-start lg:col-span-2">
         <fieldset class="space-y-2">
             <div class="@LblRow">
                 <label asp-for="BaseVersion" class="@LblCls"></label>
-                <partial name="Sections/_FieldTip" model="@("The pinned upstream version of the base chain that the daemon source is generated from. Set automatically by the chosen base — read-only.")" />
+                <partial name="Sections/_FieldTip" model="@("The pinned upstream version of the base chain that the daemon source is generated from. Set automatically by the chosen base  -  read-only.")" />
             </div>
             <input asp-for="BaseVersion" id="coinType-baseVersion" class="auth-form-input" readonly />
         </fieldset>
         <fieldset class="space-y-2">
             <div class="@LblRow">
                 <label asp-for="Algorithm" class="@LblCls"></label>
-                <partial name="Sections/_FieldTip" model="@("Proof-of-work hash algorithm (e.g. sha256d, scrypt, groestl, x11, quark, x16r). Set automatically by the chosen base — read-only.")" />
+                <partial name="Sections/_FieldTip" model="@("Proof-of-work hash algorithm (e.g. sha256d, scrypt, groestl, x11, quark, x16r). Set automatically by the chosen base  -  read-only.")" />
             </div>
             <input asp-for="Algorithm" id="coinType-algorithm" class="auth-form-input" readonly />
         </fieldset>

@@ -9,7 +9,7 @@ namespace Forge.Generators.Token.Tests;
 /// Drives <see cref="RavencoinTokenGenerator"/> against a fixture base tree built from the exact
 /// patch-anchor lines of Ravencoin v4.6.1's <c>src/chainparams.cpp</c>, <c>src/validation.cpp</c>
 /// and <c>src/Makefile.am</c>. The genesis is mined by the daemon on the box (X16R), so the test
-/// asserts the daemon-mine loops were injected — not any concrete genesis hash.
+/// asserts the daemon-mine loops were injected  -  not any concrete genesis hash.
 /// </summary>
 public sealed class RavencoinTokenGeneratorTests : IDisposable
 {
@@ -306,7 +306,7 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
 
         GenerationResult result = Run(spec);
 
-        // Should still succeed (validation.cpp absent is acceptable — the generator skips it).
+        // Should still succeed (validation.cpp absent is acceptable  -  the generator skips it).
         Assert.True(result.Success, string.Join("; ", result.Diagnostics));
     }
 
@@ -352,7 +352,7 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
     public void difficulty_allowMinDifficultyBlocks_patches_fPowAllowMinDifficultyBlocks()
     {
         BuildBaseTree();
-        // Set all networks to false — testnet/regtest change from true, mainnet stays same (false->false = no-op).
+        // Set all networks to false  -  testnet/regtest change from true, mainnet stays same (false->false = no-op).
         CoinSpec spec = LoadRecipe() with
         {
             Difficulty = new DifficultySpec(AllowMinDifficultyBlocks: false)
@@ -455,7 +455,7 @@ public sealed class RavencoinTokenGeneratorTests : IDisposable
         Assert.DoesNotContain("697376", chainparams, StringComparison.Ordinal);
         Assert.DoesNotContain("{ 225,", chainparams, StringComparison.Ordinal);
 
-        // Regtest always has an empty checkpoint block — static entries do NOT apply to regtest.
+        // Regtest always has an empty checkpoint block  -  static entries do NOT apply to regtest.
         int regtestIdx = chainparams.IndexOf("class CRegTestParams", StringComparison.Ordinal);
         string regtestRegion = chainparams[regtestIdx..];
         Assert.Contains("checkpointData = (CCheckpointData)", regtestRegion, StringComparison.Ordinal);

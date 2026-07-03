@@ -37,7 +37,7 @@ public sealed record RemoteServerRow(
     /// <summary>The Internal box (the in-app library) is non-deletable and capacity-locked at 1.</summary>
     public bool IsInternal => Kind == RemoteServerKind.Internal;
 
-    /// <summary>True when this row tracks an on-demand cloud (Hyperstack) box — i.e. it carries a provider box id.</summary>
+    /// <summary>True when this row tracks an on-demand cloud (Hyperstack) box  -  i.e. it carries a provider box id.</summary>
     public bool IsCloud => !string.IsNullOrWhiteSpace(CloudBoxId);
 }
 

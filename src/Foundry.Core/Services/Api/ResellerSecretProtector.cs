@@ -6,7 +6,7 @@ namespace Foundry.Core.Services.Api;
 /// <summary>
 /// Issues reseller API credentials and protects/unprotects the API secret at rest using ASP.NET
 /// DataProtection. The secret must be RECOVERABLE (not a one-way hash) because the HMAC validator
-/// needs the plaintext to recompute signatures — so it is encrypted, not hashed. The plaintext is
+/// needs the plaintext to recompute signatures  -  so it is encrypted, not hashed. The plaintext is
 /// surfaced exactly once at issue/rotation and is never stored.
 /// </summary>
 public sealed class ResellerSecretProtector
@@ -18,10 +18,10 @@ public sealed class ResellerSecretProtector
     public ResellerSecretProtector(IDataProtectionProvider provider)
         => _protector = provider.CreateProtector(Purpose);
 
-    /// <summary>A fresh public key id, e.g. <c>ck_3f9a…</c> (URL-safe, ~22 chars of entropy).</summary>
+    /// <summary>A fresh public key id, e.g. <c>ck_3f9a...</c> (URL-safe, ~22 chars of entropy).</summary>
     public static string NewKeyId() => "ck_" + RandomToken(16);
 
-    /// <summary>A fresh high-entropy secret shown to the reseller once, e.g. <c>cs_…</c>.</summary>
+    /// <summary>A fresh high-entropy secret shown to the reseller once, e.g. <c>cs_...</c>.</summary>
     public static string NewSecret() => "cs_" + RandomToken(32);
 
     /// <summary>Encrypts a plaintext secret for storage in <c>Reseller.ApiSecretProtected</c>.</summary>

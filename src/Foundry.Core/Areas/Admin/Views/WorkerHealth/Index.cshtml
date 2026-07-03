@@ -15,7 +15,7 @@
 
     static string Rel(DateTime? utc)
     {
-        if (utc is null) return "—";
+        if (utc is null) return " - ";
         var age = DateTime.UtcNow - utc.Value;
         if (age < TimeSpan.Zero) age = TimeSpan.Zero;
         if (age.TotalSeconds < 60) return $"{(int)age.TotalSeconds}s ago";
@@ -24,24 +24,24 @@
         return $"{(int)age.TotalDays}d ago";
     }
 
-    // MiB → human size. Values ride in over the agent heartbeat (HostMetricsSample), MiB-based.
+    // MiB -> human size. Values ride in over the agent heartbeat (HostMetricsSample), MiB-based.
     static string Sz(long? mib)
     {
-        if (mib is null) return "—";
+        if (mib is null) return " - ";
         double v = mib.Value;
         if (v >= 1024 * 1024) return $"{v / (1024 * 1024):0.0} TB";
         if (v >= 1024) return $"{v / 1024:0.0} GB";
         return $"{v:0} MB";
     }
 
-    static string Load(double? l) => l is null ? "—" : l.Value.ToString("0.00");
+    static string Load(double? l) => l is null ? " - " : l.Value.ToString("0.00");
 }
 
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Worker health</h1>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
     Live heartbeats from the in-process background workers (build engine, payment monitor, rate refresher,
-    fleet reaper, Slack heartbeat) <strong>and</strong> every connected build worker — the remote build agents
-    and the local build box — which report host telemetry (CPU load, RAM, disk, network IO) over their WSS
+    fleet reaper, Slack heartbeat) <strong>and</strong> every connected build worker  -  the remote build agents
+    and the local build box  -  which report host telemetry (CPU load, RAM, disk, network IO) over their WSS
     keepalive. Each beats once per loop / heartbeat; a worker that ships disabled (e.g. PaymentMonitor in
     Development) reports an <em>inert</em> status and never ticks again. This page auto-refreshes every 10s.
 </p>
@@ -84,12 +84,12 @@
                 <td class="px-3 py-2 text-tagline-3">@Sz(m?.DiskFreeMb)</td>
                 <td class="px-3 py-2 text-tagline-3">@Sz(m?.NetIoTotalMb)</td>
                 <td class="px-3 py-2 text-tagline-3" title="@(w.LastTickUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@Rel(w.LastTickUtc)</td>
-                <td class="px-3 py-2 text-tagline-3">@(w.LastStatus ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(w.LastStatus ?? " - ")</td>
                 <td class="px-3 py-2 text-tagline-3">@w.TickCount</td>
                 <td class="px-3 py-2 text-tagline-3">
                     @if (string.IsNullOrWhiteSpace(w.LastError))
                     {
-                        <span class="text-secondary/60 dark:text-accent/60">—</span>
+                        <span class="text-secondary/60 dark:text-accent/60"> - </span>
                     }
                     else
                     {

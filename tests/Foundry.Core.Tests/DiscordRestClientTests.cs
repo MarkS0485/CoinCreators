@@ -8,7 +8,7 @@ namespace Foundry.Core.Tests;
 /// <summary>
 /// The <see cref="DiscordRestClient"/>: verifies the channel-create permission overwrites + Bot auth header,
 /// the grant/revoke/post endpoints, message truncation, the single bounded 429 retry, and the
-/// inert-by-default guard (disabled ⇒ no HTTP).
+/// inert-by-default guard (disabled => no HTTP).
 /// </summary>
 public class DiscordRestClientTests
 {
@@ -36,7 +36,7 @@ public class DiscordRestClientTests
     [Fact]
     public async Task CreateChannel_SendsBornPrivateOverwrites_UsingOrderRole_AndBotAuth()
     {
-        // First call lists roles (for EnsureRole of CoinCreatorsDev) — return a matching dev role; second is
+        // First call lists roles (for EnsureRole of CoinCreatorsDev)  -  return a matching dev role; second is
         // the channel create.
         var (client, handler) = Build((req, idx) =>
             req.Method == HttpMethod.Get && req.RequestUri!.ToString().EndsWith("guilds/999/roles")
@@ -73,7 +73,7 @@ public class DiscordRestClientTests
         var id = await client.EnsureRoleAsync("CoinCreatorsDev", CancellationToken.None);
 
         Assert.Equal("20", id);
-        // Only the GET /roles list — no POST create, since a role by that name already exists.
+        // Only the GET /roles list  -  no POST create, since a role by that name already exists.
         Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, handler.Requests[0].Method);
     }
@@ -154,7 +154,7 @@ public class DiscordRestClientTests
     public async Task RateLimited_RetriesOnceThenSucceeds()
     {
         var (client, handler) = Build((_, idx) => idx == 0
-            ? TestHttp.Empty(HttpStatusCode.TooManyRequests) // no Retry-After ⇒ 1s default wait
+            ? TestHttp.Empty(HttpStatusCode.TooManyRequests) // no Retry-After => 1s default wait
             : TestHttp.Empty(HttpStatusCode.NoContent));
 
         var ok = await client.AddMemberRoleAsync("777", "role-9", CancellationToken.None);

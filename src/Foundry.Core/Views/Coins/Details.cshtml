@@ -1,9 +1,9 @@
 @model BuildStatusViewModel
 @inject Foundry.Core.Services.Discord.DiscordInvite DiscordInvite
 @{
-    ViewData["Title"] = $"Build status — {Model.Name}";
+    ViewData["Title"] = $"Build status  -  {Model.Name}";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm") + " UTC";
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm") + " UTC";
 
     string BadgeClass(CoinRequestStatus s) => s switch
     {
@@ -22,7 +22,7 @@
         CoinRequestStatus.AwaitingPayment => "We're waiting for your payment to clear before building.",
         CoinRequestStatus.Queued => "Your coin is in the build queue and will start shortly.",
         CoinRequestStatus.Building => "Your coin is being built right now. This page updates as it progresses.",
-        CoinRequestStatus.Ready => "Your build finished successfully — your downloads are ready below.",
+        CoinRequestStatus.Ready => "Your build finished successfully  -  your downloads are ready below.",
         CoinRequestStatus.Failed => "This build didn't finish. You can try again for free with the same spec.",
         CoinRequestStatus.Expired => "This demo download has passed its 90-day window.",
         _ => string.Empty,
@@ -117,7 +117,7 @@
             {
                 <div class="bg-background-1 dark:bg-background-6 border border-stroke-1 dark:border-stroke-8 rounded-[16px] p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <p class="text-secondary/70 dark:text-accent/70 text-tagline-2">
-                        Get this coin's progress in real time in its own private Discord channel — connect Discord in your account, then join our server.
+                        Get this coin's progress in real time in its own private Discord channel  -  connect Discord in your account, then join our server.
                     </p>
                     <a class="btn btn-secondary dark:btn-accent btn-sm whitespace-nowrap" href="@DiscordInvite.Url" target="_blank" rel="noopener noreferrer"><span>Join our Discord</span></a>
                 </div>
@@ -156,7 +156,7 @@
                             var p = phases[i];
                             var isCurrent = !p.Done && i == currentIdx;
                             // While building, the first not-done phase is the active one. If the build failed,
-                            // the first not-done phase is where it stopped — flag it instead of "in progress".
+                            // the first not-done phase is where it stopped  -  flag it instead of "in progress".
                             var failedHere = isFailed && !p.Done && i == currentIdx;
 
                             // marker: done = filled check, current = highlighted ring, failed = red, pending = muted
@@ -198,14 +198,14 @@
                 </div>
             }
 
-            @* ---- Downloads (when Ready) — same dropdown as My Coins ---- *@
+            @* ---- Downloads (when Ready)  -  same dropdown as My Coins ---- *@
             @if (Model.Status == CoinRequestStatus.Ready && (live.Any() || !string.IsNullOrEmpty(Model.RepoUrl)))
             {
                 <div class="bg-background-1 dark:bg-background-6 rounded-[20px] p-6 mb-6">
                     <h2 class="text-secondary dark:text-accent mb-3">Download</h2>
                     <div class="flex flex-col gap-3">
                         @* Single disclosure dropdown listing every available artifact + a "Download all" zip.
-                           Native <details>/<summary> — self-contained, no JS, works with precompiled Tailwind. *@
+                           Native <details>/<summary>  -  self-contained, no JS, works with precompiled Tailwind. *@
                         @if (live.Any())
                         {
                             <details class="group relative">
@@ -259,7 +259,7 @@
                                    href="@Model.RepoUrl" target="_blank" rel="noopener noreferrer">@Model.RepoUrl</a>
                                 @if (Model.RepoAccessGranted)
                                 {
-                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access — clone or pull the original-coinbase and changelog branches.</p>
+                                    <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-1">You've been granted access  -  clone or pull the original-coinbase and changelog branches.</p>
                                 }
                                 else
                                 {
@@ -328,7 +328,7 @@
                 }
                 else
                 {
-                    <p class="text-secondary/60 dark:text-accent/70 text-tagline-2">No build log yet — check back once your build has started.</p>
+                    <p class="text-secondary/60 dark:text-accent/70 text-tagline-2">No build log yet  -  check back once your build has started.</p>
                 }
             </div>
         </div>

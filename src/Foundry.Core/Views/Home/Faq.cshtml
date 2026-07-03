@@ -10,23 +10,23 @@
         ("What if my combination won't build?",
          "There's a vast range of combinations and not everything works with everything else. If yours won't build you can try again with different settings (free), open a ticket to ask if and when it'll be supported, or open a ticket for a refund. A failed build never consumes a paid build or a white-label token."),
         ("How do updates and the GitHub repo work?",
-         "We build your coin and push it to a private GitHub repo — a branch for your original coinbase plus a changelog branch — and send you access. On your cadence (daily, weekly or monthly) we pull your original settings and the updated codebase and rebuild; if it builds and the on-disk chain is accepted, the repo updates and you just git pull or generate a patch set. Updated clients are always included. Monthly refresh builds are included; weekly and daily are the paid cadence tiers."),
+         "We build your coin and push it to a private GitHub repo  -  a branch for your original coinbase plus a changelog branch  -  and send you access. On your cadence (daily, weekly or monthly) we pull your original settings and the updated codebase and rebuild; if it builds and the on-disk chain is accepted, the repo updates and you just git pull or generate a patch set. Updated clients are always included. Monthly refresh builds are included; weekly and daily are the paid cadence tiers."),
         ("Which coin bases can I fork?",
-         "There are " + SiteInfo.BaseCount + " build-proven bases today: sixteen on proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin), two masternode (Dash, Syscoin), three proof-of-stake (PIVX, Particl, Peercoin) and a token base (Ravencoin) — across a range of algorithms, including CPU-only ones. You pick a base, then customise it; the generator tells you up front if a particular combination won't build."),
-        ("Is the build deterministic — can I reproduce it?",
-         "Yes. The same recipe generates the same source, and the same source builds to the same binary — nothing depends on the time of day, the machine, or who ran it. The genesis block is mined for real and its constants written into the generated chainparams.cpp; the daemon asserts on startup if they're wrong by a single bit, so a broken chain can't quietly ship. You can rebuild what you were given and check it matches."),
+         "There are " + SiteInfo.BaseCount + " build-proven bases today: sixteen on proof-of-work (Bitcoin, Litecoin, Monacoin, Groestlcoin, Namecoin, DigiByte, Vertcoin, Dogecoin, eCash, Bitcoin Gold, Feathercoin, Verge, Pepecoin, Florincoin, Komodo and Myriadcoin), two masternode (Dash, Syscoin), three proof-of-stake (PIVX, Particl, Peercoin) and a token base (Ravencoin)  -  across a range of algorithms, including CPU-only ones. You pick a base, then customise it; the generator tells you up front if a particular combination won't build."),
+        ("Is the build deterministic  -  can I reproduce it?",
+         "Yes. The same recipe generates the same source, and the same source builds to the same binary  -  nothing depends on the time of day, the machine, or who ran it. The genesis block is mined for real and its constants written into the generated chainparams.cpp; the daemon asserts on startup if they're wrong by a single bit, so a broken chain can't quietly ship. You can rebuild what you were given and check it matches."),
         ("What do I actually receive, and on which platforms?",
-         "After you pay, within a day — usually hours — you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt), a macOS wallet, and instructions to access your private GitHub repo."),
+         "After you pay, within a day  -  usually hours  -  you get Windows wallets (CLI + Qt), Linux wallets (GUI + Qt), a macOS wallet, and instructions to access your private GitHub repo."),
         ("What's a fully custom build?",
-         "A fully custom coin built to your spec. Wallet is " + Pricing.Gbp(Pricing.CustomWalletGbp) + " (90 days of updates — three monthly update sessions); the Full Suite is " + Pricing.Gbp(Pricing.CustomFullSuiteGbp) + " (90 days of wallet updates plus annual software updates, with an optional code pack: web wallet, exchange, masternode or stake pool, and more). An update session is a full day — 8 hours — of bug-fixing per month, then fresh code and rebuilt clients."),
+         "A fully custom coin built to your spec. Wallet is " + Pricing.Gbp(Pricing.CustomWalletGbp) + " (90 days of updates  -  three monthly update sessions); the Full Suite is " + Pricing.Gbp(Pricing.CustomFullSuiteGbp) + " (90 days of wallet updates plus annual software updates, with an optional code pack: web wallet, exchange, masternode or stake pool, and more). An update session is a full day  -  8 hours  -  of bug-fixing per month, then fresh code and rebuilt clients."),
         ("Do you offer white-label?",
-         "Yes. You buy build tokens — £20 each, cheaper by volume, 10 to 120 per order — and spend one per complete build of any spec, with the same guarantees. White-label accounts get 30% off all other products and priority in the queue, limited to three builds per rolling 12 hours. White-label customers generate their own patch sets."),
+         "Yes. You buy build tokens  -  GBP20 each, cheaper by volume, 10 to 120 per order  -  and spend one per complete build of any spec, with the same guarantees. White-label accounts get 30% off all other products and priority in the queue, limited to three builds per rolling 12 hours. White-label customers generate their own patch sets."),
         ("How do I pay, and what about refunds?",
-         "You pay in crypto. Prices are quoted in GBP for reference and the exact amount is shown at checkout. We only need the transaction to appear on a block explorer — just 0 confirmations — and we hold no wallets ourselves. Refunds, when due, are the same crypto amount you paid (not a GBP figure, since fiat value varies)."),
+         "You pay in crypto. Prices are quoted in GBP for reference and the exact amount is shown at checkout. We only need the transaction to appear on a block explorer  -  just 0 confirmations  -  and we hold no wallets ourselves. Refunds, when due, are the same crypto amount you paid (not a GBP figure, since fiat value varies)."),
         ("What's the free sample limit?",
          "Free samples are limited to " + Pricing.DemoLimitPerYear + " per year, and will no longer launch " + Pricing.DemoExpiryDays + " days after the build. They ship with almost-complete source so you can fully evaluate the foundry."),
         ("How long does delivery take?",
-         "Within a day of payment — usually hours, and never more than " + Pricing.DeliveryHours + " hours. Builds run on a scheduled, fully-automated cycle and are published back to your account when ready, with wallets for Windows (CLI + Qt), Linux (GUI + Qt) and macOS plus your private GitHub repo."),
+         "Within a day of payment  -  usually hours, and never more than " + Pricing.DeliveryHours + " hours. Builds run on a scheduled, fully-automated cycle and are published back to your account when ready, with wallets for Windows (CLI + Qt), Linux (GUI + Qt) and macOS plus your private GitHub repo."),
     };
     var faqSb = new System.Text.StringBuilder();
     faqSb.Append("{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[");
@@ -43,16 +43,16 @@
     <script type="application/ld+json">@Html.Raw(faqLd)</script>
 }
 @*
-    FAQ page — adapted from CoinGenTheme/pos-system-faq.html (accordion).
+    FAQ page  -  adapted from CoinGenTheme/pos-system-faq.html (accordion).
     The accordion (.accordion / .accordion-item / .accordion-action / .accordion-content)
-    is wired in assets/main.js — header/footer/scripts live in _Layout. Answers that
+    is wired in assets/main.js  -  header/footer/scripts live in _Layout. Answers that
     quote prices/policy reference Models/Pricing.cs (single source of truth).
 *@
 
 <!-- =========================
      Hero
 ========================== -->
-@{ var hero = new PageHero { Badge = "FAQ", Title = "Frequently asked questions", Description = "The questions we hear most — what happens when a combination won't build, how updates and the GitHub repo work, what you receive and on which platforms, custom and white-label builds, the free sample limit, and how payment and refunds work in crypto." }; }
+@{ var hero = new PageHero { Badge = "FAQ", Title = "Frequently asked questions", Description = "The questions we hear most  -  what happens when a combination won't build, how updates and the GitHub repo work, what you receive and on which platforms, custom and white-label builds, the free sample limit, and how payment and refunds work in crypto." }; }
 <partial name="_PageHero" model="hero" />
 
 <!-- =========================
@@ -233,7 +233,7 @@
                 <div class="accordion-content">
                     <div class="border-t border-t-stroke-2 dark:border-t-stroke-6 pt-6 pb-8 text-secondary/70 dark:text-accent/70">
                         <p>
-                            Yes. You buy build tokens &mdash; £20 each, cheaper by volume, 10 to 120 per
+                            Yes. You buy build tokens &mdash; GBP20 each, cheaper by volume, 10 to 120 per
                             order &mdash; and spend one per complete build of any spec, with the same
                             guarantees. White-label accounts get 30% off all other products and priority
                             in the queue, limited to three builds per rolling 12 hours. White-label

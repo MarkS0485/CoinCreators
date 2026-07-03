@@ -9,7 +9,7 @@ using Forge.Templates;
 namespace Forge.Generators.Pow;
 
 /// <summary>
-/// Generates a Dogecoin (v1.14.9) clone. Dogecoin is Bitcoin Core ~0.21 lineage — an autotools
+/// Generates a Dogecoin (v1.14.9) clone. Dogecoin is Bitcoin Core ~0.21 lineage  -  an autotools
 /// project whose chain parameters live in <c>src/chainparams.cpp</c> and whose binaries
 /// (<c>dogecoind</c>/<c>dogecoin-cli</c>/<c>dogecoin-tx</c>) are named in <c>src/Makefile.am</c>. The
 /// PoW is <b>Scrypt</b> + AuxPoW merged mining (the AuxPoW layer is inherited; the genesis is a legacy
@@ -17,19 +17,19 @@ namespace Forge.Generators.Pow;
 /// <c>CheckAuxPowProofOfWork</c>). Scrypt cannot be mined in managed C#, so the genesis is
 /// <b>compile-and-mine</b>: each genesis-hash assert in <c>chainparams.cpp</c> is rewritten into a loop
 /// that increments the nonce until the block's own scrypt PoW hash meets the target, prints the result,
-/// and re-pins <c>consensus.hashGenesisBlock</c> — i.e. the daemon mines its own genesis on first start.
+/// and re-pins <c>consensus.hashGenesisBlock</c>  -  i.e. the daemon mines its own genesis on first start.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Why a scrypt grind (exactly like Litecoin)?</b> Dogecoin's header hash is SHA-256d
 /// (<c>CPureBlockHeader::GetHash()</c>, what the <c>hashGenesisBlock</c> assert checks) but its
-/// proof-of-work check uses a <b>separate scrypt hash</b> — <c>CheckProofOfWork(block.GetPoWHash(), …)</c>
-/// where <c>CPureBlockHeader::GetPoWHash()</c> = <c>scrypt_1024_1_1_256(BEGIN(nVersion), …)</c>
+/// proof-of-work check uses a <b>separate scrypt hash</b>  -  <c>CheckProofOfWork(block.GetPoWHash(), ...)</c>
+/// where <c>CPureBlockHeader::GetPoWHash()</c> = <c>scrypt_1024_1_1_256(BEGIN(nVersion), ...)</c>
 /// (<c>src/primitives/pureheader.cpp</c>). <c>CBlock : CBlockHeader : CPureBlockHeader</c>, so
 /// <c>genesis.GetPoWHash()</c> is the scrypt hash. The genesis nonce is therefore ground until the
 /// <i>scrypt</i> hash (not the SHA-256d hash) meets the target, or the daemon rejects its own genesis at
 /// startup ("non-AUX proof of work failed"). This generator injects a mining loop that grinds
-/// <c>genesis.GetPoWHash()</c> ≤ target, then pins <c>consensus.hashGenesisBlock = genesis.GetHash()</c>.
+/// <c>genesis.GetPoWHash()</c> <= target, then pins <c>consensus.hashGenesisBlock = genesis.GetHash()</c>.
 /// </para>
 /// <para>
 /// <b>Dogecoin specifics vs Litecoin.</b> (1) The shared genesis-helper <c>pszTimestamp</c> is
@@ -45,7 +45,7 @@ namespace Forge.Generators.Pow;
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> Identical to Litecoin:
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c> — nBits is the THIRD
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c>  -  nBits is the THIRD
 /// argument. Each per-network call is rewritten with the recipe's nTime/nBits/reward and nNonce reset
 /// to 0 (the loop grinds it). The merkle asserts are dropped (the daemon-mined block carries the genuine
 /// merkle root).
@@ -60,13 +60,13 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
     private const string OrigPszTimestamp = "\"Nintondo\"";
 
     // The genesis output pubkey is a raw hex literal passed to ParseHex(...) (no surrounding quotes
-    // here — ReplaceGlobalOnce matches the bare hex, which is unique in the file).
+    // here  -  ReplaceGlobalOnce matches the bare hex, which is unique in the file).
     private const string OrigGenesisOutputHex =
         "040184710fa689ad5023690c80f3a49c8f13f8d45b8c857fbcbc8bc4a8e4d3eb4b10f4d4604fa08dce601aaf0f470216fe1b51850b4acf21b179c45070ac7b03a9";
 
     // Dogecoin-specific genesis mining loop: grind nNonce until the SCRYPT PoW hash meets the target,
     // print the result once, then pin the SHA-256d header hash as hashGenesisBlock on ALL three
-    // difficulty-era consensus copies (consensus/digishieldConsensus/auxpowConsensus — the latter two
+    // difficulty-era consensus copies (consensus/digishieldConsensus/auxpowConsensus  -  the latter two
     // were mirrored from the pre-mine hash a few lines above each assert and must be re-pinned).
     // References only `genesis`/`consensus`/`digishieldConsensus`/`auxpowConsensus`, all of which exist
     // in every chainparams network scope.
@@ -74,7 +74,7 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
     // A function-local static cache keyed by (nBits,nTime) memoises the mined nonce: Dogecoin builds
     // CMainParams several times per process (SetupServerArgs + SelectParams), and this re-uses the
     // first mine instead of re-grinding (and re-printing) each time. The comparison is on
-    // UintToArith256(GetPoWHash()) — exactly what CheckProofOfWork uses — so the mined block passes the
+    // UintToArith256(GetPoWHash())  -  exactly what CheckProofOfWork uses  -  so the mined block passes the
     // daemon's own PoW check at runtime.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -205,7 +205,7 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
         if (count == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => MiningLoop);
@@ -250,7 +250,7 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
             @"base58Prefixes\[SECRET_KEY\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
             $"base58Prefixes[SECRET_KEY] = std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
 
-        // No bech32: Dogecoin 1.14 has no bech32 HRP — skip that patch entirely.
+        // No bech32: Dogecoin 1.14 has no bech32 HRP  -  skip that patch entirely.
 
         // Seed nodes: when this network configures them, drop the base's compiled fixed seeds and
         // wire in the configured ones. The MVP recipe sets no seeds (a fresh single-box chain mines
@@ -297,7 +297,7 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from
     /// <paramref name="oldBase"/> (e.g. <c>dogecoin</c>) to <paramref name="newBinaryName"/>. In
     /// automake a program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its per-program
-    /// variables (<c>dogecoind_SOURCES</c>, <c>dogecoin_cli_LDADD</c>, … with '-' → '_'), so both are
+    /// variables (<c>dogecoind_SOURCES</c>, <c>dogecoin_cli_LDADD</c>, ... with '-' -> '_'), so both are
     /// renamed; RHS source filenames (<c>bitcoin-cli.cpp</c>, <c>*-res.rc</c>) are left untouched so no
     /// files move on disk. Fail-loud: each rename must match where expected.
     /// </summary>
@@ -412,13 +412,13 @@ public sealed class DogecoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Dogecoin ").Append(spec.BaseVersion)
-            .Append(" — Scrypt proof-of-work + AuxPoW merged mining, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Scrypt proof-of-work + AuxPoW merged mining, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. Dogecoin's PoW check uses a Scrypt");
         sb.AppendLine("hash (`GetPoWHash()`) distinct from the SHA-256d header hash (`GetHash()`), so the nonce");
         sb.AppendLine("is ground against the Scrypt hash; `consensus.hashGenesisBlock` is then the SHA-256d hash.");
         sb.AppendLine("The genesis is a legacy (`nVersion = 1`) block, so AuxPoW does not affect it.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

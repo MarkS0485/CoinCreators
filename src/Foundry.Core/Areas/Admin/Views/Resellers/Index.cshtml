@@ -38,7 +38,7 @@
                 <td class="px-3 py-2 text-tagline-3"><code>@r.ApiKeyId</code></td>
                 <td class="px-3 py-2">@r.DiscountPercent%</td>
                 <td class="px-3 py-2">@r.TokenBalance</td>
-                <td class="px-3 py-2 text-tagline-3">@(r.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(r.LastSeenUtc?.ToString("yyyy-MM-dd HH:mm") ?? " - ")</td>
                 <td class="px-3 py-2">
                     <div class="flex items-center gap-2">
                         <a asp-action="Detail" asp-route-id="@r.ResellerId" class="@AdminUi.ButtonClass(UiIntent.Info)"><span>Manage</span></a>

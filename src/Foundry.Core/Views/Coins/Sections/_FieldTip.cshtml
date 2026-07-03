@@ -5,13 +5,13 @@
        <label asp-for="..." class="...">Foo</label>
        <partial name="Sections/_FieldTip" model="@("Help text for Foo.")" />
 
-   Renders a small info (ⓘ) trigger that reveals an accessible bubble on hover AND
+   Renders a small info () trigger that reveals an accessible bubble on hover AND
    keyboard focus (it is a real <button> in the tab order). The bubble is themed for
    light/dark, sits above siblings (z-index) and is allowed to overflow its card
    (the .field-tip CSS lives in Submit.cshtml's @section Styles). role="tooltip" +
    aria-label wire it up for assistive tech.
 
-   Purely presentational — no asp-for, no binding, nothing posts back.
+   Purely presentational  -  no asp-for, no binding, nothing posts back.
 *@
 @{
     var tip = (Model ?? string.Empty).Trim();

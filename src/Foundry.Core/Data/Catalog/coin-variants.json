@@ -944,7 +944,7 @@
     "binaryName": "moonlited",
     "knobBlocks": [],
     "recipeFile": "mvp-litecoin.json",
-    "description": "Scrypt + MWEB — the canonical scrypt base"
+    "description": "Scrypt + MWEB  -  the canonical scrypt base"
   },
   {
     "variantNo": 64,

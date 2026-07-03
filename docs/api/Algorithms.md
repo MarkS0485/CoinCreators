@@ -1,4 +1,4 @@
-# API — `Forge.Algorithms`
+# API  -  `Forge.Algorithms`
 
 The PoW algorithm abstraction and its two implementations. Namespace `Forge.Algorithms`. Source:
 `src/Forge.Algorithms/`.
@@ -22,7 +22,7 @@ public interface IHashAlgorithm
 
 A block's **identifier** hash is always SHA-256d of the header; its **PoW** hash is whatever `Hash`
 computes. For SHA-256d coins they coincide; for exotic coins only the PoW hash feeds the target
-comparison (and for those, `Hash` is not implemented in managed code — see `CompileMinedAlgorithm`).
+comparison (and for those, `Hash` is not implemented in managed code  -  see `CompileMinedAlgorithm`).
 
 ---
 
@@ -40,7 +40,7 @@ public enum AlgoClass { ClassicGpu, CpuFriendly, CpuOnly, AsicResistant }
 public enum HardwareTarget { Asic, Gpu, Cpu }
 ```
 
-`CMineModule` names the C++ PoW module the generated coin wires in (e.g. `crypto/x11`) — the bridge
+`CMineModule` names the C++ PoW module the generated coin wires in (e.g. `crypto/x11`)  -  the bridge
 from this managed abstraction to the emitted source tree.
 
 ---
@@ -66,7 +66,7 @@ public sealed class Sha256dAlgorithm : IHashAlgorithm
 ## `CompileMinedAlgorithm` (`CompileMinedAlgorithm.cs`)
 
 A first-class catalogue entry for an algorithm that is deliberately **not** computed in managed
-code (X11/Quark/X16R/Scrypt/…). Recipes validate and the pipeline resolves it, but its genesis is
+code (X11/Quark/X16R/Scrypt/...). Recipes validate and the pipeline resolves it, but its genesis is
 mined by the generated daemon.
 
 ```csharp

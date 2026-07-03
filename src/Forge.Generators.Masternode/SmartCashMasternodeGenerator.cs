@@ -10,7 +10,7 @@ namespace Forge.Generators.Masternode;
 
 /// <summary>
 /// Generates a SmartCash (SMART) Masternode clone. SmartCash is a legacy Dash-0.12-lineage chain
-/// (Bitcoin Core ~0.12, no DIP3/BLS — the masternode list is the old "SmartNode" list) whose block
+/// (Bitcoin Core ~0.12, no DIP3/BLS  -  the masternode list is the old "SmartNode" list) whose block
 /// <c>GetHash()</c> is <b>keccak</b> (SHA-3): <c>block.h</c> returns
 /// <c>HashKeccak(BEGIN(nVersion), END(nNonce))</c> unconditionally, so the genesis cannot be mined
 /// in managed C#. As with <see cref="ChaincoinMasternodeGenerator"/>, this generator copies the base
@@ -23,22 +23,22 @@ namespace Forge.Generators.Masternode;
 /// </summary>
 /// <remarks>
 /// <para>SmartCash defines THREE network classes (<c>CMainParams</c>/<c>CTestNetParams</c>/
-/// <c>CRegTestParams</c>) — no devnet. Being Bitcoin Core ~0.12 it carries NO SegWit
+/// <c>CRegTestParams</c>)  -  no devnet. Being Bitcoin Core ~0.12 it carries NO SegWit
 /// <c>bech32_hrp</c>, so no HRP is patched.</para>
 /// <para>Quirks vs Chaincoin/Dash, all handled below:</para>
 /// <list type="bullet">
 /// <item>The genesis output script is an EMPTY <c>CScript()</c> (no embedded pubkey), so there is no
-/// genesis-pubkey-hex anchor to patch — <c>spec.Identity.GenesisPubKeyHex</c> is intentionally unused
+/// genesis-pubkey-hex anchor to patch  -  <c>spec.Identity.GenesisPubKeyHex</c> is intentionally unused
 /// for SmartCash.</item>
 /// <item>The convenience <c>CreateGenesisBlock</c> overload takes an extra trailing
 /// <c>extraNonce</c> argument and orders its params <c>(nTime, nNonce, nBits, nVersion,
 /// genesisReward, extraNonce)</c>; the per-network call sites pass an <c>extraNonce</c> local, so the
 /// genesis call is matched verbatim per network (main has a space before <c>extraNonce</c>,
 /// testnet/regtest do not).</item>
-/// <item>SmartCash renames masternode→smartnode: the start anchor is
+/// <item>SmartCash renames masternode->smartnode: the start anchor is
 /// <c>consensus.nSmartnodePaymentsStartBlock</c>, and its RHS is the MACRO
 /// <c>HF_V1_1_SMARTNODE_HEIGHT</c> (main) / <c>HF_V1_1_SMARTNODE_HEIGHT + 1000</c> (testnet), not an
-/// integer literal — it is replaced with a low literal so a fresh chain pays smartnodes quickly.
+/// integer literal  -  it is replaced with a low literal so a fresh chain pays smartnodes quickly.
 /// Regtest has NO such line, so its anchor is null.</item>
 /// <item>The regtest genesis/merkle asserts are COMMENTED OUT in the base, so
 /// <see cref="GenesisH0"/> injects only TWO mining loops (main + testnet); regtest already mines its
@@ -55,7 +55,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
     private const string MakefileAmRel = "src/Makefile.am";
 
     // Shared genesis-helper literal (single CreateGenesisBlock convenience overload; one global edit).
-    // NOTE: SmartCash's typo "Communinty" is verbatim in the base — matched exactly so the anchor hits.
+    // NOTE: SmartCash's typo "Communinty" is verbatim in the base  -  matched exactly so the anchor hits.
     private const string OrigPszTimestamp = "\"SmartCash, Communinty Driven Cash\"";
 
     // A low smartnode-payment start height so a fresh chain pays smartnodes quickly. SmartCash ships the
@@ -120,7 +120,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
         string c = File.ReadAllText(path);
 
         // One global edit to the shared genesis helper (pszTimestamp). SmartCash's genesis output script
-        // is an empty CScript() — there is no genesis-pubkey hex to patch, so GenesisPubKeyHex is unused.
+        // is an empty CScript()  -  there is no genesis-pubkey hex to patch, so GenesisPubKeyHex is unused.
         c = PatchSetEngine.ReplaceGlobalOnce(c, OrigPszTimestamp, CppString(spec.Identity.PszTimestamp));
 
         long reward = spec.GenesisRewardSatoshis;
@@ -157,7 +157,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
             origSmartnodeStart: null, origFixedSeeds: null);
 
         // Let the daemon mine its own keccak genesis. GetHash() is keccak unconditionally (HashKeccak over
-        // nVersion..nNonce), so no loop preamble is needed — grinding nNonce changes GetHash() directly.
+        // nVersion..nNonce), so no loop preamble is needed  -  grinding nNonce changes GetHash() directly.
         // Only main + testnet carry active hashGenesisBlock asserts (regtest's are commented out), so two
         // loops are injected. The base #include "arith_uint256.h" already, but uses quoted includes, so
         // GenesisH0's <chainparams.h> auto-include for <cstdio> will not fire; we ensure <cstdio> below.
@@ -214,7 +214,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
             $"base58Prefixes[SECRET_KEY] =     {origSecretPrefix}",
             $"base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,{net.SecretKeyPrefix.ToString(CultureInfo.InvariantCulture)});");
 
-        // SmartCash is Bitcoin Core ~0.12 — NO bech32_hrp anywhere, so nothing to patch for SegWit.
+        // SmartCash is Bitcoin Core ~0.12  -  NO bech32_hrp anywhere, so nothing to patch for SegWit.
 
         // Seed nodes: when this network configures them, drop the base's compiled fixed seeds, then add
         // the configured ones. SmartCash uses the SeedSpec6 two-arg array form. Only main/testnet carry a
@@ -250,7 +250,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
     {
         // The base call is "CreateGenesisBlock(<nTime>, <nNonce>, <nBits>, <nVersion>, <n> * COIN,[ ]extraNonce);".
         // We replace nTime/nNonce/nBits and the reward (emitting absolute satoshis, NOT "<n> * COIN"),
-        // keep nVersion verbatim, and preserve the trailing "extraNonce);" tail exactly — main has a space
+        // keep nVersion verbatim, and preserve the trailing "extraNonce);" tail exactly  -  main has a space
         // before extraNonce, testnet/regtest do not, so the tail is sliced from after the "* COIN" token.
         int coinIdx = origGenesisCall.IndexOf("* COIN", StringComparison.Ordinal);
         int afterCoin = coinIdx + "* COIN".Length; // points at the ',' before extraNonce
@@ -270,7 +270,7 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
     /// to the coin branding via <see cref="MakefileProgramRenamer"/> (both the <c>bin_PROGRAMS</c>
     /// entries and the matching per-program automake variable prefixes <c>smartcashd_</c>,
     /// <c>smartcash_cli_</c>, <c>smartcash_tx_</c>). The <c>.cpp</c>/<c>.rc</c> source filenames
-    /// (e.g. <c>bitcoind.cpp</c>, <c>bitcoind-res.rc</c>) are left untouched — the renamed program still
+    /// (e.g. <c>bitcoind.cpp</c>, <c>bitcoind-res.rc</c>) are left untouched  -  the renamed program still
     /// builds from them.
     /// </summary>
     private static void PatchBinaryNames(CoinSpec spec, string outRoot)
@@ -320,14 +320,14 @@ public sealed class SmartCashMasternodeGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from SmartCash ").Append(spec.BaseVersion)
-            .Append(" — Masternode (SmartNode) chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Masternode (SmartNode) chain, genesis PoW algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on the box** (keccak `GetHash()` cannot be mined in C#).");
-        sb.AppendLine("On first start main + testnet each print a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start main + testnet each print a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine("(Regtest's genesis/merkle asserts are commented out in the base, so it self-mines silently.)");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
-        sb.AppendLine("(The genesis output script is empty — SmartCash has no embedded genesis pubkey, so none is patched.)");
+        sb.AppendLine("(The genesis output script is empty  -  SmartCash has no embedded genesis pubkey, so none is patched.)");
         sb.AppendLine();
         sb.Append("SmartNodes: `consensus.nSmartnodePaymentsStartBlock` pulled to ")
             .Append(SmartnodePaymentsStartBlock.ToString(CultureInfo.InvariantCulture))

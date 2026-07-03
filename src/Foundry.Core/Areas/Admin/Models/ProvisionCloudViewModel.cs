@@ -5,7 +5,7 @@ namespace Foundry.Core.Areas.Admin.Models;
 /// with capacity, the primary candidate flavour + region, best-effort live availability and a best-effort
 /// estimated hourly cost. When the cloud farm is not usable (not compiled in, Hyperstack disabled, or the API
 /// key / portal URLs are unset) <see cref="Configured"/> is false and <see cref="MissingItems"/> lists exactly
-/// what is missing — the view renders a "not configured" panel instead of the order form.
+/// what is missing  -  the view renders a "not configured" panel instead of the order form.
 /// </summary>
 public sealed record ProvisionCloudViewModel
 {
@@ -26,7 +26,7 @@ public sealed record ProvisionCloudViewModel
 /// <param name="Name">Tier key (<c>small</c>/<c>medium</c>/<c>large</c>/<c>cpu</c>).</param>
 /// <param name="Capacity">Concurrent build slots the tier provides.</param>
 /// <param name="FlavorName">The primary candidate's provider flavour (e.g. <c>n3-RTX-A4000x1</c>).</param>
-/// <param name="Region">The primary candidate's region (A4000⇒NORWAY-1, A6000⇒CANADA-1).</param>
+/// <param name="Region">The primary candidate's region (A4000=>NORWAY-1, A6000=>CANADA-1).</param>
 /// <param name="Gpu">The primary candidate's GPU model, or blank for a CPU-only flavour.</param>
 /// <param name="CandidateCount">How many candidates are in the tier's fallback chain.</param>
 /// <param name="Availability">Best-effort live stock of the primary candidate ("In stock" / "Out of stock" / "Unknown").</param>

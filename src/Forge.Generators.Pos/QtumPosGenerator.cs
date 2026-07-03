@@ -11,34 +11,34 @@ namespace Forge.Generators.Pos;
 
 /// <summary>
 /// Generates a Qtum clone. Qtum is a UTXO/account-hybrid chain: PoW for the first ~5000 blocks then
-/// PoS, with an embedded EVM. It is built on a MODERN Bitcoin Core kernel layout — chain parameters
-/// live in <c>src/kernel/chainparams.cpp</c>, asserts use the <c>uint256{"…"}</c> brace-init form, the
+/// PoS, with an embedded EVM. It is built on a MODERN Bitcoin Core kernel layout  -  chain parameters
+/// live in <c>src/kernel/chainparams.cpp</c>, asserts use the <c>uint256{"..."}</c> brace-init form, the
 /// build is CMake, and there are FIVE networks (main/testnet(v3)/testnet4/signet/regtest). Genesis
 /// <c>GetHash()</c> is <b>SHA-256d</b>. This generator patches the chain identity per network and
 /// rewrites every genesis assert so the daemon mines a fresh SHA-256d genesis and accepts it on the
 /// build box.
 /// </summary>
 /// <remarks>
-/// <para><b>Genesis approach — daemon self-mine of SHA-256d (NOT managed C#).</b> Qtum's
+/// <para><b>Genesis approach  -  daemon self-mine of SHA-256d (NOT managed C#).</b> Qtum's
 /// <c>CreateGenesisBlock</c> sets two EVM fields on the block (<c>hashStateRoot</c>/<c>hashUTXORoot</c>)
 /// that the managed <see cref="GenesisMiner"/> does not model, so a C#-mined nonce would not reproduce
-/// the daemon's <c>GetHash()</c>. Instead — exactly like the Meowcoin cousin, but grinding
-/// <c>GetHash()</c> (SHA-256d) rather than <c>GetX16RHash()</c> — each
-/// <c>assert(consensus.hashGenesisBlock == uint256{"…"})</c> is rewritten into a nonce-grind loop that
+/// the daemon's <c>GetHash()</c>. Instead  -  exactly like the Meowcoin cousin, but grinding
+/// <c>GetHash()</c> (SHA-256d) rather than <c>GetX16RHash()</c>  -  each
+/// <c>assert(consensus.hashGenesisBlock == uint256{"..."})</c> is rewritten into a nonce-grind loop that
 /// mines against the network's own <c>nBits</c> and re-pins <c>consensus.hashGenesisBlock</c>. The
 /// daemon mines the very hash it then validates, so the proof is self-consistent.</para>
 /// <para><b>Every old-genesis reference is neutralised</b> or the daemon aborts at construction:
-/// (1) all five hashGenesisBlock asserts → grind loops; (2) all five merkle asserts dropped (the
+/// (1) all five hashGenesisBlock asserts -> grind loops; (2) all five merkle asserts dropped (the
 /// coinbase pszTimestamp/reward change shifts the merkle root); (3) the genesis hash also appears as a
-/// VALUE in <c>script_flag_exceptions.emplace(uint256{"…"}, …)</c> and <c>BIP34Hash = uint256{"…"}</c>
-/// for main/testnet — those stale references are zeroed to <c>uint256{}</c>; (4) every
+/// VALUE in <c>script_flag_exceptions.emplace(uint256{"..."}, ...)</c> and <c>BIP34Hash = uint256{"..."}</c>
+/// for main/testnet  -  those stale references are zeroed to <c>uint256{}</c>; (4) every
 /// <c>checkpointData</c> block (main/testnet/regtest) is cleared to empty (its height-0 entry pins the
 /// old genesis and its height&gt;0 entries pin blocks that will never exist on a fresh chain);
 /// (5) <c>nMinimumChainWork</c>/<c>defaultAssumeValid</c> are zeroed to <c>uint256{}</c>.</para>
 /// <para><b>Identity</b> is patched per network for the three NetworkOrder networks (main/testnet/
 /// regtest); testnet4 and signet keep their stock identity (they are not part of the recipe surface)
 /// but still get their genesis asserts rewritten so the daemon can construct them. Binary renaming
-/// (CMake targets <c>qtumd</c>/<c>qtum-cli</c>) is a follow-up — the regtest genesis proof builds the
+/// (CMake targets <c>qtumd</c>/<c>qtum-cli</c>) is a follow-up  -  the regtest genesis proof builds the
 /// stock targets, as with Meowcoin.</para>
 /// </remarks>
 public sealed class QtumPosGenerator : ICoinGenerator
@@ -46,11 +46,11 @@ public sealed class QtumPosGenerator : ICoinGenerator
     private const string ChainParamsRel = "src/kernel/chainparams.cpp";
 
     // The 2-arg CreateGenesisBlock convenience overload's pszTimestamp (one global edit). The genesis
-    // output pubkey is a ParseHex("<130 hex>") literal (NOT the modern "…"_hex form), patched globally.
+    // output pubkey is a ParseHex("<130 hex>") literal (NOT the modern "..."_hex form), patched globally.
     private const string OrigPszTimestamp =
         "\"Sep 02, 2017 Bitcoin breaks $5,000 in latest price frenzy\"";
 
-    // The SHA-256d nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256{"…"});`.
+    // The SHA-256d nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256{"..."});`.
     // Grinds GetHash() (Qtum genesis hash == SHA256d of the block header), matching what the daemon
     // validates. References only `genesis`/`consensus`, both in scope at every assert site.
     private const string MiningLoop =
@@ -123,7 +123,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
         // Regtest's CreateGenesisBlock uses the same 5-arg form; magic/port/base58/bech32/reward patched.
         c = PatchNetwork(c, "class CRegTestParams", spec.Networks["regtest"], reward, hasReward: true);
 
-        // 3. GENESIS NEUTRALISATION (file-global, every network) — order matters: the merkle/checkpoint/
+        // 3. GENESIS NEUTRALISATION (file-global, every network)  -  order matters: the merkle/checkpoint/
         //    chainwork value-references must be cleared BEFORE the hash-assert rewrite so the brace-hash
         //    regexes don't double-count the assert hashes.
 
@@ -136,7 +136,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
             "consensus\\.BIP34Hash = uint256\\{\"[0-9a-fA-F]{64}\"\\};",
             "consensus.BIP34Hash = uint256{};");
 
-        // 3b. nMinimumChainWork / defaultAssumeValid → zero (main/testnet carry non-zero values; the
+        // 3b. nMinimumChainWork / defaultAssumeValid -> zero (main/testnet carry non-zero values; the
         //     other networks already use uint256{}). Drop any trailing "// height" comment too.
         c = Regex.Replace(c,
             "consensus\\.nMinimumChainWork = uint256\\{\"[0-9a-fA-F]{64}\"\\};",
@@ -147,7 +147,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
 
         // 3c. Clear every checkpointData block to empty. The height-0 entry pins the old genesis and the
         //     height>0 entries pin blocks that will never exist on a fresh chain. Match the whole
-        //     `checkpointData = { { … } };` initialiser (it only ever contains {height, uint256{…}} pairs).
+        //     `checkpointData = { { ... } };` initialiser (it only ever contains {height, uint256{...}} pairs).
         c = Regex.Replace(c,
             "checkpointData = \\{\\s*\\{[^;]*?\\}\\s*\\};",
             "checkpointData = {\n            {\n            }\n        };",
@@ -157,7 +157,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
         int merkle = Regex.Count(c, "assert\\(genesis\\.hashMerkleRoot == uint256\\{\"[0-9a-fA-F]{64}\"\\}\\);");
         if (merkle == 0)
         {
-            throw new PatchAnchorException("no `assert(genesis.hashMerkleRoot == uint256{\"…\"})` found — base drifted?");
+            throw new PatchAnchorException("no `assert(genesis.hashMerkleRoot == uint256{\"...\"})` found  -  base drifted?");
         }
 
         c = Regex.Replace(c,
@@ -168,7 +168,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
         int hashAsserts = Regex.Count(c, "assert\\(consensus\\.hashGenesisBlock == uint256\\{\"[0-9a-fA-F]{64}\"\\}\\);");
         if (hashAsserts == 0)
         {
-            throw new PatchAnchorException("no `assert(consensus.hashGenesisBlock == uint256{\"…\"})` found — base drifted?");
+            throw new PatchAnchorException("no `assert(consensus.hashGenesisBlock == uint256{\"...\"})` found  -  base drifted?");
         }
 
         c = Regex.Replace(c,
@@ -284,7 +284,7 @@ public sealed class QtumPosGenerator : ICoinGenerator
         sb.AppendLine();
         sb.AppendLine("Qtum is a UTXO/account hybrid with an embedded EVM: **PoW for the first ~5000 blocks, then PoS**.");
         sb.AppendLine("Genesis is the SHA-256d PoW block, **mined by the daemon on first start** (`GetHash()` grind);");
-        sb.AppendLine("each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

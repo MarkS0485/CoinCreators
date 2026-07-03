@@ -3,10 +3,10 @@ namespace Foundry.Core.Services.Settings;
 /// <summary>
 /// The single resolution point for EVERY runtime secret: the DataProtection-encrypted DB value first
 /// (operator-edited at <c>/Admin/Settings</c>), then the named environment variable as a fallback, so
-/// env-only secrets (<c>GH_TOKEN</c>, Forge agent secrets, …) still resolve before any DB override is set.
+/// env-only secrets (<c>GH_TOKEN</c>, Forge agent secrets, ...) still resolve before any DB override is set.
 ///
 /// Secrets are deliberately EXCLUDED from <see cref="AppSettingsConfigurationProvider"/> (they never live in
-/// plaintext config), so options classes no longer carry the secret value — callers resolve it here at use
+/// plaintext config), so options classes no longer carry the secret value  -  callers resolve it here at use
 /// time instead. Singleton: it resolves the scoped <see cref="SettingsService"/> through a fresh scope per
 /// call (mirroring the old DB overlay), so a singleton/options consumer can depend on it safely.
 /// </summary>

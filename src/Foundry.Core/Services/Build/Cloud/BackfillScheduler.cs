@@ -9,10 +9,10 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// <summary>
 /// The opportunistic BACKFILL scheduler, run as a hosted <see cref="BackgroundService"/>. It rides a PAID
 /// cloud box's idle, already-paid-for time to run best-effort maintenance work (publish the base bundle,
-/// refresh trees, smoke tests, …). It NEVER provisions or terminates anything — it only observes existing
+/// refresh trees, smoke tests, ...). It NEVER provisions or terminates anything  -  it only observes existing
 /// boxes and runs portal-side work. It is PURELY best-effort: any real paid build demand PREEMPTS it.
 ///
-/// INERT BY DEFAULT — with <see cref="BackfillOptions.Enabled"/> false (the default) every cycle returns
+/// INERT BY DEFAULT  -  with <see cref="BackfillOptions.Enabled"/> false (the default) every cycle returns
 /// immediately as a no-op: no task is claimed, no executor is called.
 ///
 /// GATE (per cycle, only when enabled):
@@ -21,13 +21,13 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// (Queued + <c>AssignedServerId == null</c>). If &gt; 0, start NO new backfill this cycle AND cancel any
 /// in-flight backfill run (soft preemption via the per-run cancellation token) so the slot frees quickly.</item>
 /// <item><b>Idle paid capacity.</b> Otherwise run backfill only when there is an ONLINE cloud box with
-/// <c>FreeSlots &gt; 0</c> whose remaining paid window (<c>MinLifetime − age</c>) exceeds the configured
-/// <see cref="BackfillOptions.WindowMargin"/> — OR <see cref="BackfillOptions.AllowPortalSideWhenIdle"/> is
+/// <c>FreeSlots &gt; 0</c> whose remaining paid window (<c>MinLifetime - age</c>) exceeds the configured
+/// <see cref="BackfillOptions.WindowMargin"/>  -  OR <see cref="BackfillOptions.AllowPortalSideWhenIdle"/> is
 /// set (portal-side work may then run on no-demand alone). Claim up to <c>MaxConcurrent</c> tasks and run them.</item>
 /// </list>
 /// The gate is: <c>Enabled AND pendingPaidDemand == 0 AND (a box has idle headroom within its window OR
 /// AllowPortalSideWhenIdle)</c>. Never throws out of a cycle (per-task try/catch); a thrown executor fails
-/// the task (attempts/backoff). On shutdown/cancel, a Running task is left RESUMABLE — its lease is released
+/// the task (attempts/backoff). On shutdown/cancel, a Running task is left RESUMABLE  -  its lease is released
 /// (with any checkpoint) rather than marked Failed.
 /// </summary>
 public sealed class BackfillScheduler(
@@ -78,7 +78,7 @@ public sealed class BackfillScheduler(
 
     /// <summary>
     /// One cycle. Guarded so the whole thing is a no-op while disabled; resolves a fresh DB scope; never
-    /// throws (the caller's try/catch is a backstop). The <paramref name="ct"/> is the host-stopping token —
+    /// throws (the caller's try/catch is a backstop). The <paramref name="ct"/> is the host-stopping token  -
     /// each task run gets a linked token that is ALSO cancelled when paid demand preempts.
     /// </summary>
     internal async Task RunCycleAsync(CancellationToken ct)
@@ -91,7 +91,7 @@ public sealed class BackfillScheduler(
             return;
         }
 
-        // 1) Snapshot the fleet + the assignable PAID backlog from a single DB scope — exactly the FarmScaler
+        // 1) Snapshot the fleet + the assignable PAID backlog from a single DB scope  -  exactly the FarmScaler
         //    notion of demand (Queued + unassigned). This is what PREEMPTS backfill.
         List<BoxSnapshot> boxes;
         int pendingPaidDemand;
@@ -114,14 +114,14 @@ public sealed class BackfillScheduler(
                 .CountAsync(r => r.Status == CoinRequestStatus.Queued && r.AssignedServerId == null, ct);
         }
 
-        // 2) PAID PREEMPTS. Any real demand ⇒ start no new backfill this cycle. The per-run cancellation
+        // 2) PAID PREEMPTS. Any real demand => start no new backfill this cycle. The per-run cancellation
         //    token (below) is only created when we DO run work, so there is nothing to cancel here beyond
-        //    not starting — a run already in flight from a previous cycle has its own token cancelled via the
+        //    not starting  -  a run already in flight from a previous cycle has its own token cancelled via the
         //    linked source when this cycle observes demand (see below). Best-effort soft preemption.
         if (pendingPaidDemand > 0)
         {
             logger.LogDebug(
-                "BackfillScheduler: paid demand {Demand} > 0 → preempting; no backfill started this cycle.",
+                "BackfillScheduler: paid demand {Demand} > 0 -> preempting; no backfill started this cycle.",
                 pendingPaidDemand);
             return;
         }
@@ -133,7 +133,7 @@ public sealed class BackfillScheduler(
         if (!hasIdleHeadroom && !opts.AllowPortalSideWhenIdle)
         {
             logger.LogDebug(
-                "BackfillScheduler: no idle paid box within its window and AllowPortalSideWhenIdle=false → idle.");
+                "BackfillScheduler: no idle paid box within its window and AllowPortalSideWhenIdle=false -> idle.");
             return;
         }
 
@@ -147,14 +147,14 @@ public sealed class BackfillScheduler(
             // Re-check preemption between tasks so a burst of demand stops the next claim immediately.
             if (await PaidDemandPresentAsync(ct))
             {
-                logger.LogDebug("BackfillScheduler: paid demand appeared mid-cycle → stopping further backfill.");
+                logger.LogDebug("BackfillScheduler: paid demand appeared mid-cycle -> stopping further backfill.");
                 return;
             }
 
             var ran = await ClaimAndRunOneAsync(opts, ct);
             if (!ran)
             {
-                return; // queue empty — nothing more to do this cycle
+                return; // queue empty  -  nothing more to do this cycle
             }
         }
     }
@@ -211,11 +211,11 @@ public sealed class BackfillScheduler(
         }
         catch (OperationCanceledException)
         {
-            // Host stopping OR preemption: do NOT fail the task — leave it Running + resumable, lease released.
+            // Host stopping OR preemption: do NOT fail the task  -  leave it Running + resumable, lease released.
             // Use a fresh (uncancelled) token so the release still persists during shutdown.
             await queue.ReleaseLeaseAsync(task.Id, checkpointJson: null, CancellationToken.None);
             logger.LogInformation(
-                "BackfillScheduler: task {TaskId} cancelled mid-run → released for resume (not failed).", task.Id);
+                "BackfillScheduler: task {TaskId} cancelled mid-run -> released for resume (not failed).", task.Id);
             return true;
         }
         catch (Exception ex)
@@ -237,9 +237,9 @@ public sealed class BackfillScheduler(
     }
 
     /// <summary>
-    /// True when a box is ONLINE, has a free slot, and its remaining paid window (MinLifetime − age) still
+    /// True when a box is ONLINE, has a free slot, and its remaining paid window (MinLifetime - age) still
     /// exceeds the end-of-window margin (so we are not starting work right before the box is teardown-eligible).
-    /// A box with no provision time is treated as having no known window ⇒ not idle-eligible.
+    /// A box with no provision time is treated as having no known window => not idle-eligible.
     /// </summary>
     private static bool HasIdleHeadroom(BoxSnapshot box, AutoScalingOptions scaling, BackfillOptions backfill, DateTime now)
     {

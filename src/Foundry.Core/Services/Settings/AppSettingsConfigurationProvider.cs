@@ -11,10 +11,10 @@ using Microsoft.Extensions.Configuration;
 /// the DB value up over appsettings/env.
 ///
 /// It has no access to <see cref="SettingsCatalog"/>, so each value's SHAPE decides its representation:
-///   • contains a newline   ⇒ a multiline LIST — split, trim, drop empties, emit indexed <c>{Key}:{i}</c>;
-///   • valid JSON object/array (starts with <c>{</c>/<c>[</c>) ⇒ flatten into <c>{Key}:child[:…]</c> paths
-///     (arrays as <c>{Key}:0</c>, <c>…:1</c>), mirroring <c>Microsoft.Extensions.Configuration.Json</c>;
-///   • otherwise            ⇒ the scalar <c>{Key} = Value</c>.
+///   - contains a newline   => a multiline LIST  -  split, trim, drop empties, emit indexed <c>{Key}:{i}</c>;
+///   - valid JSON object/array (starts with <c>{</c>/<c>[</c>) => flatten into <c>{Key}:child[:...]</c> paths
+///     (arrays as <c>{Key}:0</c>, <c>...:1</c>), mirroring <c>Microsoft.Extensions.Configuration.Json</c>;
+///   - otherwise            => the scalar <c>{Key} = Value</c>.
 ///
 /// <see cref="Load"/> NEVER throws: a missing table (fresh DB before <c>Migrate()</c>) or any SQLite error
 /// leaves an empty (case-insensitive) <see cref="Data"/> dictionary, so the app boots and falls back to
@@ -56,7 +56,7 @@ public sealed class AppSettingsConfigurationProvider(string connectionString) : 
         catch (SqliteException)
         {
             // Fresh DB before Migrate() (no AppSettings table) or any sqlite error: surface NOTHING and let
-            // appsettings/env win. MUST NOT throw — this runs during the configuration build at startup.
+            // appsettings/env win. MUST NOT throw  -  this runs during the configuration build at startup.
             data = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         }
         catch (Exception)
@@ -78,7 +78,7 @@ public sealed class AppSettingsConfigurationProvider(string connectionString) : 
     /// <summary>Decide a single value's representation by shape and write the resulting key(s) into <paramref name="data"/>.</summary>
     private static void Emit(string key, string value, IDictionary<string, string?> data)
     {
-        // 1) Multiline ⇒ an indexed list ({Key}:0, {Key}:1, …) — trim, drop empties.
+        // 1) Multiline => an indexed list ({Key}:0, {Key}:1, ...)  -  trim, drop empties.
         if (value.Contains('\n'))
         {
             var index = 0;
@@ -95,7 +95,7 @@ public sealed class AppSettingsConfigurationProvider(string connectionString) : 
             return;
         }
 
-        // 2) JSON object/array ⇒ flatten into config paths.
+        // 2) JSON object/array => flatten into config paths.
         var candidate = value.TrimStart();
         if (candidate.Length > 0 && (candidate[0] == '{' || candidate[0] == '['))
         {
@@ -107,7 +107,7 @@ public sealed class AppSettingsConfigurationProvider(string connectionString) : 
             }
             catch (JsonException)
             {
-                // Not valid JSON after all — fall through to the scalar path.
+                // Not valid JSON after all  -  fall through to the scalar path.
             }
         }
 
@@ -117,8 +117,8 @@ public sealed class AppSettingsConfigurationProvider(string connectionString) : 
 
     /// <summary>
     /// Flatten a <see cref="JsonElement"/> into configuration paths under <paramref name="prefix"/>, mirroring
-    /// <c>Microsoft.Extensions.Configuration.Json</c>: objects → <c>prefix:propName</c>, arrays → <c>prefix:index</c>,
-    /// primitives → <c>prefix = text</c> (numbers/bools as their raw text, null as empty).
+    /// <c>Microsoft.Extensions.Configuration.Json</c>: objects -> <c>prefix:propName</c>, arrays -> <c>prefix:index</c>,
+    /// primitives -> <c>prefix = text</c> (numbers/bools as their raw text, null as empty).
     /// </summary>
     private static void Flatten(string prefix, JsonElement element, IDictionary<string, string?> data)
     {

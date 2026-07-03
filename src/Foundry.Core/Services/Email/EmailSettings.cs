@@ -9,7 +9,7 @@ namespace Foundry.Core.Services.Email;
 //   FromAddress = the email address authorised on the SMTP token
 //
 // Copied from TSGBWebsite's proven MailKit sender and renamespaced for Forge.
-// NOTE: unlike TSGBWebsite we deliberately do NOT commit the SMTP token — the committed
+// NOTE: unlike TSGBWebsite we deliberately do NOT commit the SMTP token  -  the committed
 // appsettings carry an empty Password + LogOnly:true; the real token lives only in the
 // gitignored appsettings.Production.json / user-secrets / env.
 public class EmailSettings

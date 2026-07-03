@@ -15,13 +15,13 @@ public enum SettingKind
     Decimal,
     /// <summary>
     /// A newline-separated list, rendered as a <c>&lt;textarea&gt;</c>. The config provider explodes a value
-    /// containing newlines into an indexed array (<c>{Key}:0</c>, <c>{Key}:1</c>, …), so this binds onto a
+    /// containing newlines into an indexed array (<c>{Key}:0</c>, <c>{Key}:1</c>, ...), so this binds onto a
     /// <c>string[]</c> options member (e.g. <c>Admin:Emails</c>, the payment address pools).
     /// </summary>
     MultilineList,
     /// <summary>
     /// A single JSON blob for a nested section, rendered as a <c>&lt;textarea&gt;</c>. The config provider
-    /// flattens a stored object/array into <c>{Key}:child[:…]</c> paths, so this binds onto a nested options
+    /// flattens a stored object/array into <c>{Key}:child[:...]</c> paths, so this binds onto a nested options
     /// sub-tree. Validated as parseable JSON on save.
     /// </summary>
     Json,
@@ -47,7 +47,7 @@ public sealed record SettingDefinition(
 /// page exposes, the keys the first-run setup wizard writes, the keys <c>SettingsSeeder</c> seeds from
 /// config/env, and the keys the overlays read. Keep this in lockstep with the bound options classes
 /// (<c>BusinessOptions</c>, <c>PaymentsOptions</c>, <c>DiscordOptions</c>, <c>SlackOptions</c>,
-/// <c>HyperstackOptions</c>, <c>EmailSettings</c>, <c>GitHubOptions</c>, …) and the two DB overlays.
+/// <c>HyperstackOptions</c>, <c>EmailSettings</c>, <c>GitHubOptions</c>, ...) and the two DB overlays.
 /// </summary>
 public static class SettingsCatalog
 {
@@ -92,16 +92,16 @@ public static class SettingsCatalog
         new("Payments:Bitcoin:Enabled",   "Offer Bitcoin (BTC)",  GroupPayments, IsSecret: false, Kind: SettingKind.Bool),
         new("Payments:Bitcoin:Addresses", "Bitcoin receive addresses", GroupPayments, IsSecret: false,
             Kind: SettingKind.MultilineList,
-            HelpText: "One PUBLIC bc1… receive address per line. The app only WATCHES these — never paste a private key."),
+            HelpText: "One PUBLIC bc1... receive address per line. The app only WATCHES these  -  never paste a private key."),
         new("Payments:Litecoin:Enabled",   "Offer Litecoin (LTC)", GroupPayments, IsSecret: false, Kind: SettingKind.Bool),
         new("Payments:Litecoin:Addresses", "Litecoin receive addresses", GroupPayments, IsSecret: false,
             Kind: SettingKind.MultilineList,
-            HelpText: "One PUBLIC ltc1… receive address per line. The app only WATCHES these — never paste a private key."),
+            HelpText: "One PUBLIC ltc1... receive address per line. The app only WATCHES these  -  never paste a private key."),
         new("Payments:PaymentWindowMinutes", "Payment window (minutes)", GroupPayments, IsSecret: false, "30", Kind: SettingKind.Int),
         new("Payments:MinConfirmations",     "Confirmations to credit",  GroupPayments, IsSecret: false, "0",  Kind: SettingKind.Int,
             HelpText: "0 credits at mempool/0-conf; raise for slower-but-safer settlement."),
         new("Payments:UnderpaymentToleranceSatoshis", "Underpayment tolerance (sats)", GroupPayments, IsSecret: false, "2000", Kind: SettingKind.Int,
-            HelpText: "Accept a deposit up to this many smallest-units short of the exact amount — exchange withdrawals often shave a few. The larger of this and the % below applies. 0 = exact."),
+            HelpText: "Accept a deposit up to this many smallest-units short of the exact amount  -  exchange withdrawals often shave a few. The larger of this and the % below applies. 0 = exact."),
         new("Payments:UnderpaymentTolerancePercent", "Underpayment tolerance (%)", GroupPayments, IsSecret: false, "1", Kind: SettingKind.Int,
             HelpText: "Also accept a deposit up to this percent short of the expected amount (whole percent). The more generous of sats/percent wins. 0 = require exact amount."),
 
@@ -111,7 +111,7 @@ public static class SettingsCatalog
         new("GitHub:Visibility", "Customer collaborator permission", GroupGitHub, IsSecret: false, "pull",
             Kind: SettingKind.Select, Choices: ["pull", "triage", "push", "maintain", "admin"]),
         // Optional encrypted PAT override. When unset, the live GH_TOKEN env var is used (never moved into the DB).
-        new("GitHub:Token",      "PAT override (optional — leave blank to use the GH_TOKEN env var)", GroupGitHub, IsSecret: true,
+        new("GitHub:Token",      "PAT override (optional  -  leave blank to use the GH_TOKEN env var)", GroupGitHub, IsSecret: true,
             HelpText: "A classic PAT with the repo scope ONLY (least privilege). Leave blank to keep using the GH_TOKEN environment variable."),
 
         // --- Discord (user-facing per-order channels + ops mirror) ---
@@ -140,7 +140,7 @@ public static class SettingsCatalog
         new("Slack:SystemsChannel", "Systems monitor channel", GroupSlack, IsSecret: false, "systems-monitor"),
         new("Slack:ServerChannel",  "Server firehose channel", GroupSlack, IsSecret: false, "server-messages"),
 
-        // --- Cloud build farm (Hyperstack). The tier matrix stays in appsettings — only the two knobs here. ---
+        // --- Cloud build farm (Hyperstack). The tier matrix stays in appsettings  -  only the two knobs here. ---
         new("Hyperstack:Enabled", "Cloud build farm enabled", GroupCloud, IsSecret: false, Kind: SettingKind.Bool),
         new("Hyperstack:ApiKey",  "Hyperstack API key", GroupCloud, IsSecret: true,
             HelpText: "Leave blank to use the HYPERSTACK_API_KEY environment variable."),
@@ -171,7 +171,7 @@ public static class SettingsCatalog
             HelpText: "Tier matrix, region defaults, fallback prices, budget caps. Excludes the Enabled toggle (above) and the API key (a secret)."),
         new("WhiteLabel", "Reseller tiers + HMAC (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json),
         new("Pricing", "Live rate sources (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json),
-        new("Payments", "Payment topology — pools + explorers (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
+        new("Payments", "Payment topology  -  pools + explorers (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
             HelpText: "PollIntervalSeconds, FreshTxGraceSeconds and per-coin pools/explorers. Excludes the payment window, confirmations and addresses (edited above)."),
         new("Compile", "Wallet compile / SSH box (JSON)", GroupInfra, IsSecret: false, Kind: SettingKind.Json,
             HelpText: "Excludes the Enabled toggle (above)."),

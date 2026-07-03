@@ -41,7 +41,7 @@ public sealed class SlackSinkTests
         {
             var sink = new SlackSink("agent-1");
             Assert.True(sink.Enabled);
-            Assert.False(sink.UsesWebApi); // single-channel webhook ⇒ no per-channel routing
+            Assert.False(sink.UsesWebApi); // single-channel webhook => no per-channel routing
         });
     }
 

@@ -10,7 +10,7 @@ namespace Foundry.Core.Services.Build;
 /// Startup seeder that ensures the single, non-deletable Internal build box (the in-app library) exists.
 /// Idempotent: creates the row once, then leaves it (an operator may relabel it). The Internal row's
 /// capacity is always 1 and execution is owned by the <c>BuildWorker</c>; the scheduler only assigns to
-/// it. Never throws out of the host — a seeding failure must not take the site down.
+/// it. Never throws out of the host  -  a seeding failure must not take the site down.
 /// </summary>
 public sealed class RemoteServerSeeder(
     IServiceScopeFactory scopeFactory,

@@ -21,7 +21,7 @@ public class CloudAgentSecret
     public string AgentId { get; set; } = string.Empty;
 
     /// <summary>
-    /// DataProtection-encrypted ciphertext of the per-box secret (≥ 32 bytes of entropy once decrypted).
+    /// DataProtection-encrypted ciphertext of the per-box secret (>= 32 bytes of entropy once decrypted).
     /// Never plaintext, never logged, never surfaced.
     /// </summary>
     [Required]
@@ -36,7 +36,7 @@ public class CloudAgentSecret
 
     /// <summary>
     /// Comma-separated base ids this dynamic agent may build, or a single <c>*</c> for any base. Defaults
-    /// to <c>*</c> — a cloud box is provisioned for whatever build is waiting.
+    /// to <c>*</c>  -  a cloud box is provisioned for whatever build is waiting.
     /// </summary>
     [StringLength(2000)]
     public string AllowedBasesCsv { get; set; } = "*";

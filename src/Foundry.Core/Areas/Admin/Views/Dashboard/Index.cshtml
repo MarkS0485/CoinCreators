@@ -18,11 +18,11 @@
 }
 
 @*
-    Dashboard, reorganized into three labelled bands — "At a glance" (KPIs), "Trends" (charts), and
-    "Recent activity" (tables) — so the operator's entry point scans top-to-bottom instead of being a
+    Dashboard, reorganized into three labelled bands  -  "At a glance" (KPIs), "Trends" (charts), and
+    "Recent activity" (tables)  -  so the operator's entry point scans top-to-bottom instead of being a
     wall. The exact by-status / by-tier / intents counts (which the charts already plot) are kept, but
     tucked into a "Show exact counts" expander under Trends rather than shown a second time inline.
-    Visual only — same view model, same chart data, same links.
+    Visual only  -  same view model, same chart data, same links.
 *@
 <partial name="_AdminPageHeader" model='new AdminPageHeader { Title = "Dashboard" }' />
 
@@ -69,7 +69,7 @@
 <h2 class="text-tagline-2 font-semibold uppercase tracking-wider text-secondary/40 dark:text-accent/40 mb-3">Trends</h2>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
     <admin-card>
-        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue — last 30 days</h3>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Revenue  -  last 30 days</h3>
         <div id="dash-revenue-gbp" class="admin-chart"></div>
         <div id="dash-revenue-btc" class="admin-chart mt-2"></div>
     </admin-card>
@@ -82,12 +82,12 @@
         <div id="dash-tier" class="admin-chart"></div>
     </admin-card>
     <admin-card>
-        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed — last 30 days</h3>
+        <h3 class="text-tagline-1 font-medium text-secondary dark:text-accent mb-3">Builds Ready vs Failed  -  last 30 days</h3>
         <div id="dash-builds" class="admin-chart"></div>
     </admin-card>
 </div>
 
-@* Exact counts behind a disclosure — the charts above already plot orders-by-status and -by-tier;
+@* Exact counts behind a disclosure  -  the charts above already plot orders-by-status and -by-tier;
    these tables are the precise numbers (plus payment-intents-by-status, which has no chart), kept
    for when an operator needs the figure but no longer shown a second time by default. *@
 <details class="group mb-8">
@@ -180,7 +180,7 @@
                         }
                     </div>
                 </div>
-                <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-4">Required: a classic PAT with the <code>repo</code> scope only — do NOT add <code>delete_repo</code>, <code>admin:*</code>, or <code>workflow</code>. The token is read from the environment and is never stored, logged, or displayed.</p>
+                <p class="text-tagline-3 text-secondary/50 dark:text-accent/50 mt-4">Required: a classic PAT with the <code>repo</code> scope only  -  do NOT add <code>delete_repo</code>, <code>admin:*</code>, or <code>workflow</code>. The token is read from the environment and is never stored, logged, or displayed.</p>
     </admin-card>
 }
 
@@ -259,12 +259,12 @@
 
             var days = revenue.map(function (r) { return r.Date; });
 
-            // Revenue: GBP line (primary axis) + a second BTC area chart (sats → BTC) below it,
+            // Revenue: GBP line (primary axis) + a second BTC area chart (sats -> BTC) below it,
             // since GBP and BTC live on very different scales.
             AdminCharts.line('dash-revenue-gbp', {
                 categories: days,
                 series: [{ name: 'GBP (paid orders)', data: revenue.map(function (r) { return r.Gbp; }), color: C.primary }]
-            }, { yTitle: '£', area: true, height: 200 });
+            }, { yTitle: 'GBP', area: true, height: 200 });
 
             AdminCharts.line('dash-revenue-btc', {
                 categories: days,

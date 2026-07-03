@@ -93,7 +93,7 @@ public static class GenesisBuilder
     }
 
     /// <summary>
-    /// Computes the genesis constants for a <i>known</i> nonce without mining — used to prove
+    /// Computes the genesis constants for a <i>known</i> nonce without mining  -  used to prove
     /// serialization against real chains' published genesis hashes.
     /// </summary>
     public static GenesisConstants Compute(GenesisParameters p, uint nonce)

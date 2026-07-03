@@ -11,7 +11,7 @@ namespace Forge.Protocol;
 /// transport secrecy, HMAC-SHA256 for authenticity, nonce+timestamp for replay protection.
 /// </summary>
 /// <param name="Kind">The frame kind (Hello/Job/Log/Result).</param>
-/// <param name="Payload">The JSON payload (a <see cref="JobRequest"/>, <see cref="LogFrame"/>, …).</param>
+/// <param name="Payload">The JSON payload (a <see cref="JobRequest"/>, <see cref="LogFrame"/>, ...).</param>
 /// <param name="Nonce">A unique per-message random token (base64).</param>
 /// <param name="TimestampUnix">Unix seconds when the frame was signed.</param>
 /// <param name="Hmac">Base64 HMAC-SHA256 over the canonical message.</param>
@@ -27,7 +27,7 @@ public sealed record SignedEnvelope(FrameKind Kind, string Payload, string Nonce
         return new SignedEnvelope(kind, payload, n, nowUnix, mac);
     }
 
-    /// <summary>Constant-time HMAC check only (does not check timestamp/nonce — use <see cref="ReplayGuard"/> for those).</summary>
+    /// <summary>Constant-time HMAC check only (does not check timestamp/nonce  -  use <see cref="ReplayGuard"/> for those).</summary>
     public bool VerifyMac(byte[] key)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -73,7 +73,7 @@ public sealed record SignedEnvelope(FrameKind Kind, string Payload, string Nonce
 /// </summary>
 public sealed class ReplayGuard
 {
-    /// <summary>Upper bound on retained nonces — caps memory even under a high-rate (authenticated) flood.</summary>
+    /// <summary>Upper bound on retained nonces  -  caps memory even under a high-rate (authenticated) flood.</summary>
     private const int MaxEntries = 1_000_000;
 
     private readonly ConcurrentDictionary<string, long> _seen = new(StringComparer.Ordinal);

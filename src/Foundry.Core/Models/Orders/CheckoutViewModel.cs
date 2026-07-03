@@ -30,7 +30,7 @@ public sealed class CheckoutViewModel
 
     /// <summary>
     /// The server-authoritative count of unsafe knob values for this spec (set from
-    /// <c>CoinRequest.UnsafeValueCount</c>, never the client). Drives the £10-per-override pricing line
+    /// <c>CoinRequest.UnsafeValueCount</c>, never the client). Drives the GBP10-per-override pricing line
     /// on paid tiers. Round-tripped as a hidden field so the POST/preview keep the server figure.
     /// </summary>
     public int UnsafeValueCount { get; set; }
@@ -50,7 +50,7 @@ public sealed class CheckoutViewModel
     /// <summary>The live GBP/coin rate used for the crypto estimate on this page (chosen coin).</summary>
     public decimal RateGbpPerCoin { get; set; }
 
-    /// <summary>Live BTC equivalent of the total — retained for the BTC-only preview path.</summary>
+    /// <summary>Live BTC equivalent of the total  -  retained for the BTC-only preview path.</summary>
     public decimal TotalBtc { get; set; }
 
     /// <summary>The live GBP/BTC rate (BTC-only preview path).</summary>

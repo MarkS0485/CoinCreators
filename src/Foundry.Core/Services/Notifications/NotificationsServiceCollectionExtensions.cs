@@ -11,7 +11,7 @@ namespace Foundry.Core.Services.Notifications;
 ///
 /// Everything is SAFE to register unconditionally: with <c>Discord:Enabled</c> / <c>Slack:Enabled</c> false
 /// (the defaults) the clients make no HTTP calls, the writer drains-and-discards, and the initializer is a
-/// no-op — so the app behaves exactly as before until an operator turns each on.
+/// no-op  -  so the app behaves exactly as before until an operator turns each on.
 /// </summary>
 public static class NotificationsServiceCollectionExtensions
 {

@@ -12,9 +12,9 @@ namespace Forge.Generators.Token;
 /// <summary>
 /// Generates a Meowcoin asset/token clone. Meowcoin is a Ravencoin fork that has been rebased onto
 /// MODERN Bitcoin Core (~v25): chain parameters live in <c>src/kernel/chainparams.cpp</c>, asserts
-/// use the <c>uint256{"…"}</c> brace-init form, the build is CMake, and there are four networks
+/// use the <c>uint256{"..."}</c> brace-init form, the build is CMake, and there are four networks
 /// (main/test/<b>signet</b>/regtest). Its genesis predates MeowPoW and was mined with a 32-bit nonce,
-/// so the block hash is <c>X16R</c> (<c>GetX16RHash()</c>) — mineable the same compile-and-mine way
+/// so the block hash is <c>X16R</c> (<c>GetX16RHash()</c>)  -  mineable the same compile-and-mine way
 /// as Ravencoin. This generator patches the chain identity and rewrites the genesis asserts so the
 /// daemon accepts a freshly self-mined genesis on the build box.
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class MeowcoinTokenGenerator : ICoinGenerator
     private const string OrigPszTimestamp =
         "\"The WSJ 08/28/2022 Investors Ramp Up Bets Against Stock Market\"";
 
-    // The X16R nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256{"…"});`.
+    // The X16R nonce-grind that replaces a `assert(consensus.hashGenesisBlock == uint256{"..."});`.
     // Grinds GetX16RHash() (not GetHash()) so it is independent of the KawPoW/MeowPoW dispatch.
     private const string MiningLoop =
         "{ arith_uint256 bnTarget; bool fNeg, fOver; bnTarget.SetCompact(genesis.nBits, &fNeg, &fOver); "

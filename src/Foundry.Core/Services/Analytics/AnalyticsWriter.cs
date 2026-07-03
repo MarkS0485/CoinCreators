@@ -85,7 +85,7 @@ public sealed class AnalyticsWriter : BackgroundService
 
         if (buffer.Count > 0)
         {
-            try { await save(buffer, ct); } catch { /* shutdown — swallow */ }
+            try { await save(buffer, ct); } catch { /* shutdown  -  swallow */ }
         }
     }
 

@@ -42,14 +42,14 @@ public sealed class EnvelopeTests
     {
         var e = SignedEnvelope.Sign(Key, FrameKind.Log, ProtocolJson.Serialize(new LogFrame
         {
-            JobId = "j1", Seq = 3, Stream = "stdout", Text = "building…",
+            JobId = "j1", Seq = 3, Stream = "stdout", Text = "building...",
         }), nowUnix: 42);
 
         string wire = ProtocolJson.Serialize(e);
         var back = ProtocolJson.Deserialize<SignedEnvelope>(wire);
         Assert.True(back.VerifyMac(Key));
         var log = ProtocolJson.Deserialize<LogFrame>(back.Payload);
-        Assert.Equal("building…", log.Text);
+        Assert.Equal("building...", log.Text);
     }
 }
 

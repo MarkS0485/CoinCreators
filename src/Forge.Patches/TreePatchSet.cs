@@ -20,7 +20,7 @@ public sealed record PatchEntry(string RelativePath, PatchEntryKind Kind);
 /// tree and the generated coin tree, scoped to exactly the files Forge changed or added. The result is
 /// a single <c>.patch</c> string (each file separated by its <c>diff --git</c> header) that re-applies
 /// onto a fresh upstream checkout with <see cref="PatchApplier"/> (or <c>git apply -p1</c>). This is the
-/// audit/diff artifact that travels with a coin — the visible "what Forge did to upstream".
+/// audit/diff artifact that travels with a coin  -  the visible "what Forge did to upstream".
 /// </summary>
 public static class TreePatchSet
 {
@@ -67,7 +67,7 @@ public static class TreePatchSet
     /// <summary>
     /// Builds a patch by walking the whole coin tree and diffing every file against the base tree
     /// (a file absent from the base is treated as <see cref="PatchEntryKind.Added"/>). Use this when no
-    /// explicit changed-file list is available — e.g. the standalone <c>forge patchset</c> on two trees.
+    /// explicit changed-file list is available  -  e.g. the standalone <c>forge patchset</c> on two trees.
     /// VCS/build noise (<c>.git</c>, <c>build</c>, <c>bin</c>, <c>obj</c>, <c>.libs</c>) is skipped.
     /// </summary>
     public static string CreateFullTree(string baseTreeRoot, string coinTreeRoot)

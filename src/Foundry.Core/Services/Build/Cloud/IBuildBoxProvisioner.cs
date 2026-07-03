@@ -8,7 +8,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 /// provision a box for the tier, and (on success) records the on-demand <c>RemoteServer</c> row. INERT
 /// while Hyperstack is disabled: the allocator's stock/provision calls go through the disabled provisioner,
 /// which throws before any HTTP, so this returns <see cref="ProvisionOutcome.NoCapacity"/> without a box,
-/// without a row, and without a leaked secret — never throwing for the normal exhausted case.
+/// without a row, and without a leaked secret  -  never throwing for the normal exhausted case.
 /// </summary>
 public interface IBuildBoxProvisioner
 {
@@ -26,7 +26,7 @@ public interface IAgentIdentityFactory
     /// <summary>A fresh, unique agent id for a box in <paramref name="tier"/> (e.g. <c>forge-small-1a2b3c4d</c>).</summary>
     string NewAgentId(string tier);
 
-    /// <summary>A fresh HMAC secret (≥ 32 bytes of CSPRNG entropy). The caller owns/zeroes the returned array.</summary>
+    /// <summary>A fresh HMAC secret (>= 32 bytes of CSPRNG entropy). The caller owns/zeroes the returned array.</summary>
     byte[] NewSecret();
 }
 

@@ -3,7 +3,7 @@ import re, sys
 p = "src/chainparams.cpp"
 s = open(p).read()
 
-# New coin identity (shared pszTimestamp → changes genesis for every network).
+# New coin identity (shared pszTimestamp -> changes genesis for every network).
 s = s.replace(
     '"Wired 09/Jan/2014 The Grand Experiment Goes Live: Overstock.com Is Now Accepting Bitcoins"',
     '"MoonDash compile-and-mine prototype 2026"', 1)

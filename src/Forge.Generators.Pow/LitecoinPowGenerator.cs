@@ -9,13 +9,13 @@ using Forge.Templates;
 namespace Forge.Generators.Pow;
 
 /// <summary>
-/// Generates a Litecoin (v0.21.5.5) clone. Litecoin is Bitcoin Core 0.21 lineage — an autotools
+/// Generates a Litecoin (v0.21.5.5) clone. Litecoin is Bitcoin Core 0.21 lineage  -  an autotools
 /// project whose chain parameters live in <c>src/chainparams.cpp</c> (not <c>src/kernel/</c>) and
 /// whose binaries (<c>litecoind</c>/<c>litecoin-cli</c>/<c>litecoin-tx</c>) are named in
 /// <c>src/Makefile.am</c>. The PoW is <b>Scrypt</b>, which cannot be mined in managed C#, so the
 /// genesis is <b>compile-and-mine</b>: each genesis-hash assert in <c>chainparams.cpp</c> is rewritten
 /// into a loop that increments the nonce until the block's own PoW hash meets the target, prints the
-/// result, and re-sets <c>consensus.hashGenesisBlock</c> — i.e. the daemon mines its own genesis on
+/// result, and re-sets <c>consensus.hashGenesisBlock</c>  -  i.e. the daemon mines its own genesis on
 /// first start.
 /// </summary>
 /// <remarks>
@@ -25,11 +25,11 @@ namespace Forge.Generators.Pow;
 /// <c>hashGenesisBlock</c> assert checks). That is correct for Dash/PIVX/Ravencoin because their
 /// daemon validates a block's PoW with that same exotic <c>GetHash()</c>. Litecoin is different: its
 /// header hash is SHA-256d (<c>GetHash()</c>) but its <b>proof-of-work check uses a separate Scrypt
-/// hash</b> — <c>CheckProofOfWork(block.GetPoWHash(), …)</c> where
+/// hash</b>  -  <c>CheckProofOfWork(block.GetPoWHash(), ...)</c> where
 /// <c>CBlockHeader::GetPoWHash()</c> = <c>scrypt_1024_1_1_256</c>. So the genesis nonce must be ground
 /// until the <i>Scrypt</i> hash (not the SHA-256d hash) meets the target, or the daemon rejects its
 /// own genesis at startup ("proof of work failed"). This generator therefore injects a Litecoin-specific
-/// mining loop that grinds <c>genesis.GetPoWHash()</c> ≤ target, then pins
+/// mining loop that grinds <c>genesis.GetPoWHash()</c> <= target, then pins
 /// <c>consensus.hashGenesisBlock = genesis.GetHash()</c> (the SHA-256d hash the assert and the rest of
 /// the code expect).
 /// </para>
@@ -43,7 +43,7 @@ namespace Forge.Generators.Pow;
 /// </para>
 /// <para>
 /// <b>CreateGenesisBlock signature.</b> Litecoin's helper is
-/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c> — nBits is the THIRD
+/// <c>CreateGenesisBlock(nTime, nNonce, nBits, nVersion, genesisReward)</c>  -  nBits is the THIRD
 /// argument (unlike some Dash forks). Each per-network call is rewritten with the recipe's nTime/nBits/
 /// reward and nNonce reset to 0 (the loop grinds it).
 /// </para>
@@ -55,10 +55,10 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
 
     // Shared genesis-helper literals (one global edit each).
     private const string OrigPszTimestamp =
-        "\"NY Times 05/Oct/2011 Steve Jobs, Apple’s Visionary, Dies at 56\"";
+        "\"NY Times 05/Oct/2011 Steve Jobs, Apple's Visionary, Dies at 56\"";
 
     // The genesis output pubkey is a raw hex literal passed to ParseHex(...) (no surrounding quotes
-    // here — ReplaceGlobalOnce matches the bare hex, which is unique in the file).
+    // here  -  ReplaceGlobalOnce matches the bare hex, which is unique in the file).
     private const string OrigGenesisOutputHex =
         "040184710fa689ad5023690c80f3a49c8f13f8d45b8c857fbcbc8bc4a8e4d3eb4b10f4d4604fa08dce601aaf0f470216fe1b51850b4acf21b179c45070ac7b03a9";
 
@@ -69,7 +69,7 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
     // A function-local static cache keyed by (nBits,nTime) memoises the mined nonce: Litecoin builds
     // CMainParams several times per process (SetupServerArgs + SelectParams), and this re-uses the
     // first mine instead of re-grinding (and re-printing) each time. The comparison is on
-    // UintToArith256(GetPoWHash()) — exactly what CheckProofOfWork uses — so the mined block passes the
+    // UintToArith256(GetPoWHash())  -  exactly what CheckProofOfWork uses  -  so the mined block passes the
     // daemon's own PoW check at runtime.
     private const string MiningLoop =
         "{ static std::map<std::pair<uint32_t,uint32_t>,std::pair<uint32_t,uint256>> ccCache; "
@@ -204,7 +204,7 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
         if (count == 0)
         {
             throw new InvalidOperationException(
-                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found — wrong base or already patched.");
+                "no `assert(consensus.hashGenesisBlock == uint256S(\"0x...\"))` found  -  wrong base or already patched.");
         }
 
         c = hashAssert.Replace(c, _ => MiningLoop);
@@ -238,7 +238,7 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
 
         // base58 prefixes. Litecoin writes `std::vector<unsigned char>(1,N)` with alignment spacing
         // before the '=' on SECRET_KEY, so the regex tolerates whitespace. SCRIPT_ADDRESS2 (the
-        // legacy/deprecated P2SH prefix) is left untouched — it is a Litecoin-specific compat alias,
+        // legacy/deprecated P2SH prefix) is left untouched  -  it is a Litecoin-specific compat alias,
         // not one of the canonical three the recipe configures.
         c = PatchSetEngine.ReplaceInRegionRegex(c, region,
             @"base58Prefixes\[PUBKEY_ADDRESS\]\s*=\s*std::vector<unsigned char>\(1,\s*\d+\);",
@@ -299,7 +299,7 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
     /// Renames the autotools daemon/cli/tx triple in <c>src/Makefile.am</c> from
     /// <paramref name="oldBase"/> (e.g. <c>litecoin</c>) to <paramref name="newBinaryName"/>. In
     /// automake a program's name appears in <c>bin_PROGRAMS</c> AND as the prefix of its per-program
-    /// variables (<c>litecoind_SOURCES</c>, <c>litecoin_cli_LDADD</c>, … with '-' → '_'), so both are
+    /// variables (<c>litecoind_SOURCES</c>, <c>litecoin_cli_LDADD</c>, ... with '-' -> '_'), so both are
     /// renamed; RHS source filenames (<c>bitcoin-cli.cpp</c>, <c>*-res.rc</c>) are left untouched so no
     /// files move on disk. Litecoin's other programs (<c>litecoin-node</c>/<c>litecoin-wallet</c>) have
     /// different prefixes and are left alone. Fail-loud: each rename must match where expected.
@@ -415,12 +415,12 @@ public sealed class LitecoinPowGenerator : ICoinGenerator
         sb.Append("# ").Append(spec.Identity.Name).Append(" (").Append(spec.Identity.Ticker).AppendLine(")");
         sb.AppendLine();
         sb.Append("Generated by Forge from Litecoin ").Append(spec.BaseVersion)
-            .Append(" — Scrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
+            .Append("  -  Scrypt proof-of-work, algorithm `").Append(spec.Algorithm).AppendLine("`.");
         sb.AppendLine();
         sb.AppendLine("Genesis is **mined by the daemon on first start**. Litecoin's PoW check uses a Scrypt");
         sb.AppendLine("hash (`GetPoWHash()`) distinct from the SHA-256d header hash (`GetHash()`), so the nonce");
         sb.AppendLine("is ground against the Scrypt hash; `consensus.hashGenesisBlock` is then the SHA-256d hash.");
-        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr — pin those hashes.");
+        sb.AppendLine("On first start each network prints a `GENESISMINE` line on stderr  -  pin those hashes.");
         sb.AppendLine();
         sb.Append("Genesis coinbase: `").Append(spec.Identity.PszTimestamp).AppendLine("`");
         sb.AppendLine();

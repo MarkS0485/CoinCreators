@@ -18,16 +18,16 @@ namespace Foundry.Core.Controllers;
 /// Public, customer-facing capability matrix: for every coin base, exactly what is editable, locked,
 /// coming soon, or forbidden. Read-only projection of <see cref="PolicyCatalog"/> + <see cref="BaseCatalog"/>
 /// into a <see cref="PolicyMatrixViewModel"/>; ALL policy logic stays in the catalog and the base list
-/// is iterated (never hard-coded). Anonymous — this helps customers understand the "drill down to
-/// editable things only" model (and the £10 unsafe-value path) before they sign up to build.
+/// is iterated (never hard-coded). Anonymous  -  this helps customers understand the "drill down to
+/// editable things only" model (and the GBP10 unsafe-value path) before they sign up to build.
 /// </summary>
 [AllowAnonymous]
 public class MatrixController : Controller
 {
     // The columns the matrix shows, in display order, each under a section group header. These are the
-    // editable knobs + the lottery feature + the reward-split — the keys a customer actually steers.
-    // Labels are friendly (units folded into the safe-range text per cell). Order: Economics →
-    // Difficulty → Checkpointing → Rewards → Masternode.
+    // editable knobs + the lottery feature + the reward-split  -  the keys a customer actually steers.
+    // Labels are friendly (units folded into the safe-range text per cell). Order: Economics ->
+    // Difficulty -> Checkpointing -> Rewards -> Masternode.
     private static readonly IReadOnlyList<MatrixColumn> ColumnDefs = new List<MatrixColumn>
     {
         // Economics
@@ -67,7 +67,7 @@ public class MatrixController : Controller
     /// <summary>
     /// Projects the catalogs into the view model: every base from <see cref="BaseCatalog"/> (iterated,
     /// grouped by family in <see cref="FamilyOrder"/>), each resolved against its <see cref="BasePolicy"/>
-    /// from <see cref="PolicyCatalog.GetPolicy"/>. Pure projection — no policy decisions are made here.
+    /// from <see cref="PolicyCatalog.GetPolicy"/>. Pure projection  -  no policy decisions are made here.
     /// </summary>
     private static PolicyMatrixViewModel Build()
     {
@@ -143,7 +143,7 @@ public class MatrixController : Controller
     /// <summary>
     /// Friendly safe-range text for an editable numeric knob, e.g. "15&ndash;1200 s", "&ge; 6 blocks",
     /// "&le; 100". Returns (Detail, Exact): for satoshi units the huge bounds are abbreviated into words
-    /// ("100 million–2.1 quadrillion sat") so they fit the cell, and <c>Exact</c> carries the full
+    /// ("100 million-2.1 quadrillion sat") so they fit the cell, and <c>Exact</c> carries the full
     /// group-separated figure for a tooltip; for all other units <c>Exact</c> is null (Detail is already
     /// exact). Both are null when the knob has no defined range (booleans/lists).
     /// </summary>
@@ -157,7 +157,7 @@ public class MatrixController : Controller
         var unit = ShortUnit(knob.Unit);
         var suffix = unit is null ? string.Empty : " " + unit;
 
-        // Satoshi bounds run to ~2.1 quadrillion — abbreviate to words so the cell doesn't overflow,
+        // Satoshi bounds run to ~2.1 quadrillion  -  abbreviate to words so the cell doesn't overflow,
         // keeping the exact group-separated figure for the tooltip.
         var abbreviate = knob.Unit == "satoshis";
         string Fmt(long v) => abbreviate ? NumberWords.Abbreviate(v) : Num(v);
@@ -165,18 +165,18 @@ public class MatrixController : Controller
         string detail, exact;
         if (knob.SafeMin.HasValue && knob.SafeMax.HasValue)
         {
-            detail = $"{Fmt(knob.SafeMin.Value)}–{Fmt(knob.SafeMax.Value)}{suffix}";
-            exact = $"{Num(knob.SafeMin.Value)}–{Num(knob.SafeMax.Value)}{suffix}";
+            detail = $"{Fmt(knob.SafeMin.Value)}-{Fmt(knob.SafeMax.Value)}{suffix}";
+            exact = $"{Num(knob.SafeMin.Value)}-{Num(knob.SafeMax.Value)}{suffix}";
         }
         else if (knob.SafeMin.HasValue)
         {
-            detail = $"≥ {Fmt(knob.SafeMin.Value)}{suffix}";
-            exact = $"≥ {Num(knob.SafeMin.Value)}{suffix}";
+            detail = $">= {Fmt(knob.SafeMin.Value)}{suffix}";
+            exact = $">= {Num(knob.SafeMin.Value)}{suffix}";
         }
         else
         {
-            detail = $"≤ {Fmt(knob.SafeMax!.Value)}{suffix}";
-            exact = $"≤ {Num(knob.SafeMax!.Value)}{suffix}";
+            detail = $"<= {Fmt(knob.SafeMax!.Value)}{suffix}";
+            exact = $"<= {Num(knob.SafeMax!.Value)}{suffix}";
         }
 
         return abbreviate ? (detail, exact) : (detail, null);
@@ -207,9 +207,9 @@ public class MatrixController : Controller
     private static string FamilyBlurb(CoinFamily family) => family switch
     {
         CoinFamily.Pow =>
-            "Classic mined chains. The widest set of editable economics — supply, reward and timing are all yours to tune.",
+            "Classic mined chains. The widest set of editable economics  -  supply, reward and timing are all yours to tune.",
         CoinFamily.Masternode =>
-            "Mining plus a collateral-backed masternode tier. Supply and reward are fixed by the masternode/governance model, but you steer timing — and, on Dash, the reward split.",
+            "Mining plus a collateral-backed masternode tier. Supply and reward are fixed by the masternode/governance model, but you steer timing  -  and, on Dash, the reward split.",
         CoinFamily.Pos =>
             "Holders stake to mint blocks. Block timing and minting are owned by the staking consensus, so the retarget window is locked.",
         CoinFamily.Token =>

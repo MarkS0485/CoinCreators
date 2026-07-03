@@ -45,7 +45,7 @@ public interface IArtifactUrlSigner
 {
     /// <summary>
     /// Mint a signed URL + bearer token for <paramref name="name"/> valid for the configured TTL. Returns
-    /// null when no signing key is available (fail closed — the caller surfaces a clear error). The
+    /// null when no signing key is available (fail closed  -  the caller surfaces a clear error). The
     /// <paramref name="publicBaseUrl"/> is the portal's public base (e.g. <c>https://foundry.example</c>).
     /// </summary>
     SignedArtifact? Mint(string name, string publicBaseUrl);
@@ -142,7 +142,7 @@ public sealed class ArtifactUrlSigner(
     }
 
     /// <summary>
-    /// Resolve the signing key DB-first (encrypted) → the configured env var NAME, then decode base64-or-UTF8
+    /// Resolve the signing key DB-first (encrypted) -> the configured env var NAME, then decode base64-or-UTF8
     /// (centralised in <see cref="ISecretResolver.ResolveBytes"/>). Returns null (fail closed) when unset/blank.
     /// </summary>
     private byte[]? ResolveKey()

@@ -111,7 +111,7 @@ internal static class ForgeJobValidation
 /// <summary>
 /// Real <see cref="IForgeDispatcher"/>: validates the job, picks a connected+permitted agent, signs a
 /// <see cref="JobRequest"/> with that agent's secret, sends it, streams Log frames to the caller and
-/// awaits the terminal <see cref="JobResult"/>. Never the place where the wire is read — the duplex
+/// awaits the terminal <see cref="JobResult"/>. Never the place where the wire is read  -  the duplex
 /// pump in <see cref="ForgeChannelEndpoint"/> feeds Log/Result back through the connection.
 /// </summary>
 public sealed class ForgeDispatcher(
@@ -149,7 +149,7 @@ public sealed class ForgeDispatcher(
                 spec.JobId, verbName, spec.BaseId, who);
             // TRANSIENT, not a build failure: agents may be reconnecting (e.g. after a restart) or the queue
             // briefly outran free slots. Signal "unavailable" so the scheduler keeps the request Queued and
-            // retries next tick — failing it here is what makes a big queue collapse into hundreds of Failed.
+            // retries next tick  -  failing it here is what makes a big queue collapse into hundreds of Failed.
             return ForgeJobOutcome.Unavailable(spec.JobId, $"no connected agent permitted for {verbName}");
         }
 

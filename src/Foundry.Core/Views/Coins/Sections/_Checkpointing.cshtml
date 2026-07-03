@@ -11,7 +11,7 @@
     const string LblRow = "flex items-center gap-1.5 min-h-[1.25rem]";
 
     // Existing rows first, then a handful of spare rows for new entries. asp-for evaluates the
-    // current value, so every index it renders MUST exist on the list — pad it with empty rows
+    // current value, so every index it renders MUST exist on the list  -  pad it with empty rows
     // (empty-hash rows are dropped by the recipe mapper on submit).
     const int spareRows = 3;
     int total = Model.Static.Count + spareRows;
@@ -39,7 +39,7 @@
         </div>
         <div class="col-span-8 sm:col-span-9 @LblRow">
             <span>Block hash (hex)</span>
-            <partial name="Sections/_FieldTip" model="@("The known-good block hash at that height, 64 hex characters. Leave a row's hash blank to ignore that row — empty rows are dropped on submit.")" />
+            <partial name="Sections/_FieldTip" model="@("The known-good block hash at that height, 64 hex characters. Leave a row's hash blank to ignore that row  -  empty rows are dropped on submit.")" />
         </div>
     </div>
     @for (int i = 0; i < Model.Static.Count; i++)

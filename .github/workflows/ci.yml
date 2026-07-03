@@ -19,7 +19,7 @@ jobs:
       - name: Build (strict)
         run: dotnet build CoinCreators.slnx -c Release
       - name: Test
-        # The 'Slow' mainnet-difficulty managed mine is excluded here — the coin-build job below
+        # The 'Slow' mainnet-difficulty managed mine is excluded here  -  the coin-build job below
         # is a stronger proof: the actual compiled daemon validates its own genesis on startup.
         run: dotnet test CoinCreators.slnx -c Release --filter "Category!=Slow"
 
@@ -51,7 +51,7 @@ jobs:
       - name: Build bitcoind + bitcoin-cli
         run: cmake --build out/moon/build -j"$(nproc)" --target bitcoind bitcoin-cli 2>&1 | tee build.log
 
-      - name: Smoke test — daemon accepts its own regtest genesis
+      - name: Smoke test  -  daemon accepts its own regtest genesis
         run: |
           set -euo pipefail
           BIND="out/moon/build/bin"
@@ -120,7 +120,7 @@ jobs:
       - name: Build all enabled binaries (daemon, cli, GUI, wallet)
         run: cmake --build out/moon/build -j"$(sysctl -n hw.ncpu)" 2>&1 | tee build-macos.log
 
-      - name: Smoke test — daemon accepts its own regtest genesis
+      - name: Smoke test  -  daemon accepts its own regtest genesis
         run: |
           set -euo pipefail
           BIND="out/moon/build/bin"
@@ -163,7 +163,7 @@ jobs:
   # The three new coin types are autotools-based forks whose genesis is *mined
   # by the daemon at runtime* (compile-and-mine). There is no precomputed
   # genesis hash to diff against, so each smoke test instead asserts the daemon
-  # comes up and accepts a fresh height-0 best block — exactly what the proven
+  # comes up and accepts a fresh height-0 best block  -  exactly what the proven
   # box scripts (_scripts/box-dash-coin.sh, _scripts/box-moonstake.sh) prove on
   # the laptop. We mirror those scripts step-for-step.
   # ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ jobs:
           ./configure --without-gui --disable-wallet --disable-tests --disable-bench --disable-fuzz-binary
           make -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/dash-build.log"
 
-      - name: Smoke test — daemon mines + accepts its own regtest genesis
+      - name: Smoke test  -  daemon mines + accepts its own regtest genesis
         run: |
           set -euo pipefail
           cd out/moondash
@@ -208,7 +208,7 @@ jobs:
           echo "daemon=$DAEMON"
           [ -n "$DAEMON" ] || { echo "::error::no daemon binary produced"; exit 1; }
           rm -rf rt && mkdir -p rt
-          # Foreground + -printtoconsole, killed by timeout — same as the box script.
+          # Foreground + -printtoconsole, killed by timeout  -  same as the box script.
           timeout 120 "$DAEMON" -regtest -datadir="$PWD/rt" -printtoconsole > regtest-console.log 2>&1 || true
           echo "----- genesis acceptance -----"
           grep -iE 'UpdateTip: new best|init message: Done loading' regtest-console.log | head -4 || true

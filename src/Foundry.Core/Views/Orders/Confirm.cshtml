@@ -36,7 +36,7 @@
                 @if (!isFree)
                 {
                     <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mt-2 text-right">
-                        ≈ @totalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(rateGbpPerCoin) / @coinTicker (live).
+                        ~= @totalCoin.ToString("0.########") @coinTicker at @Pricing.Gbp(rateGbpPerCoin) / @coinTicker (live).
                         The exact @coinTicker amount is locked when you confirm.
                     </p>
                 }
@@ -47,7 +47,7 @@
                 @if (isFree)
                 {
                     <p class="text-secondary dark:text-accent font-medium"><strong>No payment required.</strong></p>
-                    <p class="text-secondary/60 dark:text-accent/60">Confirm to queue your build and get a £0 receipt.</p>
+                    <p class="text-secondary/60 dark:text-accent/60">Confirm to queue your build and get a GBP0 receipt.</p>
                 }
                 else
                 {

@@ -150,7 +150,7 @@ public class OrdersController(
     }
 
     /// <summary>
-    /// A structured, readable summary of the coin's headline spec knobs — the scalar columns
+    /// A structured, readable summary of the coin's headline spec knobs  -  the scalar columns
     /// captured on the request at submit. Only populated fields are surfaced, above the raw recipe JSON.
     /// </summary>
     private static IReadOnlyList<SpecField> BuildSpecSummary(CoinRequest r)
@@ -311,7 +311,7 @@ public class OrdersController(
             .ToDictionaryAsync(u => u.Id, u => u.Email ?? "(no email)");
     }
 
-    // Admin-scoped artifact download: no owner check and no demo-expiry block —
+    // Admin-scoped artifact download: no owner check and no demo-expiry block  -
     // operators can retrieve any customer's build for support/accounting.
     public async Task<IActionResult> Download(int id)
     {

@@ -1,7 +1,7 @@
 namespace Foundry.Core.Models.ViewModels;
 
 /// <summary>
-/// View model for the shared <c>_PageHero</c> partial — the centered "badge + heading +
+/// View model for the shared <c>_PageHero</c> partial  -  the centered "badge + heading +
 /// description" block that opens almost every marketing and docs page. Centralizing it keeps
 /// the hero padding scale and column width identical site-wide; only the copy varies per page.
 /// </summary>

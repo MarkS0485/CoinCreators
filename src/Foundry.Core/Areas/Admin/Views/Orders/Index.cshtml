@@ -50,12 +50,12 @@
         {
             <tr class="border-b border-stroke-1/60 dark:border-stroke-8/60 last:border-0" data-href="@Url.Action("Details", new { id = o.Id })">
                 <td class="px-3 py-2">@o.Id</td>
-                <td class="px-3 py-2 text-tagline-3">@(o.OrderNumber ?? "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(o.OrderNumber ?? " - ")</td>
                 <td class="px-3 py-2">@o.Name</td>
                 <td class="px-3 py-2">@o.Ticker</td>
                 <td class="px-3 py-2 text-tagline-3">@o.OwnerEmail</td>
                 <td class="px-3 py-2 text-tagline-3">@(o.ProductCode is { } pc ? ProductDisplay.Name(pc) : ProductDisplay.Name(o.Tier))</td>
-                <td class="px-3 py-2 text-tagline-3">@(o.TotalGbp.HasValue ? o.TotalGbp.Value.ToString("£#,##0.00") : "—")</td>
+                <td class="px-3 py-2 text-tagline-3">@(o.TotalGbp.HasValue ? o.TotalGbp.Value.ToString("GBP#,##0.00") : " - ")</td>
                 <td class="px-3 py-2">
                     <span class="@AdminUi.StatusBadge(o.Status)">@o.Status.Humanize()</span>
                     @if (o.OrderStatus is { } os)

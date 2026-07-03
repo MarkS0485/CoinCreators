@@ -28,7 +28,7 @@
                     </div>
                     @if (!string.IsNullOrEmpty(r.ExceptionType))
                     {
-                        <div class="mt-1 text-ns-red font-semibold">@r.ExceptionType — @r.ExceptionMessage</div>
+                        <div class="mt-1 text-ns-red font-semibold">@r.ExceptionType  -  @r.ExceptionMessage</div>
                         <pre class="mt-1 bg-background-3 dark:bg-background-7 p-2 rounded overflow-auto text-[10px] leading-tight max-h-32">@r.ExceptionStack</pre>
                     }
                 </div>

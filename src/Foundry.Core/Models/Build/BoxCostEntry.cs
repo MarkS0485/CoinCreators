@@ -7,11 +7,11 @@ namespace Foundry.Core.Models.Build;
 /// One COGS ledger line for a single cloud build box's lifetime: opened when the box is provisioned
 /// (<c>ICostLedger.OpenAsync</c>, hooked from <c>RemoteServerService.UpsertCloudBoxAsync</c>) and closed when
 /// it is torn down (<c>ICostLedger.CloseAsync</c>, hooked from <c>MarkCloudBoxTerminatedAsync</c>). A build box
-/// is an operating cost — this captures it so it can be summarised (by day / job class / tier-region) and
+/// is an operating cost  -  this captures it so it can be summarised (by day / job class / tier-region) and
 /// attributed to the orders whose builds ran on the box.
 ///
-/// The cost is COMPUTED here — never fetched from a billing API: <see cref="ComputedCost"/> =
-/// <see cref="HourlyRate"/> × hours(<see cref="StartedUtc"/> → <see cref="EndedUtc"/>). It stays null while the
+/// The cost is COMPUTED here  -  never fetched from a billing API: <see cref="ComputedCost"/> =
+/// <see cref="HourlyRate"/> x hours(<see cref="StartedUtc"/> -> <see cref="EndedUtc"/>). It stays null while the
 /// box is still open; rollups accrue an open box's cost to "now". Money is <c>decimal</c>; columns are TEXT
 /// (matching the rest of the schema's money columns) so no binary float representation creeps in.
 /// </summary>
@@ -53,7 +53,7 @@ public class BoxCostEntry
     public DateTime? EndedUtc { get; set; }
 
     /// <summary>
-    /// The total computed cost ($) once closed: <see cref="HourlyRate"/> × hours(Started→Ended), rounded to
+    /// The total computed cost ($) once closed: <see cref="HourlyRate"/> x hours(Started->Ended), rounded to
     /// 4 dp. Null while open (rollups accrue an open box's cost to "now" on the fly).
     /// </summary>
     public decimal? ComputedCost { get; set; }

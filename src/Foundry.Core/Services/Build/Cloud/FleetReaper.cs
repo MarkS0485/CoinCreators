@@ -9,7 +9,7 @@ namespace Foundry.Core.Services.Build.Cloud;
 
 /// <summary>
 /// The INDEPENDENT reaper + cost guard (P4): the cost-leak backstop that works even if the
-/// <see cref="FarmScaler"/> or the DB state is wrong. Unlike the scaler — which is DB-driven — the reaper's
+/// <see cref="FarmScaler"/> or the DB state is wrong. Unlike the scaler  -  which is DB-driven  -  the reaper's
 /// source of truth is the CLOUD PROVIDER's live fleet (what is ACTUALLY costing money), identified by the box
 /// NAME PREFIX <see cref="ReaperOptions.BoxNamePrefix"/> (the provider drops key=value labels, so labels can
 /// no longer identify our boxes). It cross-references that against the DB by <see cref="RemoteServer.CloudBoxId"/>
@@ -22,27 +22,27 @@ namespace Foundry.Core.Services.Build.Cloud;
 ///
 /// What it REAPS (terminates the provider box + mirrors the full teardown):
 /// <list type="bullet">
-/// <item>ORPHAN — a labelled provider box with NO matching enabled DB row, older than
+/// <item>ORPHAN  -  a labelled provider box with NO matching enabled DB row, older than
 /// <see cref="ReaperOptions.OrphanGraceMinutes"/> (a leaked box: a crash between create and DB upsert, or a
 /// lost DB). The grace window protects a box that is mid-provision / still dialling in.</item>
-/// <item>HARD CAP — ANY forge-build box older than <see cref="ReaperOptions.MaxLifetimeMinutes"/>, regardless
+/// <item>HARD CAP  -  ANY forge-build box older than <see cref="ReaperOptions.MaxLifetimeMinutes"/>, regardless
 /// of state (the runaway guard), even one with a healthy row.</item>
-/// <item>STALE ROW — a provider box whose DB row exists but is marked terminated/disabled (a failed earlier
+/// <item>STALE ROW  -  a provider box whose DB row exists but is marked terminated/disabled (a failed earlier
 /// teardown left the VM alive).</item>
 /// </list>
 ///
 /// What it RECONCILES (DB-only, no provider delete needed):
 /// <list type="bullet">
-/// <item>VANISHED — an enabled DB cloud row whose <see cref="RemoteServer.CloudBoxId"/> is NOT in the provider
+/// <item>VANISHED  -  an enabled DB cloud row whose <see cref="RemoteServer.CloudBoxId"/> is NOT in the provider
 /// list (the box was deleted out-of-band). The row is marked terminated so the DB stops counting phantom capacity.</item>
 /// </list>
 ///
 /// What it NEVER touches: a healthy box that is within <see cref="ReaperOptions.MaxLifetimeMinutes"/>, has a
-/// matching ENABLED DB row, and is not flagged terminated — that is the <see cref="FarmScaler"/>'s responsibility.
+/// matching ENABLED DB row, and is not flagged terminated  -  that is the <see cref="FarmScaler"/>'s responsibility.
 ///
 /// COST GUARD: each cycle it sums the hourly cost of the live forge-build boxes; if the total exceeds
 /// <see cref="ReaperOptions.HourlySpendCeiling"/> it logs an ALARM with the breakdown. It does NOT kill healthy,
-/// in-budget paid boxes to meet the ceiling — the ceiling is an alarm + a signal to stop scaling up.
+/// in-budget paid boxes to meet the ceiling  -  the ceiling is an alarm + a signal to stop scaling up.
 /// </summary>
 public sealed class FleetReaper(
     IServiceScopeFactory scopeFactory,
@@ -61,13 +61,13 @@ public sealed class FleetReaper(
     private const string HeartbeatName = "FleetReaper";
 
     /// <summary>
-    /// The role label the allocator still STAMPS on every build box (future-proof) — but the provider currently
+    /// The role label the allocator still STAMPS on every build box (future-proof)  -  but the provider currently
     /// DROPS key=value labels on create, so the reaper no longer uses this to identify or filter boxes. Box
     /// identification is by NAME PREFIX (<see cref="ReaperOptions.BoxNamePrefix"/>) instead.
     /// </summary>
     public const string RoleLabel = "role=forge-build";
 
-    /// <summary>The prefix of the tier label (e.g. <c>tier=small</c>) — a best-effort cost-estimation basis for an orphan with no row (only present if the provider ever round-trips labels).</summary>
+    /// <summary>The prefix of the tier label (e.g. <c>tier=small</c>)  -  a best-effort cost-estimation basis for an orphan with no row (only present if the provider ever round-trips labels).</summary>
     private const string TierLabelPrefix = "tier=";
 
     /// <summary>The most recent computed total $/hr across live forge-build boxes (for an optional admin view). 0 until first cycle.</summary>
@@ -131,7 +131,7 @@ public sealed class FleetReaper(
             return;
         }
 
-        // 1) The provider fleet IS the source of truth for what is costing money — independent of the DB.
+        // 1) The provider fleet IS the source of truth for what is costing money  -  independent of the DB.
         //    The provider drops key=value labels, so we list the WHOLE account and identify OUR boxes by NAME
         //    PREFIX (forge-...), not by labels. The labelFilter arg is passed for compatibility but is ignored.
         IReadOnlyList<CloudBoxResult> allBoxes;
@@ -145,7 +145,7 @@ public sealed class FleetReaper(
         }
         catch (Exception ex)
         {
-            // Cannot enumerate the fleet this cycle — do nothing destructive (better to under-reap than to
+            // Cannot enumerate the fleet this cycle  -  do nothing destructive (better to under-reap than to
             // act on a partial/empty list and wrongly believe rows have vanished). Retry next tick.
             logger.LogError(ex, "FleetReaper: could not list the provider fleet; skipping this cycle.");
             notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, "FleetReaper: could not list the provider fleet", ex);
@@ -153,7 +153,7 @@ public sealed class FleetReaper(
         }
 
         // Keep only OUR boxes: those whose provider NAME starts with the configured prefix (case-insensitive).
-        // A non-forge-prefixed box in the account is ignored entirely — never reaped, never costed.
+        // A non-forge-prefixed box in the account is ignored entirely  -  never reaped, never costed.
         var prefix = opts.BoxNamePrefix;
         var liveBoxes = allBoxes
             .Where(b => !string.IsNullOrWhiteSpace(b.Name)
@@ -163,7 +163,7 @@ public sealed class FleetReaper(
         var now = clock.GetUtcNow().UtcDateTime;
 
         // EFFECTIVE orphan-reaping: ReapOrphans && (!IsDevelopment || ReapOrphansInDev). When this is FALSE the
-        // reaper never issues a provider DELETE for a box it cannot tie to an enabled DB row — this spares the
+        // reaper never issues a provider DELETE for a box it cannot tie to an enabled DB row  -  this spares the
         // developer's own build box (which has no DB row and would otherwise look like an orphan) in dev, and
         // also honours an operator turning ReapOrphans off in any environment. Boxes WITH a matching enabled row
         // keep full normal treatment (hard-cap / stale / drain), and the VANISHED-reconcile path (DB cleanup
@@ -211,7 +211,7 @@ public sealed class FleetReaper(
                 // A failure terminating one box must not stop the sweep of the rest.
                 logger.LogError(ex, "FleetReaper: evaluating/terminating box {BoxId} threw; continuing.", box.BoxId);
                 notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems, $"FleetReaper: evaluating/terminating box {box.BoxId} threw", ex);
-                survivors.Add(box); // unknown outcome — count it toward spend so we don't under-report
+                survivors.Add(box); // unknown outcome  -  count it toward spend so we don't under-report
             }
         }
 
@@ -225,13 +225,13 @@ public sealed class FleetReaper(
             }
             try
             {
-                // A SPOT box can be reclaimed by the provider WITHOUT notice, so its disappearance is EXPECTED —
+                // A SPOT box can be reclaimed by the provider WITHOUT notice, so its disappearance is EXPECTED  -
                 // log it at INFO (not the WARNING/alarm path used for an out-of-band deletion of an on-demand box).
                 // Either way the reconcile is IDENTICAL: mark terminated + invalidate secret + requeue backfill.
                 if (row.IsSpot)
                 {
                     logger.LogInformation(
-                        "FleetReaper: RECLAIM — spot cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no matching "
+                        "FleetReaper: RECLAIM  -  spot cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no matching "
                         + "provider box; this is an EXPECTED spot reclamation. Reconciling (terminate + requeue backfill); "
                         + "a new box resumes the requeued work.",
                         row.Id, row.CloudBoxId, row.AgentId);
@@ -239,7 +239,7 @@ public sealed class FleetReaper(
                 else
                 {
                     logger.LogWarning(
-                        "FleetReaper: RECONCILE — enabled cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no "
+                        "FleetReaper: RECONCILE  -  enabled cloud row #{ServerId} (box {BoxId}, agent {Agent}) has no "
                         + "matching provider box (deleted out-of-band); marking it terminated.",
                         row.Id, row.CloudBoxId, row.AgentId);
                 }
@@ -259,7 +259,7 @@ public sealed class FleetReaper(
             }
         }
 
-        // 5) COST GUARD — sum the hourly cost of the SURVIVING live forge-build boxes and alarm over the ceiling.
+        // 5) COST GUARD  -  sum the hourly cost of the SURVIVING live forge-build boxes and alarm over the ceiling.
         await RunCostGuardAsync(survivors, anyRowByBoxId, opts, ct);
     }
 
@@ -267,11 +267,11 @@ public sealed class FleetReaper(
     /// Decide a single live box's fate and reap it if due. Returns true when the box was terminated (so the
     /// caller excludes it from the cost-guard sum). The predicates, in priority order:
     /// <list type="number">
-    /// <item>HARD CAP — older than MaxLifetime ⇒ terminate regardless of DB state.</item>
-    /// <item>STALE ROW — a row exists but it is disabled/terminated ⇒ terminate (failed earlier teardown).</item>
-    /// <item>ORPHAN — no enabled row AND older than the orphan grace ⇒ terminate (leaked box).</item>
+    /// <item>HARD CAP  -  older than MaxLifetime => terminate regardless of DB state.</item>
+    /// <item>STALE ROW  -  a row exists but it is disabled/terminated => terminate (failed earlier teardown).</item>
+    /// <item>ORPHAN  -  no enabled row AND older than the orphan grace => terminate (leaked box).</item>
     /// </list>
-    /// Otherwise the box is healthy and in-window with an enabled row — SPARED (the scaler owns it).
+    /// Otherwise the box is healthy and in-window with an enabled row  -  SPARED (the scaler owns it).
     /// </summary>
     private async Task<bool> EvaluateAndReapAsync(
         CloudBoxResult box,
@@ -288,13 +288,13 @@ public sealed class FleetReaper(
         var age = AgeOf(box, anyRow, now);
 
         // A box we cannot tie to ANY DB row is an ORPHAN / unknown box. When orphan-reaping is DISABLED (dev, or
-        // ReapOrphans=false) we NEVER issue a provider DELETE for such a box — and this guard sits AHEAD of the
+        // ReapOrphans=false) we NEVER issue a provider DELETE for such a box  -  and this guard sits AHEAD of the
         // hard-cap predicate so even a no-row box past MaxLifetime is spared. A box WITH a DB row (enabled OR a
         // stale/disabled one) is a KNOWN box and falls through to full normal treatment below.
         if (anyRow is null && !reapOrphans)
         {
             logger.LogInformation(
-                "FleetReaper: SKIP — box {BoxId} has NO matching DB row (orphan/unknown) and orphan-reaping is "
+                "FleetReaper: SKIP  -  box {BoxId} has NO matching DB row (orphan/unknown) and orphan-reaping is "
                 + "disabled ({Reason}); leaving it (no provider DELETE). Age {Age}.",
                 box.BoxId,
                 isDev && opts.ReapOrphans ? "Development environment" : "ReapOrphans=false",
@@ -302,27 +302,27 @@ public sealed class FleetReaper(
             return false;
         }
 
-        // 1) HARD CAP — the runaway guard. ANY forge-build box older than the cap dies regardless of state.
+        // 1) HARD CAP  -  the runaway guard. ANY forge-build box older than the cap dies regardless of state.
         if (age is { } a1 && a1 >= opts.MaxLifetime)
         {
             logger.LogError(
-                "FleetReaper: HARD-CAP kill — box {BoxId} (agent {Agent}) age {Age} ≥ MaxLifetime {Cap}m; "
+                "FleetReaper: HARD-CAP kill  -  box {BoxId} (agent {Agent}) age {Age} >= MaxLifetime {Cap}m; "
                 + "terminating regardless of DB state (runaway guard).",
                 box.BoxId, anyRow?.AgentId, FormatAge(a1), opts.MaxLifetimeMinutes);
             return await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
         }
 
-        // 2) STALE ROW — a row exists but it is disabled/terminated, yet the VM is still alive. Failed teardown.
+        // 2) STALE ROW  -  a row exists but it is disabled/terminated, yet the VM is still alive. Failed teardown.
         if (anyRow is not null && enabledRow is null)
         {
             logger.LogWarning(
-                "FleetReaper: STALE-ROW kill — box {BoxId} (agent {Agent}) has a terminated/disabled DB row but "
+                "FleetReaper: STALE-ROW kill  -  box {BoxId} (agent {Agent}) has a terminated/disabled DB row but "
                 + "the VM is still alive (failed earlier teardown); terminating.",
                 box.BoxId, anyRow.AgentId);
             return await TerminateAsync(box.BoxId, anyRow.AgentId, hasRow: true, ct);
         }
 
-        // 3) ORPHAN — no enabled DB row at all. Reap once past the grace window (protects mid-provision boxes).
+        // 3) ORPHAN  -  no enabled DB row at all. Reap once past the grace window (protects mid-provision boxes).
         if (enabledRow is null)
         {
             if (age is { } a3 && a3 < opts.OrphanGrace)
@@ -335,20 +335,20 @@ public sealed class FleetReaper(
             }
 
             logger.LogWarning(
-                "FleetReaper: ORPHAN kill — box {BoxId} has NO enabled DB row and age {Age} > {Grace}m grace "
+                "FleetReaper: ORPHAN kill  -  box {BoxId} has NO enabled DB row and age {Age} > {Grace}m grace "
                 + "(leaked box: crash between create and DB upsert, or DB lost); terminating.",
                 box.BoxId, age is { } a ? FormatAge(a) : "unknown", opts.OrphanGraceMinutes);
             return await TerminateAsync(box.BoxId, anyRow?.AgentId, anyRow is not null, ct);
         }
 
-        // Healthy, in-window, enabled row — SPARED. This is the FarmScaler's responsibility, not the reaper's.
+        // Healthy, in-window, enabled row  -  SPARED. This is the FarmScaler's responsibility, not the reaper's.
         return false;
     }
 
     /// <summary>
-    /// COST GUARD: sum the hourly cost of the live forge-build boxes (mapping each via its DB row's tier → the
-    /// configured tier's primary candidate → the price book; falling back to the box's <c>tier</c> label, then
-    /// the smallest configured tier, when no row exists — logging the basis). ALARMS over the ceiling but never
+    /// COST GUARD: sum the hourly cost of the live forge-build boxes (mapping each via its DB row's tier -> the
+    /// configured tier's primary candidate -> the price book; falling back to the box's <c>tier</c> label, then
+    /// the smallest configured tier, when no row exists  -  logging the basis). ALARMS over the ceiling but never
     /// kills a healthy paid box to enforce it.
     /// </summary>
     private async Task RunCostGuardAsync(
@@ -373,12 +373,12 @@ public sealed class FleetReaper(
         if (total > opts.HourlySpendCeiling)
         {
             logger.LogError(
-                "FleetReaper: COST ALARM — live forge-build fleet is ${Total}/hr across {Count} box(es), OVER the "
+                "FleetReaper: COST ALARM  -  live forge-build fleet is ${Total}/hr across {Count} box(es), OVER the "
                 + "${Ceiling}/hr ceiling. NOT killing healthy in-budget boxes (would abort in-flight builds); this "
                 + "is a signal to stop scaling up. Breakdown: {Breakdown}",
                 total, liveBoxes.Count, opts.HourlySpendCeiling, string.Join("; ", breakdown));
             notifications.OpsError(Foundry.Core.Services.Slack.SlackChannelKind.Systems,
-                $":moneybag: COST ALARM — live forge fleet ${total}/hr across {liveBoxes.Count} box(es), over the ${opts.HourlySpendCeiling}/hr ceiling. Stop scaling up.");
+                $":moneybag: COST ALARM  -  live forge fleet ${total}/hr across {liveBoxes.Count} box(es), over the ${opts.HourlySpendCeiling}/hr ceiling. Stop scaling up.");
         }
         else
         {
@@ -415,7 +415,7 @@ public sealed class FleetReaper(
         var candidate = tier?.EffectiveCandidates().FirstOrDefault();
         if (candidate is null)
         {
-            return (0m, "unknown tier → $0");
+            return (0m, "unknown tier -> $0");
         }
 
         var cost = await priceBook.HourlyCostAsync(candidate, ct);
@@ -423,20 +423,20 @@ public sealed class FleetReaper(
     }
 
     /// <summary>
-    /// Tear a provider box down, mirroring the full teardown the scaler/operator perform — every step
+    /// Tear a provider box down, mirroring the full teardown the scaler/operator perform  -  every step
     /// best-effort and guarded so an already-deleted box (404) or a failing step never aborts the cycle:
-    /// DeleteAsync → secretStore.InvalidateAsync(agentId) → MarkCloudBoxTerminatedAsync(if a row exists) →
+    /// DeleteAsync -> secretStore.InvalidateAsync(agentId) -> MarkCloudBoxTerminatedAsync(if a row exists) ->
     /// IBackfillQueue.RequeueLeasedForAsync(agentId).
     ///
     /// DELETE-DURING-BUILD: when the provider reports <see cref="DeleteOutcome.NotYetDeletable"/> (the box is
-    /// still being created and refuses deletion), we LEAVE the box and its DB row untouched — no secret
-    /// invalidate, no terminate-mark — so the box still reflects as alive and is RETRIED on a later cycle once
+    /// still being created and refuses deletion), we LEAVE the box and its DB row untouched  -  no secret
+    /// invalidate, no terminate-mark  -  so the box still reflects as alive and is RETRIED on a later cycle once
     /// it reaches ACTIVE. Returns true when the box was (or already is) gone; false when it must be retried.
     /// </summary>
     private async Task<bool> TerminateAsync(string boxId, string? agentId, bool hasRow, CancellationToken ct)
     {
-        // 1) Provider delete. NotYetDeletable (still in BUILD) ⇒ leave everything and retry next cycle.
-        //    Deleted / NotFound (already gone) ⇒ proceed with the full teardown. A genuine error is swallowed
+        // 1) Provider delete. NotYetDeletable (still in BUILD) => leave everything and retry next cycle.
+        //    Deleted / NotFound (already gone) => proceed with the full teardown. A genuine error is swallowed
         //    and treated as gone (the next cycle re-evaluates).
         DeleteOutcome outcome;
         try
@@ -472,7 +472,7 @@ public sealed class FleetReaper(
         return true;
     }
 
-    /// <summary>Invalidate a per-box agent secret — best-effort and guarded; a no-op when the agent id is unknown.</summary>
+    /// <summary>Invalidate a per-box agent secret  -  best-effort and guarded; a no-op when the agent id is unknown.</summary>
     private async Task InvalidateSecretAsync(string? agentId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(agentId))
@@ -495,7 +495,7 @@ public sealed class FleetReaper(
     }
 
     /// <summary>
-    /// Mark a cloud box's DB row terminated and release any backfill tasks the box held — both best-effort and
+    /// Mark a cloud box's DB row terminated and release any backfill tasks the box held  -  both best-effort and
     /// guarded. Shared by the reap teardown and the out-of-band RECONCILE path (where there is no provider delete).
     /// </summary>
     private async Task MarkRowTerminatedAsync(string boxId, string? agentId, CancellationToken ct)
@@ -537,7 +537,7 @@ public sealed class FleetReaper(
     /// <summary>
     /// A box's age, preferring the provider <see cref="CloudBoxResult.CreatedAtUtc"/> (provider truth,
     /// independent of the DB), then the DB row's <see cref="RemoteServer.CloudProvisionedUtc"/>. The provider
-    /// drops labels, so there is NO created-label fallback. Null when neither timestamp is available — in which
+    /// drops labels, so there is NO created-label fallback. Null when neither timestamp is available  -  in which
     /// case the box is treated as having UNKNOWN age (so it is not hard-capped, but an orphan with unknown age
     /// is still reaped, since a forge-prefixed box with no row and no readable created time is a leak).
     /// </summary>

@@ -16,7 +16,7 @@ public sealed class CreditOrderDto
     public PaymentCoin Coin { get; set; } = PaymentCoin.Bitcoin;
 }
 
-/// <summary><c>/api/v1/credits</c> — token balance + ledger, and creating a credit-pack order.</summary>
+/// <summary><c>/api/v1/credits</c>  -  token balance + ledger, and creating a credit-pack order.</summary>
 [Route("api/v1/credits")]
 public sealed class CreditsApiController(
     AppDbContext db,
@@ -64,7 +64,7 @@ public sealed class CreditsApiController(
     /// <summary>
     /// Create a credit-pack order: prices the pack from the tier table (with the reseller discount),
     /// snapshots the crypto amount, allocates a receive address, and returns the payment details +
-    /// a checkout URL. Settlement is the normal crypto flow — the server holds no funds.
+    /// a checkout URL. Settlement is the normal crypto flow  -  the server holds no funds.
     /// </summary>
     [HttpPost("orders")]
     public async Task<IActionResult> CreateOrder([FromBody] CreditOrderDto? dto, CancellationToken ct)

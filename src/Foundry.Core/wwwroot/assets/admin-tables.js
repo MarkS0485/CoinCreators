@@ -1,5 +1,5 @@
 /*
-  admin-tables.js — one generic DataTables initialiser for the whole admin area.
+  admin-tables.js  -  one generic DataTables initialiser for the whole admin area.
   Any <table data-admin-table> inside a .dt-admin wrapper becomes a sortable,
   searchable, responsive table. Configure per-table via data-* attributes:
 
@@ -33,7 +33,7 @@
             var orderCol = $t.data('order-col');
             var orderDir = ($t.data('order-dir') || 'desc').toString();
             var opts = {
-                // NB: do NOT enable scrollX together with responsive — DataTables wraps the
+                // NB: do NOT enable scrollX together with responsive  -  DataTables wraps the
                 // table in a scroll container that Responsive cannot measure, which collapses
                 // column widths and leaves every admin table rendering broken. The views wrap
                 // each table in `.overflow-x-auto`, so horizontal overflow is handled in CSS

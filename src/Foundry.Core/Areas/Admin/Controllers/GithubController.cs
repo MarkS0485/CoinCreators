@@ -42,7 +42,7 @@ public class GithubController(
         var opts = options.CurrentValue;
         if (!opts.Enabled)
         {
-            TempData["Error"] = "GitHub provisioning is disabled (GitHub:Enabled=false) — nothing to validate.";
+            TempData["Error"] = "GitHub provisioning is disabled (GitHub:Enabled=false)  -  nothing to validate.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -72,7 +72,7 @@ public class GithubController(
         var opts = options.CurrentValue;
         var token = secrets.Resolve("GitHub:Token", opts.TokenEnvVar);
 
-        // Token health — only meaningful when the feature is on; reuse the validator unchanged.
+        // Token health  -  only meaningful when the feature is on; reuse the validator unchanged.
         // (The token value never leaves this method; only the verdict + public scope names surface.)
         GitHubTokenStatus? status = null;
         if (opts.Enabled)

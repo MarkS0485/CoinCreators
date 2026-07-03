@@ -4,7 +4,7 @@ namespace Foundry.Core.Services.Build;
 
 /// <summary>
 /// Debug/Development stand-in for <see cref="LibraryGenerationRunner"/>. It does NOT run the foundry
-/// pipeline — it writes a single placeholder file into the work directory and returns a SUCCESSFUL
+/// pipeline  -  it writes a single placeholder file into the work directory and returns a SUCCESSFUL
 /// <see cref="GenerationOutcome"/>. That keeps the full build workflow intact (the BuildWorker still
 /// zips the output, records the artifact, and flips the request to Ready) without the cost or
 /// machine setup of real generation. The core foundry is proven separately, so faults observed while
@@ -32,13 +32,13 @@ public sealed class StubGenerationRunner(ILogger<StubGenerationRunner> logger) :
             log.AppendLine("STUB generation OK.");
 
             logger.LogWarning(
-                "StubGenerationRunner produced a placeholder for an in-process build (Development) — " +
+                "StubGenerationRunner produced a placeholder for an in-process build (Development)  -  " +
                 "real generation is disabled.");
 
             return new GenerationOutcome(
                 Success: true,
                 OutputDirectory: outputDirectory,
-                Genesis: new[] { "genesis: stubbed (Development) — no real chain parameters generated." },
+                Genesis: new[] { "genesis: stubbed (Development)  -  no real chain parameters generated." },
                 Diagnostics: Array.Empty<string>(),
                 Log: log.ToString());
         }

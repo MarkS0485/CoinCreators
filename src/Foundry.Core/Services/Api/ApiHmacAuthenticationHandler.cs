@@ -15,7 +15,7 @@ namespace Foundry.Core.Services.Api;
 /// reconstructs the canonical request (method, path, query, body), validates the HMAC signature +
 /// skew + nonce via <see cref="HmacRequestValidator"/>, and on success builds an authenticated
 /// principal with: NameIdentifier = reseller's OwnerUserId, a <c>reseller_id</c> claim, and the
-/// <c>Whitelabel</c> role — so the reused build/order seams attribute work to the reseller.
+/// <c>Whitelabel</c> role  -  so the reused build/order seams attribute work to the reseller.
 /// Failures are surfaced as RFC7807 ProblemDetails 401 by <see cref="ApiHmacChallengeMiddleware"/>.
 /// </summary>
 public sealed class ApiHmacAuthenticationHandler(
@@ -37,7 +37,7 @@ public sealed class ApiHmacAuthenticationHandler(
         var req = Request;
 
         // Require HTTPS for any signed API call (signatures over plaintext defeat the purpose). Allow
-        // plain HTTP ONLY from a genuine loopback connection (local dev / same-host probe) — never based
+        // plain HTTP ONLY from a genuine loopback connection (local dev / same-host probe)  -  never based
         // on the client-controllable Host header, which an attacker on a cleartext path could set to
         // "localhost" to strip the TLS requirement. Behind the reverse proxy X-Forwarded-Proto makes
         // IsHttps true for real clients (see UseForwardedHeaders), so this only ever admits true locals.

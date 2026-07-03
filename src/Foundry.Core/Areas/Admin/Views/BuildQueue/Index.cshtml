@@ -2,11 +2,11 @@
 @{
     ViewData["Title"] = "Build queue";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
 
     static string Elapsed(DateTime? from, DateTime? to)
     {
-        if (from is null) return "—";
+        if (from is null) return " - ";
         var end = to ?? DateTime.UtcNow;
         var s = end - from.Value;
         if (s < TimeSpan.Zero) s = TimeSpan.Zero;
@@ -18,12 +18,12 @@
 
 <h1 class="text-heading-4 font-semibold text-secondary dark:text-accent mb-1">Build queue</h1>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5">
-    The live build pipeline — queued and building jobs up top, recently finished below. Expand a row to tail
+    The live build pipeline  -  queued and building jobs up top, recently finished below. Expand a row to tail
     its build log. Requeue / Retry reuse the same engine action as the Builds page. Auto-refreshes every 10s
     (paused while a log panel is open so you can read it).
 </p>
 
-<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-4 mb-3">Active (Queued / Building) — @Model.Active.Count</h2>
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-4 mb-3">Active (Queued / Building)  -  @Model.Active.Count</h2>
 <div class="w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
     <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
@@ -47,7 +47,7 @@
                     {
                         <button type="button" class="footer-link-v2 text-primary-500 text-tagline-3 js-log-toggle" data-id="@b.Id">view log</button>
                     }
-                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">—</span> }
+                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3"> - </span> }
                 </td>
                 <td class="px-3 py-2">
                     @if (b.Status == CoinRequestStatus.Building)
@@ -61,7 +61,7 @@
             </tr>
             <tr class="hidden js-log-row" id="qlog-@b.Id">
                 <td colspan="9" class="px-3 pb-3">
-                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading…</pre>
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading...</pre>
                 </td>
             </tr>
         }
@@ -73,7 +73,7 @@
     </table>
 </div>
 
-<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Recently finished — @Model.Recent.Count</h2>
+<h2 class="text-tagline-1 font-medium text-secondary dark:text-accent mt-6 mb-3">Recently finished  -  @Model.Recent.Count</h2>
 <div class="w-full overflow-x-auto bg-background-1 dark:bg-background-6 rounded-[20px] p-2">
     <table class="w-full text-left text-tagline-2 text-secondary dark:text-accent">
         <thead class="text-secondary/60 dark:text-accent/60">
@@ -92,7 +92,7 @@
                 <td class="px-3 py-2 text-tagline-3">@Fmt(b.FinishedUtc)</td>
                 <td class="px-3 py-2 text-tagline-3">@Elapsed(b.StartedUtc, b.FinishedUtc)</td>
                 <td class="px-3 py-2 text-tagline-3">
-                    @if (string.IsNullOrWhiteSpace(b.LastError)) { <span class="text-secondary/50 dark:text-accent/50">—</span> }
+                    @if (string.IsNullOrWhiteSpace(b.LastError)) { <span class="text-secondary/50 dark:text-accent/50"> - </span> }
                     else { <span class="text-red-500">@b.LastError</span> }
                 </td>
                 <td class="px-3 py-2">
@@ -100,7 +100,7 @@
                     {
                         <button type="button" class="footer-link-v2 text-primary-500 text-tagline-3 js-log-toggle" data-id="@b.Id">view log</button>
                     }
-                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3">—</span> }
+                    else { <span class="text-secondary/50 dark:text-accent/50 text-tagline-3"> - </span> }
                 </td>
                 <td class="px-3 py-2">
                     @if (b.Status == CoinRequestStatus.Failed)
@@ -114,7 +114,7 @@
             </tr>
             <tr class="hidden js-log-row" id="qlog-@b.Id">
                 <td colspan="9" class="px-3 pb-3">
-                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading…</pre>
+                    <pre class="text-tagline-3 bg-background-3 dark:bg-background-7 rounded-lg p-3 mb-0 overflow-auto text-secondary dark:text-accent" style="max-height: 360px;" data-log-for="@b.Id">Loading...</pre>
                 </td>
             </tr>
         }

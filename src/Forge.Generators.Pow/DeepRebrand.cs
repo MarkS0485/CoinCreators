@@ -5,14 +5,14 @@ namespace Forge.Generators.Pow;
 
 /// <summary>
 /// Deep-rebrand pass: rewrites the small set of clearly-safe, USER-FACING "Bitcoin" / "BTC"
-/// strings that survive <see cref="PatchBranding"/> — the currency unit shown on every amount,
+/// strings that survive <see cref="PatchBranding"/>  -  the currency unit shown on every amount,
 /// the BIP21 <c>bitcoin:</c> payment-URI scheme, the human-readable client/application name, and
 /// the project homepage URL.
 ///
 /// <para>
-/// HARD rule: this NEVER touches anything the C++ build depends on — no <c>#include</c> paths,
+/// HARD rule: this NEVER touches anything the C++ build depends on  -  no <c>#include</c> paths,
 /// <c>namespace</c>s, <c>BITCOIN_*</c> / include-guard macros, class/function/variable identifiers,
-/// file or directory names, chainparams network internals (magic/seeds/ports — those are handled
+/// file or directory names, chainparams network internals (magic/seeds/ports  -  those are handled
 /// elsewhere), the <c>.conf</c>/datadir names (already done by PatchBranding), tests, or
 /// <c>depends/</c>. Only the string-literal VALUES that the user reads are rewritten.
 /// </para>
@@ -21,7 +21,7 @@ namespace Forge.Generators.Pow;
 /// Every edit is anchored and match-exactly-once (<see cref="PatchSetEngine.ReplaceGlobalOnce"/>),
 /// so a drifted/renamed anchor fails loud rather than silently mis-patching. Each file is optional:
 /// some GUI/build files are absent depending on build configuration, so a missing file is simply
-/// skipped — only files that ARE present must contain their anchors.
+/// skipped  -  only files that ARE present must contain their anchors.
 /// </para>
 /// </summary>
 public sealed partial class BitcoinPowGenerator
@@ -38,9 +38,9 @@ public sealed partial class BitcoinPowGenerator
     private static void DeepRebrand(CoinSpec spec, string outRoot, List<GeneratedFile> files)
     {
         ResolvedBranding b = spec.ResolveBranding();
-        string ticker = spec.Identity.Ticker;   // e.g. "MOON" — the unit shown on every amount.
-        string scheme = b.BinaryName;            // e.g. "mooncoin" — the BIP21 URI scheme.
-        string brand = b.BrandName;              // e.g. "MoonCoin" — the display name.
+        string ticker = spec.Identity.Ticker;   // e.g. "MOON"  -  the unit shown on every amount.
+        string scheme = b.BinaryName;            // e.g. "mooncoin"  -  the BIP21 URI scheme.
+        string brand = b.BrandName;              // e.g. "MoonCoin"  -  the display name.
 
         // 1. Currency unit: const std::string CURRENCY_UNIT = "BTC"; -> "<TICKER>".
         //    Safe: only the literal value changes; the CURRENCY_UNIT identifier is untouched.

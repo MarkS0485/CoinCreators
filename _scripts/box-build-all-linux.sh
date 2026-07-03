@@ -42,7 +42,7 @@ if dotnet run -c Release --project "$CLI" -- new --recipe "$SAMP/mvp-moon.json" 
   note "  built: $(ls "$DST" | tr '\n' ' ')"
   regtest_native "$DST/mooncoind" mooncoin
 else
-  note "  [mooncoin] BUILD FAILED — see buildall.log"
+  note "  [mooncoin] BUILD FAILED  -  see buildall.log"
 fi
 
 ############ 2/4  mooncoin-masternode  (Dash / X11, native autotools) ############
@@ -61,7 +61,7 @@ if dotnet run -c Release --project "$CLI" -- new --recipe "$SAMP/mvp-moondash.js
     note "  built: $(ls "$DST" | tr '\n' ' ')"
     regtest_native "$DST/mooncoin-masternoded" mooncoin-masternode
   else
-    note "  [mooncoin-masternode] BUILD FAILED — see buildall.log"
+    note "  [mooncoin-masternode] BUILD FAILED  -  see buildall.log"
   fi
 else note "  [mooncoin-masternode] GENERATE FAILED"; fi
 
@@ -118,7 +118,7 @@ if dotnet run -c Release --project "$CLI" -- new --recipe "$SAMP/mvp-moonstake.j
   if grep -q "## CONTAINER_BUILD_OK" "$LOG" && [ -e "$HOME/out/mooncoin-stake/src/mooncoin-staked" ]; then
     collect_container mooncoin-stake mooncoin-staked
     if tail -40 "$LOG" | grep -q "## GENESIS_OK"; then note "  [mooncoin-stake] genesis ACCEPTED on regtest"; else note "  [mooncoin-stake] genesis check inconclusive (see log)"; fi
-  else note "  [mooncoin-stake] BUILD FAILED — see buildall.log"; fi
+  else note "  [mooncoin-stake] BUILD FAILED  -  see buildall.log"; fi
 else note "  [mooncoin-stake] GENERATE FAILED"; fi
 
 ############ 4/4  mooncoin-token  (Ravencoin / X16R, container, wallet) ############
@@ -130,7 +130,7 @@ if dotnet run -c Release --project "$CLI" -- new --recipe "$SAMP/mvp-moontoken.j
   if grep -q "## CONTAINER_BUILD_OK" "$LOG" && [ -e "$HOME/out/mooncoin-token/src/mooncoin-tokend" ]; then
     collect_container mooncoin-token mooncoin-tokend
     if tail -40 "$LOG" | grep -q "## GENESIS_OK"; then note "  [mooncoin-token] genesis ACCEPTED on regtest"; else note "  [mooncoin-token] genesis check inconclusive (see log)"; fi
-  else note "  [mooncoin-token] BUILD FAILED — see buildall.log"; fi
+  else note "  [mooncoin-token] BUILD FAILED  -  see buildall.log"; fi
 else note "  [mooncoin-token] GENERATE FAILED"; fi
 
 note "=== build-all complete $(date -u +%FT%TZ) ==="

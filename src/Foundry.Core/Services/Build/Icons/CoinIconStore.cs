@@ -21,7 +21,7 @@ public sealed class CoinIconStore(IHostEnvironment env)
         await File.WriteAllBytesAsync(FileFor(requestId, size), png, ct);
     }
 
-    /// <summary>size → absolute path for every stored icon of this request, ascending by size.</summary>
+    /// <summary>size -> absolute path for every stored icon of this request, ascending by size.</summary>
     public IReadOnlyDictionary<int, string> GetFiles(int requestId)
     {
         var result = new SortedDictionary<int, string>();

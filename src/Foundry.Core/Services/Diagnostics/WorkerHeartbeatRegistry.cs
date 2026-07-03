@@ -5,7 +5,7 @@ namespace Foundry.Core.Services.Diagnostics;
 
 /// <summary>
 /// The singleton <see cref="IWorkerHeartbeatRegistry"/> implementation: a
-/// <see cref="ConcurrentDictionary{TKey,TValue}"/> of worker name → <see cref="WorkerStatus"/>. Each worker's
+/// <see cref="ConcurrentDictionary{TKey,TValue}"/> of worker name -> <see cref="WorkerStatus"/>. Each worker's
 /// holder is created on first contact and mutated in place under a per-holder lock so concurrent
 /// <see cref="Beat"/>/<see cref="Error"/> calls from the same worker (it should only be one, but lanes may
 /// share a name) stay consistent. <see cref="Snapshot"/> returns shallow copies so the reader is never racing

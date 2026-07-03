@@ -1,8 +1,8 @@
-# Recipe reference — `coincreators-recipe/v1`
+# Recipe reference  -  `coincreators-recipe/v1`
 
 The complete reference for a Forge recipe: every field, its type, whether it is required, its
 constraints, the C++ identifier it maps to, and its meaning. The schema id `coincreators-recipe/v1`
-is **frozen** — keep that literal string in the recipe's `schema` field.
+is **frozen**  -  keep that literal string in the recipe's `schema` field.
 
 A recipe is loaded by `RecipeLoader` (`src/Forge.Core/RecipeLoader.cs`) into a `CoinSpec`
 (`CoinSpec.cs`) and checked by `RecipeValidator` (`RecipeValidator.cs`). The loader is **lenient
@@ -27,12 +27,12 @@ For the generators that consume each `base` see [coin-types.md](coin-types.md).
 
 | Path | Type | Required | Constraints | Meaning |
 |------|------|----------|-------------|---------|
-| `schema` | string | no (conventional) | keep literal `"coincreators-recipe/v1"` | Schema id. Not parsed into the model, but **frozen** — do not rebrand it. |
+| `schema` | string | no (conventional) | keep literal `"coincreators-recipe/v1"` | Schema id. Not parsed into the model, but **frozen**  -  do not rebrand it. |
 | `identity` | object | yes | see [Identity](#identity) | Coin name, ticker, genesis coinbase message, genesis output pubkey. |
 | `base` | string (enum) | yes | a `BaseChain` name, case-insensitive | The chain to fork; selects the generator. See [valid bases](#valid-bases). |
 | `baseVersion` | string | no | informational | Pinned base version (e.g. `"v29.1"`); recorded in `COIN.md`. The generator's anchors target the exact pinned tag. |
 | `algorithm` | string | yes | an id in the algorithm catalogue, case-insensitive | PoW algorithm id; must match the base. See `forge algos` and [coin-types.md](coin-types.md#algorithm-catalogue). |
-| `genesisRewardSatoshis` | integer (int64) | yes | `> 0`, `≤ MAX_MONEY` (2.1e15) | Genesis coinbase output value in satoshis. `5000000000` = 50 coins. |
+| `genesisRewardSatoshis` | integer (int64) | yes | `> 0`, `<= MAX_MONEY` (2.1e15) | Genesis coinbase output value in satoshis. `5000000000` = 50 coins. |
 | `networks` | object | yes | must contain `main`, `testnet`, `regtest` | Per-network parameters. See [Networks](#networks). |
 | `branding` | object | no | see [Branding](#branding) | Override binary/conf/data-dir names; otherwise derived from `identity.name`. |
 | `economics` | object | no | see [Economics](#economics) | Optional money/timing overrides. |
@@ -53,39 +53,39 @@ algorithm and pinned tag each base requires.
 
 ## Identity
 
-`identity.*` — values shared by the genesis block on every network.
+`identity.*`  -  values shared by the genesis block on every network.
 
 | Path | Type | Required | Constraints | Meaning |
 |------|------|----------|-------------|---------|
 | `identity.name` | string | yes | non-empty / non-whitespace | Coin name (e.g. `"MoonCoin"`); basis for derived branding. |
-| `identity.ticker` | string | no | — | Ticker (e.g. `"MOON"`); recorded in `COIN.md`, not validated. |
-| `identity.pszTimestamp` | string | yes | non-empty; ≤ 90 ASCII bytes | Genesis coinbase message. Embedded verbatim in the genesis coinbase scriptSig (the 90-byte cap leaves headroom under Bitcoin's ~100-byte scriptSig limit). |
-| `identity.genesisPubKeyHex` | string | yes | exactly 130 hex chars, starts with `04` | Uncompressed 65-byte genesis output pubkey (`<pubkey> OP_CHECKSIG`). The genesis output is unspendable, so it is **not** curve-validated — only its shape. |
+| `identity.ticker` | string | no |  -  | Ticker (e.g. `"MOON"`); recorded in `COIN.md`, not validated. |
+| `identity.pszTimestamp` | string | yes | non-empty; <= 90 ASCII bytes | Genesis coinbase message. Embedded verbatim in the genesis coinbase scriptSig (the 90-byte cap leaves headroom under Bitcoin's ~100-byte scriptSig limit). |
+| `identity.genesisPubKeyHex` | string | yes | exactly 130 hex chars, starts with `04` | Uncompressed 65-byte genesis output pubkey (`<pubkey> OP_CHECKSIG`). The genesis output is unspendable, so it is **not** curve-validated  -  only its shape. |
 
 ---
 
 ## Networks
 
-`networks.<main|testnet|regtest>.*` — all three are required; each has the same shape. Internally
+`networks.<main|testnet|regtest>.*`  -  all three are required; each has the same shape. Internally
 the keys map to each base's canonical network names (e.g. Bitcoin `main` / `testnet3` / `regtest`).
 
 | Path (per network) | Type | Required | Constraints | C++ identifier | Meaning |
 |--------------------|------|----------|-------------|----------------|---------|
-| `nTime` | integer (uint32) | yes | valid uint32 | `CreateGenesisBlock(nTime, …)` | Genesis block timestamp (Unix seconds). Part of the mined header. |
-| `nBits` | string | yes | `0x`-prefixed (or bare) hex → uint32 | `CreateGenesisBlock(…, nBits, …)` + `consensus.powLimit` | Compact difficulty target. Sets the genesis mining target and `powLimit`. Larger = easier. |
+| `nTime` | integer (uint32) | yes | valid uint32 | `CreateGenesisBlock(nTime, ...)` | Genesis block timestamp (Unix seconds). Part of the mined header. |
+| `nBits` | string | yes | `0x`-prefixed (or bare) hex -> uint32 | `CreateGenesisBlock(..., nBits, ...)` + `consensus.powLimit` | Compact difficulty target. Sets the genesis mining target and `powLimit`. Larger = easier. |
 | `magicBytes` | string | yes | exactly 8 hex chars (4 bytes) | `pchMessageStart[0..3]` | P2P network magic, most-significant byte first. |
 | `p2pPort` | integer | yes | `1..65535` | `nDefaultPort` | P2P listen port. |
 | `rpcPort` | integer | yes | `1..65535` | `chainparamsbase.cpp` RPC base | JSON-RPC port. |
-| `bech32Hrp` | string | yes (may be `""`) | — | `bech32_hrp` (Bitcoin) / `bech32HRPs[SAPLING_PAYMENT_ADDRESS]` (PIVX) | Bech32 HRP. Bitcoin SegWit prefix; PIVX Sapling HRP. Dash/Ravencoin have no bech32 — set `""`. |
-| `pubkeyAddressPrefix` | integer | yes¹ | `0..255` | `base58Prefixes[PUBKEY_ADDRESS]` | Base58 P2PKH version byte. |
-| `scriptAddressPrefix` | integer | yes² | `0..255` | `base58Prefixes[SCRIPT_ADDRESS]` | Base58 P2SH version byte. |
+| `bech32Hrp` | string | yes (may be `""`) |  -  | `bech32_hrp` (Bitcoin) / `bech32HRPs[SAPLING_PAYMENT_ADDRESS]` (PIVX) | Bech32 HRP. Bitcoin SegWit prefix; PIVX Sapling HRP. Dash/Ravencoin have no bech32  -  set `""`. |
+| `pubkeyAddressPrefix` | integer | yes^1 | `0..255` | `base58Prefixes[PUBKEY_ADDRESS]` | Base58 P2PKH version byte. |
+| `scriptAddressPrefix` | integer | yes^2 | `0..255` | `base58Prefixes[SCRIPT_ADDRESS]` | Base58 P2SH version byte. |
 | `secretKeyPrefix` | integer | yes | `0..255` | `base58Prefixes[SECRET_KEY]` | Base58 WIF private-key version byte. |
-| `pubkeyLeadingChar` | string (1 char) | no¹ | a stable base58 character | (resolved → `pubkeyAddressPrefix`) | Ergonomic alias: the loader solves the version byte via `AddressPrefixSolver`. |
-| `scriptLeadingChar` | string (1 char) | no² | a stable base58 character | (resolved → `scriptAddressPrefix`) | Same, for the script prefix. |
+| `pubkeyLeadingChar` | string (1 char) | no^1 | a stable base58 character | (resolved -> `pubkeyAddressPrefix`) | Ergonomic alias: the loader solves the version byte via `AddressPrefixSolver`. |
+| `scriptLeadingChar` | string (1 char) | no^2 | a stable base58 character | (resolved -> `scriptAddressPrefix`) | Same, for the script prefix. |
 | `seedNodes` | string[] | no | each `host` or `host:port`; IPv4/DNS chars only | `vSeeds` / `vFixedSeeds` | Bootstrap seed nodes. See [Seed nodes](#seed-nodes). |
 
-¹ Supply **either** `pubkeyAddressPrefix` **or** `pubkeyLeadingChar` (the char form takes
-precedence and fails loudly if not chain-achievable). ² Likewise for `scriptAddressPrefix` /
+^1 Supply **either** `pubkeyAddressPrefix` **or** `pubkeyLeadingChar` (the char form takes
+precedence and fails loudly if not chain-achievable). ^2 Likewise for `scriptAddressPrefix` /
 `scriptLeadingChar`.
 
 ### Seed nodes
@@ -109,7 +109,7 @@ See `samples/seeded-moon.json` for a worked example.
 ### Address leading characters
 
 A base58check address's first character is set entirely by the **version byte** and is identical
-for every address on the chain — a true chain parameter. Use `forge address-prefix <char>` to solve
+for every address on the chain  -  a true chain parameter. Use `forge address-prefix <char>` to solve
 the byte, or set `pubkeyLeadingChar`/`scriptLeadingChar` directly. Only the *first* character is
 chain-wide; multi-character prefixes are a wallet-time vanity grind. `0`, `O`, `I`, `l` are absent
 from the base58 alphabet; some characters occur only at unstable byte boundaries and are rejected.
@@ -123,7 +123,7 @@ names. Anything omitted is derived from `identity.name`.
 
 **Derivation rules** (when a field is absent or empty):
 
-- `binaryName` = `identity.name` lowercased, non-alphanumerics removed (`"MoonCoin"` → `"mooncoin"`).
+- `binaryName` = `identity.name` lowercased, non-alphanumerics removed (`"MoonCoin"` -> `"mooncoin"`).
 - `brandName` = `identity.name` verbatim.
 - `confFileName` = `binaryName + ".conf"`.
 - `dataDirUnix` = `"." + binaryName` (the `~/.mooncoin` data dir).
@@ -134,14 +134,14 @@ names. Anything omitted is derived from `identity.name`.
 | `branding.binaryName` | string | no | lowercase alphanumeric with optional **internal single hyphens** (e.g. `mooncoin-masternode`); no leading/trailing/doubled hyphens | Stem for all binaries. Autotools-safe: hyphens are valid automake program names and are canonicalised to underscores for per-program variables. |
 | `branding.brandName` | string | no | non-empty if present | Human-readable brand name for Windows/macOS data dirs. |
 | `branding.confFileName` | string | no | non-empty if present | Config filename the daemon reads. |
-| `branding.dataDirUnix` | string | no | — | Unix data dir name (dot-prefixed by convention). |
-| `branding.dataDirOther` | string | no | — | Windows/macOS data dir name (no dot). |
+| `branding.dataDirUnix` | string | no |  -  | Unix data dir name (dot-prefixed by convention). |
+| `branding.dataDirOther` | string | no |  -  | Windows/macOS data dir name (no dot). |
 
 ---
 
 ## Economics
 
-Optional `economics` block. **Any field left null is a no-op — the base's compiled-in value is
+Optional `economics` block. **Any field left null is a no-op  -  the base's compiled-in value is
 kept.** Per-base support varies; see the [capability matrix](#per-base-capability-matrix).
 
 | Field | Type | C++ identifier | Meaning |
@@ -174,13 +174,13 @@ Optional `checkpointing` block. Any field omitted is a no-op.
 | `static` | array of `{"height": N, "hash": "<64-hex>"}` | the `checkpointData` / `mapCheckpoints` block | Hardcoded checkpoints; replaces the base's list. An empty `[]` clears it. |
 | `maxReorgDepth` | integer | `DEFAULT_MAX_REORG_DEPTH` in `consensus/consensus.h` (PIVX) | Blocks deeper than this are treated as final. |
 
-Each static `hash` must be 64 hex chars and each `height` ≥ 0.
+Each static `hash` must be 64 hex chars and each `height` >= 0.
 
 ---
 
 ## Rewards
 
-Optional `rewards` block. The only defined sub-block is `rewards.lottery` — Tier-2
+Optional `rewards` block. The only defined sub-block is `rewards.lottery`  -  Tier-2
 "lottery"/"bingo" blocks: a deterministic subsidy bonus when the previous block hash selects a
 lucky block (`prevHash % oneIn == 0`).
 
@@ -192,28 +192,28 @@ lucky block (`prevHash % oneIn == 0`).
 
 The fields are parsed and validated. Lottery is a Tier-2 injection (see
 [`docs/design/configurable-knobs.md`](design/configurable-knobs.md)); no generator currently
-honours it, so it is `—` in the matrix below.
+honours it, so it is ` - ` in the matrix below.
 
 ---
 
 ## Per-base capability matrix
 
-Whether an optional knob is applied by a given family's generator. A dash (—) means the knob is
+Whether an optional knob is applied by a given family's generator. A dash ( - ) means the knob is
 silently skipped and the base's compiled-in value kept. (Per-base support is enforced by each
 generator, not by the validator.)
 
 | Knob | PoW (Bitcoin/Core-like) | Masternode (Dash) | PoS (PIVX) | Token (Ravencoin) |
 |------|:---:|:---:|:---:|:---:|
 | `economics.blockTargetSpacingSeconds` | yes | yes | yes | yes |
-| `economics.subsidyHalvingIntervalBlocks` | yes | yes | — | yes |
-| `economics.initialBlockRewardSatoshis` | yes | — | yes | yes |
-| `economics.maxMoneySatoshis` | yes | — | yes | — |
-| `difficulty.powTargetTimespanSeconds` | yes | yes | — | yes |
+| `economics.subsidyHalvingIntervalBlocks` | yes | yes |  -  | yes |
+| `economics.initialBlockRewardSatoshis` | yes |  -  | yes | yes |
+| `economics.maxMoneySatoshis` | yes |  -  | yes |  -  |
+| `difficulty.powTargetTimespanSeconds` | yes | yes |  -  | yes |
 | `difficulty.allowMinDifficultyBlocks` | yes | yes | yes | yes |
 | `difficulty.noRetargeting` | yes | yes | yes | yes |
 | `checkpointing.static` | yes | yes | yes (mainnet only) | yes (main/testnet only) |
-| `checkpointing.maxReorgDepth` | — | — | yes | — |
-| `rewards.lottery` | — | — | — | — (Tier-2, planned) |
+| `checkpointing.maxReorgDepth` |  -  |  -  | yes |  -  |
+| `rewards.lottery` |  -  |  -  |  -  |  -  (Tier-2, planned) |
 
 **Notes**
 
@@ -230,7 +230,7 @@ generator, not by the validator.)
 - **Dash / `maxReorgDepth`:** `nMaxReorganizationDepth` does not exist in Dash v23.1.3. Skipped.
 - **Ravencoin / `maxReorgDepth`:** present on the chain-params object but inconsistent across
   networks. Skipped.
-- The other PoW bases (Litecoin, Groestlcoin, …) follow the Bitcoin column where the same anchors
+- The other PoW bases (Litecoin, Groestlcoin, ...) follow the Bitcoin column where the same anchors
   exist; per-base quirks are documented in [coin-types.md](coin-types.md).
 
 ---
@@ -261,7 +261,7 @@ first). Each is reported to stderr as `SEVERITY code: message`; all are `ERROR`.
 | `economics.blockTargetSpacingSeconds` / `subsidyHalvingIntervalBlocks` / `initialBlockRewardSatoshis` / `maxMoneySatoshis` | if present: `> 0` |
 | `difficulty.powTargetTimespanSeconds` | if present: `> 0` |
 | `checkpointing.maxReorgDepth` | if present: `> 0` |
-| `checkpointing.static` | each checkpoint: `height ≥ 0` and a 64-hex-char `hash` |
+| `checkpointing.static` | each checkpoint: `height >= 0` and a 64-hex-char `hash` |
 | `rewards.lottery.oneIn` | if `enabled`: `> 0` |
 | `rewards.lottery.bonusMultiplier` | if `enabled`: `> 1` |
 
@@ -275,7 +275,7 @@ registered algorithm or if no generator matches the `base`.
 
 ```jsonc
 {
-  // The frozen schema id — keep this literal string.
+  // The frozen schema id  -  keep this literal string.
   "schema": "coincreators-recipe/v1",
 
   "identity": {

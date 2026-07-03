@@ -5,7 +5,7 @@ namespace Foundry.Core.Tests;
 
 /// <summary>
 /// The short-lived HMAC-signed artifact URL minting/validation (<see cref="ArtifactUrlSigner"/>). Verifies
-/// the mint→validate round-trip, that an expired token is rejected, and that a tampered name/expiry breaks
+/// the mint->validate round-trip, that an expired token is rejected, and that a tampered name/expiry breaks
 /// the signature. The signing key is resolved from the env var NAMED in <see cref="ArtifactOptions"/>; the
 /// tests set/clear a unique env var around each case.
 /// </summary>
@@ -70,7 +70,7 @@ public sealed class ArtifactUrlSignerTests : IDisposable
         var minted = signer.Mint("forge-agent", "https://portal.example");
         Assert.NotNull(minted);
 
-        // Advance past the TTL — the same token must now fail as expired.
+        // Advance past the TTL  -  the same token must now fail as expired.
         clock.Advance(TimeSpan.FromMinutes(16));
         Assert.Equal(ArtifactTokenError.Expired, signer.Validate("forge-agent", minted!.Token));
     }

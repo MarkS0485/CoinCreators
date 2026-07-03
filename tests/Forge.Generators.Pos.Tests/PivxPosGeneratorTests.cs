@@ -77,7 +77,7 @@ public sealed class PivxPosGeneratorTests : IDisposable
         Assert.True(result.Success, string.Join("; ", result.Diagnostics));
 
         string chainparams = File.ReadAllText(Path.Combine(_outDir, "src", "chainparams.cpp"));
-        // PIVX emplace_back takes (host, supportsServiceBitsFiltering) — emitted with false.
+        // PIVX emplace_back takes (host, supportsServiceBitsFiltering)  -  emitted with false.
         Assert.Contains("vSeeds.emplace_back(\"149.36.0.45\", false);", chainparams, StringComparison.Ordinal);
         Assert.Contains("vSeeds.emplace_back(\"node.example.com\", false);", chainparams, StringComparison.Ordinal);
         Assert.DoesNotContain("std::begin(chainparams_seed_main)", chainparams, StringComparison.Ordinal);
@@ -136,7 +136,7 @@ public sealed class PivxPosGeneratorTests : IDisposable
         // cstdio ensured for fprintf (PIVX uses the quoted include form).
         Assert.Contains("#include <cstdio>", chainparams, StringComparison.Ordinal);
 
-        // No managed genesis constants — mined on the box.
+        // No managed genesis constants  -  mined on the box.
         Assert.Empty(result.Genesis);
 
         // genesis-mining.json emitted with the quark algorithm + per-network inputs.
@@ -323,7 +323,7 @@ public sealed class PivxPosGeneratorTests : IDisposable
     public void difficulty_allow_min_diff_patches_fPowAllowMinDifficultyBlocks()
     {
         // Original: main=false, testnet=true, regtest=true.
-        // Set all to false — main stays false (noop), testnet+regtest flip to false.
+        // Set all to false  -  main stays false (noop), testnet+regtest flip to false.
         CoinSpec spec = MoonStakeSpec() with
         {
             Difficulty = new DifficultySpec(AllowMinDifficultyBlocks: false),
@@ -361,7 +361,7 @@ public sealed class PivxPosGeneratorTests : IDisposable
     public void difficulty_no_retargeting_patches_fPowNoRetargeting()
     {
         // Original: main=false, testnet=false, regtest=true.
-        // Set all to true — main+testnet flip to true, regtest stays true (noop).
+        // Set all to true  -  main+testnet flip to true, regtest stays true (noop).
         CoinSpec spec = MoonStakeSpec() with
         {
             Difficulty = new DifficultySpec(NoRetargeting: true),

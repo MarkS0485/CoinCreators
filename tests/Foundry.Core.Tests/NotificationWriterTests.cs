@@ -134,7 +134,7 @@ public class NotificationWriterTests : IDisposable
             Assert.Equal("chan-1", coin!.DiscordChannelId);
         }
 
-        // A second event reuses the channel — no second create.
+        // A second event reuses the channel  -  no second create.
         dispatcher.EnqueueDiscord(coinId, DiscordEvent.BuildSucceeded, "second");
         await WaitUntilAsync(() => discord.Posts.Count >= 2);
         Assert.Equal(1, discord.CreateCalls);

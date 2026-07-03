@@ -6,7 +6,7 @@
     ViewData["MetaDescription"] = "Get help with CoinCreators: raise a support ticket against an order, use the contact form or email us, check the FAQ, or ask in your Discord channel.";
 }
 @*
-    Docs: Support & FAQ pointer — where to get help. Links to the Support ticket area (signed-in),
+    Docs: Support & FAQ pointer  -  where to get help. Links to the Support ticket area (signed-in),
     the public Contact form, the FAQ, and the Discord invite when available.
 *@
 
@@ -35,7 +35,7 @@
                         <h3 class="text-heading-6 text-secondary dark:text-accent">Support tickets</h3>
                         <p class="text-secondary/70 dark:text-accent/70">
                             Signed-in customers can raise a ticket against an order or build and reply on the
-                            thread — every message is mirrored to you by email.
+                            thread  -  every message is mirrored to you by email.
                         </p>
                         @if (SignInManager.IsSignedIn(User))
                         {
@@ -59,12 +59,12 @@
                 <div class="bg-background-1 dark:bg-background-6 border-stroke-1 dark:border-white/10 rounded-[20px] border p-8">
                     <h2 class="text-heading-6 text-secondary dark:text-accent font-semibold">Before you raise a ticket</h2>
                     <p class="text-secondary/70 dark:text-accent/70 mt-3">
-                        Most quick questions — how long a build takes, when a Free Sample expires, how to confirm a
-                        crypto payment, or how to get into your private repo — are answered in the docs
+                        Most quick questions  -  how long a build takes, when a Free Sample expires, how to confirm a
+                        crypto payment, or how to get into your private repo  -  are answered in the docs
                         <a asp-controller="Docs" asp-action="Faq" class="underline text-secondary dark:text-accent">Troubleshooting / FAQ</a>.
                         How we keep your account and builds safe is on the docs
                         <a asp-controller="Docs" asp-action="Security" class="underline text-secondary dark:text-accent">security</a> page.
-                        If your build is in Discord, your per-order channel is the fastest place to ask — see
+                        If your build is in Discord, your per-order channel is the fastest place to ask  -  see
                         <a asp-controller="Docs" asp-action="Discord" class="underline text-secondary dark:text-accent">Discord</a>.
                     </p>
                 </div>

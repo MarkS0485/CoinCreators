@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Build boxes";
 
-    static string Fmt(DateTime? d) => d is null ? "—" : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
+    static string Fmt(DateTime? d) => d is null ? " - " : d.Value.ToString("yyyy-MM-dd HH:mm:ss");
 
     // Relative "x ago" for a heartbeat (the value is UTC). "never" when the agent has never reported in.
     static string HeartbeatAgo(DateTime? d)
@@ -43,7 +43,7 @@
 </div>
 <p class="text-tagline-3 text-secondary/60 dark:text-accent/60 mb-5 max-w-3xl">
     The website orchestrates coin builds across the <strong>in-app library</strong> (capacity fixed at 1)
-    and any <strong>remote Forge agents</strong> (capacity sized by hardware — one build thread per core
+    and any <strong>remote Forge agents</strong> (capacity sized by hardware  -  one build thread per core
     with 2&nbsp;GB RAM each, so capacity = min(cores, RAM&nbsp;/&nbsp;2)). The scheduler assigns the oldest
     queued builds to free slots; the in-app library is non-deletable and always present.
 </p>
@@ -93,18 +93,18 @@
                     }
                     else
                     {
-                        <text>—</text>
+                        <text> - </text>
                     }
                 </td>
-                <td class="px-3 py-2">@(s.IsInternal ? "—" : s.Cores.ToString())</td>
-                <td class="px-3 py-2">@(s.IsInternal ? "—" : s.RamGb.ToString())</td>
+                <td class="px-3 py-2">@(s.IsInternal ? " - " : s.Cores.ToString())</td>
+                <td class="px-3 py-2">@(s.IsInternal ? " - " : s.RamGb.ToString())</td>
                 <td class="px-3 py-2"><strong>@s.Capacity</strong></td>
                 <td class="px-3 py-2">@s.FreeSlots <span class="text-tagline-3 text-secondary/60 dark:text-accent/60">(@s.InFlight in flight)</span></td>
                 <td class="px-3 py-2"><span class="badge @StatusBadge(s.Status)">@s.Status.Humanize()</span></td>
                 <td class="px-3 py-2 text-tagline-3">
                     @if (s.IsInternal)
                     {
-                        <text>—</text>
+                        <text> - </text>
                     }
                     else if (s.LastHeartbeatUtc is null)
                     {

@@ -28,10 +28,10 @@ public sealed class DashboardViewModel
 
     // ---- Chart series (last 30 days, computed in the controller) ----
 
-    /// <summary>Daily revenue points for the last 30 days (oldest → newest), GBP + sats.</summary>
+    /// <summary>Daily revenue points for the last 30 days (oldest -> newest), GBP + sats.</summary>
     public IReadOnlyList<RevenueDay> RevenueDays { get; set; } = [];
 
-    /// <summary>Daily build outcomes for the last 30 days (oldest → newest) by BuildFinishedUtc.</summary>
+    /// <summary>Daily build outcomes for the last 30 days (oldest -> newest) by BuildFinishedUtc.</summary>
     public IReadOnlyList<BuildDay> BuildDays { get; set; } = [];
 
     /// <summary>Roll-up build counts by current status (drives the Ready/Failed/Queued figures).</summary>

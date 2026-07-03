@@ -13,7 +13,7 @@ namespace Foundry.Core.Services.Support;
 /// are notified on every ticket create/reply, and on a refund approval, via the same MailKit
 /// <see cref="IEmailService"/> used elsewhere. All sends are best-effort: a failure is logged
 /// but never blocks the ticket/refund write (the data is the source of truth, the email is a
-/// courtesy). The server holds no keys and performs no coin movement — refund mail merely tells
+/// courtesy). The server holds no keys and performs no coin movement  -  refund mail merely tells
 /// the customer the refund has been recorded and is owed.
 /// </summary>
 public sealed class TicketService(
@@ -40,7 +40,7 @@ public sealed class TicketService(
     /// <summary>Notify the business + the ticket owner that a new ticket was raised.</summary>
     public Task NotifyTicketCreatedAsync(Ticket ticket, string firstMessageBody, CancellationToken ct = default)
     {
-        var subject = $"[Ticket #{ticket.Id}] {ticket.Type} — {ticket.Subject}";
+        var subject = $"[Ticket #{ticket.Id}] {ticket.Type}  -  {ticket.Subject}";
         var details = new List<(string, string)>
         {
             ("Ticket", $"#{ticket.Id}"),
@@ -53,7 +53,7 @@ public sealed class TicketService(
         {
             Title = subject,
             Heading = "New support ticket",
-            Preheader = $"#{ticket.Id} — {ticket.Subject}",
+            Preheader = $"#{ticket.Id}  -  {ticket.Subject}",
             Paragraphs = [$"A new {ticket.Type} support ticket has been raised."],
             Details = details,
             Outro = SplitParagraphs(firstMessageBody),
@@ -65,12 +65,12 @@ public sealed class TicketService(
     public Task NotifyReplyAsync(Ticket ticket, string body, bool fromStaff, CancellationToken ct = default)
     {
         var who = fromStaff ? "Our support team" : "The customer";
-        var subject = $"[Ticket #{ticket.Id}] New reply — {ticket.Subject}";
+        var subject = $"[Ticket #{ticket.Id}] New reply  -  {ticket.Subject}";
         var content = new EmailContent
         {
             Title = subject,
             Heading = "New reply on your ticket",
-            Preheader = $"#{ticket.Id} — {ticket.Subject}",
+            Preheader = $"#{ticket.Id}  -  {ticket.Subject}",
             Paragraphs = [$"{who} replied to ticket #{ticket.Id} ({ticket.Subject})."],
             Details =
             [
@@ -85,13 +85,13 @@ public sealed class TicketService(
     /// <summary>
     /// Notify the business + the owner that a refund has been APPROVED. The amount is the
     /// ORIGINAL crypto smallest-units the customer paid; GBP is reference only. No coin is moved
-    /// on the server — payout is performed off-site by the operator.
+    /// on the server  -  payout is performed off-site by the operator.
     /// </summary>
     public Task NotifyRefundApprovedAsync(
         Ticket ticket, string orderNumber, string coinName, long amountSmallestUnits, string smallestUnitName,
         CancellationToken ct = default)
     {
-        var subject = $"[Ticket #{ticket.Id}] Refund approved — order {orderNumber}";
+        var subject = $"[Ticket #{ticket.Id}] Refund approved  -  order {orderNumber}";
         var content = new EmailContent
         {
             Title = subject,

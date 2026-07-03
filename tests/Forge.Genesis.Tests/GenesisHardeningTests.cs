@@ -204,7 +204,7 @@ public sealed class GenesisHardeningTests
     public void with_expression_revalidates()
     {
         // Records copy through the same constructor, so a `with` that introduces a bad value
-        // must still be rejected — proving the guard cannot be bypassed.
+        // must still be rejected  -  proving the guard cannot be bypassed.
         GenesisParameters p = ValidParams();
         Assert.Throws<ArgumentOutOfRangeException>(() => p with { RewardSatoshis = -5 });
     }

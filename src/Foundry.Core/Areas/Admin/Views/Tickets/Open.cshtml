@@ -28,7 +28,7 @@
                     <div class="flex flex-col gap-1">
                         <label asp-for="OwnerUserId" class="text-tagline-3 text-secondary/60 dark:text-accent/60">Customer</label>
                         <select asp-for="OwnerUserId" class="auth-form-input !h-10 !py-1">
-                            <option value="">— pick a customer —</option>
+                            <option value=""> -  pick a customer  - </option>
                             @foreach (var c in Model.Customers)
                             {
                                 <option value="@c.UserId" selected="@(c.UserId == Model.OwnerUserId)">@c.Email</option>
@@ -76,7 +76,7 @@
 
                 <div class="flex flex-col gap-1">
                     <label asp-for="Body" class="text-tagline-3 text-secondary/60 dark:text-accent/60">First message</label>
-                    <textarea asp-for="Body" rows="6" placeholder="Write your message to the customer… (line breaks are preserved)"
+                    <textarea asp-for="Body" rows="6" placeholder="Write your message to the customer... (line breaks are preserved)"
                               class="auth-form-input w-full text-tagline-2"
                               style="height:auto; min-height:9rem; border-radius:16px; resize:vertical; line-height:1.6; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;"></textarea>
                     <span asp-validation-for="Body" class="text-tagline-3 text-red-500"></span>

@@ -22,7 +22,7 @@ public sealed class FirstRunGateMiddleware(RequestDelegate next, ISetupStateServ
     {
         "/setup",
         // The Identity auth pages must stay reachable: when an admin already exists but is not signed in, the
-        // wizard's post-admin steps bounce to /Identity/Account/Login — that page (and its POST) must pass.
+        // wizard's post-admin steps bounce to /Identity/Account/Login  -  that page (and its POST) must pass.
         "/identity",
         "/health",
         "/_framework/",
@@ -47,7 +47,7 @@ public sealed class FirstRunGateMiddleware(RequestDelegate next, ISetupStateServ
 
     public async Task Invoke(HttpContext context)
     {
-        // Cached boolean read once setup has sealed complete — no DB hit on the hot path.
+        // Cached boolean read once setup has sealed complete  -  no DB hit on the hot path.
         if (await setupState.IsCompleteAsync(context.RequestAborted))
         {
             await next(context);
@@ -61,7 +61,7 @@ public sealed class FirstRunGateMiddleware(RequestDelegate next, ISetupStateServ
             return;
         }
 
-        // Not complete + not an allow-listed path ⇒ send them to the wizard.
+        // Not complete + not an allow-listed path => send them to the wizard.
         context.Response.Redirect("/setup");
     }
 

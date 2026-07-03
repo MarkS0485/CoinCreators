@@ -23,10 +23,10 @@ public sealed class DiscordOrderProvisioner(IDiscordClient discord, ILogger<Disc
     public static string OrderName(CoinRequest coin) => $"order-{coin.Id}";
 
     /// <summary>
-    /// Ensure the order's role + channel exist (creating + persisting them on demand), then — when
-    /// <paramref name="ownerDiscordUserId"/> is supplied — assign that user the order role. Saves any new ids
+    /// Ensure the order's role + channel exist (creating + persisting them on demand), then  -  when
+    /// <paramref name="ownerDiscordUserId"/> is supplied  -  assign that user the order role. Saves any new ids
     /// via <paramref name="db"/>. Returns the channel id, or null when it could not be provisioned (Discord
-    /// disabled / failure) — in which case the caller simply skips posting (it retries on the next event).
+    /// disabled / failure)  -  in which case the caller simply skips posting (it retries on the next event).
     /// </summary>
     public async Task<string?> EnsureOrderAccessAsync(
         AppDbContext db, CoinRequest coin, string? ownerDiscordUserId, CancellationToken ct)

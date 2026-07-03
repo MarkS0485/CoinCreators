@@ -8,7 +8,7 @@ namespace Foundry.Core.Services.Build.Icons;
 /// </summary>
 public static class IconContainerBuilder
 {
-    /// <summary>Build a multi-resolution Windows <c>.ico</c> from size→PNG bytes.</summary>
+    /// <summary>Build a multi-resolution Windows <c>.ico</c> from size->PNG bytes.</summary>
     public static byte[] BuildIco(IReadOnlyDictionary<int, byte[]> pngBySize)
     {
         ArgumentNullException.ThrowIfNull(pngBySize);
@@ -46,7 +46,7 @@ public static class IconContainerBuilder
         return ms.ToArray();
     }
 
-    /// <summary>Build a macOS <c>.icns</c> from size→PNG bytes, mapping each size to its OSType.</summary>
+    /// <summary>Build a macOS <c>.icns</c> from size->PNG bytes, mapping each size to its OSType.</summary>
     public static byte[] BuildIcns(IReadOnlyDictionary<int, byte[]> pngBySize)
     {
         ArgumentNullException.ThrowIfNull(pngBySize);

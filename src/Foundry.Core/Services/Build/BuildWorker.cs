@@ -21,9 +21,9 @@ namespace Foundry.Core.Services.Build;
 /// waiting for an external engine to drop artifacts, this worker generates coin source IN-PROCESS
 /// using the Forge foundry library, then zips it as the downloadable artifact.
 ///
-/// Per cycle it claims the oldest <see cref="CoinRequestStatus.Queued"/> request (atomic claim →
-/// <see cref="CoinRequestStatus.Building"/>), runs the pipeline (assemble recipe → validate → ensure
-/// base tree → generate → zip), then sets <see cref="CoinRequestStatus.Ready"/> with a
+/// Per cycle it claims the oldest <see cref="CoinRequestStatus.Queued"/> request (atomic claim ->
+/// <see cref="CoinRequestStatus.Building"/>), runs the pipeline (assemble recipe -> validate -> ensure
+/// base tree -> generate -> zip), then sets <see cref="CoinRequestStatus.Ready"/> with a
 /// <see cref="BuildArtifact"/>, or <see cref="CoinRequestStatus.Failed"/> with a clear error. It also
 /// reclaims builds stuck in Building and emits a daily queue-health line.
 /// </summary>
@@ -44,15 +44,15 @@ public sealed class BuildWorker(
     private static readonly TimeSpan DemoArtifactLifetime = TimeSpan.FromDays(90);
 
     /// <summary>
-    /// Serialises the in-process GENERATION phase (recipe assemble → base-tree ensure → Forge generate →
-    /// genesis mine → source zip) across concurrent build lanes. Generation shares the singleton Forge
+    /// Serialises the in-process GENERATION phase (recipe assemble -> base-tree ensure -> Forge generate ->
+    /// genesis mine -> source zip) across concurrent build lanes. Generation shares the singleton Forge
     /// runner and can clone a shared base tree, so it must not overlap; the long COMPILE phase that
     /// follows runs unguarded, so multiple lanes' compiles overlap across boxes (the actual throughput win).
     /// </summary>
     private static readonly SemaphoreSlim GenerationGate = new(1, 1);
 
     /// <summary>
-    /// Serialises the atomic Queued→Building claim across independent lanes so two lanes never issue the
+    /// Serialises the atomic Queued->Building claim across independent lanes so two lanes never issue the
     /// claim write concurrently (avoids SQLite write contention / double-claim races). The claim is a quick
     /// DB write, so this gate costs almost nothing while the long build runs entirely outside it.
     /// </summary>
@@ -81,7 +81,7 @@ public sealed class BuildWorker(
             : engineOptions.CurrentValue.MaxConcurrent;
 
         // HONOR THE ADMIN MASTER SWITCH: if the Internal "in-app library" server is disabled on
-        // /Admin/RemoteServers, the in-app BuildWorker must claim/build NOTHING — every request routes to a
+        // /Admin/RemoteServers, the in-app BuildWorker must claim/build NOTHING  -  every request routes to a
         // remote agent (the loopback-agent topology). Previously only BuildEngine:MaxConcurrent=0 did this, so
         // the admin toggle was silently ignored and the worker raced the scheduler, producing source-only
         // (no-wallet) builds. The toggle now wins: disabled Internal => 0 lanes, regardless of MaxConcurrent.
@@ -97,7 +97,7 @@ public sealed class BuildWorker(
             {
                 laneCount = 0;
                 logger.LogInformation(
-                    "In-app library is DISABLED in admin (RemoteServers) — running 0 build lanes; all builds route to remote agents.");
+                    "In-app library is DISABLED in admin (RemoteServers)  -  running 0 build lanes; all builds route to remote agents.");
             }
         }
         catch (Exception ex)
@@ -112,7 +112,7 @@ public sealed class BuildWorker(
             poll.TotalSeconds, laneCount,
             string.Join(", ", Enumerable.Range(0, laneCount).Select(i => lanes[i % lanes.Count]).Select(l => l.IsSsh ? $"ssh:{l.Ssh.Host}" : "local")));
 
-        // Each lane is an INDEPENDENT worker that pulls its next job the moment its current one finishes —
+        // Each lane is an INDEPENDENT worker that pulls its next job the moment its current one finishes  -
         // a fast-failing lane never waits on a slow one (the old per-cycle Task.WhenAll barrier left a box
         // idle behind the slowest coin). A separate maintenance loop reclaims stuck builds + the daily sweep.
         var laneTasks = Enumerable.Range(0, laneCount)
@@ -149,7 +149,7 @@ public sealed class BuildWorker(
                 if (claimedId is null)
                 {
                     heartbeats.Beat(HeartbeatName, $"idle (lane {label}, queue empty)");
-                    await Task.Delay(poll, ct); // queue empty — back off, then re-check
+                    await Task.Delay(poll, ct); // queue empty  -  back off, then re-check
                     continue;
                 }
 
@@ -265,8 +265,8 @@ public sealed class BuildWorker(
     /// <summary>
     /// After a build attempt, if the request ended <see cref="CoinRequestStatus.Failed"/>: refund the
     /// build token to the funding reseller (a <see cref="CreditLedgerKind.Refund"/> ledger entry,
-    /// +1 to <see cref="Reseller.TokenBalance"/>) IDEMPOTENTLY — guarded by an existing Refund entry
-    /// for this request — and flag <see cref="CoinRequest.RetryAllowedFree"/> so the customer can
+    /// +1 to <see cref="Reseller.TokenBalance"/>) IDEMPOTENTLY  -  guarded by an existing Refund entry
+    /// for this request  -  and flag <see cref="CoinRequest.RetryAllowedFree"/> so the customer can
     /// re-queue without a new charge. Retail (non-token) builds just get the free-retry flag; their
     /// paid order is never re-charged. Never throws out of the build loop.
     /// </summary>
@@ -349,7 +349,7 @@ public sealed class BuildWorker(
     /// scheduler, every request is unassigned and runs internally exactly as before.
     ///
     /// The claim is a single WHERE-guarded <c>ExecuteUpdateAsync</c> (server-side UPDATE) whose
-    /// affected-row count decides the winner — so two workers (or instances) can NEVER both claim the
+    /// affected-row count decides the winner  -  so two workers (or instances) can NEVER both claim the
     /// same row, with no read-modify-write window. The in-process <c>ClaimGate</c> semaphore is only a
     /// throughput optimisation, not the correctness mechanism.
     /// </summary>
@@ -358,7 +358,7 @@ public sealed class BuildWorker(
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // The Internal box id (the in-app library). Null if not yet seeded — then we run only unassigned.
+        // The Internal box id (the in-app library). Null if not yet seeded  -  then we run only unassigned.
         var internalId = await db.RemoteServers
             .Where(s => s.Kind == RemoteServerKind.Internal)
             .Select(s => (int?)s.Id)
@@ -396,12 +396,12 @@ public sealed class BuildWorker(
 
             if (claimed == 0)
             {
-                continue; // another worker won this row between the read and the update — try the next
+                continue; // another worker won this row between the read and the update  -  try the next
             }
 
             logger.LogInformation("Claimed request {RequestId} for build", candidate.Id);
             notifications.EnqueueDiscord(candidate.Id, DiscordEvent.BuildStarted,
-                $"🔨 Build started for **{candidate.Name}** ({candidate.Ticker})…");
+                $" Build started for **{candidate.Name}** ({candidate.Ticker})...");
             return candidate.Id;
         }
 
@@ -423,9 +423,9 @@ public sealed class BuildWorker(
         }
 
         var log = new StringBuilder();
-        log.AppendLine($"=== Build of request {request.Id} '{request.Name}' ({request.Ticker}) — {DateTime.UtcNow:O} ===");
+        log.AppendLine($"=== Build of request {request.Id} '{request.Name}' ({request.Ticker})  -  {DateTime.UtcNow:O} ===");
 
-        // Generation (steps 1–6) is serialised across lanes via the gate; the compile (step 6b) is not.
+        // Generation (steps 1-6) is serialised across lanes via the gate; the compile (step 6b) is not.
         await GenerationGate.WaitAsync(ct);
         var genGateReleased = false;
         void ReleaseGenGate()
@@ -490,7 +490,7 @@ public sealed class BuildWorker(
             Directory.CreateDirectory(workTree);
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
-                $"⛏️ **{request.Name}** ({request.Ticker}) — generating source & mining genesis…");
+                $" **{request.Name}** ({request.Ticker})  -  generating source & mining genesis...");
 
             var outcome = runner.Generate(recipeJson, basePath, workTree);
             log.Append(outcome.Log);
@@ -531,7 +531,7 @@ public sealed class BuildWorker(
                 File.Delete(zipPath);
             }
 
-            log.AppendLine($"Zipping generated tree → {zipPath} …");
+            log.AppendLine($"Zipping generated tree -> {zipPath} ...");
 #pragma warning disable CA1849 // ZipFile.CreateFromDirectory has no async overload.
             ZipFile.CreateFromDirectory(outcome.OutputDirectory, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
 #pragma warning restore CA1849
@@ -539,7 +539,7 @@ public sealed class BuildWorker(
             log.AppendLine($"Artifact written: {zipName} ({zipSize:N0} bytes).");
 
             // 6) Record the source artifact. The coin stays Building until the post-build compile
-            //    finishes — it is only marked Ready once the wallets are done (no premature "Ready").
+            //    finishes  -  it is only marked Ready once the wallets are done (no premature "Ready").
             if (outcome.Genesis.Count > 0)
             {
                 log.AppendLine("Mined genesis:");
@@ -563,13 +563,13 @@ public sealed class BuildWorker(
             await db.SaveChangesAsync(ct);
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildProgress,
-                $"📦 **{request.Name}** ({request.Ticker}) — genesis mined, source generated. Compiling wallets…");
+                $" **{request.Name}** ({request.Ticker})  -  genesis mined, source generated. Compiling wallets...");
 
-            // Generation is done — release the gate so another lane can generate while THIS lane compiles
+            // Generation is done  -  release the gate so another lane can generate while THIS lane compiles
             // (compilation, the long stage, runs concurrently across boxes below).
             ReleaseGenGate();
 
-            // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, …) run while the
+            // 6b) Post-build steps (GitHub repo provisioning, wallet compilation, ...) run while the
             //     generated source tree is still on disk. Each is resilient and idempotent; a step
             //     failure must not undo the Ready status. Resolved from this job's scope.
             var postSteps = scope.ServiceProvider.GetServices<IPostBuildStep>().ToList();
@@ -595,7 +595,7 @@ public sealed class BuildWorker(
                 }
             }
 
-            // 6c) All stages complete (generate → genesis → compile) — NOW the coin is fully Ready.
+            // 6c) All stages complete (generate -> genesis -> compile)  -  NOW the coin is fully Ready.
             //     (Status was Building throughout, so the site never shows Ready while wallets compile.)
             request.Status = CoinRequestStatus.Ready;
             request.LastBuildError = null;
@@ -605,12 +605,12 @@ public sealed class BuildWorker(
             await db.SaveChangesAsync(ct);
 
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildSucceeded,
-                $"✅ **{request.Name}** ({request.Ticker}) built successfully — your downloads are ready.");
+                $" **{request.Name}** ({request.Ticker}) built successfully  -  your downloads are ready.");
 
             // 7) Delete the unzipped work tree (keep only the zip) to save disk.
             TryDelete(workTree);
 
-            logger.LogInformation("Request {RequestId} built → Ready ({Zip}, {Size} bytes)", request.Id, zipName, zipSize);
+            logger.LogInformation("Request {RequestId} built -> Ready ({Zip}, {Size} bytes)", request.Id, zipName, zipSize);
         }
         catch (Exception ex)
         {
@@ -638,7 +638,7 @@ public sealed class BuildWorker(
 
             // Discord is user-facing: never leak the raw exception. Slack (#forge-errors) keeps the raw.
             notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-                $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
+                $" Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(ex.Message)}");
             notifications.EnqueueSlack(SlackChannelKind.Forge,
                 $"[internal] build req-{requestId} threw: {ex.Message}", NotificationSeverity.Error);
         }
@@ -667,10 +667,10 @@ public sealed class BuildWorker(
         //
         // CRITICAL-ERROR SEAM (for Mark): today every failure pings the user's Discord with a sanitized
         // message. When the "critical, user must act now" set is defined, classify `error` here (e.g. a
-        // CoinFailureKind/severity) and only EnqueueDiscord for the critical kinds — route the rest to
+        // CoinFailureKind/severity) and only EnqueueDiscord for the critical kinds  -  route the rest to
         // Slack-only. The Slack #forge-errors line below should ALWAYS fire regardless (ops sees all).
         notifications.EnqueueDiscord(request.Id, DiscordEvent.BuildFailed,
-            $"❌ Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(error)}");
+            $" Build of **{request.Name}** ({request.Ticker}) failed: {UserMessage.Sanitize(error)}");
         notifications.EnqueueSlack(SlackChannelKind.Forge,
             $"[internal] build req-{request.Id} ({request.Ticker}) failed: {error}", NotificationSeverity.Error);
     }
@@ -776,10 +776,10 @@ public sealed class BuildWorker(
         var building = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Building, ct);
         var ready = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Ready, ct);
         var failed = await db.CoinRequests.CountAsync(r => r.Status == CoinRequestStatus.Failed, ct);
-        logger.LogInformation("Daily build queue health — Queued {Queued}, Building {Building}, Ready {Ready}, Failed {Failed}",
+        logger.LogInformation("Daily build queue health  -  Queued {Queued}, Building {Building}, Ready {Ready}, Failed {Failed}",
             queued, building, ready, failed);
         notifications.OpsInfo(SlackChannelKind.Server,
-            $":clipboard: daily build queue health — queued={queued} · building={building} · ready={ready} · failed={failed}");
+            $":clipboard: daily build queue health  -  queued={queued} . building={building} . ready={ready} . failed={failed}");
     }
 
     private static string Sanitize(string name)
@@ -795,12 +795,12 @@ public sealed class BuildWorker(
         return sb.ToString();
     }
 
-    // Keep both head (recipe/setup) AND tail (the terminal error) — 60k head-only dropped the failure line.
+    // Keep both head (recipe/setup) AND tail (the terminal error)  -  60k head-only dropped the failure line.
     private static string Truncate(string s, int max = 4_000_000)
     {
         if (s.Length <= max) return s;
         var head = max * 2 / 5;
-        return s[..head] + $"\n…(truncated {s.Length - max:N0} chars)…\n" + s[^(max - head)..];
+        return s[..head] + $"\n...(truncated {s.Length - max:N0} chars)...\n" + s[^(max - head)..];
     }
 
     private void TryDelete(string dir)

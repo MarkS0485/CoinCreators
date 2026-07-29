@@ -235,7 +235,7 @@
                                     @foreach (var (size, required) in new[] { (16, true), (32, true), (64, false), (128, false), (256, false) })
                                     {
                                         <fieldset class="space-y-2">
-                                            <label class="@LblCls" for="icon-png-@size">@sizex@size@(required ? " *" : "")</label>
+                                            <label class="@LblCls" for="icon-png-@size">@(size)x@(size)@(required ? " *" : "")</label>
                                             <input id="icon-png-@size" type="file" name="icons.Png@(size)" accept="image/png,.png"
                                                    class="block w-full text-tagline-3 text-secondary/70 dark:text-accent/70
                                                           file:mr-3 file:rounded-full file:border-0 file:bg-primary-500 file:text-white

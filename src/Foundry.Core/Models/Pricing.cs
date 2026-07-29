@@ -116,7 +116,7 @@ public static class Pricing
     /// includes annual software updates for the chosen code packs.
     /// </summary>
     public const string UpdateSessionNote =
-        "An "update session" is 8 hours of bug-fixing, one day per month  -  after which you " +
+        "An \"update session\" is 8 hours of bug-fixing, one day per month  -  after which you " +
         "receive fresh code and rebuilt clients. Custom Wallet (GBP1,000) bundles 3 monthly update " +
         "sessions over 90 days; Custom Full Suite (GBP2,000) adds annual software updates for your " +
         "chosen code packs on top of the 90-day wallet sessions.";
